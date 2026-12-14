@@ -83,7 +83,8 @@ fn app_config_from_json(device_name: &str, content: &str) -> Result<AppConfig, S
             .remote_access_shared_root
             .filter(|root| !root.trim().is_empty()),
         terminal_enabled: persisted.remote_access_terminal_enabled.unwrap_or(false),
-    };
+    }
+    .normalized();
 
     Ok(config)
 }
@@ -277,5 +278,30 @@ mod tests {
         let blank_root = persisted.replace("/Users/me/Shared", "  ");
         let restored = app_config_from_json("这台电脑", &blank_root).unwrap();
         assert!(restored.remote_access.shared_root.is_none());
+    }
+
+    #[test]
+    fn stale_terminal_grant_is_dropped_while_remote_access_is_off() {
+        // 旧版本关闭总开关时不会清除终端授权，读取时不能让它在重新开启后生效。
+        let json = r#"{
+  "schema_version": 1,
+  "receive_dir": "/tmp/nekodrop",
+  "launch_at_login": false,
+  "tray_enabled": false,
+  "discovery_enabled": true,
+  "receive_policy": "always_ask",
+  "remote_access_enabled": false,
+  "remote_access_shared_root": "/Users/me/Shared",
+  "remote_access_terminal_enabled": true
+}"#;
+
+        let config = app_config_from_json("MacBook", json).unwrap();
+
+        assert!(!config.remote_access.enabled);
+        assert!(!config.remote_access.terminal_enabled);
+        assert_eq!(
+            config.remote_access.shared_root.as_deref(),
+            Some("/Users/me/Shared")
+        );
     }
 }
