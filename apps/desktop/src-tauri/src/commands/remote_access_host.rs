@@ -17,7 +17,7 @@ pub fn set_remote_access_enabled(
     state: State<'_, AppState>,
     enabled: bool,
 ) -> Result<RemoteAccessHostStatus, String> {
-    update_remote_access_config(&state, |config| config.enabled = enabled)
+    update_remote_access_config(&state, |config| config.set_enabled(enabled))
 }
 
 /// 共享文件夹只能由本机用户用系统文件夹选择器挑选；取消选择时保持原设置。

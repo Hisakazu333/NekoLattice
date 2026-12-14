@@ -50,3 +50,11 @@ test("settings explain the remote access boundary and confirm terminal access", 
   assert.match(hostSettings, /if \(checked && !window\.confirm\(/);
   assert.match(hostSettings, /isDisabled=\{!enabled \|\| pending\}/);
 });
+
+test("turning remote access off revokes the terminal and cancelling the picker stays silent", () => {
+  // 总开关走 set_enabled：关闭时同时撤销终端授权，重新开启需要再次确认
+  assert.match(hostCommands, /config\.set_enabled\(enabled\)/);
+  assert.doesNotMatch(hostCommands, /config\.enabled = enabled/);
+  // 在系统文件夹选择器里取消时不提示「已更新」
+  assert.match(hostSettings, /next\.shared_root !== previous\?\.shared_root \? "共享文件夹已更新" : null/);
+});

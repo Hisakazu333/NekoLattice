@@ -42,13 +42,23 @@ export function RemoteAccessHostSettings() {
     return () => { active = false; };
   }, []);
 
-  async function run(command: HostCommand, args: Record<string, unknown> | undefined, toast: string) {
+  /**
+   * 执行设置命令。`toast` 可以根据前后状态决定提示：返回 null 表示没有变化、不提示
+   * （例如在系统文件夹选择器里点了取消）。
+   */
+  async function run(
+    command: HostCommand,
+    args: Record<string, unknown> | undefined,
+    toast: string | ((previous: RemoteAccessHostStatus | null, next: RemoteAccessHostStatus) => string | null)
+  ) {
     setPending(true);
     setError?.(null);
     try {
+      const previous = status;
       const next = await invokeCommand<RemoteAccessHostStatus>(command, args);
       setStatus(next);
-      setToast?.(t(toast));
+      const message = typeof toast === "string" ? toast : toast(previous, next);
+      if (message) setToast?.(t(message));
     } catch (cause) {
       setError?.(errorMessage(cause));
     } finally {
@@ -94,7 +104,8 @@ export function RemoteAccessHostSettings() {
           </div>
           <div className="flex items-center gap-2">
             <Button variant="secondary" size="xs" leadingIcon={RiFolder3Line} disabled={!status || pending}
-              onClick={() => void run("select_remote_access_shared_root", undefined, "共享文件夹已更新")}>
+              onClick={() => void run("select_remote_access_shared_root", undefined,
+                (previous, next) => (next.shared_root !== previous?.shared_root ? "共享文件夹已更新" : null))}>
               {t("选择文件夹")}
             </Button>
             {status?.shared_root && (

@@ -41,6 +41,26 @@ pub struct RemoteAccessHostConfig {
     pub terminal_enabled: bool,
 }
 
+impl RemoteAccessHostConfig {
+    /// 切换总开关。关闭时同时撤销远程终端授权：重新开启远程工作区不会
+    /// 免确认地恢复终端，用户必须再次单独开启并确认。
+    pub fn set_enabled(&mut self, enabled: bool) {
+        self.enabled = enabled;
+        if !enabled {
+            self.terminal_enabled = false;
+        }
+    }
+
+    /// 终端只能在总开关开启时授权；用于读取旧配置文件时修正
+    /// 「总开关关闭但终端仍记为开启」的组合。
+    pub fn normalized(mut self) -> Self {
+        if !self.enabled {
+            self.terminal_enabled = false;
+        }
+        self
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppConfig {
     pub device_name: String,
@@ -75,5 +95,49 @@ impl Default for AppConfig {
             iroh_receive_mode: IrohReceiveMode::Off,
             remote_access: RemoteAccessHostConfig::default(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fully_enabled() -> RemoteAccessHostConfig {
+        RemoteAccessHostConfig {
+            enabled: true,
+            shared_root: Some("/shared".to_string()),
+            terminal_enabled: true,
+        }
+    }
+
+    #[test]
+    fn turning_remote_access_off_revokes_the_terminal_grant() {
+        let mut config = fully_enabled();
+
+        config.set_enabled(false);
+        assert!(!config.terminal_enabled);
+        assert_eq!(config.shared_root.as_deref(), Some("/shared"));
+
+        // 重新开启总开关不会免确认地恢复终端。
+        config.set_enabled(true);
+        assert!(config.enabled);
+        assert!(!config.terminal_enabled);
+    }
+
+    #[test]
+    fn turning_remote_access_on_keeps_an_existing_terminal_grant() {
+        let mut config = fully_enabled();
+        config.set_enabled(true);
+        assert!(config.terminal_enabled);
+    }
+
+    #[test]
+    fn normalized_drops_terminal_grant_while_disabled() {
+        let stale = RemoteAccessHostConfig {
+            enabled: false,
+            ..fully_enabled()
+        };
+        assert!(!stale.normalized().terminal_enabled);
+        assert!(fully_enabled().normalized().terminal_enabled);
     }
 }
