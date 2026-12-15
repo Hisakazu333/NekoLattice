@@ -36,6 +36,10 @@ NekoLattice 是 NekoLattice Core 的独立桌面实现：跨设备通信、加�
 - [generic-adapter 示例](examples/generic-adapter/)：local bridge 通用请求顺序的可执行样板。
 - [bundle-samples](bundle-samples/)：session / skill / workspace 等资料包样例数据。
 
+## 设计原型
+
+- [prototypes/](prototypes/)：桌面主窗口「方向 A」的单文件 HTML 原型（`Planned`，未实现）。
+
 ## 历史归档
 
 早期规划与设计笔记，仅作参考，不代表当前方向：
