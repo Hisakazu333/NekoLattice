@@ -1,0 +1,2060 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NekoLattice · 桌面面板原型（方向 A）</title>
+<style>
+:root {
+  /* 跨平台：各系统用自己的界面字体（macOS 苹方 / Windows 雅黑 / Linux Noto），不指定 SF Pro */
+  --font: system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC", sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "JetBrains Mono", monospace;
+  /* 产品 logo：docs/assets/nekolattice-logo.webp（480×320，图标方块约在 x133–347 / y35–249） */
+  --logo: url("data:image/webp;base64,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");
+}
+.logo-mark { --s: 32px; display: inline-block; flex: none; width: var(--s); height: var(--s); border-radius: 23%; background: var(--logo) no-repeat; background-size: calc(var(--s) * 480 / 214) auto; background-position: calc(var(--s) * -133 / 214) calc(var(--s) * -35 / 214); box-shadow: 0 0 0 .5px rgba(30, 16, 80, .35), 0 2px 6px rgba(40, 20, 110, .22); }
+.wordmark { font-weight: 700; letter-spacing: -.015em; }
+.wordmark b { font-weight: 700; color: var(--brand-2); }
+:root[data-theme="light"] {
+  color-scheme: light;
+  --wall: #E6E5EC;
+  --sidebar: #F4F3F8;
+  --sidebar-edge: rgba(0, 0, 0, .07);
+  --side-hover: rgba(0, 0, 0, .04);
+  --side-active: rgba(91, 75, 219, .10);
+  --side-card: #FFFFFF;
+  --side-card-edge: rgba(0, 0, 0, .07);
+  --main: #FBFBFD;
+  --toolbar: #FBFBFD;
+  --card: #FFFFFF;
+  --card-edge: rgba(0, 0, 0, .08);
+  --card-hi: rgba(255, 255, 255, 1);
+  --sh1: rgba(0, 0, 0, .035);
+  --sh2: rgba(17, 24, 39, .05);
+  --text: #1D1D1F;
+  --text-2: #6E6E73;
+  --text-3: #9E9EA4;
+  --sep: rgba(0, 0, 0, .07);
+  --fill: rgba(0, 0, 0, .045);
+  --fill-2: rgba(0, 0, 0, .075);
+  --track: rgba(0, 0, 0, .07);
+  --accent: #5B4BDB;
+  --accent-top: #7A6CF0;
+  --accent-text: #4C3DC4;
+  --accent-bg: rgba(91, 75, 219, .08);
+  --brand-2: #7B62E6;
+  --accent-strong: #5B4BDB;
+  --primary: #1D1D1F;
+  --primary-hover: #000000;
+  --on-primary: #FFFFFF;
+  --ok: #17A04F;
+  --ok-bg: rgba(31, 168, 85, .1);
+  --warn: #B87309;
+  --warn-bg: rgba(232, 163, 23, .13);
+  --danger: #D33A3A;
+  --danger-bg: rgba(229, 72, 77, .085);
+  --btn-edge: rgba(0, 0, 0, .13);
+  --win-shadow: 0 0 0 1px rgba(0,0,0,.12), 0 20px 50px -16px rgba(32,26,70,.28);
+  --drop-bg: radial-gradient(120% 140% at 0% 0%, rgba(91,75,219,.05), transparent 60%), #FFFFFF;
+  --drop-edge: rgba(0, 0, 0, .17);
+  --ctl-edge: rgba(0, 0, 0, .12);
+  --switch-edge: rgba(0, 0, 0, .42);
+  --on-accent: #FFFFFF;
+  --card-shadow: 0 0 0 1px var(--card-edge), 0 1px 2px var(--sh1);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --wall: #0A0A0D;
+  --sidebar: #151419;
+  --sidebar-edge: rgba(255, 255, 255, .06);
+  --side-hover: rgba(255, 255, 255, .05);
+  --side-active: rgba(150, 134, 255, .16);
+  --side-card: #1E1D24;
+  --side-card-edge: rgba(255, 255, 255, .06);
+  --main: #1A191F;
+  --toolbar: #1A191F;
+  --card: #222128;
+  --card-edge: rgba(255, 255, 255, .07);
+  --card-hi: rgba(255, 255, 255, .05);
+  --sh1: rgba(0, 0, 0, .3);
+  --sh2: rgba(0, 0, 0, .22);
+  --text: #F5F5F7;
+  --text-2: #A1A1A8;
+  --text-3: #6C6C74;
+  --sep: rgba(255, 255, 255, .07);
+  --fill: rgba(255, 255, 255, .06);
+  --fill-2: rgba(255, 255, 255, .1);
+  --track: rgba(255, 255, 255, .09);
+  --accent: #9686FF;
+  --accent-top: #AEA2FF;
+  --accent-text: #BBB0FF;
+  --accent-bg: rgba(150, 134, 255, .15);
+  --brand-2: #B7A6FF;
+  --accent-strong: #6655E0;
+  --primary: #F2F2F5;
+  --primary-hover: #FFFFFF;
+  --on-primary: #141416;
+  --ok: #3AD47F;
+  --ok-bg: rgba(52, 209, 122, .13);
+  --warn: #F2B43C;
+  --warn-bg: rgba(242, 180, 60, .14);
+  --danger: #FF6E6E;
+  --danger-bg: rgba(255, 107, 107, .12);
+  --btn-edge: rgba(255, 255, 255, .1);
+  --win-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 0 0 2px rgba(0,0,0,.5), 0 24px 60px -16px rgba(0,0,0,.7);
+  --drop-bg: radial-gradient(120% 140% at 0% 0%, rgba(150,134,255,.07), transparent 60%), #1F1E25;
+  --drop-edge: rgba(255, 255, 255, .17);
+  --ctl-edge: rgba(255, 255, 255, .12);
+  --switch-edge: rgba(255, 255, 255, .45);
+  --on-accent: #16141D;
+  --card-shadow: 0 0 0 1px var(--card-edge);
+}
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+button, input, select { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+body {
+  min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  padding: 36px 24px 28px; font-family: var(--font); font-size: 13px; line-height: 1.45; color: var(--text);
+  background: var(--wall); -webkit-font-smoothing: antialiased; overflow-x: hidden;
+}
+.num { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--mono); font-size: .94em; letter-spacing: .01em; }
+.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.i.sm { width: 14px; height: 14px; }
+.i.xs { width: 12px; height: 12px; }
+
+/* ── 窗口 ── */
+.window {
+  position: relative; z-index: 1; display: grid; grid-template-columns: 256px minmax(0, 1fr);
+  width: min(1240px, 100%); height: clamp(640px, calc(100vh - 120px), 820px);
+  border-radius: 10px; overflow: hidden; box-shadow: var(--win-shadow);
+}
+.sidebar {
+  position: relative; display: flex; flex-direction: column; min-height: 0;
+  background: var(--sidebar);
+  border-right: 1px solid var(--sidebar-edge);
+}
+.lights { display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 18px; flex: none; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: #FF5F57; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.18); }
+.lights i:nth-child(2) { background: #FEBC2E; }
+.lights i:nth-child(3) { background: #28C840; }
+.side-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 10px 10px; scrollbar-width: thin; scrollbar-color: var(--fill-2) transparent; }
+.side-h { display: flex; align-items: center; justify-content: space-between; padding: 14px 10px 5px; font-size: 11px; font-weight: 600; color: var(--text-3); }
+.side-item { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 5px 10px; border-radius: 8px; transition: background-color .12s; }
+.side-item:hover { background: var(--side-hover); }
+/* 选中：品牌色浅底 + 左侧指示条，不用 macOS 的灰色胶囊 */
+.side-item[aria-current="page"] { background: var(--side-active); color: var(--accent-text); font-weight: 500; }
+.side-item[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 50%; width: 3px; height: 16px; margin-top: -8px; border-radius: 2px; background: var(--accent); }
+.side-item[aria-current="page"] .label small { color: color-mix(in srgb, var(--accent-text) 65%, var(--text-2)); font-weight: 400; }
+.side-item[aria-current="page"] .icon-tile { color: var(--accent-text); }
+.side-item .art { width: 30px; height: 20px; flex: none; }
+.side-item .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-item .label small { display: block; font-size: 11px; color: var(--text-2); line-height: 1.25; }
+.side-item.is-off { color: var(--text-2); }
+.side-item.is-off .art { opacity: .5; filter: grayscale(1); }
+.side-item.is-ghost .art { opacity: .55; }
+.trail { margin-left: auto; font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.trail-pill { padding: 1px 7px; border-radius: 99px; background: var(--fill-2); color: var(--text); font-weight: 600; }
+[data-trail] { display: flex; align-items: center; margin-left: auto; }
+.ring { --p: 0; display: inline-block; width: 16px; height: 16px; border-radius: 50%; flex: none; background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--track) 0); -webkit-mask: radial-gradient(circle, transparent 4.6px, #000 5px); mask: radial-gradient(circle, transparent 4.6px, #000 5px); }
+.badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent-strong); color: #FFFFFF; font-size: 11px; font-weight: 700; }
+.folder-ic { width: 20px; height: 16px; flex: none; }
+.side-foot { flex: none; margin: 0 10px 12px; padding: 10px 12px; border-radius: 10px; background: var(--side-card); box-shadow: inset 0 0 0 .5px var(--side-card-edge); display: grid; gap: 6px; }
+.side-foot .row { min-height: 0; }
+.side-foot .meta { font-size: 11px; color: var(--text-2); }
+
+/* ── 主区 ── */
+.main { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--main); }
+.toolbar { position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 16px 0 14px; flex: none; background: var(--toolbar); border-bottom: 1px solid var(--sep); }
+.nav-btns { display: flex; gap: 2px; }
+.tb-btn { display: grid; place-items: center; width: 30px; height: 28px; border-radius: 6px; color: var(--text-2); }
+.tb-btn:hover:not(:disabled) { background: var(--fill); color: var(--text); }
+.tb-btn:disabled { opacity: .35; }
+.tb-title { min-width: 0; }
+.tb-title strong { display: block; font-size: 15px; font-weight: 600; letter-spacing: -.01em; line-height: 1.2; }
+.tb-title span { display: block; font-size: 11px; color: var(--text-2); }
+.tb-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.search { display: flex; align-items: center; gap: 6px; width: 230px; height: 30px; padding: 0 8px 0 10px; border-radius: 8px; background: var(--fill); color: var(--text-3); }
+.search span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+kbd { font-family: var(--font); font-size: 11px; color: var(--text-3); padding: 0 5px; border-radius: 4px; box-shadow: inset 0 0 0 .5px var(--btn-edge); }
+.content { container: main / inline-size; flex: 1; min-height: 0; overflow-y: auto; padding: 28px 32px 40px; scroll-behavior: smooth; scrollbar-width: thin; scrollbar-color: var(--fill-2) transparent; }
+.page { animation: enter .22s ease-out; }
+@keyframes enter { from { opacity: 0; transform: translateY(4px); } }
+
+/* ── 按钮：一套形状，三种分量 ──
+   主要（墨色实心）每屏最多一个；次要（浅灰底）是默认；轻量（无底）用于行尾动作。
+   彩色只留给状态（开关、进度、徽标），按钮本身不用彩色。 */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 13px; border-radius: 8px; font-size: 13px; font-weight: 500; white-space: nowrap; color: var(--text); background: var(--fill); transition: background-color .12s, color .12s, transform .08s; }
+.btn:hover:not(:disabled) { background: var(--fill-2); }
+.btn:active:not(:disabled) { transform: scale(.97); }
+.btn .i { width: 15px; height: 15px; }
+.btn--primary { color: var(--on-primary); font-weight: 600; background: var(--primary); }
+.btn--primary:hover:not(:disabled) { background: var(--primary-hover); }
+.btn--plain { background: transparent; color: var(--text-2); padding: 0 9px; }
+.btn--plain:hover:not(:disabled) { background: var(--fill); color: var(--text); }
+.btn--danger { color: var(--danger); background: var(--danger-bg); }
+.btn--danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 17%, transparent); }
+.btn--danger-solid { color: #FFFFFF; font-weight: 600; background: var(--danger); }
+.btn--danger-solid:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 88%, black); }
+.btn--icon { width: 30px; padding: 0; }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn.lg { height: 36px; padding: 0 18px; border-radius: 9px; }
+
+/* ── 设备 hero ── */
+.hero { display: grid; grid-template-columns: 236px minmax(0, 1fr) auto; gap: 28px; align-items: center; padding-bottom: 26px; margin-bottom: 22px; border-bottom: 1px solid var(--sep); }
+.hero-art { position: relative; width: 236px; height: 158px; }
+.hero-art svg { width: 100%; height: 100%; overflow: visible; }
+.hero-art::before { content: ""; position: absolute; inset: 14% 8% 0; border-radius: 50%; background: radial-gradient(closest-side, var(--accent-bg), transparent); filter: blur(8px); }
+.hero.is-off .hero-art { filter: grayscale(.9); opacity: .6; }
+.hero.is-off .hero-art::before { display: none; }
+.hero.is-ghost .hero-art { opacity: .55; }
+.hero h1 { font-size: 28px; font-weight: 700; letter-spacing: -.022em; line-height: 1.15; }
+.hero-line { margin-top: 4px; color: var(--text-2); }
+.caps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.cap { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 12px; background: var(--fill); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.cap .i { color: var(--text-2); }
+.cap--ok { background: var(--ok-bg); color: var(--ok); }
+.cap--ok .i { color: var(--ok); }
+.cap--warn { background: var(--warn-bg); color: var(--warn); }
+.cap--warn .i { color: var(--warn); }
+.cap--off { color: var(--text-2); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+.dot--live { box-shadow: 0 0 0 0 currentColor; animation: pulse 2s ease-out infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 45%, transparent); } 70%, 100% { box-shadow: 0 0 0 6px transparent; } }
+.fp { margin-top: 12px; font-size: 11px; color: var(--text-3); }
+.fp .mono { color: var(--text-2); }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.stats { display: grid; min-width: 156px; padding-left: 24px; border-left: 1px solid var(--sep); }
+.stat { padding: 8px 0; }
+.stat + .stat { border-top: 1px solid var(--sep); }
+.stat b { display: block; font-size: 20px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.stat span { font-size: 11px; color: var(--text-2); }
+
+/* ── 卡片 ── */
+.grid2 { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.col { display: grid; gap: 16px; min-width: 0; }
+.col > *, .row-main { min-width: 0; }
+.card { padding: 16px 16px 14px; border-radius: 10px; background: var(--card); box-shadow: var(--card-shadow); }
+.card-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.card-h h2 { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.card-h .count { color: var(--text-3); font-weight: 500; }
+.section-title { margin: 26px 0 10px; font-size: 13px; font-weight: 600; }
+.section-title:first-child { margin-top: 0; }
+
+/* ── 投递区 ── */
+.drop { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 20px; align-items: center; padding: 20px 22px; border-radius: 10px; background: var(--drop-bg); border: 1.5px dashed var(--drop-edge); transition: border-color .15s, transform .15s, box-shadow .15s; }
+.drop.is-over { border-color: var(--accent); border-style: solid; background: var(--accent-bg); transform: scale(1.008); box-shadow: 0 10px 30px -10px color-mix(in srgb, var(--accent) 40%, transparent); }
+.drop.is-disabled { opacity: .6; }
+.drop h3 { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+.drop p { margin-top: 2px; font-size: 12px; color: var(--text-2); }
+.drop-art { position: relative; width: 62px; height: 52px; }
+.drop-art .thumb { position: absolute; top: 4px; }
+.drop-art .thumb:nth-child(1) { left: 2px; transform: rotate(-11deg); }
+.drop-art .thumb:nth-child(2) { left: 15px; transform: rotate(0deg); z-index: 1; top: 0; }
+.drop-art .thumb:nth-child(3) { left: 28px; transform: rotate(11deg); }
+.drop.is-over .drop-art .thumb:nth-child(1) { transform: rotate(-16deg) translateX(-3px); }
+.drop.is-over .drop-art .thumb:nth-child(3) { transform: rotate(16deg) translateX(3px); }
+.drop-art .thumb { transition: transform .2s; }
+
+/* ── 文件缩略图 ── */
+.thumb {
+  --t1: #8E9AAF; --t2: #5E6A80; position: relative; width: 32px; height: 40px; flex: none; border-radius: 5px; overflow: hidden;
+  background:
+    linear-gradient(rgba(255,255,255,.62) 0 0) 6px 11px / 13px 2px no-repeat,
+    linear-gradient(rgba(255,255,255,.38) 0 0) 6px 16px / 19px 2px no-repeat,
+    linear-gradient(rgba(255,255,255,.38) 0 0) 6px 21px / 15px 2px no-repeat,
+    linear-gradient(160deg, var(--t1), var(--t2));
+  box-shadow: inset 0 0 0 .5px rgba(0,0,0,.14), inset 0 1px 0 rgba(255,255,255,.3), 0 1px 2px rgba(0,0,0,.14), 0 3px 8px -2px rgba(0,0,0,.18);
+}
+.thumb::before { content: ""; position: absolute; top: 0; right: 0; width: 10px; height: 10px; border-bottom-left-radius: 3px; background: linear-gradient(225deg, var(--card) 50%, rgba(255,255,255,.7) 50%); }
+.thumb::after { content: attr(data-ext); position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font: 800 8px/1 var(--font); letter-spacing: .04em; color: rgba(255,255,255,.95); }
+.thumb[data-ext="PDF"] { --t1: #FF7A70; --t2: #D83B3B; }
+.thumb[data-ext="FIG"] { --t1: #A88BFF; --t2: #6D4BDB; }
+.thumb[data-ext="ZIP"] { --t1: #F5BD4F; --t2: #D98A10; }
+.thumb[data-ext="MD"] { --t1: #8B94A7; --t2: #4E5668; }
+.thumb[data-ext="MOV"] { --t1: #FF8FB4; --t2: #D9467C; }
+.thumb[data-ext="TXT"] { --t1: #59C9D9; --t2: #2589A8; }
+.thumb[data-ext="PNG"] { --t1: #7CC3FF; --t2: #3C7FEA; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.14), 3px -3px 0 -1px var(--card), 3px -3px 0 -.5px rgba(0,0,0,.18), 0 1px 2px rgba(0,0,0,.14); overflow: visible; }
+.thumb[data-ext="PNG"]::before { display: none; }
+.thumb.sm { zoom: .75; }
+.thumb.xs { zoom: .6; }
+.folder-tile { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 9px; background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 14%, var(--card)), color-mix(in srgb, var(--accent) 6%, var(--card))); box-shadow: inset 0 0 0 .5px var(--card-edge); }
+.folder-tile svg { width: 24px; height: 20px; }
+.icon-tile { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 9px; background: var(--fill); color: var(--text-2); }
+
+/* ── 传输行 ── */
+.xfer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+.xfer-name { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.xfer-name strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xfer-name span { font-size: 11px; color: var(--text-2); white-space: nowrap; }
+.bar { position: relative; height: 6px; margin: 8px 0 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.bar i { position: relative; display: block; height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, var(--accent-top), var(--accent)); overflow: hidden; }
+.bar i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); transform: translateX(-100%); animation: sheen 1.5s ease-in-out infinite; }
+.bar.is-done i { background: linear-gradient(90deg, color-mix(in srgb, var(--ok) 80%, white), var(--ok)); }
+.bar.is-done i::after { display: none; }
+@keyframes sheen { to { transform: translateX(100%); } }
+.nums { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.nums b { color: var(--text); font-weight: 600; }
+.ok-text { display: inline-flex; align-items: center; gap: 4px; color: var(--ok); font-weight: 600; }
+
+/* ── 列表 ── */
+.list-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 0; }
+.list-row + .list-row { border-top: 1px solid var(--sep); }
+.list-row .t { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list-row .m { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.list-row .end { display: grid; justify-items: end; gap: 2px; font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.dir { display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: var(--fill-2); color: var(--text-2); }
+.dir .i { width: 9px; height: 9px; stroke-width: 2.2; }
+.state-ok { display: inline-flex; align-items: center; gap: 3px; color: var(--ok); font-weight: 600; }
+.state-bad { display: inline-flex; align-items: center; gap: 3px; color: var(--danger); font-weight: 600; }
+
+/* ── 等你决定 ── */
+.decide { padding: 0; overflow: hidden; }
+.decide-h { display: flex; align-items: center; gap: 8px; padding: 11px 16px; font-size: 12px; font-weight: 600; color: var(--accent-text); background: linear-gradient(180deg, var(--accent-bg), transparent); border-bottom: 1px solid var(--sep); }
+.decide-h .dot { color: var(--accent); }
+.decide-h .time { margin-left: auto; color: var(--text-3); font-weight: 500; }
+.decide-body { padding: 12px 16px 16px; }
+.decide-title { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+.decide-meta { margin-top: 2px; font-size: 11px; color: var(--text-2); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.files { margin-top: 10px; padding: 4px 10px; border-radius: 9px; background: var(--fill); }
+.file { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 5px 0; font-size: 12px; }
+.file + .file { border-top: 1px solid var(--sep); }
+.file span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file small { font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.dest { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 11px; color: var(--text-2); }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.resolved { display: flex; align-items: center; gap: 8px; padding: 14px 16px; color: var(--text-2); }
+
+/* ── 开放 / 权限行 ── */
+.offer-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 0; }
+.offer-row + .offer-row { border-top: 1px solid var(--sep); }
+.offer-row > .art { width: 36px; height: 24px; }
+.offer-row > div > strong { display: block; font-weight: 500; }
+.offer-row > div > span { display: block; font-size: 11px; color: var(--text-2); }
+.tag { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 10px; font-size: 11px; font-weight: 600; color: var(--text-2); box-shadow: inset 0 0 0 .5px var(--btn-edge); background: var(--fill); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; }
+.row + .row { border-top: 1px solid var(--sep); }
+.row-main { min-width: 0; }
+.row-main > strong { display: block; font-weight: 500; }
+.row-main > span { display: block; font-size: 11px; color: var(--text-2); }
+.note { margin-top: 8px; padding: 9px 11px; border-radius: 8px; background: var(--fill); font-size: 11px; color: var(--text-2); line-height: 1.55; }
+.note b { color: var(--text); font-weight: 600; }
+.note--warn { background: var(--warn-bg); color: var(--text); }
+.seg { display: inline-flex; flex: none; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--ctl-edge); overflow: hidden; }
+.seg button { height: 28px; padding: 0 12px; font-size: 12px; font-weight: 500; color: var(--text-2); white-space: nowrap; }
+.seg button + button { box-shadow: inset 1px 0 0 var(--ctl-edge); }
+.seg button:hover:not(:disabled):not([aria-pressed="true"]) { background: var(--fill); color: var(--text); }
+.seg button[aria-pressed="true"] { background: var(--accent-bg); color: var(--accent-text); font-weight: 600; }
+.seg button:disabled { opacity: .45; cursor: default; }
+.switch { position: relative; flex: none; width: 36px; height: 20px; border-radius: 10px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--switch-edge); transition: background-color .15s, box-shadow .15s; }
+.switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--switch-edge); transition: transform .15s cubic-bezier(.3, .7, .4, 1), background-color .15s; }
+.switch:hover:not(:disabled) { background: var(--fill); }
+.switch[aria-checked="true"] { background: var(--accent); box-shadow: none; }
+.switch[aria-checked="true"]:hover:not(:disabled) { background: var(--accent-top); }
+.switch[aria-checked="true"]::after { transform: translateX(16px); background: var(--on-accent); }
+.switch:disabled { opacity: .4; }
+.code-box { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 34px; padding: 0 6px 0 12px; border-radius: 8px; background: var(--fill); }
+.code-box .mono { min-width: 0; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grant-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grant { display: grid; align-content: start; justify-items: start; gap: 2px; padding: 0 18px; }
+.grant:first-child { padding-left: 0; }
+.grant + .grant { border-left: 1px solid var(--sep); }
+.grant strong { font-weight: 500; }
+.grant > span { font-size: 11px; color: var(--text-2); min-height: 32px; }
+.grant > :last-child { margin-top: 6px; }
+
+/* ── 单栏分组（这台电脑 / 设置） ── */
+.narrow { max-width: 760px; margin: 0 auto; }
+.narrow .hero { grid-template-columns: 172px minmax(0, 1fr) auto; gap: 24px; padding-bottom: 22px; margin-bottom: 4px; }
+.narrow .hero-art { width: 172px; height: 116px; }
+.narrow .hero h1 { font-size: 26px; }
+.group { margin-top: 26px; }
+.group-h { display: flex; align-items: center; gap: 8px; min-height: 28px; margin: 0 4px 8px; }
+.group-h h2 { font-size: 13px; font-weight: 600; }
+.group-h .count { font-size: 12px; color: var(--text-3); }
+.group-h .btn { margin-left: auto; margin-right: -9px; }
+.group-foot { margin: 8px 4px 0; font-size: 11px; line-height: 1.55; color: var(--text-2); }
+.link { color: var(--accent-text); font-size: inherit; font-weight: 500; }
+.link:hover { text-decoration: underline; }
+.list { overflow: hidden; padding: 0 16px; border-radius: 10px; background: var(--card); box-shadow: var(--card-shadow); }
+.list > * + * { border-top: 1px solid var(--sep); }
+.list > .row { min-height: 54px; padding: 10px 0; }
+.list > .row.stack { display: grid; gap: 10px; justify-content: stretch; align-items: stretch; }
+.row-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.row-lead { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.row-lead > .art { width: 36px; height: 24px; flex: none; }
+.list .note { margin-top: 0; }
+.list .row.confirm { background: var(--danger-bg); box-shadow: -16px 0 0 var(--danger-bg), 16px 0 0 var(--danger-bg); }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.link-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 12px; align-items: center; width: 100%; min-height: 54px; padding: 9px 0; text-align: left; transition: background-color .12s, box-shadow .12s; }
+.link-row:not(.is-static):hover { background: var(--fill); box-shadow: -16px 0 0 var(--fill), 16px 0 0 var(--fill); }
+.link-row:focus-visible { outline-offset: -2px; }
+.link-row > .art { width: 36px; height: 24px; }
+.link-row .row-main strong { display: block; font-weight: 500; }
+.link-row .row-main > span { display: block; font-size: 11px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link-row .chev { color: var(--text-3); transition: transform .12s, color .12s; }
+.link-row:hover .chev { color: var(--text-2); transform: translateX(2px); }
+.link-row .trail { margin-left: 0; font-size: 12px; }
+.select { position: relative; display: inline-flex; align-items: center; flex: none; }
+.select select { appearance: none; -webkit-appearance: none; height: 30px; padding: 0 30px 0 12px; border: 0; border-radius: 8px; background: var(--fill); font-size: 13px; color: var(--text); cursor: pointer; }
+.select select:hover { background: var(--fill-2); }
+.select .i { position: absolute; right: 9px; width: 13px; height: 13px; color: var(--text-2); pointer-events: none; }
+.input { width: 92px; height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--fill); font-family: var(--mono); font-size: 12px; text-align: right; color: var(--text); }
+.input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.app-icon { width: 44px; height: 44px; flex: none; filter: drop-shadow(0 4px 8px rgba(40, 30, 120, .25)); }
+.row.about { min-height: 68px; }
+.side-sep { height: 1px; margin: 10px 10px 6px; background: var(--sidebar-edge); }
+.side-item kbd { margin-left: auto; }
+.side-item.is-over { background: var(--accent-strong); color: #FFFFFF; }
+.side-item.is-over .trail, .side-item.is-over small { color: rgba(255, 255, 255, .82); }
+.lights > span:first-child { display: flex; align-items: center; gap: 8px; }
+.brand { display: flex; align-items: center; gap: 7px; margin-left: 16px; font-size: 13px; }
+/* 窗口外框只有控制按钮跟着系统走；品牌、侧栏和内容三个平台一样 */
+.caption { display: none; align-self: flex-start; height: 40px; margin: 0 -16px 0 4px; }
+.caption button { display: grid; place-items: center; width: 46px; color: var(--text); }
+.caption button:hover { background: var(--fill-2); }
+.caption .is-close:hover { background: #C42B1C; color: #FFFFFF; }
+.caption svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1; }
+:root[data-platform="win"] .caption { display: flex; }
+:root[data-platform="win"] .lights > span:first-child { display: none; }
+:root[data-platform="win"] .brand { margin-left: 0; }
+:root[data-platform="win"] .window { border-radius: 8px; }
+.tag--plan { color: var(--accent-text); background: var(--accent-bg); box-shadow: none; }
+.ok-dot { display: grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--ok-bg); color: var(--ok); }
+.ok-dot .i { stroke-width: 2.4; }
+.input--text { width: 200px; font-family: var(--font); font-size: 13px; text-align: left; }
+
+/* ── 这台电脑：三张等高状态卡，只放状态、一个开关和去设置的入口 ── */
+.narrow--wide { max-width: 900px; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
+.stile { display: flex; flex-direction: column; min-height: 176px; padding: 14px 16px 12px; border-radius: 10px; background: var(--card); box-shadow: var(--card-shadow); }
+.stile-h { display: flex; align-items: center; gap: 9px; margin-bottom: 14px; }
+.stile-h h2 { font-size: 13px; font-weight: 600; }
+.stile-h .switch { margin-left: auto; }
+.stile .tile { width: 28px; height: 28px; border-radius: 8px; background: var(--accent-bg); color: var(--accent-text); }
+.stile .tile .i { width: 15px; height: 15px; }
+.stile-big { font-size: 18px; font-weight: 600; letter-spacing: -.015em; line-height: 1.3; }
+.stile-sub { margin-top: 3px; font-size: 12px; line-height: 1.5; color: var(--text-2); }
+.stile-foot { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 14px; }
+.stile-more { margin-left: auto; margin-right: -6px; gap: 2px; }
+.stile.is-off .stile-big { color: var(--text-2); }
+.stile.is-off .tile { background: var(--fill); color: var(--text-3); }
+
+/* ── 规划中的位置：虚线、透明底，和已经能用的实心卡片分开 ── */
+.offer-row > div > strong .tag, .row-main > strong .tag, .card-h h2 .tag { height: 18px; margin-left: 6px; padding: 0 7px; vertical-align: 1px; font-weight: 600; }
+.tiles > .stile--plan { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 0; padding: 12px 16px; background: transparent; box-shadow: none; border: 1px dashed var(--ctl-edge); }
+.stile--plan .tile { background: var(--fill); color: var(--text-2); }
+.decide.is-plan { background: transparent; box-shadow: none; border: 1px dashed var(--ctl-edge); }
+.decide.is-plan .decide-h { color: var(--text-2); background: none; }
+
+/* ── 算力格：一格 1 GB，面积就是内存；能合并的设备排在同一组 ── */
+.lattice { display: grid; gap: 4px; }
+.lat-group { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 16px; padding: 14px 0; }
+.lat-group + .lat-group { border-top: 1px solid var(--sep); }
+.lat-h { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin-bottom: -6px; font-size: 12px; font-weight: 600; }
+.lat-h .cap { height: 20px; padding: 0 8px; font-size: 11px; }
+.lat-runs { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 18px; }
+.lat-run { display: grid; gap: 7px; padding: 6px; margin: -6px; border-radius: 8px; text-align: left; }
+.lat-run:hover { background: var(--fill); }
+.lat-run small { font-size: 11px; color: var(--text-2); white-space: nowrap; }
+.lat-run small b { font-weight: 600; color: var(--text); }
+.lat-cells { display: grid; grid-auto-flow: column; grid-template-rows: repeat(4, 10px); grid-auto-columns: 10px; gap: 3px; }
+.lat-cells i { border-radius: 2.5px; background: var(--c); }
+.lat-cells.is-closed i { background: none; box-shadow: inset 0 0 0 1px var(--ctl-edge); }
+.lat-cells.is-busy i { animation: lat-pulse 1.8s ease-in-out infinite; animation-delay: calc(var(--n) * -28ms); }
+@keyframes lat-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+.lat-sum { display: grid; justify-items: end; text-align: right; }
+.lat-sum b { font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+.lat-sum span { font-size: 11px; color: var(--text-2); white-space: nowrap; }
+.lat-sum.is-mute b { color: var(--text-3); }
+.capjob { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.capjob-nums { display: grid; justify-items: end; }
+.capjob-nums b { font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+.capjob-nums span { font-size: 11px; color: var(--text-2); }
+.tool-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 8px 0; text-align: left; border-radius: 8px; }
+.tool-row:hover { background: var(--fill); box-shadow: -8px 0 0 var(--fill), 8px 0 0 var(--fill); }
+.tool-row + .tool-row { border-top: 1px solid var(--sep); }
+.tool-row.is-off { color: var(--text-2); }
+.caps-foot { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 4px 0; font-size: 11px; color: var(--text-2); }
+.caps-foot span { display: inline-flex; align-items: center; gap: 5px; }
+
+/* ── 设置：主窗口里工具栏下面的一页，左边分类、右边内容；三个平台一样，不另开窗口 ── */
+.prefs { position: absolute; z-index: 3; inset: 52px 0 0 0; display: grid; grid-template-columns: 212px minmax(0, 1fr); background: var(--main); animation: enter .18s ease-out; }
+.prefs-side { display: flex; flex-direction: column; min-height: 0; padding-top: 16px; border-right: 1px solid var(--sep); }
+.prefs-find { display: flex; align-items: center; gap: 6px; height: 30px; margin: 0 12px 10px; padding: 0 9px; border-radius: 8px; background: var(--fill); color: var(--text-3); }
+.prefs-find:focus-within { box-shadow: 0 0 0 2px var(--accent); }
+.prefs-find input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 12px; color: var(--text); }
+.prefs-nav { flex: 1; min-height: 0; overflow-y: auto; padding: 0 10px 12px; scrollbar-width: thin; scrollbar-color: var(--fill-2) transparent; }
+.pref-item { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; height: 32px; padding: 0 10px; border-radius: 8px; }
+.pref-item:hover { background: var(--side-hover); }
+.pref-item[aria-current="page"] { background: var(--side-active); color: var(--accent-text); font-weight: 500; }
+.pref-item[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 50%; width: 3px; height: 14px; margin-top: -7px; border-radius: 2px; background: var(--accent); }
+.pref-item[aria-current="page"] .tile { color: var(--accent-text); }
+.pref-gap { height: 1px; margin: 8px 10px; background: var(--sep); }
+.tile { display: grid; place-items: center; width: 20px; height: 20px; flex: none; color: var(--text-2); }
+.tile .i { width: 16px; height: 16px; }
+.prefs-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.prefs-bar { flex: none; padding: 24px 36px 0; }
+.prefs-bar h1 { font-size: 20px; font-weight: 700; letter-spacing: -.015em; }
+.prefs-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 36px 40px; scrollbar-width: thin; scrollbar-color: var(--fill-2) transparent; }
+.prefs-body > * { max-width: 680px; }
+.prefs-body > .group:first-child, .prefs-body > .about + .group { margin-top: 0; }
+.prefs-body > .about + .group { margin-top: 8px; }
+.usage-card { padding: 16px; }
+.usage-top { display: flex; align-items: baseline; gap: 10px; }
+.usage-top strong { font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+.usage-top span { font-size: 12px; color: var(--text-2); }
+.usage { display: flex; gap: 2px; height: 10px; margin: 12px 0 10px; border-radius: 5px; overflow: hidden; background: var(--track); }
+.usage i { display: block; height: 100%; min-width: 3px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 11px; color: var(--text-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 8px; height: 8px; border-radius: 2px; }
+.legend b { color: var(--text); font-weight: 600; }
+.about { display: grid; justify-items: center; gap: 4px; padding: 18px 0 26px; text-align: center; }
+.about .logo-mark { margin-bottom: 8px; box-shadow: 0 0 0 .5px rgba(30, 16, 80, .35), 0 14px 30px -8px rgba(50, 30, 140, .45); }
+.about .wordmark { font-size: 26px; }
+.about p { color: var(--text-2); }
+
+/* ── 远程工作区 ── */
+.content.is-flush { display: flex; padding: 0; overflow: hidden; }
+.ws { display: flex; flex-direction: column; width: 100%; min-width: 0; min-height: 0; animation: enter .22s ease-out; }
+.ws-bar { display: flex; align-items: center; gap: 12px; padding: 12px 20px; flex: none; border-bottom: 1px solid var(--sep); background: linear-gradient(90deg, var(--accent-bg), transparent 75%); }
+.ws-bar > .art { width: 42px; height: 28px; flex: none; }
+.ws-who { flex: 1; min-width: 0; }
+.ws-who strong { display: block; font-weight: 600; }
+.ws-who span { display: block; font-size: 11px; color: var(--text-2); }
+.ws-bar-actions { display: flex; gap: 8px; margin-left: 4px; }
+.btn.is-on { background: var(--primary); color: var(--on-primary); }
+.btn.is-on:hover:not(:disabled) { background: var(--primary-hover); }
+.ws-relay { flex: none; padding: 8px 20px; font-size: 11px; color: var(--text); background: var(--warn-bg); border-bottom: 1px solid var(--sep); }
+.ws-tools { display: flex; align-items: center; gap: 12px; height: 46px; padding: 0 20px; flex: none; border-bottom: 1px solid var(--sep); }
+.crumbs { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.crumbs button { padding: 3px 7px; border-radius: 6px; color: var(--text-2); font-weight: 500; }
+.crumbs button:hover { background: var(--fill); color: var(--text); }
+.crumbs .here { padding: 3px 7px; font-weight: 600; }
+.crumbs > .i { width: 12px; height: 12px; color: var(--text-3); }
+.crumb-count { margin-left: 6px; font-size: 11px; color: var(--text-3); }
+.ws-tools-r { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.ws-body { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 280px; }
+.ws-body.is-over::after { content: attr(data-drop-label); position: absolute; inset: 10px; display: grid; place-items: center; border: 2px dashed var(--accent); border-radius: 12px; background: color-mix(in srgb, var(--accent-bg) 80%, var(--main)); font-weight: 600; color: var(--accent-text); pointer-events: none; }
+.ws-files { min-width: 0; overflow-y: auto; padding: 0 12px 16px; scrollbar-width: thin; scrollbar-color: var(--fill-2) transparent; }
+.ws-head, .ws-row { display: grid; grid-template-columns: minmax(0, 1fr) 112px 76px 112px; gap: 12px; align-items: center; padding: 0 10px; }
+.ws-head { position: sticky; top: 0; z-index: 1; height: 32px; font-size: 11px; font-weight: 600; color: var(--text-2); background: var(--main); border-bottom: 1px solid var(--sep); margin-bottom: 4px; }
+.ws-row { width: 100%; height: 34px; border-radius: 6px; text-align: left; }
+.ws-row:hover { background: var(--fill-2); }
+.ws-row.is-sel { background: var(--side-active); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
+.ws-row.is-sel .nm b { color: var(--accent-text); }
+.ws-row .nm { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.ws-row .nm b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-row > span:not(.nm) { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ws-row .thumb { zoom: .5; }
+.ws-row .fic { width: 20px; height: 16px; flex: none; }
+.ws-row em { flex: none; padding: 1px 6px; border-radius: 5px; font-size: 10px; font-style: normal; font-weight: 600; }
+.ws-row .editing { color: var(--warn); background: var(--warn-bg); }
+.ws-row .fresh { color: var(--ok); background: var(--ok-bg); }
+.ws-preview { display: flex; flex-direction: column; gap: 14px; min-height: 0; padding: 20px; overflow-y: auto; border-left: 1px solid var(--sep); }
+.pv-art { display: grid; place-items: center; height: 124px; flex: none; border-radius: 12px; background: radial-gradient(closest-side, var(--accent-bg), transparent), var(--fill); }
+.pv-art .thumb { zoom: 2; }
+.pv-name { font-size: 15px; font-weight: 600; letter-spacing: -.01em; word-break: break-all; }
+.pv-meta { margin-top: 2px; font-size: 12px; color: var(--text-2); }
+.kv { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 6px 10px; font-size: 12px; }
+.kv dt { color: var(--text-3); }
+.kv dd { margin: 0; min-width: 0; }
+.pv-actions { display: grid; gap: 8px; }
+.pv-actions > .btn { width: 100%; }
+.pv-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pv-note { font-size: 11px; line-height: 1.55; color: var(--text-2); }
+.ws-preview .note { margin: 0; }
+
+/* ── 远程终端：始终用深色，像系统终端 ── */
+.term { display: flex; flex-direction: column; height: 228px; flex: none; color: #E7E7EC; background: #131317; border-top: .5px solid rgba(0, 0, 0, .5); }
+.term-h { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 8px 0 14px; flex: none; font-size: 12px; background: #1D1D22; border-bottom: .5px solid rgba(255, 255, 255, .07); }
+.term-tab { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: #FFFFFF; }
+.term-warn { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 99px; font-size: 11px; font-weight: 500; color: #FFC76E; background: rgba(255, 180, 60, .14); }
+.term-sp { flex: 1; }
+.term-h .btn--plain { color: #A9A9B2; }
+.term-h .btn--plain:hover:not(:disabled) { color: #FFFFFF; background: rgba(255, 255, 255, .08); }
+.term-body { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 16px 12px; font-family: var(--mono); font-size: 12px; line-height: 1.65; white-space: pre-wrap; word-break: break-all; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .15) transparent; }
+.term-body .ps { color: #A99BFF; }
+.tl-sys { color: #7D7D88; }
+.tl-cmd { color: #FFFFFF; }
+.tl-out { color: #D2D2DA; }
+.tl-err { color: #FF8C82; }
+.tl-mod { color: #FFC76E; }
+.tl-add { color: #7EE2A8; }
+.term-in { display: flex; align-items: center; gap: 8px; }
+.term-in input { flex: 1; min-width: 0; padding: 0; border: 0; outline: none; background: none; font: inherit; color: #FFFFFF; caret-color: #A99BFF; }
+
+/* ── 配对 ── */
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.pair-code { font-family: var(--mono); font-size: 40px; font-weight: 600; letter-spacing: .14em; font-variant-numeric: tabular-nums; line-height: 1.1; margin: 8px 0 4px; }
+.steps { display: grid; gap: 14px; counter-reset: step; }
+.step { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; align-items: start; }
+.step::before { counter-increment: step; content: counter(step); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--fill-2); font-size: 12px; font-weight: 700; color: var(--text-2); }
+.step.is-done::before { content: "✓"; background: var(--ok-bg); color: var(--ok); }
+.step.is-now::before { background: var(--accent-strong); color: #FFFFFF; }
+.step strong { display: block; font-weight: 600; }
+.step span { display: block; font-size: 12px; color: var(--text-2); }
+.spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--track); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── 命令面板（⌘K / Ctrl+K）：设备、共享位置、操作、设置、往来一处搜 ── */
+.palette { position: absolute; inset: 0; z-index: 50; display: flex; justify-content: center; align-items: flex-start; padding-top: 84px; background: rgba(16, 12, 40, .16); animation: fade .12s ease-out; }
+:root[data-theme="dark"] .palette { background: rgba(0, 0, 0, .42); }
+@keyframes fade { from { opacity: 0; } }
+.pal-box { display: flex; flex-direction: column; width: min(600px, calc(100% - 48px)); max-height: min(470px, calc(100% - 120px)); border-radius: 12px; overflow: hidden; background: var(--card); box-shadow: 0 0 0 1px var(--card-edge), 0 28px 70px -16px rgba(20, 14, 60, .38), 0 4px 12px rgba(20, 14, 60, .08); animation: pal-in .16s cubic-bezier(.2, .8, .3, 1); }
+@keyframes pal-in { from { opacity: 0; transform: translateY(-6px) scale(.99); } }
+.pal-in { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px; flex: none; border-bottom: 1px solid var(--sep); color: var(--text-3); }
+.pal-in .i { width: 18px; height: 18px; }
+.pal-in input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font-size: 15px; color: var(--text); }
+.pal-in input::placeholder { color: var(--text-3); }
+.pal-list { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 8px 8px; scrollbar-width: thin; scrollbar-color: var(--fill-2) transparent; }
+.pal-g { padding: 10px 10px 4px; font-size: 11px; font-weight: 600; color: var(--text-3); }
+.pal-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 5px 10px; border-radius: 8px; text-align: left; }
+.pal-item[aria-selected="true"] { background: var(--side-active); }
+.pal-item[aria-selected="true"] .pal-t { color: var(--accent-text); }
+.pal-item[aria-selected="true"]::after { content: "↵"; flex: none; font-size: 12px; color: var(--accent-text); }
+.pal-ic { display: grid; place-items: center; width: 30px; height: 22px; flex: none; color: var(--text-2); }
+.pal-ic .art { width: 30px; height: 20px; }
+.pal-ic .folder-ic { width: 20px; height: 16px; }
+.pal-ic .thumb { zoom: .5; }
+.pal-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pal-t { font-weight: 500; }
+.pal-t mark { background: none; color: var(--accent-text); font-weight: 700; }
+.pal-s { margin-left: 8px; font-size: 12px; color: var(--text-3); }
+.pal-empty { padding: 30px 16px 34px; text-align: center; color: var(--text-2); }
+.pal-empty strong { display: block; margin-bottom: 2px; font-weight: 600; color: var(--text); }
+.pal-foot { display: flex; gap: 16px; padding: 8px 16px; flex: none; border-top: 1px solid var(--sep); font-size: 11px; color: var(--text-3); }
+.pal-foot span { display: inline-flex; align-items: center; gap: 4px; }
+
+/* ── 右键菜单：设备和远程文件上都有，Esc 或点别处关闭 ── */
+.ctx { position: fixed; z-index: 60; min-width: 220px; max-width: 300px; padding: 5px; border-radius: 10px; background: var(--card); box-shadow: 0 0 0 1px var(--card-edge), 0 16px 40px -10px rgba(20, 14, 60, .3), 0 2px 6px rgba(20, 14, 60, .08); animation: fade .08s ease-out; }
+.ctx-h { padding: 6px 10px 4px; font-size: 11px; font-weight: 600; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctx-item { display: flex; align-items: center; gap: 10px; width: 100%; height: 30px; padding: 0 10px; border-radius: 6px; font-size: 13px; }
+.ctx-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctx-item .i { color: var(--text-2); }
+.ctx-item:hover:not(:disabled), .ctx-item:focus-visible { background: var(--side-active); color: var(--accent-text); outline: none; }
+.ctx-item:hover:not(:disabled) .i, .ctx-item:focus-visible .i { color: var(--accent-text); }
+.ctx-item:disabled { opacity: .4; }
+.ctx-item.is-danger, .ctx-item.is-danger .i { color: var(--danger); }
+.ctx-item.is-danger:hover:not(:disabled), .ctx-item.is-danger:focus-visible { background: var(--danger-bg); color: var(--danger); }
+.ctx-sep { height: 1px; margin: 5px 6px; background: var(--sep); }
+
+/* ── 连接路线：这台电脑到对方走哪条路，一眼看清；正在传时线上有数据在走 ── */
+.route-line { display: flex; align-items: flex-start; padding: 14px 0 2px; }
+.route-node { display: grid; justify-items: center; gap: 5px; flex: 0 1 92px; min-width: 60px; font-size: 11px; text-align: center; }
+.route-node .art { width: 42px; height: 28px; }
+.route-node b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--text); }
+.route-node.is-relay { flex-basis: 64px; }
+.relay-ic { display: grid; place-items: center; width: 34px; height: 28px; border-radius: 8px; color: var(--warn); background: var(--warn-bg); }
+.route-seg { position: relative; flex: 1; min-width: 44px; height: 28px; }
+.route-seg::before { content: ""; position: absolute; left: 4px; right: 4px; top: 13px; height: 2px; border-radius: 1px; background: var(--accent); }
+.route-seg.is-direct::before { background: repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 10px); }
+.route-seg.is-relay::before { background: var(--warn); }
+.route-seg.is-off::before { background: repeating-linear-gradient(90deg, var(--text-3) 0 3px, transparent 3px 7px); opacity: .7; }
+.route-seg > span { position: absolute; left: 0; right: 0; top: -11px; font-size: 11px; color: var(--text-2); text-align: center; white-space: nowrap; }
+.route-seg .x { position: absolute; left: 50%; top: 5px; display: grid; place-items: center; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; color: var(--text-3); background: var(--card); box-shadow: 0 0 0 1px var(--ctl-edge); }
+.route-seg i { position: absolute; top: 11px; left: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); animation: flow 1.4s linear infinite; }
+.route-seg.is-relay i { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-bg); }
+.route-seg i + i { animation-delay: -.7s; }
+@keyframes flow { from { left: 4px; opacity: 0; } 15%, 85% { opacity: 1; } to { left: calc(100% - 10px); opacity: 0; } }
+.route-note { margin-top: 12px; font-size: 11px; line-height: 1.55; color: var(--text-2); }
+.route-note b { font-weight: 600; color: var(--text); }
+.route-note.is-warn { padding: 9px 11px; border-radius: 8px; color: var(--text); background: var(--warn-bg); }
+
+/* ── 空状态：说清楚这里会出现什么、现在能做什么 ── */
+.empty { display: grid; justify-items: center; gap: 4px; padding: 40px 24px 44px; border-radius: 10px; text-align: center; background: var(--card); box-shadow: var(--card-shadow); }
+.empty-ic { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 8px; border-radius: 12px; color: var(--accent-text); background: var(--accent-bg); }
+.empty-ic .i { width: 22px; height: 22px; }
+.empty strong { font-size: 15px; font-weight: 600; }
+.empty p { max-width: 380px; font-size: 12px; color: var(--text-2); }
+.empty .btn { margin-top: 12px; }
+.side-empty { margin: 2px 4px 4px; padding: 8px 10px; border-radius: 8px; border: 1px dashed var(--ctl-edge); font-size: 12px; color: var(--text-3); }
+
+/* ── 首次打开：三步，做完一步打一个勾 ── */
+.welcome { padding-top: 14px; }
+.wel-hero { display: flex; align-items: center; gap: 20px; }
+.wel-hero .logo-mark { box-shadow: 0 0 0 .5px rgba(30, 16, 80, .35), 0 12px 26px -8px rgba(50, 30, 140, .45); }
+.wel-hero h1 { font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+.wel-hero p { max-width: 520px; margin-top: 4px; color: var(--text-2); }
+.wel-progress { display: flex; align-items: center; gap: 12px; margin: 28px 2px 10px; font-size: 12px; color: var(--text-2); }
+.wel-progress .bar { flex: 1; margin: 0; }
+.wel-steps { margin: 0; padding: 0; list-style: none; counter-reset: wel; border-radius: 10px; overflow: hidden; background: var(--card); box-shadow: var(--card-shadow); }
+.wel-step { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 14px; align-items: center; min-height: 68px; padding: 12px 16px; }
+.wel-step + .wel-step { border-top: 1px solid var(--sep); }
+.wel-step::before { counter-increment: wel; content: counter(wel); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--fill-2); font-size: 12px; font-weight: 700; color: var(--text-2); }
+.wel-step.is-done::before { content: "✓"; background: var(--ok-bg); color: var(--ok); }
+.wel-hint { margin: 10px 2px 0; font-size: 12px; color: var(--text-2); }
+.wel-promise { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 22px 2px 0; font-size: 12px; color: var(--text-2); }
+.wel-promise span { display: inline-flex; align-items: center; gap: 6px; }
+.wel-promise .i { color: var(--accent-text); }
+.wel-skip { display: flex; justify-content: center; margin-top: 26px; }
+
+/* ── 提示与演示条 ── */
+.toasts { position: absolute; left: 50%; bottom: 22px; z-index: 30; display: grid; gap: 8px; justify-items: center; transform: translateX(-50%); pointer-events: none; }
+.toast { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 10px; font-weight: 500; white-space: nowrap; color: var(--text); background: var(--toolbar); backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 0 0 .5px var(--card-edge), 0 10px 30px -6px var(--sh2), 0 2px 6px var(--sh1); animation: enter .2s ease-out; }
+.toast .i { color: var(--ok); }
+.toast .i.muted { color: var(--text-2); }
+.toast.has-undo { padding-right: 6px; pointer-events: auto; }
+.toast-undo { height: 26px; margin-left: 6px; padding: 0 10px; border-radius: 6px; font-weight: 600; color: var(--accent-text); }
+.toast-undo:hover { background: var(--accent-bg); }
+.demo { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; font-size: 12px; color: var(--text); }
+.demo .pill { display: inline-flex; padding: 3px; border-radius: 99px; background: rgba(255,255,255,.4); backdrop-filter: blur(20px); box-shadow: inset 0 0 0 .5px rgba(0,0,0,.08); }
+:root[data-theme="dark"] .demo .pill { background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.1); }
+.demo .pill button { height: 26px; padding: 0 12px; border-radius: 99px; }
+.demo .pill button[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 3px var(--sh1), 0 0 0 .5px var(--card-edge); font-weight: 600; }
+.demo .label { font-weight: 600; }
+
+@media (max-width: 1120px) {
+  .stats { display: none; }
+  .hero { grid-template-columns: 200px minmax(0, 1fr); }
+  .hero-art { width: 200px; height: 134px; }
+}
+@container main (max-width: 820px) {
+  .grid2 { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
+  .grid2 > .col { display: contents; }
+  .grid2 .decide { order: -1; }
+  .pair { grid-template-columns: minmax(0, 1fr); }
+  .grant-cols { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .grant { padding: 0; }
+  .grant + .grant { border-left: 0; border-top: 1px solid var(--sep); padding-top: 12px; }
+  .narrow .hero { grid-template-columns: 150px minmax(0, 1fr); }
+  .narrow .hero-art { width: 150px; height: 100px; }
+  .narrow .stats { display: none; }
+  .tiles { grid-template-columns: minmax(0, 1fr); }
+  .tiles > .stile--plan { grid-template-columns: auto minmax(0, 1fr); }
+  .stile--plan > .btn { grid-column: 2; justify-self: start; }
+  .stile { min-height: 0; padding-bottom: 10px; }
+  .stile-h { margin-bottom: 8px; }
+  .stile-foot { padding-top: 10px; }
+  .ws-body { grid-template-columns: minmax(0, 1fr) 232px; }
+  .ws-head, .ws-row { grid-template-columns: minmax(0, 1fr) 96px 68px; }
+  .ws-head > :nth-child(4), .ws-row > :nth-child(4) { display: none; }
+  .ws-who span, .ws-bar > .cap { display: none; }
+}
+@media (max-width: 980px) {
+  .window { grid-template-columns: 220px minmax(0, 1fr); }
+  .search { width: 160px; }
+}
+@media (max-width: 760px) {
+  body { padding: 0; gap: 0; }
+  .window { width: 100%; height: 100vh; border-radius: 0; grid-template-columns: minmax(0, 1fr); }
+  .sidebar { display: none; }
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .demo { padding: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="g-shadow"><stop offset="0" stop-color="#000" stop-opacity=".32"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+    <linearGradient id="g-bezel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34353B"/><stop offset="1" stop-color="#16171B"/></linearGradient>
+    <linearGradient id="g-lid-edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".45"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".04"/></linearGradient>
+    <linearGradient id="g-alu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6F7F9"/><stop offset=".55" stop-color="#DADDE2"/><stop offset="1" stop-color="#B7BBC3"/></linearGradient>
+    <linearGradient id="g-alu-front" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FAFBFC"/><stop offset=".6" stop-color="#DEE1E6"/><stop offset="1" stop-color="#C9CDD4"/></linearGradient>
+    <linearGradient id="g-alu-top" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#E9EBEF"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient>
+    <linearGradient id="g-alu-side" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B4B8C0"/><stop offset="1" stop-color="#9599A2"/></linearGradient>
+    <linearGradient id="g-scoop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9ADB5"/><stop offset="1" stop-color="#D3D6DB"/></linearGradient>
+    <linearGradient id="g-glare" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".26"/><stop offset=".55" stop-color="#FFFFFF" stop-opacity=".04"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+    <linearGradient id="g-wall-warm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C8BCFF"/><stop offset=".5" stop-color="#7B62E6"/><stop offset="1" stop-color="#3F2DB0"/></linearGradient>
+    <linearGradient id="g-wall-cool" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B7C6FF"/><stop offset=".5" stop-color="#6A73EE"/><stop offset="1" stop-color="#2E2A8C"/></linearGradient>
+    <linearGradient id="g-wall-teal" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#1E3F8C"/><stop offset=".55" stop-color="#2F7FD6"/><stop offset="1" stop-color="#7FE3D6"/></linearGradient>
+    <linearGradient id="g-nas" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#454952"/><stop offset="1" stop-color="#23252B"/></linearGradient>
+    <linearGradient id="g-folder-back" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8D7DF0"/><stop offset="1" stop-color="#6A58DE"/></linearGradient>
+    <linearGradient id="g-folder-front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9AEF8"/><stop offset="1" stop-color="#8F80EE"/></linearGradient>
+    <pattern id="p-lattice" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="1" fill="#FFFFFF" fill-opacity=".3"/></pattern>
+    <clipPath id="c-laptop"><rect x="45" y="15" width="150" height="96" rx="3.5"/></clipPath>
+    <clipPath id="c-monitor"><rect x="31" y="13" width="178" height="104" rx="3"/></clipPath>
+  </defs>
+  <symbol id="art-folder" viewBox="0 0 24 20"><path d="M1 3.5A1.5 1.5 0 0 1 2.5 2h6l2 2h10A1.5 1.5 0 0 1 22 5.5v11A1.5 1.5 0 0 1 20.5 18h-18A1.5 1.5 0 0 1 1 16.5z" fill="url(#g-folder-back)"/><path d="M1 7.5A1.5 1.5 0 0 1 2.5 6h18A1.5 1.5 0 0 1 22 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-18A1.5 1.5 0 0 1 1 16.5z" fill="url(#g-folder-front)"/><path d="M2.5 6.6h18" stroke="#fff" stroke-opacity=".5" stroke-width=".8"/></symbol>
+</svg>
+<div id="sprite"></div>
+
+<div class="window" id="win">
+  <aside class="sidebar" aria-label="位置">
+    <div class="lights"><span aria-hidden="true"><i></i><i></i><i></i></span><span class="brand"><span class="logo-mark" style="--s:20px;border-radius:5px"></span><span class="wordmark">Neko<b>Lattice</b></span></span></div>
+    <nav class="side-scroll" id="side"></nav>
+    <div class="side-foot" id="sideFoot"></div>
+  </aside>
+  <section class="main">
+    <header class="toolbar">
+      <div class="nav-btns"><button type="button" class="tb-btn" id="backBtn" aria-label="后退" data-action="back"></button><button type="button" class="tb-btn" aria-label="前进" disabled></button></div>
+      <div class="tb-title" id="tbTitle"></div>
+      <div class="tb-right">
+        <button type="button" class="search" data-action="palette" aria-haspopup="dialog"></button>
+        <button type="button" class="btn btn--primary" id="sendBtn" data-action="send-file">发送</button>
+      </div>
+      <div class="caption" role="group" aria-label="窗口控制"><button type="button" aria-label="最小化"><svg viewBox="0 0 10 10"><path d="M0 5.5h10"/></svg></button><button type="button" aria-label="最大化"><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" rx="1.5"/></svg></button><button type="button" class="is-close" aria-label="关闭"><svg viewBox="0 0 10 10"><path d="M.5 .5l9 9M9.5 .5l-9 9"/></svg></button></div>
+    </header>
+    <div class="content" id="content"></div>
+    <div class="prefs" id="prefs" role="region" aria-labelledby="prefsTitle" hidden>
+      <aside class="prefs-side">
+        <label class="prefs-find"><svg class="i sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span class="sr">搜索设置</span><input id="prefsFind" placeholder="搜索设置" autocomplete="off"></label>
+        <nav class="prefs-nav" id="prefsNav" aria-label="设置分类"></nav>
+      </aside>
+      <section class="prefs-main">
+        <header class="prefs-bar"><h1 id="prefsTitle">通用</h1></header>
+        <div class="prefs-body" id="prefsBody"></div>
+      </section>
+    </div>
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+  </section>
+  <div class="palette" id="palette" hidden>
+    <div class="pal-box" role="dialog" aria-modal="true" aria-label="命令面板">
+      <label class="pal-in"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span class="sr">搜索</span><input id="palInput" role="combobox" aria-expanded="true" aria-controls="palList" aria-autocomplete="list" placeholder="搜索设备、共享文件夹、文件或设置…" autocomplete="off" spellcheck="false"></label>
+      <div class="pal-list" id="palList" role="listbox" aria-label="结果"></div>
+      <footer class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>↵</kbd> 打开</span><span><kbd>esc</kbd> 关闭</span></footer>
+    </div>
+  </div>
+  <div class="ctx" id="ctx" role="menu" hidden></div>
+</div>
+
+<div class="demo">
+  <span class="label">方向 A</span>
+  <div class="pill" role="group" aria-label="窗口外框"><button type="button" data-platform-set="mac">macOS</button><button type="button" data-platform-set="win">Windows</button></div>
+  <div class="pill" role="group" aria-label="演示状态"><button type="button" data-demo-first="0">日常</button><button type="button" data-demo-first="1">首次打开</button></div>
+  <div class="pill" role="group" aria-label="外观"><button type="button" data-theme-set="light">浅色</button><button type="button" data-theme-set="dark">深色</button></div>
+</div>
+
+<script>
+const ICONS = {
+  back: '<path d="M15 5l-7 7 7 7"/>', fwd: '<path d="M9 5l7 7-7 7"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', checkCircle: '<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16.2 9.6"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>', alert: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  wifi: '<path d="M3 9.5a13 13 0 0 1 18 0M6 13a8.5 8.5 0 0 1 12 0M9 16.5a4 4 0 0 1 6 0"/><path d="M12 20h.01"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  relay: '<circle cx="5" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="12" cy="6" r="2"/><path d="M6.6 10.8l3.8-3.6M13.6 7.2l3.8 3.6"/>',
+  battery: '<rect x="3" y="7" width="16" height="10" rx="2.5"/><path d="M21 10.5v3"/><rect x="5" y="9" width="8" height="6" rx="1" fill="currentColor" stroke="none"/>',
+  terminal: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 10l3 2-3 2M12.5 15H17"/>',
+  spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+  more: '<circle cx="6" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="18" cy="12" r="1.2" fill="currentColor"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/>',
+  inbox: '<path d="M4 13l2.4-7.2A1.2 1.2 0 0 1 7.5 5h9a1.2 1.2 0 0 1 1.1.8L20 13v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 13h4.5l1 2h5l1-2H20"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  bot: '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9.5 16.5h5"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  shield: '<path d="M12 3l7 3v5.5c0 4.4-3 8-7 9.5-4-1.5-7-5.1-7-9.5V6z"/><path d="M9 12l2 2 4-4"/>',
+  send: '<path d="M20.5 3.5L10 14"/><path d="M20.5 3.5l-6.5 17-4-6.5-6.5-4z"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  chev: '<path d="M9.5 6l6 6-6 6"/>',
+  updown: '<path d="M8 9.5l4-4 4 4M8 14.5l4 4 4-4"/>',
+  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  folderOpen: '<path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5V17a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 17z"/>',
+  ext: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>',
+  disk: '<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7 14.5h.01M11 14.5h6"/>',
+  sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  trash: '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/><path d="M10 11v5M14 11v5"/>',
+  pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  undo: '<path d="M9 5L4 10l5 5"/><path d="M4 10h10a6 6 0 0 1 0 12h-2"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  chip: '<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 3.5V7M14 3.5V7M10 17v3.5M14 17v3.5M3.5 10H7M3.5 14H7M17 10h3.5M17 14h3.5"/>'
+};
+const ic = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = (s, r = document) => r.querySelector(s);
+/* 跟平台走的只有快捷键和托盘的叫法 */
+const key = (k) => (state.platform === 'mac' ? `⌘${k}` : `Ctrl+${k}`);
+const trayName = () => (state.platform === 'mac' ? '菜单栏' : '任务栏通知区域');
+const MB = 1024 * 1024;
+const fmt = (b) => b < 1024 ? `${Math.round(b)} B` : b < MB ? `${Math.round(b / 1024)} KB` : b < 1024 * MB ? `${(b / MB).toFixed(1)} MB` : `${(b / 1024 / MB).toFixed(2)} GB`;
+const extOf = (name) => { const m = /\.([a-z0-9]+)$/i.exec(name); return m ? m[1].toUpperCase().slice(0, 4) : 'TXT'; };
+const thumb = (name, cls = '') => `<span class="thumb ${cls}" data-ext="${esc(extOf(name))}" aria-hidden="true"></span>`;
+const folder = () => '<span class="folder-tile" aria-hidden="true"><svg viewBox="0 0 24 20"><use href="#art-folder"/></svg></span>';
+
+/* ── 设备插画（原创造型） ── */
+function laptopArt(id, wall) {
+  return `<symbol id="${id}" viewBox="0 0 240 160">
+    <ellipse cx="120" cy="140" rx="104" ry="9" fill="url(#g-shadow)"/>
+    <rect x="38" y="8" width="164" height="110" rx="9" fill="url(#g-bezel)"/>
+    <rect x="38.5" y="8.5" width="163" height="109" rx="8.5" fill="none" stroke="url(#g-lid-edge)"/>
+    <rect x="45" y="15" width="150" height="96" rx="3.5" fill="url(#${wall})"/>
+    <g clip-path="url(#c-laptop)">
+      <circle cx="70" cy="34" r="34" fill="#FFFFFF" opacity=".16"/>
+      <circle cx="176" cy="104" r="40" fill="#000000" opacity=".12"/>
+      <rect x="45" y="15" width="150" height="96" fill="url(#p-lattice)"/>
+      <rect x="62" y="30" width="116" height="68" rx="4" fill="#FFFFFF" opacity=".95"/>
+      <path d="M66 30H88V98H66a4 4 0 0 1-4-4V34a4 4 0 0 1 4-4z" fill="#EFECFC"/>
+      <rect x="66" y="35" width="8" height="8" rx="2" fill="#6E5CDC"/>
+      <rect x="66" y="49" width="18" height="3" rx="1.5" fill="#6E5CDC" opacity=".55"/><rect x="66" y="56" width="15" height="3" rx="1.5" fill="#CFC8F3"/><rect x="66" y="63" width="17" height="3" rx="1.5" fill="#CFC8F3"/>
+      <rect x="95" y="36" width="36" height="4" rx="2" fill="#C9CDD6"/>
+      <rect x="95" y="45" width="76" height="20" rx="3" fill="#F4F2FD" stroke="#CFC8F3" stroke-width=".8" stroke-dasharray="2.5 2"/>
+      <rect x="95" y="71" width="58" height="3" rx="1.5" fill="#E1E4EA"/><rect x="95" y="78" width="70" height="3" rx="1.5" fill="#E1E4EA"/><rect x="95" y="85" width="46" height="3" rx="1.5" fill="#E1E4EA"/>
+    </g>
+    <path d="M45 15H128L72 111H45Z" fill="url(#g-glare)"/>
+    <path d="M12 118H228a3 3 0 0 1 3 3v1.5a8 8 0 0 1-8 8H17a8 8 0 0 1-8-8V121a3 3 0 0 1 3-3Z" fill="url(#g-alu)"/>
+    <path d="M14 118.6H226" stroke="#FFFFFF" stroke-opacity=".9" stroke-width=".8"/>
+    <rect x="100" y="118" width="40" height="4" rx="2" fill="url(#g-scoop)"/>
+    <path d="M18 130H222" stroke="#000000" stroke-opacity=".14"/>
+  </symbol>`;
+}
+const SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  ${laptopArt('art-laptop-pro', 'g-wall-warm')}
+  ${laptopArt('art-laptop-air', 'g-wall-cool')}
+  <symbol id="art-tower" viewBox="0 0 240 160">
+    <ellipse cx="124" cy="146" rx="66" ry="8" fill="url(#g-shadow)"/>
+    <path d="M158 24L174 13V131L158 143Z" fill="url(#g-alu-side)"/>
+    <path d="M84 24L100 13H174L158 24Z" fill="url(#g-alu-top)"/>
+    <rect x="78" y="22" width="82" height="122" rx="8" fill="url(#g-alu-front)"/>
+    <rect x="78.5" y="22.5" width="81" height="121" rx="7.5" fill="none" stroke="#FFFFFF" stroke-opacity=".85"/>
+    <rect x="78.5" y="22.5" width="81" height="121" rx="7.5" fill="none" stroke="#000000" stroke-opacity=".08"/>
+    <g stroke="#1E2026" stroke-opacity=".16" stroke-width="1.5" stroke-linecap="round">
+      <path d="M92 36H146M92 41H146M92 46H146M92 51H146M92 56H146M92 61H146M92 66H146M92 71H146"/>
+    </g>
+    <rect x="90" y="116" width="13" height="5" rx="2.5" fill="#2A2C33"/><rect x="108" y="116" width="13" height="5" rx="2.5" fill="#2A2C33"/>
+    <circle cx="140" cy="118.5" r="3.4" fill="#2A2C33"/><circle cx="140" cy="118.5" r="1.4" fill="#4A4D55"/>
+    <circle cx="119" cy="96" r="7" fill="#35E07A" opacity=".18"/><circle cx="119" cy="96" r="2.3" fill="#35E07A"/>
+    <path d="M160 26L172 18" stroke="#FFFFFF" stroke-opacity=".6"/>
+  </symbol>
+  <symbol id="art-monitor" viewBox="0 0 240 160">
+    <ellipse cx="120" cy="148" rx="62" ry="7" fill="url(#g-shadow)"/>
+    <path d="M107 118h26l6 26h-38z" fill="url(#g-alu-side)"/>
+    <rect x="82" y="141" width="76" height="7" rx="3.5" fill="url(#g-alu)"/>
+    <rect x="26" y="8" width="188" height="116" rx="7" fill="url(#g-bezel)"/>
+    <rect x="26.5" y="8.5" width="187" height="115" rx="6.5" fill="none" stroke="url(#g-lid-edge)"/>
+    <rect x="31" y="13" width="178" height="104" rx="3" fill="url(#g-wall-teal)"/>
+    <g clip-path="url(#c-monitor)">
+      <path d="M31 92C70 70 120 100 209 64V117H31Z" fill="#FFFFFF" opacity=".12"/>
+      <path d="M31 104C90 86 140 110 209 88V117H31Z" fill="#FFFFFF" opacity=".1"/>
+      <rect x="50" y="28" width="86" height="58" rx="4" fill="#FFFFFF" opacity=".94"/>
+      <rect x="50" y="28" width="86" height="9" rx="4" fill="#EEF2F8"/>
+      <rect x="124" y="31" width="8" height="3" rx="1.5" fill="#C5CBD6"/>
+      <rect x="57" y="45" width="40" height="3" rx="1.5" fill="#C5CBD6"/><rect x="57" y="52" width="68" height="3" rx="1.5" fill="#E2E6EE"/><rect x="57" y="59" width="56" height="3" rx="1.5" fill="#E2E6EE"/><rect x="57" y="68" width="30" height="10" rx="3" fill="#3D7BE8"/>
+      <rect x="120" y="50" width="76" height="48" rx="4" fill="#FFFFFF" opacity=".7"/>
+      <rect x="31" y="108" width="178" height="9" fill="#FFFFFF" opacity=".55"/>
+      <rect x="104" y="110" width="5" height="5" rx="1.2" fill="#3D7BE8"/><rect x="112" y="110" width="5" height="5" rx="1.2" fill="#5A6475"/><rect x="120" y="110" width="5" height="5" rx="1.2" fill="#E4A93A"/><rect x="128" y="110" width="5" height="5" rx="1.2" fill="#5A6475"/>
+    </g>
+    <path d="M31 13H118L60 117H31Z" fill="url(#g-glare)"/>
+  </symbol>
+  <symbol id="art-appicon" viewBox="0 0 64 64">
+    <defs>
+      <linearGradient id="g-app" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8C9BFF"/><stop offset=".55" stop-color="#5B5FE0"/><stop offset="1" stop-color="#3A2F9E"/></linearGradient>
+      <radialGradient id="g-app-glow" cx=".3" cy=".2" r=".8"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".45"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#g-app)"/>
+    <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#g-app-glow)"/>
+    <rect x="2.5" y="2.5" width="59" height="59" rx="13.5" fill="none" stroke="#FFFFFF" stroke-opacity=".28"/>
+    <g stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity=".9">
+      <path d="M32 15L48 32L32 49L16 32Z" fill="none" stroke-opacity=".55"/>
+      <path d="M16 32H48M32 15V49" stroke-opacity=".35"/>
+    </g>
+    <circle cx="32" cy="32" r="6" fill="#FFFFFF"/>
+    <circle cx="32" cy="15" r="3.6" fill="#FFFFFF"/><circle cx="48" cy="32" r="3.6" fill="#FFD3B8"/><circle cx="32" cy="49" r="3.6" fill="#FFFFFF"/><circle cx="16" cy="32" r="3.6" fill="#FFFFFF" fill-opacity=".7"/>
+  </symbol>
+  <symbol id="art-nas" viewBox="0 0 240 160">
+    <ellipse cx="124" cy="146" rx="74" ry="8" fill="url(#g-shadow)"/>
+    <path d="M170 30L184 20V128L170 140Z" fill="#1B1D22"/>
+    <path d="M68 30L82 20H184L170 30Z" fill="#555A64"/>
+    <rect x="62" y="30" width="108" height="110" rx="9" fill="url(#g-nas)"/>
+    <rect x="62.5" y="30.5" width="107" height="109" rx="8.5" fill="none" stroke="#FFFFFF" stroke-opacity=".1"/>
+    <g>
+      <rect x="72" y="42" width="20" height="78" rx="3" fill="#2A2D34" stroke="#FFFFFF" stroke-opacity=".06"/>
+      <rect x="96" y="42" width="20" height="78" rx="3" fill="#2A2D34" stroke="#FFFFFF" stroke-opacity=".06"/>
+      <rect x="120" y="42" width="20" height="78" rx="3" fill="#2A2D34" stroke="#FFFFFF" stroke-opacity=".06"/>
+      <rect x="144" y="42" width="20" height="78" rx="3" fill="#2A2D34" stroke="#FFFFFF" stroke-opacity=".06"/>
+      <path d="M77 50h10M77 54h10M101 50h10M101 54h10M125 50h10M125 54h10M149 50h10M149 54h10" stroke="#FFFFFF" stroke-opacity=".14" stroke-linecap="round"/>
+      <circle cx="82" cy="112" r="2" fill="#6B707A"/><circle cx="106" cy="112" r="2" fill="#6B707A"/><circle cx="130" cy="112" r="2" fill="#6B707A"/><circle cx="154" cy="112" r="2" fill="#6B707A"/>
+    </g>
+    <circle cx="116" cy="130" r="3.2" fill="none" stroke="#7A7F8A" stroke-width="1.2"/>
+    <path d="M70 31.5H162" stroke="#FFFFFF" stroke-opacity=".22"/>
+  </symbol>
+</svg>`;
+$('#sprite').innerHTML = SPRITE;
+const art = (id, cls = 'art') => `<svg class="${cls}" viewBox="0 0 240 160" aria-hidden="true"><use href="#${id}"/></svg>`;
+
+/* ── 数据 ── */
+const DEVICES = {
+  studio: {
+    name: 'Studio', art: 'art-tower', kind: 'macOS 15 · 工作站', online: true, link: 'lan', addr: '192.168.1.20', latency: '2 ms', fp: '9C41 2E7A 55D0 81BF', term: true,
+    stats: [['14 次', '本周往来'], ['1.2 GB', '本周收发'], ['09:15', '上次往来']],
+    shares: [{ name: '项目资料', meta: '1,284 个文件 · 23.6 GB' }],
+    history: [
+      { dir: 'out', name: '设计稿-v3.fig', meta: '41.6 MB', time: '11:02', ok: true },
+      { dir: 'out', name: '产品截图 等 12 项.png', meta: '86.4 MB', time: '09:15', ok: true },
+      { dir: 'in', name: '交接文档.pdf', meta: '3.2 MB', time: '昨天', ok: true },
+      { dir: 'in', name: '剪贴板文字.txt', meta: '640 B', time: '昨天', ok: true, note: '已复制到剪贴板' }
+    ]
+  },
+  air: {
+    name: 'MacBook Air', art: 'art-laptop-air', kind: 'macOS 15 · 笔记本', online: true, link: 'direct', addr: '跨网直连 · 不经第三方', latency: '38 ms', battery: 64, fp: '71AF 0C93 E2D4 6B18',
+    stats: [['6 次', '本周往来'], ['212 MB', '本周收发'], ['10:42', '上次往来']],
+    shares: [],
+    history: [
+      { dir: 'in', name: '会议纪要.md', meta: '12 KB', time: '10:42', ok: true },
+      { dir: 'in', name: '白板照片 等 4 项.png', meta: '18.6 MB', time: '昨天', ok: true },
+      { dir: 'out', name: '季度报告.pdf', meta: '2.4 MB', time: '周一', ok: true }
+    ]
+  },
+  win: {
+    name: '公司的 Windows', art: 'art-monitor', kind: 'Windows 11 · 台式机', online: true, link: 'relay', addr: '经 n0 公共中继', latency: '84 ms', fp: '3D8E B710 4CA2 F905',
+    stats: [['3 次', '本周往来'], ['640 MB', '本周收发'], ['周二', '上次往来']],
+    shares: [{ name: '构建产物', meta: '312 个文件 · 4.8 GB' }],
+    history: [
+      { dir: 'in', name: 'Setup-1.4.2.zip', meta: '182 MB', time: '周二', ok: true },
+      { dir: 'out', name: '接口说明.pdf', meta: '1.1 MB', time: '周二', ok: true },
+      { dir: 'in', name: '日志-1214.txt', meta: '420 KB', time: '周一', ok: true }
+    ]
+  },
+  nas: {
+    name: '家里的 NAS', art: 'art-nas', kind: 'Linux · 存储', online: false, link: 'lan', addr: '192.168.1.8', latency: '', seen: '3 天前', fp: 'E06B 92C4 18F7 2A3D',
+    stats: [['0 次', '本周往来'], ['—', '本周收发'], ['3 天前', '上次在线']],
+    shares: [{ name: '照片', meta: '上次可用 3 天前' }, { name: '备份', meta: '上次可用 3 天前' }],
+    history: [{ dir: 'out', name: '相册导出-11月.zip', meta: '3.62 GB', time: '3 天前', ok: true }, { dir: 'in', name: '家庭账本.pdf', meta: '860 KB', time: '上周', ok: true }]
+  }
+};
+/* 规划中：设备开放的算力与工具，全是示例数据，用来定位置和交互 */
+const CAPS = {
+  studio: { chip: 'M2 Ultra', mem: 64, runtime: 'Ollama', pool: true },
+  air: { chip: 'M3', mem: 16, closed: true },
+  win: { chip: 'RTX 4080', mem: 16, unit: '显存', runtime: 'Ollama', tool: 'Office 导出 PDF' },
+  nas: { tool: '视频转码' }
+};
+const SELF_CAP = { chip: 'M3 Pro', mem: 18 };
+function capSummary(id) {
+  const d = DEVICES[id];
+  const c = CAPS[id];
+  if (c.closed) return '没有开放';
+  const hw = c.mem ? `${c.chip} · ${c.mem} GB` : c.tool;
+  if (!d.online) return `${hw} · 离线`;
+  return `${hw} · ${c.pool ? '可以合并' : '只能整单'}`;
+}
+const LINK = {
+  lan: { label: '局域网', icon: 'wifi' },
+  direct: { label: '跨网直连', icon: 'globe' },
+  relay: { label: 'n0 中继', icon: 'relay' }
+};
+const state = {
+  page: 'studio', prev: [], theme: 'light', themePref: 'light',
+  prefs: { lang: 'system', name: 'MacBook Pro', login: true, background: true, menubar: true, perDevice: true, dupe: 'rename', afterRecv: 'notify', newPolicy: 'ask', bigAsk: true, clip: true, discover: true, port: '45821', nic: 'auto', limit: 'none', parallel: '2', nearbyPair: true, nOffer: true, nDone: true, nFail: true, nWs: true, sound: false, showName: true, bgOnly: true, keep: '90', cacheClean: '7', log: 'normal' },
+  platform: 'mac', firstRun: false, pal: { open: false, q: '', i: 0 }, prefsOpen: false, pane: 'general', paneQuery: '', diag: 'idle', cacheGB: 1.2,
+  ws: { dir: [], sel: null, term: false, uploads: [], lines: null },
+  policy: { studio: 'ask', air: 'auto', win: 'ask', nas: 'auto' },
+  xfer: { name: '产品演示.mov', size: 1.84 * 1024 * MB, to: 'studio', p: 64, phase: 'active', speed: 41.2 },
+  offer: { phase: 'pending', p: 0 },
+  agent: 'pending',
+  capRun: { on: true, tok: 1240 },
+  pairing: 'idle',
+  host: { receive: true, cross: 'direct', share: false, root: null, terminal: false, confirm: false, bridge: true }
+};
+const pending = () => (state.offer.phase === 'pending' ? 1 : 0) + (state.agent === 'pending' ? 1 : 0);
+
+/* ── 侧边栏 ── */
+function trailFor(id) {
+  const d = DEVICES[id];
+  if (state.xfer.phase === 'active' && state.xfer.to === id) return `<span class="ring" style="--p:${Math.round(state.xfer.p)}" aria-label="发送中 ${Math.round(state.xfer.p)}%"></span>`;
+  if (id === 'studio' && state.offer.phase === 'receiving') return `<span class="ring" style="--p:${Math.round(state.offer.p)}"></span>`;
+  if (!d.online) return '<span class="trail">离线</span>';
+  return `<span class="trail">${d.link === 'relay' ? '中继' : d.latency}</span>`;
+}
+function renderSide() {
+  const item = (id, inner, cls = '') => `<button type="button" class="side-item ${cls}" data-page="${id}" ${state.page === id && !state.prefsOpen ? 'aria-current="page"' : ''}>${inner}</button>`;
+  const glyph = (name) => `<span class="icon-tile" style="width:30px;height:20px;border-radius:6px;background:none">${ic(name)}</span>`;
+  const folderIc = '<svg class="folder-ic" viewBox="0 0 24 20"><use href="#art-folder"/></svg>';
+  const paired = state.pairing === 'done';
+  const fr = state.firstRun;
+  const room = item('room', `${art('art-monitor')}<span class="label">会议室电脑<small>${paired ? 'Windows 11 · 已配对' : '在附近 · 未配对'}</small></span>${paired ? '<span class="trail">3 ms</span>' : '<span class="trail trail-pill">配对</span>'}`, paired ? '' : 'is-ghost');
+  const devices = fr
+    ? `${paired ? room : '<p class="side-empty">还没有可信设备</p>'}${paired ? '' : `<div class="side-h">在附近</div>${room}`}`
+    : `${Object.entries(DEVICES).map(([id, d]) => item(id, `${art(d.art)}<span class="label">${esc(d.name)}</span><span data-trail="${id}">${trailFor(id)}</span>`, d.online ? '' : 'is-off').replace('<button ', d.online ? `<button data-drop="${id}" ` : '<button ')).join('')}${room}`;
+  const shares = fr ? '' : `<div class="side-h">共享位置</div>
+    ${item('ws:studio', `${folderIc}<span class="label">项目资料<small>Studio</small></span>${DEVICES.studio.term ? `<span class="trail" title="对方开放了远程终端">${ic('terminal', 'xs')}</span>` : ''}`)}
+    ${item('ws:win', `${folderIc}<span class="label">构建产物<small>公司的 Windows · 经中继</small></span>`)}
+    ${item('nas', `${folderIc}<span class="label">照片<small>家里的 NAS · 离线</small></span>`, 'is-off').replace('aria-current="page"', '')}`;
+  const caps = fr ? '' : `<div class="side-h">能力</div>
+    ${item('caps', `${glyph('chip')}<span class="label">算力与工具<small>规划中</small></span>`)}`;
+  $('#side').innerHTML = `
+    ${fr ? item('welcome', `${glyph('spark')}<span class="label">开始使用</span><span class="trail">${welcomeDone()} / 3</span>`) : ''}
+    <div class="side-h">这台电脑</div>
+    ${item('self', `${art('art-laptop-pro')}<span class="label">${esc(state.prefs.name)}<small>${state.host.receive ? '收件已开' : '收件已关'}</small></span>`)}
+    <div class="side-h">设备</div>
+    ${devices}
+    ${shares}
+    ${caps}
+    <div class="side-h">活动</div>
+    ${item('activity', `${glyph('inbox')}<span class="label">等你决定</span>${pending() ? `<span class="badge">${pending()}</span>` : '<span class="trail">无</span>'}`)}
+    ${item('history', `${glyph('clock')}<span class="label">全部往来</span><span class="trail">${fr ? '无' : '今天 5'}</span>`)}
+    <div class="side-sep"></div>
+    <button type="button" class="side-item" data-prefs="general" ${state.prefsOpen ? 'aria-current="page"' : ''}>${glyph('gear')}<span class="label">设置</span><kbd>${key(',')}</kbd></button>`;
+  const h = state.host;
+  $('#sideFoot').innerHTML = `
+    <div class="row" style="min-height:0"><span style="display:flex;align-items:center;gap:7px;font-weight:600;color:${h.receive ? 'var(--ok)' : 'var(--text-2)'}"><span class="dot ${h.receive ? 'dot--live' : ''}"></span>${h.receive ? '正在收件' : '收件已关'}</span><button type="button" class="switch" role="switch" aria-checked="${h.receive}" aria-label="本机收件" data-action="receive"></button></div>
+    <span class="meta">局域网 <span class="num">:${esc(state.prefs.port)}</span> · ${{ off: '跨网关闭', direct: '跨网直连', relay: '跨网经中继' }[h.cross]}</span>`;
+}
+function syncSideTrails() {
+  Object.keys(DEVICES).forEach((id) => { const el = $(`[data-trail="${id}"]`); if (el) el.innerHTML = trailFor(id); });
+}
+
+/* ── 工具栏 ── */
+function renderToolbar() {
+  $('.search').innerHTML = `${ic('search', 'sm')}<span>搜索或跳转</span><kbd>${key('K')}</kbd>`;
+  if (state.prefsOpen) { $('#tbTitle').innerHTML = '<strong>设置</strong><span>NekoLattice 0.1.1</span>'; $('#backBtn').disabled = false; return; }
+  const titles = {
+    welcome: ['开始使用', '三步就能开始互发'], self: ['这台电脑', 'MacBook Pro 14 英寸'], activity: ['等你决定', pending() ? `${pending()} 项待处理` : '没有待处理'], history: ['全部往来', '只记在这台电脑上'],
+    room: ['会议室电脑', state.pairing === 'done' ? '已配对' : '在附近 · 未配对'], settings: ['设置', 'NekoLattice 0.1.1'],
+    caps: ['算力与工具', '规划中 · 设备和数字都是示例']
+  };
+  const wsId = state.page.startsWith('ws:') ? state.page.slice(3) : null;
+  const [t, s] = wsId ? [WS[wsId].root, `${DEVICES[wsId].name} 的共享文件夹`] : titles[state.page] ?? [DEVICES[state.page].name, DEVICES[state.page].kind];
+  $('#tbTitle').innerHTML = `<strong>${esc(t)}</strong><span>${esc(s)}</span>`;
+  $('#backBtn').disabled = state.prev.length === 0;
+}
+
+/* ── 页面 ── */
+function capsFor(d) {
+  if (!d.online) return `<span class="cap cap--off"><span class="dot" style="color:var(--text-3)"></span>离线 · ${d.seen}在线</span><span class="cap">${ic(LINK[d.link].icon, 'sm')}${LINK[d.link].label}</span>`;
+  const relay = d.link === 'relay';
+  return `<span class="cap cap--ok"><span class="dot dot--live"></span>在线</span>
+    <span class="cap ${relay ? 'cap--warn' : ''}">${ic(LINK[d.link].icon, 'sm')}${LINK[d.link].label}${d.latency ? ` · <span class="num">${d.latency}</span>` : ''}</span>
+    <span class="cap">${ic('lock', 'sm')}已认证加密</span>
+    ${d.battery ? `<span class="cap">${ic('battery', 'sm')}<span class="num">${d.battery}%</span></span>` : ''}`;
+}
+function xferCard(id) {
+  const x = state.xfer;
+  if ((x.to !== id && id !== '*') || x.phase === 'cancelled') return '';
+  const d = DEVICES[x.to];
+  const done = x.phase === 'done';
+  const left = (x.size * (1 - x.p / 100)) / (x.speed * MB);
+  return `<div class="card" id="xferCard"><div class="card-h"><h2>${done ? '刚刚送达' : '正在传'}</h2>${done ? '' : `<button type="button" class="btn btn--plain" data-action="cancel">取消</button>`}</div>
+    <div class="xfer">${thumb(x.name)}<div style="min-width:0">
+      <div class="xfer-name"><strong>${esc(x.name)}</strong><span>发给 ${esc(d.name)}</span></div>
+      <div class="bar ${done ? 'is-done' : ''}"><i data-bind="xbar" style="width:${x.p}%"></i></div>
+      <div class="nums" data-bind="xnums">${done ? `<span class="ok-text">${ic('checkCircle', 'xs')}已送达 · SHA-256 已校验</span><span>${fmt(x.size)}</span>` : `<span><b>${Math.floor(x.p)}%</b></span><span>${fmt(x.size * x.p / 100)} / ${fmt(x.size)}</span><span>${x.speed.toFixed(1)} MB/s</span><span>剩约 ${Math.max(1, Math.round(left))} 秒</span>`}</div>
+    </div><span></span></div></div>`;
+}
+function offerCard() {
+  const o = state.offer;
+  if (o.phase === 'declined') return `<div class="card decide"><div class="resolved">${ic('x', 'sm')}已拒绝 Studio 发来的 3 项</div></div>`;
+  const files = [['图标导出.zip', '44.1 MB'], ['配色.pdf', '4.1 MB'], ['交接说明.md', '18 KB']];
+  const body = `<div class="decide-title">图标导出.zip 等 3 项</div>
+    <div class="decide-meta"><span class="num">48.2 MB</span><span>·</span><span style="display:inline-flex;align-items:center;gap:3px">${ic('lock', 'xs')}已认证加密</span><span>·</span><span>局域网</span></div>
+    <div class="files">${files.map(([n, s]) => `<div class="file">${thumb(n, 'xs')}<span>${esc(n)}</span><small>${s}</small></div>`).join('')}</div>`;
+  if (o.phase === 'pending') {
+    return `<div class="card decide"><div class="decide-h"><span class="dot dot--live"></span>Studio 想发给你<span class="time">刚刚</span></div><div class="decide-body">${body}
+      <div class="dest">${ic('inbox', 'xs')}存到 下载/NekoLattice/Studio</div>
+      <div class="actions"><button type="button" class="btn" data-action="offer-no">拒绝</button><button type="button" class="btn btn--primary" data-action="offer-yes">接收</button></div></div></div>`;
+  }
+  const done = o.phase === 'done';
+  return `<div class="card decide"><div class="decide-h" style="color:${done ? 'var(--ok)' : ''}">${done ? ic('checkCircle', 'sm') : '<span class="dot dot--live"></span>'}${done ? '已收到 · SHA-256 已校验' : '正在接收'}</div><div class="decide-body">${body}
+    <div class="bar ${done ? 'is-done' : ''}"><i data-bind="obar" style="width:${o.p}%"></i></div>
+    <div class="nums" data-bind="onums">${done ? '<span>存在 下载/NekoLattice/Studio</span>' : `<b>${Math.floor(o.p)}%</b><span>38.6 MB/s</span>`}</div>
+    ${done ? '<div class="actions" style="grid-template-columns:1fr"><button type="button" class="btn" data-action="toast" data-msg="会打开 下载/NekoLattice/Studio">打开文件夹</button></div>' : ''}</div></div>`;
+}
+function agentCard(compact = false) {
+  if (state.agent === 'allowed') return `<div class="card decide"><div class="resolved" style="color:var(--ok)">${ic('checkCircle', 'sm')}已允许一次：「周报.md」发给 MacBook Air</div></div>`;
+  if (state.agent === 'declined') return `<div class="card decide"><div class="resolved">${ic('x', 'sm')}已拒绝本机 AI 工具的请求</div></div>`;
+  return `<div class="card decide"><div class="decide-h"><span class="dot dot--live"></span>本机 AI 工具请求<span class="time">2 分钟前</span></div><div class="decide-body">
+    <div class="decide-title">把「周报.md」发给 MacBook Air</div>
+    <div class="decide-meta"><span>18 KB</span><span>·</span><span>经本机接入（Local Bridge）发起</span></div>
+    ${compact ? '' : `<div class="files"><div class="file">${thumb('周报.md', 'xs')}<span>周报.md</span><small>18 KB</small></div></div>`}
+    <p class="note">只允许这一次，下次它再请求还会来问你。</p>
+    <div class="actions"><button type="button" class="btn" data-action="agent-no">拒绝</button><button type="button" class="btn btn--primary" data-action="agent-yes">允许一次</button></div></div></div>`;
+}
+function historyCard(d, title = '往来') {
+  return `<div class="card"><div class="card-h"><h2>${title}<span class="count">${d.history.length}</span></h2><button type="button" class="btn btn--plain" data-page-link="history">全部</button></div>
+    ${d.history.map((h) => `<div class="list-row">${thumb(h.name, 'sm')}<div style="min-width:0"><span class="t">${esc(h.name)}</span><span class="m"><span class="dir">${ic(h.dir === 'out' ? 'up' : 'down')}</span>${h.dir === 'out' ? '发给' : '来自'} ${esc(d.name)} · ${h.meta}${h.note ? ` · ${h.note}` : ''}</span></div>
+      <div class="end"><span>${h.time}</span>${h.ok ? `<span class="state-ok">${ic('check', 'xs')}已校验</span>` : `<span class="state-bad">${ic('alert', 'xs')}${esc(h.why)}</span>`}</div></div>`).join('')}</div>`;
+}
+function routeCard(id) {
+  const d = DEVICES[id];
+  const flowing = (state.xfer.phase === 'active' && state.xfer.to === id) || (id === 'studio' && state.offer.phase === 'receiving');
+  const dots = flowing ? '<i></i><i></i>' : '';
+  const me = `<div class="route-node">${art('art-laptop-pro')}<b>这台电脑</b></div>`;
+  const peer = `<div class="route-node">${art(d.art)}<b>${esc(d.name)}</b></div>`;
+  let mid;
+  let note;
+  let status;
+  if (!d.online) {
+    mid = `<div class="route-seg is-off"><span>上次走${LINK[d.link].label}</span><em class="x">${ic('x', 'xs')}</em></div>`;
+    note = `<p class="route-note">${esc(d.name)} ${d.seen}在线。它一上线就会自动重新连上，不用重新配对。</p>`;
+    status = '离线';
+  } else if (d.link === 'relay') {
+    mid = `<div class="route-seg is-relay">${dots}<span>端到端加密</span></div><div class="route-node is-relay"><span class="relay-ic">${ic('relay')}</span><b>n0 中继</b></div><div class="route-seg is-relay">${dots}<span class="num">${d.latency}</span></div>`;
+    note = '<p class="route-note is-warn"><b>经 n0 公共中继。</b>文件内容端到端加密，中继看不到；但连接元数据（如 IP、连接时间）对中继可见。两台设备在同一网络时会自动改走局域网。</p>';
+    status = '经中继';
+  } else {
+    const lan = d.link === 'lan';
+    mid = `<div class="route-seg ${lan ? '' : 'is-direct'}">${dots}<span>${lan ? '局域网' : '打洞直连'} · <span class="num">${d.latency}</span></span></div>`;
+    note = `<p class="route-note">${lan ? '在同一个局域网里直接连接，不经过任何服务器。' : '跨网打洞直连，不经过任何第三方。两边网络都很严时会连不上，可以在设置里改用中继。'}</p>`;
+    status = lan ? '直接连接' : '直连';
+  }
+  return `<div class="card route"><div class="card-h"><h2>连接路线</h2><span class="count" style="font-size:11px">${status}${flowing ? ' · 正在传' : ''}</span></div><div class="route-line">${me}${mid}${peer}</div>${note}</div>`;
+}
+function devicePage(id) {
+  const d = DEVICES[id];
+  const drop = d.online
+    ? `<div class="drop" data-drop="${id}"><div class="drop-art">${thumb('a.pdf')}${thumb('a.fig')}${thumb('a.zip')}</div><div><h3>把文件拖到这里，发给 ${esc(d.name)}</h3><p>文件夹会整个发过去 · 也可以按 <kbd>${key('V')}</kbd> 粘贴文字${d.link === 'relay' ? ' · 当前经中继' : ''}</p></div><button type="button" class="btn" data-action="send-file">选择文件…</button></div>`
+    : `<div class="drop is-disabled"><div class="drop-art">${thumb('a.pdf')}${thumb('a.fig')}${thumb('a.zip')}</div><div><h3>${esc(d.name)} 离线</h3><p>它 ${d.seen}在线。等它上线后再发，或者让它连上同一个网络。</p></div><button type="button" class="btn" disabled>选择文件…</button></div>`;
+  const offers = `<div class="card"><div class="card-h"><h2>${esc(d.name)} 开放给你</h2></div>
+    ${d.shares.length ? d.shares.map((s) => `<div class="offer-row">${folder()}<div><strong>共享文件夹「${esc(s.name)}」</strong><span>${esc(s.meta)} · 只能读写这个文件夹</span></div><button type="button" class="btn" ${d.online ? '' : 'disabled'} data-page-link="ws:${id}">打开</button></div>`).join('') : `<div class="offer-row"><span class="icon-tile">${ic('link')}</span><div><strong>还没有共享文件夹</strong><span>对方在它自己的「这台电脑」里开启后才会出现</span></div><span></span></div>`}
+    <div class="offer-row"><span class="icon-tile">${ic('terminal')}</span><div><strong>远程终端</strong><span>${d.term ? `已开放 · 命令在 ${esc(d.name)} 上执行` : '未开放'}</span></div>${d.term ? `<button type="button" class="btn" ${d.online ? '' : 'disabled'} data-action="open-term" data-id="${id}">打开终端</button>` : '<span class="tag">关闭</span>'}</div>
+    <div class="offer-row"><span class="icon-tile">${ic('chip')}</span><div><strong>算力与工具${planned}</strong><span>${esc(capSummary(id))}</span></div><button type="button" class="btn btn--plain" data-page-link="caps">查看</button></div></div>`;
+  const grants = `<div class="card" style="margin-top:16px"><div class="card-h"><h2>你给它的</h2><span class="count" style="font-size:11px">只对 ${esc(d.name)} 生效</span></div><div class="grant-cols">
+    <div class="grant"><strong>它发来的东西</strong><span>${state.policy[id] === 'ask' ? '每次都先在这里问你' : '直接收下，存到 下载/NekoLattice'}</span><div class="seg" role="group" aria-label="它发来的东西"><button type="button" data-policy="${id}" data-k="ask" aria-pressed="${state.policy[id] === 'ask'}">每次问我</button><button type="button" data-policy="${id}" data-k="auto" aria-pressed="${state.policy[id] === 'auto'}">直接收下</button></div></div>
+    <div class="grant"><strong>打开你的共享文件夹</strong><span>${state.host.share ? '可以，只限你选的那个文件夹' : '你还没有共享文件夹，它打不开你的任何文件'}</span><button type="button" class="btn" data-page-link="self">${state.host.share ? '管理共享…' : '去开启共享…'}</button></div>
+    <div class="grant"><strong>解除配对</strong><span>之后它要重新核对数字才能发给你</span><button type="button" class="btn btn--danger" data-action="toast" data-msg="原型：解除配对前会再确认一次">解除配对…</button></div></div></div>`;
+  const left = `${drop}${xferCard(id)}${id === 'nas' ? `<div class="card"><div class="card-h"><h2>没有发出</h2></div><div class="list-row">${thumb('备份.zip', 'sm')}<div style="min-width:0"><span class="t">备份.zip</span><span class="m">1.80 GB · 昨天 22:07 · 对方离线</span></div><button type="button" class="btn" disabled title="对方上线后可以重试">上线后重试</button></div></div>` : ''}${historyCard(d)}`;
+  const right = `${id === 'studio' ? offerCard() : ''}${id === 'air' ? agentCard(true) : ''}${routeCard(id)}${offers}`;
+  return `<div class="page">
+    <div class="hero ${d.online ? '' : 'is-off'}">
+      <div class="hero-art">${art(d.art, '')}</div>
+      <div><h1>${esc(d.name)}</h1><div class="hero-line">${esc(d.kind)} · <span class="num">${esc(d.addr)}</span></div>
+        <div class="caps">${capsFor(d)}</div>
+        <div class="fp">设备指纹 <span class="mono">${d.fp}</span> · 配对时双方核对过</div>
+        <div class="hero-actions"><button type="button" class="btn btn--primary" data-action="send-file" ${d.online ? '' : 'disabled'}>发送文件…</button>${d.shares[0] ? `<button type="button" class="btn" ${d.online ? '' : 'disabled'} data-page-link="ws:${id}">${ic('link', 'sm')}打开「${esc(d.shares[0].name)}」</button>` : ''}<button type="button" class="btn btn--icon" aria-label="更多" data-action="toast" data-msg="原型：重命名、查看配对记录、解除配对">${ic('more')}</button></div>
+      </div>
+      <div class="stats">${d.stats.map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+    </div>
+    <div class="grid2"><div class="col">${left}</div><div class="col">${right}</div></div>
+    ${grants}
+  </div>`;
+}
+const sw = (action, on, label, disabled = false, k = '') => `<button type="button" class="switch" role="switch" aria-checked="${on}" aria-label="${label}" data-action="${action}" ${k ? `data-k="${k}"` : ''} ${disabled ? 'disabled' : ''}></button>`;
+const seg = (label, items, current, attr) => `<div class="seg" role="group" aria-label="${label}">${items.map(([v, t]) => `<button type="button" ${attr}="${v}" aria-pressed="${current === v}">${t}</button>`).join('')}</div>`;
+const CROSS = { off: '关闭', direct: '直连', relay: '经中继' };
+function crossNote(c) {
+  if (c === 'relay') return '<b>经 n0 公共中继：</b>内容端到端加密，中继看不到；但连接元数据（如 IP、连接时间）对中继可见。';
+  if (c === 'direct') return '<b>直连：</b>打洞直连，不经任何第三方。两边网络都很严时可能连不上，可以改用中继。';
+  return '关闭后，只能和同一个网络里的设备互发。';
+}
+function selfPage() {
+  const h = state.host;
+  const pend = state.agent === 'pending';
+  const tileIc = (pane) => { const [, , icon] = PANES.find(([k]) => k === pane); return `<span class="tile">${ic(icon)}</span>`; };
+  const more = (pane) => `<button type="button" class="btn btn--plain stile-more" data-prefs="${pane}">设置${ic('chev', 'sm')}</button>`;
+  const fr = state.firstRun;
+  const peers = fr ? [] : ['studio', 'air', 'win', 'nas'];
+  const roomPaired = fr && state.pairing === 'done';
+  return `<div class="page narrow narrow--wide">
+    <div class="hero">
+      <div class="hero-art">${art('art-laptop-pro', '')}</div>
+      <div><h1>这台电脑</h1><div class="hero-line">MacBook Pro 14 英寸 · 别的设备看到的名字是「${esc(state.prefs.name)}」</div>
+        <div class="fp">设备指纹 <span class="mono">4F2A 91C0 7B3E D512</span> · 别人配对时会核对</div>
+      </div>
+      <div class="stats"><div class="stat"><b>${fr ? 0 : 9} 次</b><span>本周收到</span></div><div class="stat"><b>${fr ? 0 : 14} 次</b><span>本周发出</span></div><div class="stat"><b>212 GB</b><span>可用空间</span></div></div>
+    </div>
+
+    <div class="tiles">
+      <article class="stile ${h.receive ? '' : 'is-off'}">
+        <header class="stile-h">${tileIc('transfer')}<h2>收件</h2>${sw('receive', h.receive, '收件')}</header>
+        <div class="stile-big">${h.receive ? '正在收件' : '已关闭'}</div>
+        <div class="stile-sub">${h.receive ? `局域网 <span class="num">:${esc(state.prefs.port)}</span> · 跨网${CROSS[h.cross]}` : '别的设备会看到“对方没有开启收件”'}</div>
+        <footer class="stile-foot"><button type="button" class="btn" data-action="toast" data-msg="已复制局域网收件码" ${h.receive ? '' : 'disabled'}>${ic('copy', 'sm')}复制收件码</button>${more('network')}</footer>
+      </article>
+      <article class="stile ${h.share ? '' : 'is-off'}">
+        <header class="stile-h">${tileIc('workspace')}<h2>共享文件夹</h2>${sw('share', h.share, '共享文件夹')}</header>
+        <div class="stile-big">${h.share ? (h.root ? esc(h.root.split('/').pop()) : '还没选文件夹') : '没有共享'}</div>
+        <div class="stile-sub">${h.share ? `远程终端${h.terminal ? '已开放' : '关闭'} · ${h.root ? '对方只能碰这一个文件夹' : '选好之前谁都打不开'}` : '关闭时不监听端口，谁都打不开你的文件'}</div>
+        <footer class="stile-foot">${h.share ? `<button type="button" class="btn" data-action="pick-root">${h.root ? '更换…' : '选择文件夹…'}</button>` : ''}${more('workspace')}</footer>
+      </article>
+      <article class="stile ${h.bridge ? '' : 'is-off'}">
+        <header class="stile-h">${tileIc('bridge')}<h2>本机 AI 接入</h2>${sw('bridge', h.bridge, '本机 AI 接入')}</header>
+        <div class="stile-big">${!h.bridge ? '已关闭' : pend ? '1 个请求等你决定' : '没有新请求'}</div>
+        <div class="stile-sub">${h.bridge ? '每个请求都要你点头 · 只能发给可信设备' : 'AI 工具发不出任何请求'}</div>
+        <footer class="stile-foot">${h.bridge && pend ? '<button type="button" class="btn" data-page-link="activity">查看请求</button>' : ''}${more('bridge')}</footer>
+      </article>
+      ${fr ? '' : `<article class="stile stile--plan">${tileIc('caps')}<div class="row-main"><strong>开放算力与工具${planned}</strong><span>${SELF_CAP.chip} · ${SELF_CAP.mem} GB · 默认关闭，按设备授权</span></div><button type="button" class="btn" data-page-link="caps">查看</button></article>`}
+    </div>
+
+    <section class="group">
+      <div class="group-h"><h2>可信设备</h2><span class="count">${peers.length + (roomPaired ? 1 : 0)} 台</span><button type="button" class="btn btn--plain" data-page-link="room">${ic('plus', 'sm')}配对新设备</button></div>
+      <div class="list">
+        ${peers.map((id) => { const d = DEVICES[id]; return `<button type="button" class="link-row" data-page-link="${id}">${art(d.art, 'art')}<span class="row-main"><strong>${esc(d.name)}</strong><span>${d.online ? `${LINK[d.link].label}${d.latency && d.link !== 'relay' ? ` · ${d.latency}` : ''}` : `离线 · ${d.seen}在线`} · 发来的东西${state.policy[id] === 'ask' ? '每次问我' : '直接收下'}</span></span><span class="dot" style="color:${d.online ? 'var(--ok)' : 'var(--text-3)'}"></span>${ic('chev', 'sm chev')}</button>`; }).join('')}
+        ${roomPaired ? `<button type="button" class="link-row" data-page-link="room">${art('art-monitor', 'art')}<span class="row-main"><strong>会议室电脑</strong><span>局域网 · 3 ms · 发来的东西每次问我</span></span><span class="dot" style="color:var(--ok)"></span>${ic('chev', 'sm chev')}</button>` : ''}
+        ${fr && !roomPaired ? '<div class="row"><div class="row-main"><strong>还没有可信设备</strong><span>配对之后，它们会出现在这里</span></div><button type="button" class="btn" data-page-link="room">配对新设备</button></div>' : ''}
+      </div>
+    </section>
+  </div>`;
+}
+/* ── 首次打开：起名字 → 打开收件 → 配对第一台设备 ── */
+const welcomeDone = () => 1 + (state.host.receive ? 1 : 0) + (state.pairing === 'done' ? 1 : 0);
+function welcomePage() {
+  const h = state.host;
+  const paired = state.pairing === 'done';
+  const done = welcomeDone();
+  return `<div class="page narrow welcome">
+    <div class="wel-hero"><span class="logo-mark" style="--s:64px"></span><div><h1>欢迎使用 NekoLattice</h1><p>把你的设备连成一个整体：互发文件、打开对方共享的文件夹。设备之间直接连接，全程端到端加密。</p></div></div>
+    <div class="wel-progress"><span>完成 <span class="num">${done} / 3</span></span><div class="bar ${done === 3 ? 'is-done' : ''}"><i style="width:${(done / 3) * 100}%"></i></div></div>
+    <ol class="wel-steps">
+      <li class="wel-step is-done"><div class="row-main"><strong>给这台电脑起个名字</strong><span>先用了系统里的名字。配对和收件时，别的设备看到的就是它</span></div><label><span class="sr">名称</span><input class="input input--text" value="${esc(state.prefs.name)}" data-pref-input="name" maxlength="32"></label></li>
+      <li class="wel-step ${h.receive ? 'is-done' : ''}"><div class="row-main"><strong>打开收件</strong><span>${h.receive ? `已打开 · 同一个网络里的可信设备能发给你（端口 <span class="num">${esc(state.prefs.port)}</span>）` : '打开后，同一个网络里的可信设备才能发给你'}</span></div>${sw('receive', h.receive, '收件')}</li>
+      <li class="wel-step ${paired ? 'is-done' : ''}"><div class="row-main"><strong>配对第一台设备</strong><span>${paired ? '已和会议室电脑配对，可以互发了' : '两台设备上显示同一组 6 位数字，核对一致就完成'}</span></div>${paired ? '<button type="button" class="btn" data-page-link="room">查看</button>' : '<button type="button" class="btn btn--primary" data-page-link="room">配对会议室电脑</button>'}</li>
+    </ol>
+    ${paired ? '' : '<p class="wel-hint">找不到要配对的设备？确认两台都连着同一个网络，并且对方也打开了 NekoLattice。</p>'}
+    <div class="wel-promise"><span>${ic('lock', 'sm')}没有账号，也没有服务器</span><span>${ic('shield', 'sm')}不收集使用数据</span><span>${ic('globe', 'sm')}跨网收件默认关闭，需要时在设置里打开</span></div>
+    <div class="wel-skip">${done === 3 ? '<button type="button" class="btn btn--primary lg" data-page-link="room">去给会议室电脑发文件</button>' : '<button type="button" class="btn btn--plain" data-page-link="self">先跳过，看看这台电脑</button>'}</div>
+  </div>`;
+}
+/* ── 远程工作区（对方共享的文件夹） ── */
+const WS = {
+  studio: {
+    root: '项目资料', path: '/Users/studio/文稿/项目资料', user: 'studio', perm: '可读写',
+    items: [
+      { n: '2026 品牌升级', dir: true, count: 48, time: '今天 10:12' },
+      { n: '设计稿', dir: true, count: 126, time: '昨天 18:40' },
+      { n: '交接文档', dir: true, count: 9, time: '周一 14:03' },
+      { n: '设计稿-v3.fig', size: '41.6 MB', time: '今天 11:02', kind: 'Figma 文件', by: 'Studio' },
+      { n: '图标导出.zip', size: '44.1 MB', time: '今天 10:58', kind: 'ZIP 压缩包', by: 'Studio' },
+      { n: '产品路线图.pdf', size: '4.2 MB', time: '今天 09:40', kind: 'PDF 文稿', by: 'Studio', editing: true },
+      { n: '发布会演示.mov', size: '1.84 GB', time: '周一 20:31', kind: 'QuickTime 影片', by: 'Studio' },
+      { n: '用户访谈记录.md', size: '36 KB', time: '昨天 16:05', kind: 'Markdown 文稿', by: 'MacBook Pro' },
+      { n: '配色.pdf', size: '4.1 MB', time: '昨天 15:22', kind: 'PDF 文稿', by: 'Studio' },
+      { n: 'README.md', size: '2 KB', time: '12月2日', kind: 'Markdown 文稿', by: 'Studio' }
+    ],
+    sub: {
+      设计稿: [
+        { n: '导出', dir: true, count: 64, time: '昨天 18:40' },
+        { n: '首页-v3.fig', size: '28.4 MB', time: '昨天 18:22', kind: 'Figma 文件', by: 'Studio' },
+        { n: '设置页-v2.fig', size: '19.7 MB', time: '昨天 17:10', kind: 'Figma 文件', by: 'Studio' },
+        { n: '图标规范.pdf', size: '6.3 MB', time: '周二 11:45', kind: 'PDF 文稿', by: 'Studio' },
+        { n: '截图-首页.png', size: '2.8 MB', time: '周二 11:30', kind: 'PNG 图像', by: 'MacBook Pro' }
+      ],
+      '2026 品牌升级': [
+        { n: '品牌手册.pdf', size: '18.2 MB', time: '今天 10:12', kind: 'PDF 文稿', by: 'Studio' },
+        { n: '标志-终稿.png', size: '1.2 MB', time: '今天 10:05', kind: 'PNG 图像', by: 'Studio' },
+        { n: '宣传片脚本.md', size: '14 KB', time: '昨天 21:18', kind: 'Markdown 文稿', by: 'Studio' }
+      ],
+      交接文档: [
+        { n: '交接说明.md', size: '18 KB', time: '周一 14:03', kind: 'Markdown 文稿', by: 'Studio' },
+        { n: '账号清单.pdf', size: '640 KB', time: '周一 13:50', kind: 'PDF 文稿', by: 'Studio' }
+      ]
+    }
+  },
+  win: {
+    root: '构建产物', path: 'D:\\构建产物', user: 'build', perm: '可读写',
+    items: [
+      { n: '日志', dir: true, count: 212, time: '今天 08:30' },
+      { n: 'Setup-1.4.3-rc1.zip', size: '184 MB', time: '今天 08:26', kind: 'ZIP 压缩包', by: '公司的 Windows' },
+      { n: 'Setup-1.4.2.zip', size: '182 MB', time: '周二 19:02', kind: 'ZIP 压缩包', by: '公司的 Windows' },
+      { n: '校验和.txt', size: '1 KB', time: '今天 08:26', kind: '纯文本', by: '公司的 Windows' },
+      { n: '发布清单.md', size: '6 KB', time: '周二 18:40', kind: 'Markdown 文稿', by: 'MacBook Pro' }
+    ],
+    sub: { 日志: [{ n: 'build-1215.txt', size: '420 KB', time: '今天 08:30', kind: '纯文本', by: '公司的 Windows' }] }
+  }
+};
+const PS = (w) => `${w.user}@${w.root} %`;
+function termSeed(id) {
+  const w = WS[id];
+  return [
+    { t: 'sys', s: `已连接到 ${DEVICES[id].name} · ${LINK[DEVICES[id].link].label} ${DEVICES[id].latency} · 会话端到端加密` },
+    { t: 'sys', s: '上次登录：今天 11:20，来自 MacBook Pro（NekoLattice 远程终端）' },
+    { t: 'cmd', s: 'ls' },
+    { t: 'out', s: w.items.map((i) => i.n).join('    ') },
+    { t: 'cmd', s: 'git status -sb' },
+    { t: 'out', s: '## main...origin/main' },
+    { t: 'mod', s: ' M 产品路线图.pdf' },
+    { t: 'add', s: '?? 图标导出.zip' }
+  ];
+}
+function runCommand(id, raw) {
+  const w = WS[id];
+  const cmd = raw.trim();
+  const L = state.ws.lines;
+  L.push({ t: 'cmd', s: raw });
+  if (!cmd) return;
+  const out = (s, t = 'out') => L.push({ t, s });
+  if (cmd === 'clear') { state.ws.lines = []; return; }
+  if (cmd === 'ls' || cmd === 'ls -a') return out(w.items.map((i) => i.n).join('    '));
+  if (cmd === 'ls -l' || cmd === 'll') return w.items.forEach((i) => out(`${i.dir ? 'drwxr-xr-x' : '-rw-r--r--'}  ${w.user}  ${(i.dir ? `${i.count} 项` : i.size).padStart(8)}  ${i.time.padEnd(10)}  ${i.n}`));
+  if (cmd === 'pwd') return out(w.path);
+  if (cmd === 'whoami') return out(w.user);
+  if (cmd === 'hostname') return out(DEVICES[id].name);
+  if (cmd === 'date') return out('2026年12月15日 星期二 11时24分08秒 CST');
+  if (cmd === 'du -sh .' || cmd === 'du -sh') return out('23G\t.');
+  if (cmd.startsWith('git status')) { out('## main...origin/main'); out(' M 产品路线图.pdf', 'mod'); out('?? 图标导出.zip', 'add'); return; }
+  if (cmd === 'git log --oneline -3') { out('a41c9e2 更新路线图 Q1'); out('7f0d1b3 加入品牌升级素材'); out('2c88e10 交接文档'); return; }
+  if (cmd === 'help') return out('原型里可以试：ls、ls -l、pwd、whoami、hostname、date、du -sh .、git status、git log --oneline -3、clear');
+  if (cmd === 'exit') { state.ws.term = false; toast('已关闭远程终端'); return; }
+  out(`zsh: command not found: ${cmd.split(/\s+/)[0]}`, 'err');
+}
+const binOf = (d) => (d.kind.startsWith('macOS') ? '废纸篓' : '回收站');
+function wsTrash(name) {
+  const id = state.page.slice(3);
+  const w = WS[id];
+  const d = DEVICES[id];
+  let arr = state.ws.dir.length ? w.sub[state.ws.dir[0]] : w.items;
+  let idx = arr.findIndex((i) => i.n === name);
+  if (idx < 0 && !state.ws.dir.length) { arr = state.ws.uploads; idx = arr.findIndex((i) => i.n === name); }
+  if (idx < 0) return;
+  const [it] = arr.splice(idx, 1);
+  if (state.ws.sel === name) state.ws.sel = null;
+  renderMain();
+  toast(`已把「${name}」移到 ${d.name} 的${binOf(d)}`, { icon: 'trash', undo: () => { arr.splice(idx, 0, it); state.ws.sel = name; if (state.page === `ws:${id}`) renderMain(); } });
+}
+function wsPage(id) {
+  const d = DEVICES[id];
+  const w = WS[id];
+  const ws = state.ws;
+  const base = ws.dir.length ? (w.sub[ws.dir[0]] ?? []) : w.items;
+  const items = ws.dir.length ? base : [...base, ...ws.uploads];
+  const sel = items.find((i) => i.n === ws.sel) ?? items.find((i) => !i.dir);
+  if (ws.term && !ws.lines) ws.lines = termSeed(id);
+  const relay = d.link === 'relay';
+  const bin = binOf(d);
+  const crumbs = `<nav class="crumbs" aria-label="位置">${ws.dir.length ? `<button type="button" data-ws-up>${esc(w.root)}</button>${ic('chev')}<span class="here">${esc(ws.dir[0])}</span>` : `<span class="here">${esc(w.root)}</span>`}<span class="crumb-count">${items.length} 项</span></nav>`;
+  const row = (i) => `<button type="button" class="ws-row ${sel && i.n === sel.n ? 'is-sel' : ''}" data-ws-item="${esc(i.n)}" ${i.dir ? 'data-ws-dir' : ''}><span class="nm">${i.dir ? '<svg class="fic" viewBox="0 0 24 20" aria-hidden="true"><use href="#art-folder"/></svg>' : thumb(i.n)}<b>${esc(i.n)}</b>${i.editing ? '<em class="editing" title="Studio 上正在编辑">编辑中</em>' : ''}${i.fresh ? '<em class="fresh">刚上传</em>' : ''}</span><span>${esc(i.time)}</span><span>${i.dir ? `${i.count} 项` : esc(i.size)}</span><span>${i.dir ? '文件夹' : esc(i.kind)}</span></button>`;
+  const preview = sel ? `<aside class="ws-preview" aria-label="所选文件">
+      <div class="pv-art">${thumb(sel.n)}</div>
+      <div><div class="pv-name">${esc(sel.n)}</div><div class="pv-meta">${esc(sel.kind)} · ${esc(sel.size)}</div></div>
+      ${sel.editing ? `<p class="note note--warn"><b>Studio 上正在编辑这份文件。</b>现在下载拿到的是上次保存的版本；你改完传回去时，会另存为「${esc(sel.n.replace(/(\.[^.]+)$/, ' (MacBook Pro)$1'))}」，不会覆盖对方的改动。</p>` : ''}
+      <dl class="kv"><dt>位置</dt><dd>${esc(d.name)} › ${esc([w.root, ...ws.dir].join(' › '))}</dd><dt>修改</dt><dd>${esc(sel.time)} · 由 ${esc(sel.by)}</dd><dt>权限</dt><dd>${esc(w.perm)}</dd></dl>
+      <div class="pv-actions"><button type="button" class="btn btn--primary" data-action="ws-download" data-name="${esc(sel.n)}">${ic('down')}下载到这台电脑</button><div class="pv-row"><button type="button" class="btn" data-action="toast" data-msg="原型：会就地重命名，${esc(d.name)} 上同步生效">重命名</button><button type="button" class="btn btn--danger" data-action="ws-trash" data-name="${esc(sel.n)}">移到${bin}</button></div></div>
+      <p class="pv-note">下载完成后做 SHA-256 校验。重命名会直接改动 ${esc(d.name)} 上的文件；删除的文件先进它的${bin}，还能找回。</p>
+    </aside>` : '<aside class="ws-preview"><p class="pv-note">选一个文件查看详情</p></aside>';
+  const L = ws.lines ?? [];
+  const term = ws.term ? `<section class="term" aria-label="${esc(d.name)} 上的远程终端">
+      <header class="term-h"><span class="term-tab">${ic('terminal', 'sm')}${esc(d.name)} — zsh — ${esc(w.root)}</span><span class="term-warn">${ic('alert', 'xs')}命令在 ${esc(d.name)} 上以「${esc(w.user)}」的身份执行</span><span class="term-sp"></span><button type="button" class="btn btn--plain" data-action="term-clear">清屏</button><button type="button" class="btn btn--plain btn--icon" data-action="ws-term" aria-label="收起终端">${ic('x', 'sm')}</button></header>
+      <div class="term-body" id="termBody">${L.map((l) => l.t === 'cmd' ? `<div class="tl-cmd"><span class="ps">${esc(PS(w))}</span> ${esc(l.s)}</div>` : `<div class="tl-${l.t}">${esc(l.s)}</div>`).join('')}<label class="term-in"><span class="ps">${esc(PS(w))}</span><input id="termInput" data-ws="${id}" autocomplete="off" spellcheck="false" aria-label="在 ${esc(d.name)} 上输入命令"></label></div>
+    </section>` : '';
+  return `<div class="ws">
+    <div class="ws-bar">${art(d.art, 'art')}<div class="ws-who"><strong>你正在访问 ${esc(d.name)} 的「${esc(w.root)}」</strong><span>${LINK[d.link].label}${d.latency && !relay ? ` · ${d.latency}` : ''} · 已认证加密 · 只能看到这个文件夹</span></div>
+      <span class="cap">${ic('lock', 'sm')}${esc(w.perm)}</span>${relay ? `<span class="cap cap--warn">${ic('relay', 'sm')}经 n0 中继</span>` : ''}
+      <div class="ws-bar-actions">${d.term ? `<button type="button" class="btn ${ws.term ? 'is-on' : ''}" data-action="ws-term" aria-pressed="${ws.term}">${ic('terminal')}终端</button>` : '<span class="tag" title="对方没有开放远程终端">终端未开放</span>'}<button type="button" class="btn" data-action="ws-leave">断开</button></div></div>
+    ${relay ? '<p class="ws-relay">经 n0 公共中继：文件内容端到端加密，中继看不到；连接元数据（如 IP、连接时间）对中继可见。两台设备在同一网络时会自动改走局域网。</p>' : ''}
+    <div class="ws-tools">${crumbs}<div class="ws-tools-r"><button type="button" class="btn btn--icon" aria-label="新建文件夹" data-action="toast" data-msg="原型：在 ${esc(d.name)} 上新建文件夹">${ic('plus')}</button><button type="button" class="btn" data-action="ws-upload">${ic('up')}上传…</button></div></div>
+    <div class="ws-body" data-drop="ws" data-ws="${id}" data-drop-label="松手上传到 ${esc(d.name)} 的「${esc(w.root)}」">
+      <div class="ws-files" role="list"><div class="ws-head" aria-hidden="true"><span>名称</span><span>修改时间</span><span>大小</span><span>种类</span></div>${items.map(row).join('')}</div>
+      ${preview}
+    </div>
+    ${term}
+  </div>`;
+}
+
+/* ── 设置窗口 ── */
+const PANES = [
+  ['general', '通用', 'gear'],
+  ['transfer', '收发文件', 'down'],
+  ['network', '网络与连接', 'globe'],
+  ['devices', '设备与配对', 'link'],
+  ['workspace', '远程工作区', 'folderOpen'],
+  ['bridge', '本机 AI 接入', 'bot'],
+  ['caps', '算力与工具', 'chip'],
+  ['notify', '通知', 'bell'],
+  ['privacy', '隐私与安全', 'lock'],
+  ['storage', '存储', 'disk'],
+  ['advanced', '高级', 'sliders'],
+  ['about', '关于 NekoLattice', 'logo']
+];
+const planned = '<span class="tag tag--plan">规划中</span>';
+const always = '<span class="tag">始终开启</span>';
+function prow(title, sub, ctl, extra = '') { return `<div class="row ${extra}"><div class="row-main"><strong>${title}</strong>${sub ? `<span>${sub}</span>` : ''}</div>${ctl}</div>`; }
+function pselect(k, label, opts) { const p = state.prefs; return `<label class="select"><span class="sr">${label}</span><select data-pref-select="${k}">${opts.map(([v, t]) => `<option value="${v}" ${p[k] === v ? 'selected' : ''}>${t}</option>`).join('')}</select>${ic('updown')}</label>`; }
+function pseg(k, label, opts) { return seg(label, opts, state.prefs[k], `data-pref-seg="${k}" data-v`); }
+function psw(k, label) { return sw('pref', state.prefs[k], label, false, k); }
+function group(title, body, foot = '', side = '') { return `<section class="group"><div class="group-h"><h2>${title}</h2>${side}</div><div class="list">${body}</div>${foot ? `<p class="group-foot">${foot}</p>` : ''}</section>`; }
+const PANE_BODY = {
+  general: () => `
+    ${group('外观与语言', `${prow('外观', '', seg('外观', [['system', '跟随系统'], ['light', '浅色'], ['dark', '深色']], state.themePref, 'data-theme-pick'))}
+      ${prow('语言', '', pselect('lang', '语言', [['system', '跟随系统（简体中文）'], ['zh-CN', '简体中文'], ['zh-TW', '繁體中文'], ['en', 'English']]))}`)}
+    ${group('这台电脑', prow('名称', '别的设备看到的名字', `<label><span class="sr">名称</span><input class="input input--text" value="${esc(state.prefs.name)}" data-pref-input="name" maxlength="32"></label>`))}
+    ${group('启动与后台', `${prow('开机时启动 NekoLattice', '开机后在后台待命，随时能收', psw('login', '开机时启动'))}
+      ${prow('关闭窗口后继续收件', '窗口关掉也能收到东西', psw('background', '关闭窗口后继续收件'))}
+      ${prow(`在${trayName()}显示图标`, `从${trayName()}快速发送、查看进度和来件`, psw('menubar', `在${trayName()}显示图标`))}`)}`,
+  transfer: () => `
+    ${group('保存', `<div class="row"><div class="row-lead">${folder()}<div class="row-main"><strong>保存位置</strong><span class="mono">~/下载/NekoLattice</span></div></div><button type="button" class="btn" data-action="toast" data-msg="原型：会打开选择文件夹的窗口">更改…</button></div>
+      ${prow('按发送设备分子文件夹', '例如 下载/NekoLattice/Studio', psw('perDevice', '按发送设备分子文件夹'))}
+      ${prow('遇到同名文件', '', pselect('dupe', '遇到同名文件', [['rename', '自动加编号'], ['ask', '每次问我'], ['replace', '直接替换']]))}
+      ${prow('收完之后', '', pseg('afterRecv', '收完之后', [['notify', '只通知'], ['reveal', '打开所在文件夹']]))}`)}
+    ${group('来件规则', `${prow('新配对的设备发来的东西', '每台设备还能在它自己的页面单独改', pseg('newPolicy', '新配对的设备发来的东西', [['ask', '每次问我'], ['auto', '直接收下']]))}
+      ${prow('超过 2 GB 的总是先问我', '即使对方设成了直接收下', psw('bigAsk', '超过 2 GB 的总是先问我'))}
+      ${prow('收到文字时复制到剪贴板', `别的设备用 ${key('V')} 发来的文字`, psw('clip', '收到文字时复制到剪贴板'))}`)}
+    ${group('资料包', `${prow('先放进导入区，确认后再导入', 'Skill、会话、工作区等资料包导入前可以先看内容，导错了能撤回', always)}
+      <div class="row"><div class="row-main"><strong>导入区位置</strong><span class="mono">~/资料库/NekoLattice/导入区</span></div><button type="button" class="btn" data-action="toast" data-msg="原型：打开导入区所在的文件夹">打开</button></div>`)}
+    ${group('可靠性', `${prow('完整性校验', '每个文件收完都做 SHA-256 校验，对不上就不算收到', always)}
+      ${prow('断点续传', '断线后从中断处继续，临时文件见「存储」', always)}`)}`,
+  network: () => `
+    ${group('局域网', `${prow('在局域网里可以被发现', state.prefs.discover ? '同一个网络里的可信设备会自动看到你' : '别人只能用收件码找到你', psw('discover', '在局域网里可以被发现'))}
+      ${prow('端口', '改了之后，需要把新的收件码发给对方', `<label><span class="sr">端口</span><input class="input" inputmode="numeric" value="${esc(state.prefs.port)}" data-pref-input="port" maxlength="5"></label>`)}
+      ${prow('使用的网络', '', pselect('nic', '使用的网络', [['auto', '自动'], ['wifi', 'Wi-Fi'], ['eth', '以太网']]))}
+      <div class="row stack"><div class="row-main"><strong>局域网收件码</strong><span>找不到你时，把这串码发给对方</span></div><div class="code-box"><span class="mono">nekodrop-v1;transport=tcp;host=192.168.1.12;port=${esc(state.prefs.port)}</span><button type="button" class="btn btn--plain" data-action="toast" data-msg="已复制局域网收件码">${ic('copy', 'sm')}复制</button></div></div>`)}
+    ${group('跨网收件', `${prow('不在同一个网络时', '对方用跨网收件码连过来', seg('跨网收件', Object.entries(CROSS), state.host.cross, 'data-cross'))}
+      ${state.host.cross !== 'off' ? `<div class="row stack"><div class="row-main"><strong>跨网收件码</strong><span>${state.host.cross === 'relay' ? '经 n0 公共中继' : '打洞直连，不经第三方'}</span></div><div class="code-box"><span class="mono">nekodrop-v1;transport=iroh;node=4f2a91c07b3ed512…</span><button type="button" class="btn btn--plain" data-action="toast" data-msg="已复制跨网收件码">${ic('copy', 'sm')}复制</button></div></div>` : ''}`, crossNote(state.host.cross).replace(/<\/?b>/g, ''))}
+    ${group('速度', `${prow('发送限速', '避免占满家里或公司的网络', pseg('limit', '发送限速', [['none', '不限'], ['10', '10 MB/s'], ['50', '50 MB/s']]))}
+      ${prow('同时传输', '排队的文件里，一次传几个', pseg('parallel', '同时传输', [['1', '1 个'], ['2', '2 个'], ['4', '4 个']]))}`)}
+    ${group('连接诊断', diagBody(), '诊断只在这台电脑上进行，检查中继时会连一次 n0 公共中继。')}`,
+  devices: () => `
+    ${group('可信设备', ['studio', 'air', 'win', 'nas'].map((id) => { const d = DEVICES[id]; return `<div class="row"><div class="row-lead">${art(d.art, 'art')}<div class="row-main"><strong>${esc(d.name)}</strong><span>${d.online ? `在线 · ${LINK[d.link].label}` : `离线 · ${d.seen}在线`} · 指纹 <span class="mono">${d.fp.slice(0, 9)}</span></span></div></div><div class="confirm-actions"><button type="button" class="btn btn--plain" data-page-link="${id}" data-close-prefs>查看</button><button type="button" class="btn" data-action="toast" data-msg="原型：解除和 ${esc(d.name)} 的配对前会再确认">解除…</button></div></div>`; }).join(''), '', `<span class="count">4 台</span><button type="button" class="btn btn--plain" data-page-link="room" data-close-prefs>${ic('plus', 'sm')}配对新设备</button>`)}
+    ${group('配对', `${prow('允许附近的设备向我发起配对', '关闭后只能由你主动发起', psw('nearbyPair', '允许附近的设备向我发起配对'))}
+      ${prow('核对方式', '两边显示同一组 6 位数字，2 分钟内有效', always)}`)}
+    ${group('这台电脑的身份', `<div class="row"><div class="row-main"><strong>设备指纹</strong><span class="mono">4F2A 91C0 7B3E D512</span></div><button type="button" class="btn" data-action="toast" data-msg="已复制设备指纹">${ic('copy', 'sm')}复制</button></div>
+      ${prow('重置设备身份', '生成新的指纹，所有设备都要重新配对', '<button type="button" class="btn btn--danger" data-action="toast" data-msg="原型：重置前会再确认一次">重置…</button>')}`)}`,
+  workspace: () => { const h = state.host; return `
+    ${group('共享文件夹', `${prow('共享一个文件夹', h.share ? '可信设备能打开这个文件夹，看不到别处' : '默认关闭。关闭时不监听端口，任何设备都打不开你的文件', sw('share', h.share, '共享一个文件夹'))}
+      ${h.share ? `<div class="row"><div class="row-lead">${folder()}<div class="row-main"><strong>${h.root ? esc(h.root) : '还没选文件夹'}</strong><span>${h.root ? '对方只能碰这一个文件夹' : '选好之前，对方打不开任何文件'}</span></div></div><button type="button" class="btn" data-action="pick-root">${h.root ? '更换…' : '选择文件夹…'}</button></div>` : ''}
+      ${prow('对方能做什么', '只读模式还在规划中', `<div class="seg" role="group" aria-label="对方能做什么"><button type="button" aria-pressed="true">可读写</button><button type="button" disabled title="规划中">只读</button></div>`)}`)}
+    ${group('远程终端', `${prow('远程终端', h.share ? '对方能在共享文件夹里执行命令，权限和你一样' : '先打开共享文件夹，才能开放终端', sw('terminal', h.terminal, '远程终端', !h.share))}
+      ${h.confirm ? `<div class="row stack confirm" role="alertdialog" aria-label="确认开放远程终端"><div class="row-main"><strong>确定开放远程终端？</strong><span>可信设备将能在「${esc(h.root ?? '共享文件夹')}」里执行任意命令。只在你完全信任对方时开启。</span></div><div class="confirm-actions"><button type="button" class="btn" data-action="terminal-no">取消</button><button type="button" class="btn btn--danger-solid" data-action="terminal-yes">开放终端</button></div></div>` : ''}`, '关闭共享文件夹时，远程终端会一并收回，已经打开的终端会话会立刻断开。')}
+    ${group('正在访问', h.share ? `<div class="row"><div class="row-lead">${art('art-tower', 'art')}<div class="row-main"><strong>Studio 正在浏览「${esc(h.root ?? '共享文件夹')}」</strong><span>3 分钟 · 局域网${h.terminal ? ' · 没有打开终端' : ''}</span></div></div><button type="button" class="btn" data-action="toast" data-msg="原型：已断开 Studio 的访问">断开</button></div>` : '<div class="row"><div class="row-main"><strong>没有设备在访问</strong><span>打开共享后，正在访问的设备会显示在这里</span></div></div>', '', planned)}
+    ${group('谁能打开', ['studio', 'air', 'win'].map((id) => prow(esc(DEVICES[id].name), DEVICES[id].link === 'relay' ? '经中继连接' : LINK[DEVICES[id].link].label, `<span class="trail">${h.share ? '可以打开' : '—'}</span>`)).join(''), '现在所有可信设备都能打开；按设备单独授权还在规划中。')}` },
+  bridge: () => `
+    ${group('本机 AI 接入', prow('允许本机 AI 工具请求发送', '每个请求都会出现在「等你决定」，由你点头', sw('bridge', state.host.bridge, '允许本机 AI 工具请求发送')))}
+    ${group('已接入的工具', `<div class="row"><div class="row-lead"><span class="icon-tile">${ic('bot')}</span><div class="row-main"><strong>Claude Code</strong><span>经通用适配器 · 2 分钟前请求过</span></div></div><button type="button" class="btn" data-action="toast" data-msg="原型：已断开 Claude Code">断开</button></div>
+      <div class="row"><div class="row-lead"><span class="icon-tile">${ic('spark')}</span><div class="row-main"><strong>写作助手（脚本）</strong><span>经通用适配器 · 昨天</span></div></div><button type="button" class="btn" data-action="toast" data-msg="原型：已断开写作助手">断开</button></div>`)}
+    ${group('规则', `${prow('每个请求都要你点头', '没有“记住这次选择”，不会悄悄发出去', always)}
+      ${prow('只能发给可信设备', '配对过的设备以外，AI 工具发不出去', always)}
+      ${prow('只接受这台电脑上的连接', '别的设备连不上本机接入', always)}`)}
+    ${group('最近的请求', `<button type="button" class="link-row" data-page-link="activity" data-close-prefs>${thumb('周报.md', 'sm')}<span class="row-main"><strong>把「周报.md」发给 MacBook Air</strong><span>Claude Code · ${state.agent === 'pending' ? '等你决定' : state.agent === 'allowed' ? '已允许一次' : '已拒绝'}</span></span>${state.agent === 'pending' ? '<span class="badge">1</span>' : '<span></span>'}${ic('chev', 'sm chev')}</button>
+      <div class="link-row is-static">${thumb('skill.zip', 'sm')}<span class="row-main"><strong>导入资料包「写作助手 · Skill」</strong><span>写作助手 · 昨天 · 已导入</span></span><span class="state-ok">${ic('check', 'xs')}完成</span><span></span></div>
+      <div class="link-row is-static">${thumb('日志.zip', 'sm')}<span class="row-main"><strong>把「日志.zip」发给 公司的 Windows</strong><span>Claude Code · 周一 · 你拒绝了</span></span><span class="state-bad">${ic('x', 'xs')}已拒绝</span><span></span></div>`)}`,
+  caps: () => {
+    const off = (label) => sw('noop', false, label, true);
+    const sel = (label, text) => `<label class="select"><span class="sr">${label}</span><select disabled><option>${text}</option></select>${ic('updown')}</label>`;
+    return `
+    <p class="note" style="margin:0 0 4px">${planned} 预留位置，下面的选项还不能用</p>
+    ${group('开放这台电脑', `${prow('开放算力', '把这台电脑的 GPU 和内存借给可信设备跑任务，比如推理', off('开放算力'))}
+      ${prow('开放应用工具', '例如让别的设备用这台电脑上的转换或导出工具', off('开放应用工具'))}`)}
+    ${group('谁能用', ['studio', 'air', 'win'].map((id) => prow(esc(DEVICES[id].name), DEVICES[id].link === 'relay' ? '经中继 · 只能整单交给这台电脑' : `${LINK[DEVICES[id].link].label}${DEVICES[id].link === 'lan' ? ' · 也能一起合并算力' : ''}`, off(`允许 ${DEVICES[id].name} 使用`))).join(''), '每台设备单独授权。新配对的设备默认不能用。')}
+    ${group('限制', `${prow('显存上限', '', sel('显存上限', '8 GB'))}
+      ${prow('单个任务最长', '超时自动停止并通知对方', sel('单个任务最长', '10 分钟'))}
+      ${prow('只在接通电源时', '', off('只在接通电源时'))}
+      ${prow('我在用电脑时暂停', '键盘或鼠标有动作时先暂停任务', off('我在用电脑时暂停'))}`)}`;
+  },
+  notify: () => `
+    ${group('什么时候通知你', `${prow('有设备想发给你', '包括本机 AI 工具的请求', psw('nOffer', '有设备想发给你'))}
+      ${prow('传输完成', '', psw('nDone', '传输完成'))}
+      ${prow('传输失败或被拒绝', '', psw('nFail', '传输失败或被拒绝'))}
+      ${prow('有设备打开了你的共享文件夹', '', psw('nWs', '有设备打开了你的共享文件夹'))}`)}
+    ${group('怎么通知', `${prow('通知里显示文件名', state.prefs.showName ? '例如「Studio 想发给你 图标导出.zip 等 3 项」' : '只显示「Studio 想发给你 3 项」', psw('showName', '通知里显示文件名'))}
+      ${prow('只在 NekoLattice 不在前台时通知', '', psw('bgOnly', '只在 NekoLattice 不在前台时通知'))}
+      ${prow('提示音', '', psw('sound', '提示音'))}`)}`,
+  privacy: () => `
+    ${group('往来记录', `${prow('保留多久', '只存在这台电脑上', pselect('keep', '往来记录保留', [['30', '30 天'], ['90', '90 天'], ['all', '一直保留']]))}
+      ${prow('清空往来记录', '已经收到的文件不受影响', '<button type="button" class="btn" data-action="toast" data-msg="原型：清空前会再确认一次">清空…</button>')}`)}
+    ${group('NekoLattice 不做的事', [
+      ['不连接任何云服务', '设备之间直接连接，没有账号，也没有服务器'],
+      ['不收集使用数据和崩溃报告', '没有统计、没有遥测'],
+      ['不让第三方看到文件内容', '所有传输都端到端加密'],
+      ['中继只看得到连接元数据', '只有选择「经中继」时才经过 n0 公共中继，它能看到 IP 和连接时间']
+    ].map(([t, s]) => `<div class="row"><div class="row-lead"><span class="ok-dot">${ic('check', 'xs')}</span><div class="row-main"><strong>${t}</strong><span>${s}</span></div></div></div>`).join(''))}`,
+  storage: () => { const c = state.cacheGB; const segs = [['收到的文件', 12.4, 'var(--accent)'], ['资料包导入区', 0.38, '#F2A33A'], ['续传临时文件', c, 'var(--text-3)']]; const total = segs.reduce((s, [, v]) => s + v, 0); return `
+    <section class="group"><div class="list usage-card"><div class="usage-top"><strong class="num">${total.toFixed(1)} GB</strong><span>NekoLattice 占用 · 磁盘还剩 212 GB</span></div>
+      <div class="usage" role="img" aria-label="存储占用">${segs.map(([, v, col]) => `<i style="width:${(v / 40) * 100}%;background:${col}"></i>`).join('')}</div>
+      <div class="legend">${segs.map(([n, v, col]) => `<span><i style="background:${col}"></i>${n} <b class="num">${v >= 1 ? `${v.toFixed(1)} GB` : `${Math.round(v * 1024)} MB`}</b></span>`).join('')}</div></div></section>
+    ${group('明细', `<div class="row"><div class="row-main"><strong>收到的文件</strong><span class="mono">~/下载/NekoLattice · 1,862 个文件</span></div><button type="button" class="btn" data-action="toast" data-msg="原型：打开收到的文件所在的文件夹">打开所在文件夹</button></div>
+      <div class="row"><div class="row-main"><strong>资料包导入区</strong><span>3 个资料包等你确认或已导入</span></div><button type="button" class="btn" data-action="toast" data-msg="原型：打开导入区">打开</button></div>
+      <div class="row"><div class="row-main"><strong>续传临时文件</strong><span>${c > 0 ? '没传完的文件留下的部分数据，续传时会用到' : '没有临时文件'}</span></div><button type="button" class="btn" data-action="clean-cache" ${c > 0 ? '' : 'disabled'}>${c > 0 ? `清理 ${c.toFixed(1)} GB` : '已清理'}</button></div>
+      ${prow('自动清理续传临时文件', '', pselect('cacheClean', '自动清理续传临时文件', [['7', '7 天没续传就清理'], ['30', '30 天没续传就清理'], ['never', '从不']]))}`)}` },
+  advanced: () => `
+    ${group('日志', `${prow('日志详细程度', '排查问题时再调成详细', pseg('log', '日志详细程度', [['normal', '普通'], ['verbose', '详细']]))}
+      ${prow('日志文件夹', '<span class="mono">~/资料库/Logs/NekoLattice</span>', '<button type="button" class="btn" data-action="toast" data-msg="原型：打开日志文件夹">打开</button>')}`)}
+    ${group('诊断信息', prow('导出诊断信息', '只生成在这台电脑上，不会上传；不含文件内容和收件码', '<button type="button" class="btn" data-action="toast" data-msg="原型：已生成 NekoLattice-诊断-1215.zip 到桌面">导出…</button>'))}
+    ${group('重置', prow('恢复默认设置', '不会解除配对，也不会删除收到的文件', '<button type="button" class="btn btn--danger" data-action="toast" data-msg="原型：恢复前会再确认一次">恢复默认…</button>'))}`,
+  about: () => `
+    <div class="about"><span class="logo-mark" style="--s:96px"></span><div class="wordmark">Neko<b>Lattice</b></div><p>把你的设备连成一个整体</p><p class="num" style="font-size:12px">版本 0.1.1</p>
+      <div class="confirm-actions" style="margin-top:10px"><button type="button" class="btn" data-action="toast" data-msg="原型：打开 v0.1.1 发布说明">发布说明</button><button type="button" class="btn" data-action="toast" data-msg="原型：在浏览器打开项目主页">${ic('ext', 'sm')}项目主页</button><button type="button" class="btn" data-action="toast" data-msg="原型：显示第三方组件许可">第三方许可</button></div></div>
+    ${group('开源', `${prow('许可', '', '<span class="trail">Apache-2.0</span>')}${prow('参与贡献', '欢迎在 GitHub 提 issue 或 PR，合并由项目维护者负责', '<button type="button" class="btn btn--plain" data-action="toast" data-msg="原型：打开贡献指南">贡献指南</button>')}`)}`
+};
+function diagBody() {
+  if (state.diag === 'idle') return prow('检查连接', '看看局域网、打洞直连和中继现在能不能用', '<button type="button" class="btn" data-action="diag">开始检查</button>');
+  if (state.diag === 'running') return `<div class="row"><div class="row-lead"><span class="spinner"></span><div class="row-main"><strong>正在检查…</strong><span>大约需要 5 秒</span></div></div></div>`;
+  return [
+    ['局域网', '正常 · 找到 3 台可信设备', 'ok'],
+    ['打洞直连', '可用 · 你的网络允许直连', 'ok'],
+    ['n0 公共中继', '可用 · 84 ms（只在你选择「经中继」时使用）', 'ok']
+  ].map(([t, s]) => `<div class="row"><div class="row-lead"><span class="ok-dot">${ic('check', 'xs')}</span><div class="row-main"><strong>${t}</strong><span>${s}</span></div></div></div>`).join('') + prow('上次检查', '刚刚', '<button type="button" class="btn" data-action="diag">重新检查</button>');
+}
+function renderPrefs() {
+  const el = $('#prefs');
+  el.hidden = !state.prefsOpen;
+  if (!state.prefsOpen) return;
+  const q = state.paneQuery.trim();
+  const shown = PANES.filter(([, label]) => !q || label.includes(q));
+  $('#prefsNav').innerHTML = shown.map(([k, label, icon], i) => `${k === 'about' || (i > 0 && ['workspace', 'notify'].includes(k)) ? '<div class="pref-gap"></div>' : ''}<button type="button" class="pref-item" data-pane="${k}" ${state.pane === k ? 'aria-current="page"' : ''}>${icon === 'logo' ? '<span class="logo-mark" style="--s:22px;border-radius:6px"></span>' : `<span class="tile">${ic(icon)}</span>`}<span>${label}</span></button>`).join('') || '<p class="pv-note" style="padding:8px">没有匹配的设置</p>';
+  const pane = PANES.find(([k]) => k === state.pane);
+  $('#prefsTitle').textContent = pane[1];
+  $('#prefsBody').innerHTML = PANE_BODY[state.pane]();
+}
+function openPrefs(pane) { state.prefsOpen = true; if (pane) state.pane = pane; renderPrefs(); renderSide(); renderToolbar(); $('#prefsBody').scrollTop = 0; }
+function closePrefs() { state.prefsOpen = false; renderPrefs(); renderSide(); renderToolbar(); }
+function capsPage() {
+  const run = state.capRun;
+  const cells = (n, color, busy, closed) => `<span class="lat-cells ${busy ? 'is-busy' : ''} ${closed ? 'is-closed' : ''}" style="--c:${color}" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i style="--n:${i}"></i>`).join('')}</span>`;
+  const devRun = (page, name, mem, color, note, opts = {}) => `<button type="button" class="lat-run" ${page ? `data-page-link="${page}"` : 'data-prefs="caps"'} aria-label="${esc(name)}，${mem} GB${note ? `，${note}` : ''}">${cells(mem, color, opts.busy, opts.closed)}<small><b>${esc(name)}</b> ${mem} GB${note ? ` · ${note}` : ''}</small></button>`;
+  const win = DEVICES.win;
+  const groups = `
+    <div class="lat-group">
+      <div class="lat-h">局域网 · 可以合并<span class="cap">${ic('wifi', 'sm')}一起跑一个模型</span></div>
+      <div class="lat-runs">
+        ${devRun('', '这台电脑', SELF_CAP.mem, 'color-mix(in srgb, var(--accent) 42%, transparent)', '自己', { busy: run.on })}
+        ${devRun('studio', 'Studio', CAPS.studio.mem, 'var(--accent)', CAPS.studio.runtime, { busy: run.on })}
+      </div>
+      <div class="lat-sum"><b class="num">${SELF_CAP.mem + CAPS.studio.mem} GB</b><span>够跑 70B 级模型</span></div>
+    </div>
+    <div class="lat-group">
+      <div class="lat-h">跨网 · 只能整单<span class="cap cap--warn">${ic('relay', 'sm')}经 n0 中继</span></div>
+      <div class="lat-runs">${devRun('win', win.name, CAPS.win.mem, 'var(--warn)', `${CAPS.win.chip} ${CAPS.win.unit}`)}</div>
+      <div class="lat-sum"><b class="num">${CAPS.win.mem} GB</b><span>够跑 14B 级模型</span></div>
+    </div>
+    <div class="lat-group">
+      <div class="lat-h" style="color:var(--text-2)">没有开放</div>
+      <div class="lat-runs">${devRun('air', DEVICES.air.name, CAPS.air.mem, '', '', { closed: true })}</div>
+      <div class="lat-sum is-mute"><span>对方开启后才能用</span></div>
+    </div>`;
+  const job = run.on
+    ? `<div class="card"><div class="card-h"><h2>正在运行<span class="tag">示例</span></h2><button type="button" class="btn btn--plain" data-action="cap-cancel">取消</button></div>
+      <div class="capjob"><span class="icon-tile">${ic('bot')}</span><div class="row-main"><strong>整理会议纪要</strong><span>NekoPapa · qwen3-32b · 这台电脑 + Studio</span></div>
+      <div class="capjob-nums" data-bind="capjob"><b class="num">42</b><span>token/s · 已生成 ${run.tok.toLocaleString()}</span></div></div></div>`
+    : `<div class="card"><div class="card-h"><h2>正在运行</h2></div><div class="resolved" style="padding:6px 0 4px">${ic('chip', 'sm')}没有任务在跑</div></div>`;
+  const tools = `<div class="card"><div class="card-h"><h2>应用工具</h2></div>
+    <button type="button" class="tool-row" data-page-link="win"><span class="icon-tile">${ic('ext')}</span><span class="row-main"><strong>Office 导出 PDF</strong><span>${esc(win.name)}</span></span><span class="cap cap--warn">${ic('relay', 'sm')}中继</span></button>
+    <button type="button" class="tool-row is-off" data-page-link="nas"><span class="icon-tile">${ic('chip')}</span><span class="row-main"><strong>视频转码</strong><span>${esc(DEVICES.nas.name)}</span></span><span class="cap cap--off">离线</span></button></div>`;
+  return `<div class="page">
+    <div class="card"><div class="card-h"><h2>可用的算力${planned}</h2><span class="count" style="font-size:11px;margin-left:auto">示例数据 · 一格 1 GB</span><button type="button" class="btn" data-prefs="caps">开放这台电脑…</button></div>
+      <div class="lattice">${groups}</div></div>
+    <div class="grid2" style="margin-top:16px;grid-template-columns:repeat(2,minmax(0,1fr))"><div class="col">${job}</div><div class="col">${tools}</div></div>
+    <p class="caps-foot"><span>${ic('lock', 'xs')}执行任务的设备能看到输入</span><span>${ic('relay', 'xs')}经中继：内容加密，IP 和连接时间对 n0 可见</span><span>${ic('terminal', 'xs')}不执行任意命令</span></p>
+  </div>`;
+}
+const emptyBlock = (icon, title, sub, action = '') => `<div class="empty"><span class="empty-ic">${ic(icon)}</span><strong>${title}</strong><p>${sub}</p>${action}</div>`;
+function activityPage() {
+  const nothing = pending() === 0 && state.offer.phase !== 'receiving';
+  return `<div class="page">
+    <h2 class="section-title">等你决定</h2>
+    ${nothing ? emptyBlock('inbox', '没有等你决定的事', '有设备想发东西给你，或者本机 AI 工具请求发送时，会先出现在这里。') : `<div class="grid2" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="col">${offerCard()}</div><div class="col">${agentCard()}</div></div>`}
+    <div style="margin-top:16px">${xferCard('*')}</div>
+    ${state.firstRun ? '' : `<div class="card decide is-plan" style="margin-top:16px"><div class="decide-h">${planned}以后：别的设备想用这台电脑的算力<span class="time">示例</span></div><div class="decide-body">
+      <div class="decide-title">Studio 想在这台电脑上跑一个任务</div>
+      <div class="decide-meta"><span>NekoPapa 发起</span><span>·</span><span>模型 qwen3-14b</span><span>·</span><span>最长 10 分钟</span><span>·</span><span>显存上限 8 GB</span></div>
+      <p class="note">${ic('lock', 'xs')} 输入会在这台电脑上解密运行 · 只允许这一次</p>
+      <div class="actions"><button type="button" class="btn" disabled title="规划中">拒绝</button><button type="button" class="btn btn--primary" disabled title="规划中">允许一次</button></div></div></div>`}
+    <h2 class="section-title">最近往来</h2>
+    ${state.firstRun ? emptyBlock('clock', '还没有往来', '和可信设备互发过的文件会记在这里，只存在这台电脑上。') : `<div class="card">${allHistory()}</div>`}
+  </div>`;
+}
+function allHistory() {
+  const rows = [];
+  Object.entries(DEVICES).forEach(([id, d]) => d.history.forEach((h) => rows.push({ ...h, peer: d.name })));
+  return rows.map((h) => `<div class="list-row">${thumb(h.name, 'sm')}<div style="min-width:0"><span class="t">${esc(h.name)}</span><span class="m"><span class="dir">${ic(h.dir === 'out' ? 'up' : 'down')}</span>${h.dir === 'out' ? '发给' : '来自'} ${esc(h.peer)} · ${h.meta}</span></div><div class="end"><span>${h.time}</span>${h.ok ? `<span class="state-ok">${ic('check', 'xs')}已校验</span>` : `<span class="state-bad">${ic('alert', 'xs')}${esc(h.why)}</span>`}</div></div>`).join('');
+}
+function historyPage() {
+  if (state.firstRun) return `<div class="page">${emptyBlock('clock', '还没有往来', '和可信设备互发过的文件会记在这里，只存在这台电脑上，不会上传。', state.pairing === 'done' ? '' : '<button type="button" class="btn btn--primary" data-page-link="room">配对第一台设备</button>')}</div>`;
+  return `<div class="page"><div class="card">${allHistory()}</div><p class="note" style="margin-top:14px">往来记录只保存在这台电脑上，不会上传到任何地方。</p></div>`;
+}
+function pairPage() {
+  const p = state.pairing;
+  return `<div class="page">
+    <div class="hero ${p === 'done' ? '' : 'is-ghost'}">
+      <div class="hero-art">${art('art-monitor', '')}</div>
+      <div><h1>会议室电脑</h1><div class="hero-line">Windows 11 · 台式机 · <span class="num">192.168.1.31</span></div>
+        <div class="caps">${p === 'done' ? `<span class="cap cap--ok"><span class="dot dot--live"></span>已配对 · 在线</span><span class="cap">${ic('wifi', 'sm')}局域网 · <span class="num">3 ms</span></span>` : `<span class="cap"><span class="dot" style="color:var(--text-3)"></span>在附近 · 未配对</span><span class="cap">${ic('wifi', 'sm')}同一个局域网</span>`}</div>
+        <div class="fp">${p === 'done' ? '设备指纹 <span class="mono">A7C2 5E19 08DB 64F0</span> · 已核对' : '配对之前，它不能发给你，你也不能发给它'}</div>
+      </div>
+    </div>
+    <div class="pair">
+      <div class="card"><div class="card-h"><h2>配对</h2></div>
+        <div class="steps">
+          <div class="step ${p === 'idle' ? 'is-now' : 'is-done'}"><div><strong>发出配对请求</strong><span>会议室电脑上会弹出确认</span>${p === 'idle' ? '<div style="margin-top:10px"><button type="button" class="btn btn--primary lg" data-action="pair-start">配对会议室电脑</button></div>' : ''}</div></div>
+          <div class="step ${p === 'waiting' ? 'is-now' : p === 'done' ? 'is-done' : ''}"><div><strong>核对两边的数字</strong><span>两台电脑上显示的 6 位数字一样，对方点「接受」</span>${p === 'waiting' ? '<div class="pair-code">731 284</div><span style="display:flex;align-items:center;gap:8px;color:var(--text-2)"><span class="spinner"></span>等待会议室电脑确认…</span>' : ''}</div></div>
+          <div class="step ${p === 'done' ? 'is-done' : ''}"><div><strong>可以互发了</strong><span>${p === 'done' ? '已配对。以后在同一网络里会自动发现彼此' : '配对后它会出现在「设备」里'}</span>${p === 'done' ? '<div style="margin-top:10px;display:flex;gap:8px"><button type="button" class="btn btn--primary" data-action="send-file">发送文件…</button><button type="button" class="btn" data-action="pair-reset">重新演示</button></div>' : ''}</div></div>
+        </div></div>
+      <div class="card"><div class="card-h"><h2>配对意味着什么</h2></div>
+        <div class="offer-row"><span class="icon-tile">${ic('shield')}</span><div><strong>只确认“它是它”</strong><span>记住对方的设备钥匙，以后连接都会核对</span></div><span></span></div>
+        <div class="offer-row"><span class="icon-tile">${ic('inbox')}</span><div><strong>它发来的东西先问你</strong><span>之后可以在它的页面改成直接收下</span></div><span></span></div>
+        <div class="offer-row"><span class="icon-tile">${ic('lock')}</span><div><strong>不等于开放你的电脑</strong><span>共享文件夹和远程终端要你在「这台电脑」里单独开启</span></div><span></span></div>
+      </div>
+    </div>
+  </div>`;
+}
+function renderMain() {
+  const p = state.page;
+  const flush = p.startsWith('ws:');
+  $('#content').classList.toggle('is-flush', flush);
+  $('#content').innerHTML = p === 'welcome' ? welcomePage() : p === 'self' ? selfPage() : p === 'activity' ? activityPage() : p === 'history' ? historyPage() : p === 'room' ? pairPage() : p === 'caps' ? capsPage() : flush ? wsPage(p.slice(3)) : devicePage(p);
+  if (flush) { const tb = $('#termBody'); if (tb) tb.scrollTop = tb.scrollHeight; }
+}
+function softRender() { if (!state.page.startsWith('ws:')) renderMain(); renderSide(); }
+function render() { renderSide(); renderToolbar(); renderMain(); renderPrefs(); }
+function go(page, opts = {}) {
+  const fromPrefs = state.prefsOpen;
+  state.prefsOpen = false;
+  if (page.startsWith('ws:') && page !== state.page) Object.assign(state.ws, { dir: [], sel: null, term: !!opts.term, lines: null, uploads: [] });
+  if (page === state.page) { if (opts.term) state.ws.term = true; if (opts.term || fromPrefs) render(); return; }
+  state.prev.push(state.page);
+  state.page = page;
+  render();
+  $('#content').scrollTop = 0;
+}
+
+/* ── 实时更新 ── */
+function tick() {
+  const x = state.xfer;
+  if (x.phase === 'active') {
+    x.speed = 39.6 + Math.random() * 3.2;
+    x.p = Math.min(100, x.p + 0.32);
+    if (x.p >= 100) { x.phase = 'done'; x.doneAt = Date.now(); softRender(); toast(`「${x.name}」已送达 Studio，SHA-256 校验通过`); }
+  } else if (x.phase === 'done' && Date.now() - x.doneAt > 3500) {
+    Object.assign(x, { phase: 'active', p: 18 });
+    softRender();
+  }
+  const o = state.offer;
+  if (o.phase === 'receiving') {
+    o.p = Math.min(100, o.p + 2.4);
+    if (o.p >= 100) { o.phase = 'done'; softRender(); toast('已收到 Studio 发来的 3 项，SHA-256 校验通过'); }
+  }
+  const xbar = $('[data-bind="xbar"]');
+  if (xbar && x.phase === 'active') {
+    xbar.style.width = `${x.p}%`;
+    const left = (x.size * (1 - x.p / 100)) / (x.speed * MB);
+    $('[data-bind="xnums"]').innerHTML = `<span><b>${Math.floor(x.p)}%</b></span><span>${fmt(x.size * x.p / 100)} / ${fmt(x.size)}</span><span>${x.speed.toFixed(1)} MB/s</span><span>剩约 ${Math.max(1, Math.round(left))} 秒</span>`;
+  }
+  const obar = $('[data-bind="obar"]');
+  if (obar && o.phase === 'receiving') { obar.style.width = `${o.p}%`; $('[data-bind="onums"]').innerHTML = `<b>${Math.floor(o.p)}%</b><span>${fmt(48.2 * MB * o.p / 100)} / 48.2 MB</span><span>38.6 MB/s</span>`; }
+  const cj = $('[data-bind="capjob"]');
+  if (cj && state.capRun.on) { state.capRun.tok += 5; cj.innerHTML = `<b class="num">${40 + Math.round(Math.random() * 4)}</b><span>token/s · 已生成 ${state.capRun.tok.toLocaleString()}</span>`; }
+  syncSideTrails();
+}
+setInterval(tick, 120);
+
+/* ── 命令面板 ── */
+const PAL_ORDER = ['设备', '共享位置', '能力', '操作', '设置', '往来'];
+let palCache = [];
+function palCommands() {
+  const cmds = [];
+  const add = (g, t, s, icon, run, opts = {}) => cmds.push({ g, t, s, icon, run, ...opts });
+  const folderIc = '<svg class="folder-ic" viewBox="0 0 24 20"><use href="#art-folder"/></svg>';
+  const devs = state.firstRun ? [] : Object.entries(DEVICES);
+  devs.forEach(([id, d]) => add('设备', d.name, d.online ? `${LINK[d.link].label}${d.latency && d.link !== 'relay' ? ` · ${d.latency}` : ''}` : `离线 · ${d.seen}在线`, art(d.art), () => go(id), { kw: d.kind }));
+  add('设备', '会议室电脑', state.pairing === 'done' ? '已配对 · 局域网' : '在附近 · 未配对', art('art-monitor'), () => go('room'), { kw: 'windows 配对' });
+  if (!state.firstRun) {
+    add('共享位置', '项目资料', 'Studio 的共享文件夹', folderIc, () => go('ws:studio'), { kw: '文件夹 共享 远程' });
+    add('共享位置', '构建产物', '公司的 Windows · 经中继', folderIc, () => go('ws:win'), { kw: '文件夹 共享 远程' });
+    add('共享位置', '打开 Studio 的远程终端', '命令在 Studio 上执行', ic('terminal'), () => go('ws:studio', { term: true }), { kw: 'terminal shell 终端 命令' });
+    add('能力', '算力与工具', '规划中 · 局域网可合并 82 GB', ic('chip'), () => go('caps'), { kw: '算力 推理 分布式 模型 GPU 显卡 inference compute 工具 能力' });
+  }
+  devs.filter(([, d]) => d.online).forEach(([id, d]) => add('操作', `发送文件给 ${d.name}…`, '', ic('send'), () => { go(id); ACTIONS['send-file'](); }, { kw: '发送 传 send' }));
+  add('操作', state.host.receive ? '关闭收件' : '打开收件', '这台电脑', ic('inbox'), () => ACTIONS.receive(), { kw: '收件 接收' });
+  add('操作', '复制局域网收件码', `nekodrop-v1;transport=tcp;…;port=${state.prefs.port}`, ic('copy'), () => toast('已复制局域网收件码'), { kw: '收件码 连接码 code' });
+  add('操作', '配对新设备', '核对 6 位数字', ic('plus'), () => go('room'), { kw: '配对 pair' });
+  add('操作', state.theme === 'dark' ? '切换到浅色外观' : '切换到深色外观', '', ic(state.theme === 'dark' ? 'sun' : 'moon'), () => { setTheme(state.theme === 'dark' ? 'light' : 'dark'); render(); }, { kw: '外观 主题 dark light 深色 浅色' });
+  PANES.forEach(([k, label, icon]) => add('设置', label, '设置', icon === 'logo' ? '<span class="logo-mark" style="--s:20px;border-radius:5px"></span>' : ic(icon), () => openPrefs(k), { kw: '设置 偏好' }));
+  devs.forEach(([id, d]) => d.history.forEach((h) => add('往来', h.name, `${h.dir === 'out' ? '发给' : '来自'} ${d.name} · ${h.time}`, thumb(h.name), () => go(id), { onlyQuery: true })));
+  return cmds;
+}
+function palResults() {
+  const q = state.pal.q.trim().toLowerCase();
+  const list = palCommands().filter((c) => (q ? `${c.t} ${c.s} ${c.kw ?? ''} ${c.g}`.toLowerCase().includes(q) : !c.onlyQuery && c.g !== '设置'));
+  list.sort((a, b) => PAL_ORDER.indexOf(a.g) - PAL_ORDER.indexOf(b.g));
+  const per = {};
+  return list.filter((c) => (per[c.g] = (per[c.g] ?? 0) + 1) <= (q ? 6 : 5));
+}
+function hl(t, q) {
+  const i = q ? t.toLowerCase().indexOf(q) : -1;
+  return i < 0 ? esc(t) : `${esc(t.slice(0, i))}<mark>${esc(t.slice(i, i + q.length))}</mark>${esc(t.slice(i + q.length))}`;
+}
+function renderPalList() {
+  palCache = palResults();
+  const q = state.pal.q.trim().toLowerCase();
+  state.pal.i = Math.min(state.pal.i, Math.max(0, palCache.length - 1));
+  let g = '';
+  $('#palList').innerHTML = palCache.length
+    ? palCache.map((c, i) => `${c.g !== g ? `<div class="pal-g" role="presentation">${(g = c.g)}</div>` : ''}<button type="button" class="pal-item" role="option" id="pal-${i}" data-pal="${i}" aria-selected="${i === state.pal.i}"><span class="pal-ic">${c.icon}</span><span class="pal-txt"><span class="pal-t">${hl(c.t, q)}</span>${c.s ? `<span class="pal-s">${esc(c.s)}</span>` : ''}</span></button>`).join('')
+    : `<div class="pal-empty"><strong>没有找到「${esc(state.pal.q.trim())}」</strong>试试设备名、共享文件夹、文件名或设置项</div>`;
+  $('#palInput').setAttribute('aria-activedescendant', palCache.length ? `pal-${state.pal.i}` : '');
+}
+function setPalI(i, scroll) {
+  state.pal.i = i;
+  document.querySelectorAll('.pal-item').forEach((el) => el.setAttribute('aria-selected', String(+el.dataset.pal === i)));
+  $('#palInput').setAttribute('aria-activedescendant', `pal-${i}`);
+  if (scroll) $(`#pal-${i}`)?.scrollIntoView({ block: 'nearest' });
+}
+function openPal() { closeCtx(); state.pal = { open: true, q: '', i: 0 }; $('#palette').hidden = false; $('#palInput').value = ''; renderPalList(); $('#palInput').focus(); }
+function closePal() { state.pal.open = false; $('#palette').hidden = true; }
+function runPal(i) { const c = palCache[i]; if (!c) return; closePal(); c.run(); }
+
+/* ── 右键菜单 ── */
+let ctxRun = [];
+function ctxMenu(target) {
+  const wsEl = target.closest('[data-ws-item]');
+  if (wsEl) {
+    const id = state.page.slice(3);
+    const w = WS[id];
+    const d = DEVICES[id];
+    const name = wsEl.dataset.wsItem;
+    const isDir = wsEl.hasAttribute('data-ws-dir');
+    const sep = w.path.includes('\\') ? '\\' : '/';
+    const full = [w.path, ...state.ws.dir, name].join(sep);
+    return { title: name, items: [
+      isDir ? ['folderOpen', '打开', () => { state.ws.dir = [name]; state.ws.sel = null; renderMain(); }] : ['down', '下载到这台电脑', () => ACTIONS['ws-download']({ dataset: { name } })],
+      ['copy', '复制路径', () => toast(`已复制 ${full}`)],
+      ['pen', '重命名…', () => toast(`原型：就地重命名，${d.name} 上同步生效`)],
+      '-',
+      ['trash', `移到 ${d.name} 的${binOf(d)}`, () => wsTrash(name), { danger: true, disabled: isDir }]
+    ] };
+  }
+  const devEl = target.closest('[data-page], [data-page-link]');
+  const id = devEl && (devEl.dataset.page ?? devEl.dataset.pageLink);
+  const d = id && !state.firstRun ? DEVICES[id] : null;
+  if (!d) return null;
+  return { title: d.name, items: [
+    ['send', `发送文件给 ${d.name}…`, () => { go(id); ACTIONS['send-file'](); }, { disabled: !d.online }],
+    ...(d.shares[0] && WS[id] ? [['folderOpen', `打开「${d.shares[0].name}」`, () => go(`ws:${id}`), { disabled: !d.online }]] : []),
+    ...(d.term ? [['terminal', '打开远程终端', () => go(`ws:${id}`, { term: true }), { disabled: !d.online }]] : []),
+    '-',
+    ['copy', '复制设备指纹', () => toast(`已复制 ${d.name} 的设备指纹 ${d.fp}`)],
+    ['info', '查看详情', () => go(id)],
+    '-',
+    ['x', '解除配对…', () => toast(`原型：解除和 ${d.name} 的配对前会再确认一次`, { icon: 'info' }), { danger: true }]
+  ] };
+}
+function openCtx(x, y, menu) {
+  ctxRun = [];
+  const el = $('#ctx');
+  el.innerHTML = `<div class="ctx-h">${esc(menu.title)}</div>${menu.items.map((it) => {
+    if (it === '-') return '<div class="ctx-sep" role="separator"></div>';
+    const [icon, label, run, o = {}] = it;
+    ctxRun.push(run);
+    return `<button type="button" class="ctx-item ${o.danger ? 'is-danger' : ''}" role="menuitem" data-ctx="${ctxRun.length - 1}" ${o.disabled ? 'disabled' : ''}>${ic(icon, 'sm')}<span>${esc(label)}</span></button>`;
+  }).join('')}`;
+  el.hidden = false;
+  const r = el.getBoundingClientRect();
+  el.style.left = `${Math.max(8, Math.min(x, innerWidth - r.width - 8))}px`;
+  el.style.top = `${Math.max(8, Math.min(y, innerHeight - r.height - 8))}px`;
+  el.querySelector('.ctx-item:not(:disabled)')?.focus();
+}
+function closeCtx() { $('#ctx').hidden = true; }
+document.addEventListener('contextmenu', (e) => {
+  const menu = ctxMenu(e.target);
+  if (!menu) { closeCtx(); return; }
+  e.preventDefault();
+  closePal();
+  openCtx(e.clientX, e.clientY, menu);
+});
+document.addEventListener('mousemove', (e) => {
+  const it = e.target.closest?.('[data-pal]');
+  if (it && +it.dataset.pal !== state.pal.i) setPalI(+it.dataset.pal, false);
+});
+window.addEventListener('resize', closeCtx);
+
+/* ── 演示状态：日常 / 首次打开 ── */
+let frStash = null;
+function syncDemoFirst() { document.querySelectorAll('[data-demo-first]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.demoFirst === '1') === state.firstRun))); }
+function setFirstRun(on) {
+  if (on === state.firstRun) return;
+  if (on) {
+    frStash = { offer: { ...state.offer }, agent: state.agent, xfer: state.xfer.phase, cross: state.host.cross, pairing: state.pairing };
+    Object.assign(state, { offer: { phase: 'idle', p: 0 }, agent: 'none', pairing: 'idle' });
+    state.xfer.phase = 'cancelled';
+    state.host.cross = 'off';
+  } else if (frStash) {
+    Object.assign(state, { offer: frStash.offer, agent: frStash.agent, pairing: frStash.pairing });
+    state.xfer.phase = frStash.xfer;
+    state.host.cross = frStash.cross;
+  }
+  state.firstRun = on;
+  state.prev = [];
+  state.prefsOpen = false;
+  state.page = on ? 'welcome' : 'studio';
+  syncDemoFirst();
+  render();
+  $('#content').scrollTop = 0;
+}
+
+/* ── 交互 ── */
+function toast(msg, opts = {}) {
+  const el = document.createElement('div');
+  el.className = `toast ${opts.undo ? 'has-undo' : ''}`;
+  el.innerHTML = `${ic(opts.icon ?? 'checkCircle', opts.icon ? 'muted' : '')}<span>${esc(msg)}</span>${opts.undo ? '<button type="button" class="toast-undo">撤销</button>' : ''}`;
+  if (opts.undo) el.querySelector('.toast-undo').addEventListener('click', () => { el.remove(); opts.undo(); toast('已撤销', { icon: 'undo' }); });
+  $('#toasts').append(el);
+  setTimeout(() => el.remove(), opts.undo ? 6000 : 2800);
+}
+function setTheme(pref) {
+  state.themePref = pref;
+  const t = pref === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : pref;
+  state.theme = t;
+  document.documentElement.dataset.theme = t;
+  document.querySelectorAll('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', String(pref !== 'system' && b.dataset.themeSet === t)));
+  document.querySelectorAll('[data-theme-pick]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themePick === pref)));
+}
+function setPlatform(p) {
+  state.platform = p;
+  document.documentElement.dataset.platform = p;
+  document.querySelectorAll('[data-platform-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.platformSet === p)));
+}
+const ACTIONS = {
+  back: () => { if (state.prefsOpen) { closePrefs(); return; } const p = state.prev.pop(); if (p) { state.page = p; render(); } },
+  'send-file': () => {
+    if (state.firstRun) { toast(state.pairing === 'done' ? '原型：会打开选择文件的窗口，发给会议室电脑' : '先配对一台设备，才能发送', { icon: 'info' }); return; }
+    const target = DEVICES[state.page] ? state.page : 'studio';
+    if (!DEVICES[target].online) return;
+    Object.assign(state.xfer, { name: '季度报告.pdf', size: 2.4 * MB * 60, to: target, p: 3, phase: 'active' });
+    render(); toast(`开始发送给 ${DEVICES[target].name}`);
+  },
+  cancel: () => {
+    const x = state.xfer;
+    const p = x.p;
+    x.phase = 'cancelled';
+    render();
+    toast(`已取消发送「${x.name}」，已传的部分留作续传`, { icon: 'x', undo: () => { x.phase = 'active'; x.p = p; render(); } });
+  },
+  'ws-trash': (el) => wsTrash(el.dataset.name),
+  palette: () => openPal(),
+  toast: (el) => toast(el.dataset.msg),
+  'offer-yes': () => { state.offer = { phase: 'receiving', p: 0 }; render(); },
+  'offer-no': () => { state.offer.phase = 'declined'; render(); },
+  'agent-yes': () => { state.agent = 'allowed'; render(); toast('已允许一次，「周报.md」开始发给 MacBook Air'); },
+  'agent-no': () => { state.agent = 'declined'; render(); },
+  receive: () => { state.host.receive = !state.host.receive; render(); },
+  bridge: () => { state.host.bridge = !state.host.bridge; render(); },
+  'cap-cancel': () => { state.capRun.on = false; renderMain(); toast('已取消「整理会议纪要」，这台电脑和 Studio 都已停下', { icon: 'info', undo: () => { state.capRun.on = true; renderMain(); } }); },
+  share: () => { const h = state.host; h.share = !h.share; if (!h.share) { h.terminal = false; h.confirm = false; } render(); },
+  'pick-root': () => { state.host.root = '文稿/项目资料'; render(); toast('共享文件夹已更新'); },
+  terminal: () => { const h = state.host; if (h.terminal) { h.terminal = false; } else { h.confirm = true; } render(); },
+  'terminal-yes': () => { Object.assign(state.host, { terminal: true, confirm: false }); render(); },
+  'terminal-no': () => { state.host.confirm = false; render(); },
+  'pair-start': () => { state.pairing = 'waiting'; render(); setTimeout(() => { if (state.pairing === 'waiting') { state.pairing = 'done'; render(); toast('已和会议室电脑配对'); } }, 3000); },
+  'pair-reset': () => { state.pairing = 'idle'; render(); },
+  pref: (el) => { state.prefs[el.dataset.k] = !state.prefs[el.dataset.k]; render(); },
+  'prefs-close': () => closePrefs(),
+  diag: () => { state.diag = 'running'; renderPrefs(); setTimeout(() => { state.diag = 'done'; if (state.prefsOpen) renderPrefs(); }, 1800); },
+  'clean-cache': () => { toast(`已清理 ${state.cacheGB.toFixed(1)} GB 续传临时文件`); state.cacheGB = 0; renderPrefs(); },
+  'open-term': (el) => go(`ws:${el.dataset.id}`, { term: true }),
+  'ws-term': () => { state.ws.term = !state.ws.term; renderMain(); if (state.ws.term) $('#termInput')?.focus(); },
+  'term-clear': () => { state.ws.lines = []; renderMain(); $('#termInput')?.focus(); },
+  'ws-leave': () => { const id = state.page.slice(3); toast(`已断开 ${DEVICES[id].name} 的「${WS[id].root}」`); state.ws.term = false; state.ws.lines = null; go(id); },
+  'ws-upload': () => wsAdd([{ name: '会议纪要.md', size: 12 * 1024 }]),
+  'ws-download': (el) => toast(`开始把「${el.dataset.name}」下载到 下载/NekoLattice`)
+};
+function wsAdd(files) {
+  const id = state.page.slice(3);
+  const w = WS[id];
+  state.ws.dir = [];
+  files.forEach((f) => { if (!state.ws.uploads.some((u) => u.n === f.name)) state.ws.uploads.push({ n: f.name, size: fmt(f.size || 1024), time: '刚刚', kind: `${extOf(f.name)} 文件`, by: 'MacBook Pro', fresh: true }); });
+  state.ws.sel = files[0].name;
+  renderMain();
+  toast(`已上传 ${files.length} 项到 ${DEVICES[id].name} 的「${w.root}」，SHA-256 校验通过`);
+}
+document.addEventListener('click', (e) => {
+  const ctxBtn = e.target.closest('[data-ctx]');
+  if (ctxBtn) { closeCtx(); ctxRun[+ctxBtn.dataset.ctx]?.(); return; }
+  if (!$('#ctx').hidden) { closeCtx(); if (!e.target.closest('#ctx')) return; }
+  const palItem = e.target.closest('[data-pal]');
+  if (palItem) { runPal(+palItem.dataset.pal); return; }
+  if (e.target.id === 'palette') { closePal(); return; }
+  const first = e.target.closest('[data-demo-first]');
+  if (first) { setFirstRun(first.dataset.demoFirst === '1'); return; }
+  const prefsBtn = e.target.closest('[data-prefs]');
+  if (prefsBtn) { openPrefs(prefsBtn.dataset.prefs); return; }
+  const paneBtn = e.target.closest('[data-pane]');
+  if (paneBtn) { state.pane = paneBtn.dataset.pane; renderPrefs(); $('#prefsBody').scrollTop = 0; return; }
+  if (e.target.closest('[data-close-prefs]')) closePrefs();
+  const plat = e.target.closest('[data-platform-set]');
+  if (plat) { setPlatform(plat.dataset.platformSet); render(); return; }
+  const theme = e.target.closest('[data-theme-set]');
+  if (theme) { setTheme(theme.dataset.themeSet); renderPrefs(); return; }
+  const pick = e.target.closest('[data-theme-pick]');
+  if (pick) { setTheme(pick.dataset.themePick); renderPrefs(); return; }
+  const prefSeg = e.target.closest('[data-pref-seg]');
+  if (prefSeg) { state.prefs[prefSeg.dataset.prefSeg] = prefSeg.dataset.v; render(); return; }
+  const wsItem = e.target.closest('[data-ws-item]');
+  if (wsItem) { if (wsItem.hasAttribute('data-ws-dir')) { state.ws.dir = [wsItem.dataset.wsItem]; state.ws.sel = null; } else { state.ws.sel = wsItem.dataset.wsItem; } renderMain(); return; }
+  if (e.target.closest('[data-ws-up]')) { state.ws.dir = []; state.ws.sel = null; renderMain(); return; }
+  const nav = e.target.closest('[data-page]');
+  if (nav) { go(nav.dataset.page); return; }
+  const link = e.target.closest('[data-page-link]');
+  if (link && !link.disabled) { go(link.dataset.pageLink); return; }
+  const pol = e.target.closest('[data-policy]');
+  if (pol) { state.policy[pol.dataset.policy] = pol.dataset.k; render(); return; }
+  const cross = e.target.closest('[data-cross]');
+  if (cross) { state.host.cross = cross.dataset.cross; render(); return; }
+  const a = e.target.closest('[data-action]');
+  if (a && !a.disabled) ACTIONS[a.dataset.action]?.(a);
+});
+let dragTimer;
+const clearOver = (keep) => document.querySelectorAll('.is-over').forEach((z) => { if (z !== keep) z.classList.remove('is-over'); });
+window.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  const zone = e.target.closest?.('[data-drop]');
+  clearOver(zone);
+  if (zone) zone.classList.add('is-over');
+  e.dataTransfer.dropEffect = zone ? 'copy' : 'none';
+  clearTimeout(dragTimer);
+  dragTimer = setTimeout(() => clearOver(null), 160);
+});
+window.addEventListener('drop', (e) => {
+  e.preventDefault();
+  const zone = e.target.closest?.('[data-drop]');
+  clearOver(null);
+  if (!zone) return;
+  const files = Array.from(e.dataTransfer.files ?? []);
+  if (!files.length) return;
+  if (zone.dataset.drop === 'ws') { wsAdd(files); return; }
+  const total = files.reduce((s, f) => s + (f.size || 1024), 0);
+  Object.assign(state.xfer, { name: files.length === 1 ? files[0].name : `${files[0].name} 等 ${files.length} 项`, size: Math.max(total, 24 * MB), to: zone.dataset.drop, p: 2, phase: 'active' });
+  render(); toast(`开始发送给 ${DEVICES[zone.dataset.drop].name}`);
+});
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'palInput') { state.pal.q = e.target.value; state.pal.i = 0; renderPalList(); return; }
+  if (e.target.id === 'prefsFind') {
+    state.paneQuery = e.target.value;
+    const hit = PANES.find(([, label]) => state.paneQuery && label.includes(state.paneQuery.trim()));
+    if (hit) state.pane = hit[0];
+    renderPrefs();
+  }
+});
+document.addEventListener('change', (e) => {
+  const sel = e.target.closest('[data-pref-select]');
+  if (sel) { state.prefs[sel.dataset.prefSelect] = sel.value; toast(sel.dataset.prefSelect === 'lang' ? '原型：界面语言会立即切换' : '设置已更新'); }
+  const input = e.target.closest('[data-pref-input]');
+  if (input && input.dataset.prefInput === 'name') {
+    const v = input.value.trim();
+    if (v) { state.prefs.name = v; toast(`别的设备会看到「${v}」`); renderSide(); } else { input.value = state.prefs.name; toast('名称不能为空'); }
+  } else if (input) {
+    const v = input.value.trim();
+    if (/^\d{4,5}$/.test(v) && +v >= 1024 && +v <= 65535) { state.prefs.port = v; toast(`局域网端口已改为 ${v}`); renderSide(); }
+    else { input.value = state.prefs.port; toast('端口要在 1024 到 65535 之间'); }
+  }
+});
+window.addEventListener('keydown', (e) => {
+  if (!$('#ctx').hidden) {
+    if (e.key === 'Escape') { e.preventDefault(); closeCtx(); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const items = [...document.querySelectorAll('#ctx .ctx-item:not(:disabled)')];
+      const i = items.indexOf(document.activeElement);
+      items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+      return;
+    }
+  }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (state.pal.open) closePal(); else openPal(); return; }
+  if (state.pal.open) {
+    if (e.key === 'Escape') { e.preventDefault(); closePal(); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = palCache.length; if (n) setPalI((state.pal.i + (e.key === 'ArrowDown' ? 1 : -1) + n) % n, true); return; }
+    if (e.key === 'Enter') { e.preventDefault(); runPal(state.pal.i); return; }
+    return;
+  }
+  if (e.target.id === 'termInput' && e.key === 'Enter') {
+    e.preventDefault();
+    runCommand(e.target.dataset.ws, e.target.value);
+    renderMain();
+    $('#termInput')?.focus();
+    return;
+  }
+  if (e.key === 'Escape' && state.prefsOpen) { closePrefs(); return; }
+  if ((e.metaKey || e.ctrlKey) && e.key === '[') { e.preventDefault(); ACTIONS.back(); }
+  if ((e.metaKey || e.ctrlKey) && e.key === ',') { e.preventDefault(); openPrefs(); }
+});
+
+$('#backBtn').innerHTML = ic('back');
+$('#backBtn').nextElementSibling.innerHTML = ic('fwd');
+$('#sendBtn').innerHTML = `${ic('send')}发送`;
+setTheme('light');
+setPlatform('mac');
+syncDemoFirst();
+render();
+</script>
+</body>
+</html>
