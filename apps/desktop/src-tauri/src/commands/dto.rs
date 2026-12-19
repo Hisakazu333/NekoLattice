@@ -4,6 +4,10 @@ use serde::{Deserialize, Serialize};
 pub struct AppSnapshot {
     pub device_name: String,
     pub receive_dir: String,
+    /// NekoLattice 自己的收件文件夹（展开后的路径），设置里「专属文件夹」用
+    pub default_receive_dir: String,
+    /// 现在的保存位置就是这个专属文件夹
+    pub receive_dir_is_default: bool,
     pub receive_port: u16,
     pub receive_policy: String,
     pub send_limit_kbps: u32,

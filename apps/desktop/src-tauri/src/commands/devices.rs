@@ -6,9 +6,12 @@ pub(crate) const TRANSFER_SCAN_PROGRESS_EVENT: &str = "transfer_scan_progress";
 pub fn get_app_snapshot(state: State<'_, AppState>) -> Result<AppSnapshot, String> {
     let config = state.config.lock().map_err(|error| error.to_string())?;
     let identity = state.device_identity.public_identity();
+    let default_dir = default_receive_dir();
     Ok(AppSnapshot {
         device_name: config.device_name.clone(),
         receive_dir: config.receive_dir.clone(),
+        receive_dir_is_default: expand_home_dir(&config.receive_dir) == default_dir,
+        default_receive_dir: default_dir.display().to_string(),
         receive_port: config.receive_port,
         receive_policy: receive_policy_label(config.receive_policy).to_string(),
         send_limit_kbps: config.send_limit_kbps,

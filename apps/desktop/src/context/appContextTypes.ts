@@ -92,6 +92,8 @@ export interface AppContextType {
   removePath: (path: string) => void;
   clearQueue: () => void;
   chooseReceiveDir: () => Promise<void>;
+  /** 改回 NekoLattice 自己的收件文件夹 */
+  resetReceiveDir: () => Promise<void>;
   saveReceivePort: () => Promise<void>;
   updateReceivePolicy: (policy: ReceivePolicyMode) => Promise<void>;
   sendLimitInput: string;

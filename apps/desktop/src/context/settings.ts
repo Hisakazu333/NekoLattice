@@ -58,6 +58,24 @@ export function useSettingsDomain(deps: SettingsDeps) {
     }
   }
 
+  /** 改回 NekoLattice 自己的收件文件夹（不存在会建好） */
+  async function resetReceiveDir() {
+    if (receiveInFlight() || snapshot?.receive_dir_is_default) return;
+    setBusy("pick-receive");
+    setError(null);
+    try {
+      const dir = await invokeCommand<string>("use_default_receive_dir");
+      setReceiveDir(dir);
+      await refreshSnapshot();
+      await reopenReceive({ receiveDir: dir });
+      setToast("保存位置已更新");
+    } catch (nextError) {
+      setError(errorMessage(nextError));
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function saveReceivePort() {
     const nextReceivePort = parseReceivePortValue(bindPort);
     if (nextReceivePort === null) {
@@ -206,7 +224,7 @@ export function useSettingsDomain(deps: SettingsDeps) {
   return {
     snapshot, receiveDir, bindPort, receivePolicy, deviceNameInput,
     setReceiveDir, setBindPort, setReceivePolicy, setDeviceNameInput,
-    refreshSnapshot, chooseReceiveDir, saveReceivePort, sendLimitInput, setSendLimitInput, saveSendLimit, updateOrganizeByDevice, updateIrohReceiveMode,
+    refreshSnapshot, chooseReceiveDir, resetReceiveDir, saveReceivePort, sendLimitInput, setSendLimitInput, saveSendLimit, updateOrganizeByDevice, updateIrohReceiveMode,
     updateReceivePolicy, saveDeviceName, openPath,
   };
 }

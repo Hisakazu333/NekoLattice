@@ -3,6 +3,10 @@ export type PageId = "home" | "devices" | "transfers" | "settings";
 export interface AppSnapshot {
   device_name: string;
   receive_dir: string;
+  /** NekoLattice 自己的收件文件夹（展开后的路径） */
+  default_receive_dir: string;
+  /** 现在的保存位置就是这个专属文件夹 */
+  receive_dir_is_default: boolean;
   receive_port: number;
   receive_policy: string;
   send_limit_kbps: number;

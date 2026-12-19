@@ -4,6 +4,12 @@ version = "0.1.0"
 edition = "2021"
 license.workspace = true
 
+# 包名是内部标识，保持 nekodrop-desktop（cargo test -p 等命令照旧）；
+# 可执行文件按品牌命名，开发时 Dock / 任务管理器里显示的就是它。
+[[bin]]
+name = "nekolattice"
+path = "src/main.rs"
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

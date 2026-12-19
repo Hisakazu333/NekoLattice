@@ -17,11 +17,29 @@ pub fn select_manual_bundle_source_dir() -> Result<Option<String>, String> {
         .next())
 }
 
+/// 选择窗口从现在的保存位置打开（还没建出来就从它上一级打开）。
 #[tauri::command(async)]
-pub fn select_receive_dir() -> Result<Option<String>, String> {
-    Ok(choose_paths(PathDialogKind::SingleFolder)?
-        .into_iter()
-        .next())
+pub fn select_receive_dir(state: State<'_, AppState>) -> Result<Option<String>, String> {
+    let current = state
+        .config
+        .lock()
+        .map(|config| expand_home_dir(&config.receive_dir))
+        .unwrap_or_else(|_| default_receive_dir());
+    Ok(
+        choose_paths_from(PathDialogKind::ReceiveFolder, Some(&current))?
+            .into_iter()
+            .next(),
+    )
+}
+
+/// 改回 NekoLattice 自己的收件文件夹，不存在就建好；返回展开后的路径。
+#[tauri::command(async)]
+pub fn use_default_receive_dir(state: State<'_, AppState>) -> Result<String, String> {
+    let path = default_receive_dir();
+    fs::create_dir_all(&path)
+        .map_err(|error| format!("无法创建接收目录 {}: {error}", path.display()))?;
+    persist_receive_dir_path(&state, &path)?;
+    Ok(path.display().to_string())
 }
 
 #[tauri::command(async)]

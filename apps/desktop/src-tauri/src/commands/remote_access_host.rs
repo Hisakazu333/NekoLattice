@@ -25,7 +25,11 @@ pub fn set_remote_access_enabled(
 pub fn select_remote_access_shared_root(
     state: State<'_, AppState>,
 ) -> Result<RemoteAccessHostStatus, String> {
-    let Some(picked) = choose_paths(PathDialogKind::SingleFolder)?
+    // 选择窗口从现在共享的文件夹打开；还没选过就用系统默认位置
+    let current = current_remote_access_host_status(&state)?
+        .shared_root
+        .map(std::path::PathBuf::from);
+    let Some(picked) = choose_paths_from(PathDialogKind::SharedFolder, current.as_deref())?
         .into_iter()
         .next()
     else {

@@ -149,7 +149,7 @@ const {
     snapshot, receiveDir, bindPort, receivePolicy, deviceNameInput,
     sendLimitInput, setSendLimitInput, saveSendLimit, updateOrganizeByDevice, updateIrohReceiveMode,
     setReceiveDir, setBindPort, setReceivePolicy, setDeviceNameInput,
-    refreshSnapshot, chooseReceiveDir, saveReceivePort,
+    refreshSnapshot, chooseReceiveDir, resetReceiveDir, saveReceivePort,
     updateReceivePolicy, saveDeviceName, openPath,
   } = useSettingsDomain({
     setBusy, setError, setToast, parseReceivePortValue, reopenReceive, receiveInFlight
@@ -864,6 +864,7 @@ const {
     removePath,
     clearQueue,
     chooseReceiveDir,
+    resetReceiveDir,
     saveReceivePort,
     sendLimitInput,
     setSendLimitInput,

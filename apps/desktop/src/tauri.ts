@@ -28,6 +28,7 @@ type CommandName =
   | "create_manual_bundle"
   | "select_receive_dir"
   | "set_receive_dir"
+  | "use_default_receive_dir"
   | "set_receive_port"
   | "set_receive_policy"
   | "set_device_name"
