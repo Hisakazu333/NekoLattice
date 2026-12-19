@@ -6,6 +6,7 @@ import { PANES, useNav } from "./nav";
 import { buildDevices, osLabel, pendingCount, runningCount, unpairedNearby, when } from "./model";
 import type { RemoteShare } from "./remoteShares";
 import { pickAndSend, toggleReceive } from "./actions";
+import { transferStateText } from "../pages/device/deviceData";
 
 interface Cmd {
   g: string;
@@ -69,7 +70,9 @@ export function Palette({ shares }: { shares: RemoteShare[] }) {
     ctx.transfers.slice(0, 200).forEach((item) => {
       const out = item.direction === "send";
       add("记录", item.root_name, `${t(out ? "发给" : "来自")} ${item.peer_name ?? item.target_host ?? ""} · ${when(item.created_at_ms)}`, <Thumb name={item.root_name} />,
-        () => go(item.peer_device_id ? `dev:${item.peer_device_id}` : "history"), { onlyQuery: true });
+        () => go(item.peer_device_id ? `dev:${item.peer_device_id}` : "history"),
+        // 记录按名称、对方、状态都能搜到（"失败"、"对方拒绝"…），三种语言的状态词都算
+        { onlyQuery: true, kw: `${transferStateText(item)} ${t(transferStateText(item))}` });
     });
     return cmds;
   }, [ctx, shares]);

@@ -1,7 +1,15 @@
 /* 更新检查：启动时读宿主的真实版本；「启动时自动检查」打开时顺带查一次 GitHub Releases，
    设置「关于」里也可以手动查。只提示新版本和下载页，不下载、不安装。 */
 import { useEffect, useState } from "react";
-import { autoUpdateCheckEnabled, checkForUpdate, currentVersion, type UpdateInfo } from "../updateCheck";
+import { getVersion } from "@tauri-apps/api/app";
+import { isTauriRuntime } from "../tauri";
+import { autoUpdateCheckEnabled, checkForUpdate, type UpdateInfo } from "../updateCheck";
+
+/** 当前版本以宿主（tauri.conf.json 的 version）为准，发版只改那三处版本号就会跟着变 */
+async function currentVersion(): Promise<string | null> {
+  if (!isTauriRuntime()) return null;
+  return getVersion();
+}
 
 export type UpdateState = "idle" | "checking" | "latest" | "available" | "failed";
 

@@ -22,9 +22,14 @@ export function WorkspacePane() {
 
   const run = async (command: HostShareCommand, args: Record<string, unknown> | undefined, done: string | null) => {
     setWorking(true);
+    const previous = host;
     try {
-      await runHostShare(command, args);
-      if (done) nav.toast(t(done));
+      const next = await runHostShare(command, args);
+      // 在系统文件夹选择器里取消时宿主原样返回，不提示「已更新」
+      const message = command === "select_remote_access_shared_root"
+        ? (next.shared_root !== previous?.shared_root ? "共享文件夹已更新" : null)
+        : done;
+      if (message) nav.toast(t(message));
     } catch (error) {
       ctx.setError(errorMessage(error));
     } finally {
@@ -39,7 +44,7 @@ export function WorkspacePane() {
 
   return (
     <>
-      <Group title={t("共享文件夹")} foot={t("打开后，所有可信设备都能浏览这个文件夹；没配对的设备连不上。")}>
+      <Group title={t("共享文件夹")} foot={t("配对本身不会授予远程访问；打开后，所有可信设备都能浏览这个文件夹。")}>
         <Row title={t("允许别的设备打开共享文件夹")}>
           <Switch on={on} label={t("允许别的设备打开共享文件夹")} disabled={!host || working} onChange={(next) => void run("set_remote_access_enabled", { enabled: next }, next ? "已打开共享" : "已关闭共享")} />
         </Row>
@@ -57,7 +62,7 @@ export function WorkspacePane() {
             </div>
           )
           : (
-            <Row title={t("还没选文件夹")}>
+            <Row title={t("还没选文件夹")} sub={t("未选择：远程设备无法访问任何文件")}>
               <button type="button" className="btn" disabled={working} onClick={() => void run("select_remote_access_shared_root", undefined, null)}>{t("选择文件夹…")}</button>
             </Row>
           ))}

@@ -11,6 +11,15 @@ export function isOk(status: string): boolean {
   return status === "succeeded" || status === "done" || status === "completed";
 }
 
+/** 状态标签的文字：标签本身和 ⌘K 按状态搜记录用同一份 */
+export function transferStateText(transfer: TransferDto): string {
+  if (isOk(transfer.status)) return "已校验";
+  if (transfer.status === "failed") return "失败";
+  if (transfer.status === "cancelled") return "已取消";
+  if (transfer.status === "declined") return "对方拒绝";
+  return "进行中";
+}
+
 /** 和这台设备的往来，新的在前 */
 export function peerTransfers(transfers: TransferDto[], id: string): TransferDto[] {
   return transfers

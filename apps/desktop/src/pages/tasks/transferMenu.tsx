@@ -8,17 +8,17 @@ import { invokeCommand } from "../../tauri";
 import type { TransferDto } from "../../types";
 import { Ic } from "../../ui/icons";
 import { CtxMenu, type CtxItem } from "../device/CtxMenu";
-import { isOk, isTextSnippet } from "../device/deviceData";
+import { isOk, isTextSnippet, transferStateText } from "../device/deviceData";
 
 export function TransferState({ transfer }: { transfer: TransferDto }) {
   const { t } = useAppContext();
-  if (isOk(transfer.status)) return <span className="state-ok"><Ic name="check" size="xs" />{t("已校验")}</span>;
+  const text = t(transferStateText(transfer));
+  if (isOk(transfer.status)) return <span className="state-ok"><Ic name="check" size="xs" />{text}</span>;
   if (transfer.status === "failed") {
-    return <span className="state-bad" title={transfer.error_message ?? undefined}><Ic name="alert" size="xs" />{t("失败")}</span>;
+    return <span className="state-bad" title={transfer.error_message ?? undefined}><Ic name="alert" size="xs" />{text}</span>;
   }
-  if (transfer.status === "cancelled") return <span>{t("已取消")}</span>;
-  if (transfer.status === "declined") return <span className="state-bad"><Ic name="x" size="xs" />{t("对方拒绝")}</span>;
-  return <span>{t("进行中")}</span>;
+  if (transfer.status === "declined") return <span className="state-bad"><Ic name="x" size="xs" />{text}</span>;
+  return <span>{text}</span>;
 }
 
 interface MenuState {
