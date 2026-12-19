@@ -295,9 +295,11 @@ const {
         includeDiagnostics: shouldRunDiagnosticsRefresh(Date.now(), lastDiagnosticsRefreshAt.current),
         includeDirectoryState: shouldRefreshDirectory
       }).catch(() => undefined);
-      if (mode === "settings") {
-        refreshLocalBridgeStatus().catch(() => undefined);
-        refreshLocalBridgePendingActions().catch(() => undefined);
+      // 侧栏一直显示「等你决定」的数量和「AI 与应用」的授权数，本机接入的状态每轮都要刷新
+      refreshLocalBridgeStatus().catch(() => undefined);
+      refreshLocalBridgePendingActions().catch(() => undefined);
+      if (mode === "settings" || mode === "transfers") {
+        refreshLocalBridgeAuthorizations().catch(() => undefined);
         refreshLocalBridgeActionResults().catch(() => undefined);
       }
     }, REALTIME_REFRESH_INTERVAL_MS);

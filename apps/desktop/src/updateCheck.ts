@@ -8,7 +8,7 @@ export interface UpdateInfo {
   url: string;
 }
 
-const CURRENT_VERSION = "0.1.1";
+export const CURRENT_VERSION = "0.1.1";
 const RELEASES_API = "https://api.github.com/repos/Hisakazu333/NekoLattice/releases/latest";
 const RELEASES_PAGE = "https://github.com/Hisakazu333/NekoLattice/releases/latest";
 
