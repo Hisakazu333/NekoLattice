@@ -1,5 +1,6 @@
 /* 右侧预览栏：照原型 wsPage() 的 .ws-preview。
-   UTF-8 文本（256 KiB 以内）直接在 .pv-art 的位置编辑，⌘S 或「保存」写回对方；
+   UTF-8 文本（256 KiB 以内）直接在 .pv-art 的位置编辑，⌘S 或「保存」写回对方；保存失败的原因留在按钮上方，
+   对方离线时编辑器只读（修改还在），对方那边文件没了时说明保存会重新建；
    下载没有对应的宿主命令，按原型「规划中」的写法禁用；删除会真的删掉，不进废纸篓，所以先在这里确认。 */
 import type { CSSProperties } from "react";
 import { Ic, Spinner, Thumb } from "../../ui/icons";
@@ -46,6 +47,7 @@ export function WsPreview({ ws, deviceName, rootLabel, t }: Props) {
           className="input"
           style={EDITOR}
           value={ws.draft}
+          readOnly={!ws.online}
           spellCheck={false}
           aria-label={t("编辑「{name}」", { name: sel.name })}
           onChange={(event) => ws.setDraft(event.target.value)}
@@ -65,6 +67,12 @@ export function WsPreview({ ws, deviceName, rootLabel, t }: Props) {
       </div>
       {ws.fileLoading && <p className="pv-note"><Spinner /> {t("正在读取…")}</p>}
       {ws.fileError && <p className="note">{ws.fileError}</p>}
+      {ws.missing && ws.dirty && (
+        <p className="note note--warn">{t("{device} 上已经没有这个文件了。保存会按原来的位置重新建一个。", { device: deviceName })}</p>
+      )}
+      {ws.saveError && (
+        <p className="note note--warn" role="alert"><b>{t("没能保存")}</b>{" · "}{ws.saveError}{" · "}{t("修改还在，可以再保存一次")}</p>
+      )}
       <dl className="kv">
         <dt>{t("位置")}</dt><dd>{where}</dd>
         <dt>{t("修改")}</dt><dd>{stamp(sel.modified_at_ms, t)}</dd>
@@ -72,16 +80,16 @@ export function WsPreview({ ws, deviceName, rootLabel, t }: Props) {
       </dl>
       <div className="pv-actions">
         {ws.file && (
-          <button type="button" className="btn btn--primary" disabled={!ws.dirty || ws.saving} onClick={() => void ws.save()}>
-            {ws.saving ? t("正在保存…") : t("保存")}
+          <button type="button" className="btn btn--primary" disabled={!ws.dirty || ws.saving || !ws.online} onClick={() => void ws.save()}>
+            {ws.saving ? t("正在保存…") : ws.saveError ? t("再保存一次") : t("保存")}
           </button>
         )}
         <button type="button" className={ws.file ? "btn" : "btn btn--primary"} disabled title={t("规划中")}>
           <Ic name="down" />{t("下载到这台电脑")}
         </button>
         <div className="pv-row">
-          <button type="button" className="btn" disabled={ws.busy} onClick={() => ws.beginRename(sel)}>{t("重命名")}</button>
-          <button type="button" className="btn btn--danger" disabled={ws.busy} onClick={() => ws.askDelete(sel)}>{t("删除…")}</button>
+          <button type="button" className="btn" disabled={ws.busy || !ws.online || ws.missing} onClick={() => ws.beginRename(sel)}>{t("重命名")}</button>
+          <button type="button" className="btn btn--danger" disabled={ws.busy || !ws.online || ws.missing} onClick={() => ws.askDelete(sel)}>{t("删除…")}</button>
         </div>
       </div>
     </aside>

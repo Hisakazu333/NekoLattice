@@ -1,5 +1,9 @@
 /* 远程工作区的文件部分：打开共享文件夹、进出目录、选中并读取文本、编辑保存、新建文件夹、重命名、删除。
-   每类请求带序号，晚回来的旧结果直接丢掉；有没保存的修改时，换文件、换目录、断开前先在预览栏问一下。 */
+   每类请求带序号，晚回来的旧结果直接丢掉。没保存的修改不会被悄悄丢掉：
+   - 换文件、换目录、断开、离开这一页（WorkspaceView 注册的导航守卫）前先在预览栏问一下；
+   - 保存失败不动编辑器，失败原因留在保存按钮上方，修改还在；
+   - 对方离线时编辑器只读、不能保存和改动文件，修改留着，重新上线后列一遍目录就能接着保存；
+   - 对方那边把正在改的文件删了或改了名，刷新目录时也保留这份修改（保存会按原路径重新建）。 */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invokeCommand } from "../../tauri";
 import type { ToastOptions } from "../../shell/nav";
@@ -13,13 +17,15 @@ import {
 interface Options {
   deviceId: string;
   deviceName: string;
+  /** 对方此刻是否在局域网里 */
+  online: boolean;
   t: Translate;
   toast: (msg: string, opts?: ToastOptions) => void;
 }
 
 const FAIL: ToastOptions = { tone: "error", icon: "alert" };
 
-export function useWorkspace({ deviceId, deviceName, t, toast }: Options) {
+export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options) {
   const [rootLabel, setRootLabel] = useState("");
   const [fatal, setFatal] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -31,6 +37,8 @@ export function useWorkspace({ deviceId, deviceName, t, toast }: Options) {
   const [fileLoading, setFileLoading] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  /** 上一次保存失败的原因；再保存、换文件时清掉 */
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [edit, setEdit] = useState<WsNameEdit | null>(null);
   const [confirm, setConfirm] = useState<WsConfirm | null>(null);
@@ -45,10 +53,15 @@ export function useWorkspace({ deviceId, deviceName, t, toast }: Options) {
   const lastListAt = useRef(0);
   const tRef = useRef(t);
   useEffect(() => { tRef.current = t; }, [t]);
+  const onlineRef = useRef(online);
 
   const putFile = useCallback((next: RemoteTextFile | null) => { fileRef.current = next; setFile(next); }, []);
   const putDraft = useCallback((next: string) => { draftRef.current = next; setDraft(next); }, []);
   const putSel = useCallback((next: string | null) => { selRef.current = next; setSelPath(next); }, []);
+  /** 读 ref 而不是 state：在回调里拿到的总是最新的修改 */
+  function hasUnsaved() {
+    return Boolean(fileRef.current && draftRef.current !== fileRef.current.content);
+  }
 
   const resetFile = useCallback(() => {
     fileReq.current += 1;
@@ -58,6 +71,7 @@ export function useWorkspace({ deviceId, deviceName, t, toast }: Options) {
     setFileError(null);
     setFileLoading(false);
     setSaving(false);
+    setSaveError(null);
   }, [putDraft, putFile, putSel]);
 
   const selectFile = useCallback(async (entry: RemoteEntry) => {
@@ -67,6 +81,7 @@ export function useWorkspace({ deviceId, deviceName, t, toast }: Options) {
     putDraft("");
     setFileError(null);
     setSaving(false);
+    setSaveError(null);
     setConfirm(null);
     if (entry.size > MAX_TEXT_BYTES) {
       setFileLoading(false);
@@ -100,8 +115,10 @@ export function useWorkspace({ deviceId, deviceName, t, toast }: Options) {
         setEdit(null);
         setConfirm(null);
       }
-      // 原型：没选中时默认选第一个文件；同一目录刷新时保留选中和正在编辑的内容
-      const keep = !changed && selRef.current !== null && result.entries.some((entry) => entry.path === selRef.current);
+      // 原型：没选中时默认选第一个文件；同一目录刷新时保留选中和正在编辑的内容。
+      // 选中的文件在对方那边没了，但这里还有没保存的修改：也保留，不能悄悄丢掉
+      const listed = selRef.current !== null && result.entries.some((entry) => entry.path === selRef.current);
+      const keep = !changed && selRef.current !== null && (listed || hasUnsaved());
       if (!keep) {
         resetFile();
         const first = sortEntries(result.entries).find(isPlainFile);
@@ -141,40 +158,51 @@ export function useWorkspace({ deviceId, deviceName, t, toast }: Options) {
     };
   }, [attempt, deviceId, openDir, resetFile]);
 
-  // 对方的文件随时会变：窗口重新拿到焦点时把当前目录再列一遍
+  // 对方重新上线：把当前目录再列一遍，选中的文件和没保存的修改都留着
+  useEffect(() => {
+    const was = onlineRef.current;
+    onlineRef.current = online;
+    if (!was && online && pathRef.current !== null) void openDir(pathRef.current);
+  }, [online, openDir]);
+
+  // 对方的文件随时会变：窗口重新拿到焦点时把当前目录再列一遍（离线时不去问，免得反复报错）
   useEffect(() => {
     const onFocus = () => {
-      if (pathRef.current === null || Date.now() - lastListAt.current < 3000) return;
+      if (!onlineRef.current || pathRef.current === null || Date.now() - lastListAt.current < 3000) return;
       void openDir(pathRef.current);
     };
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
   }, [openDir]);
 
+  /** 有没保存的修改就先在预览栏问一下；返回 true 表示拦下来了，用户选「放弃修改」后才会 proceed */
   const guard = useCallback((proceed: () => void) => {
-    const current = fileRef.current;
-    if (current && draftRef.current !== current.content) {
+    if (hasUnsaved()) {
       setConfirm({ kind: "discard", proceed });
-      return;
+      return true;
     }
     proceed();
+    return false;
   }, []);
 
+  // 离线时不去问对方（顶上已经说明离线），点了也不会把正在看的文件换掉
   const navigate = useCallback((path: string) => {
+    if (!onlineRef.current) return;
     guard(() => { void openDir(path); });
   }, [guard, openDir]);
 
   const select = useCallback((entry: RemoteEntry) => {
-    if (entry.path === selRef.current && fileRef.current) return;
+    if (!onlineRef.current || (entry.path === selRef.current && fileRef.current)) return;
     guard(() => { void selectFile(entry); });
   }, [guard, selectFile]);
 
   const save = useCallback(async () => {
     const current = fileRef.current;
     const content = draftRef.current;
-    if (!current || content === current.content) return;
+    if (!current || content === current.content || !onlineRef.current) return;
     const id = fileReq.current;
     setSaving(true);
+    setSaveError(null);
     try {
       await invokeCommand<void>("remote_access_write_file", { deviceId, path: current.path, content });
       if (id !== fileReq.current) return;
@@ -183,7 +211,8 @@ export function useWorkspace({ deviceId, deviceName, t, toast }: Options) {
       toast(tRef.current("已保存到 {name}", { name: deviceName }));
       if (pathRef.current !== null) void openDir(pathRef.current);
     } catch (cause) {
-      if (id === fileReq.current) toast(errText(cause), FAIL);
+      // 不刷新编辑器：修改原样留着，失败原因留在保存按钮上方，可以再保存一次
+      if (id === fileReq.current) setSaveError(errText(cause));
     } finally {
       if (id === fileReq.current) setSaving(false);
     }
@@ -191,6 +220,7 @@ export function useWorkspace({ deviceId, deviceName, t, toast }: Options) {
 
   /** 改动对方文件的操作：成功后提示并刷新当前目录，失败就提示原因 */
   const mutate = useCallback(async (work: () => Promise<void>, done: string, opts?: ToastOptions) => {
+    if (!onlineRef.current) return;
     setBusy(true);
     try {
       await work();
@@ -245,6 +275,12 @@ export function useWorkspace({ deviceId, deviceName, t, toast }: Options) {
   }, [confirm, putDraft, remove]);
 
   const entries = dir ? sortEntries(dir.entries) : [];
+  const listed = entries.find((entry) => entry.path === selPath) ?? null;
+  /** 正在改的文件在对方那边已经没有了（被删或改名），只剩这里没保存的修改 */
+  const missing = !listed && file !== null && selPath === file.path;
+  const selected: RemoteEntry | null = listed ?? (missing && file
+    ? { name: file.path.split("/").pop() || file.path, path: file.path, is_directory: false, is_symlink: false, size: file.size, modified_at_ms: null }
+    : null);
   return {
     rootLabel,
     fatal,
@@ -253,7 +289,9 @@ export function useWorkspace({ deviceId, deviceName, t, toast }: Options) {
     entries,
     path: dir?.path ?? ".",
     listing,
-    selected: entries.find((entry) => entry.path === selPath) ?? null,
+    online,
+    selected,
+    missing,
     file,
     draft,
     setDraft: putDraft,
@@ -261,6 +299,7 @@ export function useWorkspace({ deviceId, deviceName, t, toast }: Options) {
     fileLoading,
     fileError,
     saving,
+    saveError,
     busy,
     edit,
     beginCreate: () => setEdit({ mode: "create" }),

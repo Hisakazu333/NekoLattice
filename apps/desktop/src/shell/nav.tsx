@@ -31,6 +31,10 @@ export interface ToastItem {
   leaving?: boolean;
 }
 
+/** 离开当前页面前的守卫：返回 true 表示页面自己拦下来了（比如先问要不要放弃没保存的修改），
+    用户确认后由页面调用 proceed 继续离开；返回 false 照常离开。 */
+export type LeaveGuard = (proceed: () => void) => boolean;
+
 export interface ToastOptions {
   icon?: IconName;
   tone?: "error";
@@ -54,6 +58,8 @@ interface NavState {
   setPaletteOpen: (open: boolean, seed?: string) => void;
   toast: (msg: string, opts?: ToastOptions) => void;
   dismissToast: (id: number) => void;
+  /** 页面挂上 / 摘掉离开守卫；同一时间只有当前页面的一个 */
+  setLeaveGuard: (guard: LeaveGuard | null) => void;
 }
 
 const NavContext = createContext<NavState | null>(null);
@@ -73,24 +79,38 @@ export function NavProvider({ initialPage, children }: { initialPage: PageId; ch
   const setPaletteOpen = useCallback((open: boolean, seed = "") => setPalette({ open, seed }), []);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const seq = useRef(0);
+  const pageRef = useRef(page);
+  pageRef.current = page;
+  const prevRef = useRef(prev);
+  prevRef.current = prev;
+  const guardRef = useRef<LeaveGuard | null>(null);
+  const setLeaveGuard = useCallback((guard: LeaveGuard | null) => { guardRef.current = guard; }, []);
+  /** 要换页面时先过守卫；守卫拦下就等它确认后再走 */
+  const leave = useCallback((proceed: () => void) => {
+    const guard = guardRef.current;
+    if (guard && guard(() => { guardRef.current = null; proceed(); })) return;
+    proceed();
+  }, []);
 
   const go = useCallback((next: PageId) => {
     setPrefsOpen(false);
-    setPage((current) => {
-      if (current !== next) setPrev((stack) => [...stack, current]);
-      return next;
+    if (next === pageRef.current) return;
+    leave(() => {
+      setPrev((stack) => [...stack, pageRef.current]);
+      setPage(next);
+      document.getElementById("content")?.scrollTo({ top: 0 });
     });
-    document.getElementById("content")?.scrollTo({ top: 0 });
-  }, []);
+  }, [leave]);
 
   const back = useCallback(() => {
     if (prefsOpen) { setPrefsOpen(false); return; }
-    setPrev((stack) => {
-      const last = stack[stack.length - 1];
-      if (last !== undefined) setPage(last);
-      return stack.slice(0, -1);
+    const last = prevRef.current[prevRef.current.length - 1];
+    if (last === undefined) return;
+    leave(() => {
+      setPrev((stack) => stack.slice(0, -1));
+      setPage(last);
     });
-  }, [prefsOpen]);
+  }, [leave, prefsOpen]);
 
   const dismissToast = useCallback((id: number) => {
     if (!motionOn()) { setToasts((list) => list.filter((item) => item.id !== id)); return; }
@@ -111,8 +131,8 @@ export function NavProvider({ initialPage, children }: { initialPage: PageId; ch
     closePrefs: () => setPrefsOpen(false),
     setPane: setPaneState,
     setPaletteOpen,
-    toast, dismissToast
-  }), [page, prev.length, prefsOpen, pane, paletteOpen, palette.seed, setPaletteOpen, toasts, go, back, toast, dismissToast]);
+    toast, dismissToast, setLeaveGuard
+  }), [page, prev.length, prefsOpen, pane, paletteOpen, palette.seed, setPaletteOpen, toasts, go, back, toast, dismissToast, setLeaveGuard]);
 
   return <NavContext.Provider value={value}>{children}</NavContext.Provider>;
 }

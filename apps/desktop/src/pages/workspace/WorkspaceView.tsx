@@ -1,7 +1,8 @@
 /* 打开着的远程工作区：照原型 wsPage()。上面是对方设备和「终端 / 断开」，接着是位置栏、文件列表 + 预览栏，
    终端打开时贴在最下面。全部走 remote_access_* 真实命令，没有示例文件和假输出。
-   远程工作区只走局域网 TCP（对方的 REMOTE_ACCESS_PORT），所以没有原型里的 n0 中继提示。 */
-import { useCallback, useState, type MouseEvent } from "react";
+   远程工作区只走局域网 TCP（对方的 REMOTE_ACCESS_PORT），所以没有原型里的 n0 中继提示。
+   对方掉线时这一页不卸载：编辑器只读、改动类按钮停用，顶上说明修改还在；有没保存的修改时，离开这一页先问。 */
+import { useCallback, useEffect, useState, type MouseEvent } from "react";
 import { useAppContext } from "../../context/AppContext";
 import { useNav } from "../../shell/nav";
 import type { DeviceView } from "../../shell/model";
@@ -19,8 +20,14 @@ import { WsUnavailable } from "./WsUnavailable";
 
 export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceView; rootLabel: string }) {
   const { t } = useAppContext();
-  const { go, toast } = useNav();
-  const ws = useWorkspace({ deviceId: device.id, deviceName: device.name, t, toast });
+  const { go, toast, setLeaveGuard } = useNav();
+  const ws = useWorkspace({ deviceId: device.id, deviceName: device.name, online: device.online, t, toast });
+  const { guard } = ws;
+  // 侧栏、命令面板、后退换页面时，有没保存的修改就先在预览栏问一下
+  useEffect(() => {
+    setLeaveGuard(guard);
+    return () => setLeaveGuard(null);
+  }, [guard, setLeaveGuard]);
   const root = ws.rootLabel || rootHint || t("共享文件夹");
   const [termOpen, setTermOpen] = useState(false);
   /** 对方没有允许远程终端：按钮换成原型的「终端未开放」 */
@@ -85,9 +92,9 @@ export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceV
           ? { icon: "folderOpen", label: t("打开"), run: () => ws.navigate(entry.path) }
           : { icon: "down", label: t("下载到这台电脑"), run: () => undefined, disabled: true, title: t("规划中") },
         { icon: "copy", label: t("复制路径"), run: () => copyPath(entry) },
-        { icon: "pen", label: t("重命名…"), run: () => ws.beginRename(entry), disabled: ws.busy },
+        { icon: "pen", label: t("重命名…"), run: () => ws.beginRename(entry), disabled: ws.busy || !device.online },
         "-",
-        { icon: "trash", label: t("从 {name} 上删除…", { name: device.name }), run: () => ws.askDelete(entry), danger: true, disabled: ws.busy }
+        { icon: "trash", label: t("从 {name} 上删除…", { name: device.name }), run: () => ws.askDelete(entry), danger: true, disabled: ws.busy || !device.online }
       ]
     });
   };
@@ -96,19 +103,26 @@ export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceV
     <div className="ws">
       <div className="ws-bar">
         <Art id={device.art} />
-        <div className="ws-who"><strong>{device.name}</strong><span>{t("局域网")}</span></div>
+        <div className="ws-who"><strong>{device.name}</strong><span>{device.online ? t("局域网") : t("离线")}</span></div>
         <span className="cap"><Ic name="lock" size="sm" />{t("可读写")}</span>
         <div className="ws-bar-actions">
           {termOff
             ? <span className="tag" title={t("对方没有开放远程终端")}>{t("终端未开放")}</span>
             : (
-              <button type="button" className={cx("btn", termOpen && "is-on")} aria-pressed={termOpen} onClick={toggleTerm}>
+              <button type="button" className={cx("btn", termOpen && "is-on")} aria-pressed={termOpen} disabled={!device.online && !termOpen} onClick={toggleTerm}>
                 <Ic name="terminal" />{t("终端")}
               </button>
             )}
           <button type="button" className="btn" onClick={leave}>{t("断开")}</button>
         </div>
       </div>
+      {!device.online && (
+        <p className="ws-relay" role="status">
+          {ws.dirty
+            ? t("{name} 离线了。没保存的修改还在，它重新上线后可以接着保存。", { name: device.name })
+            : t("{name} 离线了，重新上线后会自动刷新。", { name: device.name })}
+        </p>
+      )}
       <WsTools ws={ws} rootLabel={root} t={t} />
       <div className="ws-body">
         <WsFiles ws={ws} t={t} onContext={openMenu} />

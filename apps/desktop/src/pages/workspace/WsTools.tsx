@@ -34,7 +34,7 @@ export function WsTools({ ws, rootLabel, t }: { ws: Workspace; rootLabel: string
           className="btn btn--icon"
           aria-label={t("新建文件夹")}
           title={t("新建文件夹")}
-          disabled={!ws.dir || ws.busy || ws.edit?.mode === "create"}
+          disabled={!ws.dir || ws.busy || !ws.online || ws.edit?.mode === "create"}
           onClick={ws.beginCreate}
         >
           <Ic name="plus" />
