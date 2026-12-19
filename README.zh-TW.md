@@ -80,7 +80,7 @@ flowchart TD
 
 實線為現有路徑，虛線為規劃。遠端工作區目前僅 TCP，共用 Transport 不代表 iroh 遠端操作已接入。
 
-桌面：Tauri 2、React 19、TypeScript、Vite、Tailwind CSS。Local Bridge、Adapter 及 Rust sidecar 提供本機接入。內部相容名稱：`nekolink-protocol`（信封、身分、工作階段）、`nekodrop-core`（領域模型）、`nekodrop-network`（TCP/iroh、訊框）、`nekodrop-service`（收發編排、限速、文字暫存）、`nekodrop-storage`（寫入、校驗、續傳、歷史、Bundle）、`remote_access`（實驗遠端操作）。
+桌面：Tauri 2、React 19、TypeScript、Vite、Tailwind CSS。Local Bridge、Adapter 及 Rust sidecar 提供本機接入。Rust 模組：`nekolattice-protocol`（信封、身分、工作階段）、`nekolattice-core`（領域模型）、`nekolattice-network`（TCP/iroh、訊框）、`nekolattice-service`（收發編排、限速、文字暫存）、`nekolattice-storage`（寫入、校驗、續傳、歷史、Bundle）、`remote_access`（實驗遠端操作）。
 
 LAN TCP 預設；iroh `direct` 不用公共中繼，嚴格 NAT 可能失敗；`relay` 經 n0 傳送密文但連線中繼資料可見；`off` 預設停用跨網路收件。自建中繼與行動傳輸尚未接入。
 
@@ -183,7 +183,7 @@ npm run tauri dev
 ```
 
 ```bash
-cargo run -p nekodrop-sidecar -- --help
+cargo run -p nekolattice-sidecar -- --help
 ```
 
 CLI：`plan`、`receive`、`receive-iroh`、`send`、`text`；CLI iroh 收件不處理配對，僅於受控環境使用。桌面需 Tauri 與實機驗收。macOS 打包 `./scripts/package-desktop.sh --dmg`；Windows `npm run package:windows -- -Bundles nsis`。

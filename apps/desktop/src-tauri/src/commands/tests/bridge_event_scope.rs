@@ -107,14 +107,14 @@ fn authorized_local_bridge_client_can_poll_action_updated_events_by_scope() {
     ]);
     push_local_bridge_runtime_event(
         &runtime,
-        nekolink_protocol::LocalBridgeEvent::ActionUpdated(
-            nekolink_protocol::LocalBridgeActionUpdatedEvent {
+        nekolattice_protocol::LocalBridgeEvent::ActionUpdated(
+            nekolattice_protocol::LocalBridgeActionUpdatedEvent {
                 event_id: "bridge-action-send-running".to_string(),
                 request_id: "bridge-send-1".to_string(),
                 action_kind: "bundle.send".to_string(),
                 client_id: "sender-app".to_string(),
                 client_app_kind: Some("agent".to_string()),
-                status: nekolink_protocol::LocalBridgeActionLifecycleStatus::Running,
+                status: nekolattice_protocol::LocalBridgeActionLifecycleStatus::Running,
                 reason: None,
                 message: "send running".to_string(),
                 bundle_id: Some("bundle_send".to_string()),
@@ -127,14 +127,14 @@ fn authorized_local_bridge_client_can_poll_action_updated_events_by_scope() {
     .unwrap();
     push_local_bridge_runtime_event(
         &runtime,
-        nekolink_protocol::LocalBridgeEvent::ActionUpdated(
-            nekolink_protocol::LocalBridgeActionUpdatedEvent {
+        nekolattice_protocol::LocalBridgeEvent::ActionUpdated(
+            nekolattice_protocol::LocalBridgeActionUpdatedEvent {
                 event_id: "bridge-action-import-running".to_string(),
                 request_id: "bridge-import-1".to_string(),
                 action_kind: "bundle.import".to_string(),
                 client_id: "importer-app".to_string(),
                 client_app_kind: Some("agent".to_string()),
-                status: nekolink_protocol::LocalBridgeActionLifecycleStatus::Running,
+                status: nekolattice_protocol::LocalBridgeActionLifecycleStatus::Running,
                 reason: None,
                 message: "import running".to_string(),
                 bundle_id: Some("bundle_1234567890".to_string()),
@@ -147,14 +147,14 @@ fn authorized_local_bridge_client_can_poll_action_updated_events_by_scope() {
     .unwrap();
     push_local_bridge_runtime_event(
         &runtime,
-        nekolink_protocol::LocalBridgeEvent::ActionUpdated(
-            nekolink_protocol::LocalBridgeActionUpdatedEvent {
+        nekolattice_protocol::LocalBridgeEvent::ActionUpdated(
+            nekolattice_protocol::LocalBridgeActionUpdatedEvent {
                 event_id: "bridge-action-send-automation-running".to_string(),
                 request_id: "bridge-send-automation".to_string(),
                 action_kind: "bundle.send".to_string(),
                 client_id: "sender-app".to_string(),
                 client_app_kind: Some("automation".to_string()),
-                status: nekolink_protocol::LocalBridgeActionLifecycleStatus::Running,
+                status: nekolattice_protocol::LocalBridgeActionLifecycleStatus::Running,
                 reason: None,
                 message: "automation send running".to_string(),
                 bundle_id: Some("bundle_automation".to_string()),
@@ -226,14 +226,14 @@ fn local_bridge_event_poll_can_filter_action_updates_by_request_id() {
         ));
     push_local_bridge_runtime_event(
         &runtime,
-        nekolink_protocol::LocalBridgeEvent::ActionUpdated(
-            nekolink_protocol::LocalBridgeActionUpdatedEvent {
+        nekolattice_protocol::LocalBridgeEvent::ActionUpdated(
+            nekolattice_protocol::LocalBridgeActionUpdatedEvent {
                 event_id: "bridge-action-send-a-running".to_string(),
                 request_id: "bridge-send-a".to_string(),
                 action_kind: "bundle.send".to_string(),
                 client_id: "sender-app".to_string(),
                 client_app_kind: Some("agent".to_string()),
-                status: nekolink_protocol::LocalBridgeActionLifecycleStatus::Running,
+                status: nekolattice_protocol::LocalBridgeActionLifecycleStatus::Running,
                 reason: None,
                 message: "send a running".to_string(),
                 bundle_id: Some("bundle_a".to_string()),
@@ -246,11 +246,11 @@ fn local_bridge_event_poll_can_filter_action_updates_by_request_id() {
     .unwrap();
     push_local_bridge_runtime_event(
         &runtime,
-        nekolink_protocol::LocalBridgeEvent::TransferUpdated(
-            nekolink_protocol::LocalBridgeTransferUpdatedEvent {
+        nekolattice_protocol::LocalBridgeEvent::TransferUpdated(
+            nekolattice_protocol::LocalBridgeTransferUpdatedEvent {
                 event_id: "bridge-transfer-noise".to_string(),
                 transfer_id: "transfer-1".to_string(),
-                phase: nekolink_protocol::LocalBridgeTransferPhase::Sending,
+                phase: nekolattice_protocol::LocalBridgeTransferPhase::Sending,
                 bytes_transferred: 10,
                 total_bytes: 100,
             },
@@ -259,14 +259,14 @@ fn local_bridge_event_poll_can_filter_action_updates_by_request_id() {
     .unwrap();
     push_local_bridge_runtime_event(
         &runtime,
-        nekolink_protocol::LocalBridgeEvent::ActionUpdated(
-            nekolink_protocol::LocalBridgeActionUpdatedEvent {
+        nekolattice_protocol::LocalBridgeEvent::ActionUpdated(
+            nekolattice_protocol::LocalBridgeActionUpdatedEvent {
                 event_id: "bridge-action-send-b-running".to_string(),
                 request_id: "bridge-send-b".to_string(),
                 action_kind: "bundle.send".to_string(),
                 client_id: "sender-app".to_string(),
                 client_app_kind: Some("agent".to_string()),
-                status: nekolink_protocol::LocalBridgeActionLifecycleStatus::Running,
+                status: nekolattice_protocol::LocalBridgeActionLifecycleStatus::Running,
                 reason: None,
                 message: "send b running".to_string(),
                 bundle_id: Some("bundle_b".to_string()),
@@ -364,11 +364,11 @@ fn local_bridge_event_poll_updates_only_scopes_used_by_returned_events() {
     ]);
     push_local_bridge_runtime_event(
         &runtime,
-        nekolink_protocol::LocalBridgeEvent::TransferUpdated(
-            nekolink_protocol::LocalBridgeTransferUpdatedEvent {
+        nekolattice_protocol::LocalBridgeEvent::TransferUpdated(
+            nekolattice_protocol::LocalBridgeTransferUpdatedEvent {
                 event_id: "bridge-event-transfer".to_string(),
                 transfer_id: "transfer-1".to_string(),
-                phase: nekolink_protocol::LocalBridgeTransferPhase::Sending,
+                phase: nekolattice_protocol::LocalBridgeTransferPhase::Sending,
                 bytes_transferred: 10,
                 total_bytes: 100,
             },
@@ -441,8 +441,8 @@ fn local_bridge_event_poll_requires_authorized_client_scope() {
     let runtime = LocalBridgeRuntimeState::default();
     push_local_bridge_runtime_event(
         &runtime,
-        nekolink_protocol::LocalBridgeEvent::BundleReceived(
-            nekolink_protocol::LocalBridgeBundleReceivedEvent {
+        nekolattice_protocol::LocalBridgeEvent::BundleReceived(
+            nekolattice_protocol::LocalBridgeBundleReceivedEvent {
                 event_id: "bridge-event-1".to_string(),
                 transfer_id: "transfer-1".to_string(),
                 bundle_id: "bundle_1234567890".to_string(),

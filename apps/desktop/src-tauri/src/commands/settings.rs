@@ -66,7 +66,7 @@ pub fn set_organize_receive_by_device(
 
 #[tauri::command(async)]
 pub fn set_iroh_receive_mode(state: State<'_, AppState>, mode: String) -> Result<(), String> {
-    let mode = nekodrop_core::IrohReceiveMode::parse(mode.trim())
+    let mode = nekolattice_core::IrohReceiveMode::parse(mode.trim())
         .ok_or_else(|| "未知跨网收件模式（off/direct/relay）".to_string())?;
     let mut config = state.config.lock().map_err(|error| error.to_string())?;
     if config.iroh_receive_mode == mode {

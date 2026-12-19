@@ -110,8 +110,8 @@ fn nearby_device_send_pins_saved_trusted_public_key() {
 fn trusted_session_pin_accepts_matching_signed_public_key() {
     let key = test_identity_signing_key("device-a");
     let identity = test_identity_with_signing_key("device-a", &key);
-    let binding = nekolink_protocol::SessionIdentityBinding::new(
-        nekolink_protocol::SessionParticipantRole::Initiator,
+    let binding = nekolattice_protocol::SessionIdentityBinding::new(
+        nekolattice_protocol::SessionParticipantRole::Initiator,
         "session-trusted-pin",
         &identity,
         "x25519:session-key",
@@ -136,8 +136,8 @@ fn trusted_session_pin_rejects_public_key_rotation_for_same_device() {
     let key = test_identity_signing_key("device-a");
     let rotated_key = test_identity_signing_key("device-a-rotated");
     let identity = test_identity_with_signing_key("device-a", &key);
-    let binding = nekolink_protocol::SessionIdentityBinding::new(
-        nekolink_protocol::SessionParticipantRole::Initiator,
+    let binding = nekolattice_protocol::SessionIdentityBinding::new(
+        nekolattice_protocol::SessionParticipantRole::Initiator,
         "session-trusted-pin-rotated",
         &identity,
         "x25519:session-key",
@@ -164,8 +164,8 @@ fn trusted_session_pin_rejects_binding_identity_mismatch() {
     let key = test_identity_signing_key("device-a");
     let identity = test_identity_with_signing_key("device-a", &key);
     let mismatched_identity = test_identity_with_signing_key("device-b", &key);
-    let binding = nekolink_protocol::SessionIdentityBinding::new(
-        nekolink_protocol::SessionParticipantRole::Initiator,
+    let binding = nekolattice_protocol::SessionIdentityBinding::new(
+        nekolattice_protocol::SessionParticipantRole::Initiator,
         "session-trusted-pin-mismatch",
         &mismatched_identity,
         "x25519:session-key",
@@ -190,8 +190,8 @@ fn trusted_session_pin_rejects_binding_identity_mismatch() {
 fn untrusted_authenticated_session_is_not_pinned_to_trusted_devices() {
     let key = test_identity_signing_key("device-b");
     let identity = test_identity_with_signing_key("device-b", &key);
-    let binding = nekolink_protocol::SessionIdentityBinding::new(
-        nekolink_protocol::SessionParticipantRole::Initiator,
+    let binding = nekolattice_protocol::SessionIdentityBinding::new(
+        nekolattice_protocol::SessionParticipantRole::Initiator,
         "session-untrusted",
         &identity,
         "x25519:session-key",
@@ -210,8 +210,8 @@ fn untrusted_authenticated_session_is_not_pinned_to_trusted_devices() {
 fn connection_ticket_peer_rejects_session_fingerprint_mismatch() {
     let key = test_identity_signing_key("device-a");
     let identity = test_identity_with_signing_key("device-a", &key);
-    let binding = nekolink_protocol::SessionIdentityBinding::new(
-        nekolink_protocol::SessionParticipantRole::Responder,
+    let binding = nekolattice_protocol::SessionIdentityBinding::new(
+        nekolattice_protocol::SessionParticipantRole::Responder,
         "session-ticket-peer",
         &identity,
         "x25519:session-key",
@@ -237,8 +237,8 @@ fn connection_ticket_peer_rejects_session_fingerprint_mismatch() {
 fn manual_endpoint_peer_without_identity_allows_authenticated_session() {
     let key = test_identity_signing_key("device-a");
     let identity = test_identity_with_signing_key("device-a", &key);
-    let binding = nekolink_protocol::SessionIdentityBinding::new(
-        nekolink_protocol::SessionParticipantRole::Responder,
+    let binding = nekolattice_protocol::SessionIdentityBinding::new(
+        nekolattice_protocol::SessionParticipantRole::Responder,
         "session-manual-peer",
         &identity,
         "x25519:session-key",

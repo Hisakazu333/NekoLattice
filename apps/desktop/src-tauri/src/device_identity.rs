@@ -1,4 +1,4 @@
-use nekodrop_core::now_ms;
+use nekolattice_core::now_ms;
 use std::fs;
 use std::path::PathBuf;
 #[cfg(any(
@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use std::process::Command;
 use std::sync::{Arc, Mutex};
 
-use nekolink_protocol::{
+use nekolattice_protocol::{
     Capability, DeviceIdentity, DeviceIdentitySigningKey, DeviceKind, PlatformKind,
     SessionIdentityBinding, SignedSessionIdentityBinding, DEVICE_IDENTITY_SIGNING_KEY_LEN,
 };

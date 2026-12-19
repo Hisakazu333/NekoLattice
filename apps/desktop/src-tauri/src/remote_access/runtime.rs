@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 use std::fmt;
 
-use nekodrop_core::RemoteAccessHostConfig;
+use nekolattice_core::RemoteAccessHostConfig;
 
 use super::filesystem::RemoteFileSystem;
 use super::shell::ShellManager;

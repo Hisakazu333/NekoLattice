@@ -129,14 +129,14 @@ Solid lines represent existing modules or paths; dashed lines indicate planned i
 | --- | --- | --- |
 | Desktop | Tauri 2, React 19, TypeScript, Vite, Tailwind CSS | Devices, sending, inbox, history, remote workspace |
 | Local integration | Local Bridge, Adapter, Rust sidecar | Calls, authorization, action state, headless transfer |
-| Protocol | `nekolink-protocol` | Envelopes, capabilities, identity, sessions, bundle and bridge contracts |
-| Domain | `nekodrop-core` | Devices, pairing, transfers, configuration |
-| Network | `nekodrop-network` | mDNS / DNS-SD, TCP, iroh, control and file frames |
-| Orchestration | `nekodrop-service` | Plans, send/receive flows, rate limits, text staging |
-| Storage | `nekodrop-storage` | Writes, verification, resume, history, bundle staging/import |
+| Protocol | `nekolattice-protocol` | Envelopes, capabilities, identity, sessions, bundle and bridge contracts |
+| Domain | `nekolattice-core` | Devices, pairing, transfers, configuration |
+| Network | `nekolattice-network` | mDNS / DNS-SD, TCP, iroh, control and file frames |
+| Orchestration | `nekolattice-service` | Plans, send/receive flows, rate limits, text staging |
+| Storage | `nekolattice-storage` | Writes, verification, resume, history, bundle staging/import |
 | Remote execution | `remote_access` in Tauri Rust host | Experimental remote filesystem and shell |
 
-Design principles: application-independent messages, replaceable transports, explicit capabilities and permissions, observable state, receiver control. See [architecture](docs/dev/ARCHITECTURE.md) and [modules](docs/dev/MODULES.md). Internal identifiers retain legacy names for compatibility.
+Design principles: application-independent messages, replaceable transports, explicit capabilities and permissions, observable state, receiver control. See [architecture](docs/dev/ARCHITECTURE.md) and [modules](docs/dev/MODULES.md). Rust crates use the NekoLattice names; wire and data identifiers (connection codes, mDNS service type, `.nekodrop-part`, data directory) keep their legacy names for compatibility, see [brand migration](docs/dev/BRAND_MIGRATION.md).
 
 ### Network modes
 
@@ -327,7 +327,7 @@ npm run tauri dev
 Headless CLI:
 
 ```bash
-cargo run -p nekodrop-sidecar -- --help
+cargo run -p nekolattice-sidecar -- --help
 ```
 
 Commands: `plan`, `receive`, `receive-iroh`, `send`, `text`. CLI iroh receiving does not handle pairing; use only in controlled environments. Validate desktop features in Tauri and on real devices, not only in a Vite browser preview.

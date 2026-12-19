@@ -1,10 +1,10 @@
-use nekodrop_core::now_ms;
+use nekolattice_core::now_ms;
 use std::collections::HashSet;
 use std::fs;
 use std::path::PathBuf;
 
-use nekodrop_core::{Device, DevicePlatform};
-use nekolink_protocol::{DeviceIdentity, DeviceIdentityPublicKey};
+use nekolattice_core::{Device, DevicePlatform};
+use nekolattice_protocol::{DeviceIdentity, DeviceIdentityPublicKey};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -431,7 +431,7 @@ mod tests {
     #[test]
     fn trusted_records_require_public_key_and_match_it() {
         let mut device = Device::new(
-            nekodrop_core::DeviceId::new("device-a").unwrap(),
+            nekolattice_core::DeviceId::new("device-a").unwrap(),
             "MacBook",
             DevicePlatform::MacOS,
             "192.168.1.20",
@@ -515,11 +515,11 @@ mod tests {
     }
 
     fn test_public_key(label: &str) -> DeviceIdentityPublicKey {
-        let mut seed = [0_u8; nekolink_protocol::DEVICE_IDENTITY_SIGNING_KEY_LEN];
+        let mut seed = [0_u8; nekolattice_protocol::DEVICE_IDENTITY_SIGNING_KEY_LEN];
         for (index, byte) in label.as_bytes().iter().enumerate() {
             seed[index % seed.len()] ^= *byte;
         }
-        nekolink_protocol::DeviceIdentitySigningKey::from_seed(seed).public_key()
+        nekolattice_protocol::DeviceIdentitySigningKey::from_seed(seed).public_key()
     }
 
     #[test]

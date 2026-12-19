@@ -9,7 +9,7 @@ fn staged_bundle_dto_marks_saved_status() {
     let staging_root = dir.join("bundle_staging");
     let import_root = dir.join("bundle_imports");
     let bundle_root = create_desktop_test_bundle(&dir, "source", "bundle_1234567890");
-    nekodrop_storage::stage_bundle_directory(&bundle_root, &staging_root).unwrap();
+    nekolattice_storage::stage_bundle_directory(&bundle_root, &staging_root).unwrap();
 
     let bundles = list_staged_bundle_dtos_at(&staging_root, &import_root).unwrap();
 
@@ -49,7 +49,7 @@ fn staged_bundle_dto_marks_import_destination_conflict() {
     let staging_root = dir.join("bundle_staging");
     let import_root = dir.join("bundle_imports");
     let bundle_root = create_desktop_test_bundle(&dir, "source", "bundle_1234567890");
-    nekodrop_storage::stage_bundle_directory(&bundle_root, &staging_root).unwrap();
+    nekolattice_storage::stage_bundle_directory(&bundle_root, &staging_root).unwrap();
     fs::create_dir_all(import_root.join("bundle_1234567890")).unwrap();
 
     let bundles = list_staged_bundle_dtos_at(&staging_root, &import_root).unwrap();
@@ -78,7 +78,7 @@ fn staged_bundle_dto_includes_conflicting_import_files() {
     let staging_root = dir.join("bundle_staging");
     let import_root = dir.join("bundle_imports");
     let bundle_root = create_desktop_test_bundle(&dir, "source", "bundle_1234567890");
-    nekodrop_storage::stage_bundle_directory(&bundle_root, &staging_root).unwrap();
+    nekolattice_storage::stage_bundle_directory(&bundle_root, &staging_root).unwrap();
     fs::create_dir_all(import_root.join("bundle_1234567890")).unwrap();
     fs::write(
         import_root.join("bundle_1234567890").join("content.bin"),
@@ -109,7 +109,7 @@ fn import_staged_bundle_at_marks_bundle_imported() {
     let staging_root = dir.join("bundle_staging");
     let import_root = dir.join("bundle_imports");
     let bundle_root = create_desktop_test_bundle(&dir, "source", "bundle_1234567890");
-    nekodrop_storage::stage_bundle_directory(&bundle_root, &staging_root).unwrap();
+    nekolattice_storage::stage_bundle_directory(&bundle_root, &staging_root).unwrap();
 
     let imported =
         import_staged_bundle_at(&staging_root, &import_root, "bundle_1234567890").unwrap();
@@ -142,7 +142,7 @@ fn staged_bundle_dto_keeps_imported_status_after_refresh() {
     let staging_root = dir.join("bundle_staging");
     let import_root = dir.join("bundle_imports");
     let bundle_root = create_desktop_test_bundle(&dir, "source", "bundle_1234567890");
-    nekodrop_storage::stage_bundle_directory(&bundle_root, &staging_root).unwrap();
+    nekolattice_storage::stage_bundle_directory(&bundle_root, &staging_root).unwrap();
     import_staged_bundle_at(&staging_root, &import_root, "bundle_1234567890").unwrap();
 
     let bundles = list_staged_bundle_dtos_at(&staging_root, &import_root).unwrap();
@@ -177,7 +177,7 @@ fn delete_staged_bundle_at_removes_saved_bundle() {
     let dir = unique_bundle_temp_dir("desktop-bundle-delete");
     let staging_root = dir.join("bundle_staging");
     let bundle_root = create_desktop_test_bundle(&dir, "source", "bundle_1234567890");
-    nekodrop_storage::stage_bundle_directory(&bundle_root, &staging_root).unwrap();
+    nekolattice_storage::stage_bundle_directory(&bundle_root, &staging_root).unwrap();
 
     let removed = delete_staged_bundle_at(&staging_root, "bundle_1234567890").unwrap();
 
@@ -194,9 +194,9 @@ fn prune_staged_bundle_dtos_at_removes_expired_bundles() {
     let import_root = dir.join("bundle_imports");
     let expired_root = create_desktop_test_bundle(&dir, "expired", "bundle_expired");
     let fresh_root = create_desktop_test_bundle(&dir, "fresh", "bundle_fresh");
-    nekodrop_storage::stage_bundle_directory(&expired_root, &staging_root).unwrap();
+    nekolattice_storage::stage_bundle_directory(&expired_root, &staging_root).unwrap();
     let cutoff = std::time::SystemTime::now();
-    nekodrop_storage::stage_bundle_directory(&fresh_root, &staging_root).unwrap();
+    nekolattice_storage::stage_bundle_directory(&fresh_root, &staging_root).unwrap();
 
     let pruned = prune_staged_bundle_dtos_at(&staging_root, cutoff).unwrap();
 

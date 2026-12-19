@@ -139,11 +139,11 @@ flowchart TD
 | --- | --- | --- |
 | 桌面交互 | Tauri 2、React 19、TypeScript、Vite、Tailwind CSS | 设备、发送任务、收件箱、历史、远程工作区 |
 | 本机接入 | Local Bridge、Adapter、Rust sidecar | 应用调用、授权、动作状态、无界面收发 |
-| 协议 | `nekolink-protocol` | Envelope、Capability、身份、会话、Bundle 和 Bridge 契约 |
-| 领域 | `nekodrop-core` | 设备、配对、传输及配置模型 |
-| 网络 | `nekodrop-network` | mDNS / DNS-SD、TCP、iroh、控制帧与文件帧 |
-| 编排 | `nekodrop-service` | 传输计划、发送/接收流程、限速、文本暂存 |
-| 存储 | `nekodrop-storage` | 文件写入、校验、断点、历史、Bundle 暂存与导入 |
+| 协议 | `nekolattice-protocol` | Envelope、Capability、身份、会话、Bundle 和 Bridge 契约 |
+| 领域 | `nekolattice-core` | 设备、配对、传输及配置模型 |
+| 网络 | `nekolattice-network` | mDNS / DNS-SD、TCP、iroh、控制帧与文件帧 |
+| 编排 | `nekolattice-service` | 传输计划、发送/接收流程、限速、文本暂存 |
+| 存储 | `nekolattice-storage` | 文件写入、校验、断点、历史、Bundle 暂存与导入 |
 | 远程执行 | Tauri Rust 宿主的 `remote_access` | 实验性远端文件系统与 Shell 操作 |
 
 设计原则：应用无关的消息格式、可替换的 Transport、显式能力与权限、可观察的状态、接收方自主控制。详见 [架构](docs/dev/ARCHITECTURE.md) 和 [模块边界](docs/dev/MODULES.md)。
@@ -341,7 +341,7 @@ npm run tauri dev
 无界面 CLI：
 
 ```bash
-cargo run -p nekodrop-sidecar -- --help
+cargo run -p nekolattice-sidecar -- --help
 ```
 
 CLI 提供 `plan`、`receive`、`receive-iroh`、`send`、`text`。CLI 的 iroh 接收不处理配对，仅建议在受控环境使用。桌面功能应在 Tauri 宿主及真实设备上验收，不能仅用 Vite 浏览器预览代替。

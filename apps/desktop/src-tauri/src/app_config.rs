@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use nekodrop_core::{AppConfig, ReceivePolicy, RemoteAccessHostConfig};
+use nekolattice_core::{AppConfig, ReceivePolicy, RemoteAccessHostConfig};
 use serde::{Deserialize, Serialize};
 
 use crate::device_identity::app_config_dir;
@@ -74,8 +74,8 @@ fn app_config_from_json(device_name: &str, content: &str) -> Result<AppConfig, S
     config.iroh_receive_mode = persisted
         .iroh_receive_mode
         .as_deref()
-        .and_then(nekodrop_core::IrohReceiveMode::parse)
-        .unwrap_or(nekodrop_core::IrohReceiveMode::Off);
+        .and_then(nekolattice_core::IrohReceiveMode::parse)
+        .unwrap_or(nekolattice_core::IrohReceiveMode::Off);
     // 缺省（旧配置文件）一律视为关闭：远程工作区必须由本机用户显式开启。
     config.remote_access = RemoteAccessHostConfig {
         enabled: persisted.remote_access_enabled.unwrap_or(false),
@@ -222,7 +222,7 @@ mod tests {
     fn iroh_receive_mode_roundtrip() {
         // 经真实序列化路径往返：relay 持久化 → 读取仍是 relay
         let config = AppConfig {
-            iroh_receive_mode: nekodrop_core::IrohReceiveMode::Relay,
+            iroh_receive_mode: nekolattice_core::IrohReceiveMode::Relay,
             ..AppConfig::default()
         };
         let persisted = app_config_to_json(&config).unwrap();
@@ -230,14 +230,14 @@ mod tests {
         let restored = app_config_from_json("这台电脑", &persisted).unwrap();
         assert_eq!(
             restored.iroh_receive_mode,
-            nekodrop_core::IrohReceiveMode::Relay
+            nekolattice_core::IrohReceiveMode::Relay
         );
         // 未知值回落 off（防手改配置文件崩坏）
         let bad = persisted.replace("\"relay\"", "\"nonsense\"");
         let restored = app_config_from_json("这台电脑", &bad).unwrap();
         assert_eq!(
             restored.iroh_receive_mode,
-            nekodrop_core::IrohReceiveMode::Off
+            nekolattice_core::IrohReceiveMode::Off
         );
     }
 

@@ -91,7 +91,7 @@ NekoLattice 已经有一个可用的 macOS / Windows 桌面互传主线：
 
 已经接入：
 
-- `nekolink-protocol` 可以从 verified handshake 生成 initiator / responder identity binding。
+- `nekolattice-protocol` 可以从 verified handshake 生成 initiator / responder identity binding。
 - binding 的 canonical payload hash 绑定 session_id、设备 ID、fingerprint、session ephemeral key 和 handshake_hash。
 - 桌面端持久化 Ed25519 signing seed。
 - `session.ready` 后交换 signed `session.identity`。
@@ -180,7 +180,7 @@ local application
 
 ## transport：iroh / Relay / P2P
 
-iroh 已作为第二 transport 接入 `nekodrop-network` 的 transport 抽象（[iroh_transport.rs](../../crates/nekodrop-network/src/iroh_transport.rs)，基于 iroh 1.3.0）。接入方式是桥接而不是替换：iroh 双向流桥接为同步 TcpStream，TCP 仍是局域网默认主线，上层协议栈原样复用。
+iroh 已作为第二 transport 接入 `nekolattice-network` 的 transport 抽象（[iroh_transport.rs](../../crates/nekolattice-network/src/iroh_transport.rs)，基于 iroh 1.3.0）。接入方式是桥接而不是替换：iroh 双向流桥接为同步 TcpStream，TCP 仍是局域网默认主线，上层协议栈原样复用。
 
 已经接入：
 

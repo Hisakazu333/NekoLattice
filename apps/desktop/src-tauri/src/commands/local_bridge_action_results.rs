@@ -1,4 +1,4 @@
-use nekolink_protocol::{BundleType, LocalBridgeActionLifecycleStatus};
+use nekolattice_protocol::{BundleType, LocalBridgeActionLifecycleStatus};
 
 use crate::app_state::{
     LocalBridgePendingAction, LocalBridgePendingActionResult, LocalBridgePendingImportBundleAction,

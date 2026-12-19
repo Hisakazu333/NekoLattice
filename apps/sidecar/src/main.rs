@@ -2,13 +2,13 @@ use std::env;
 use std::net::TcpListener;
 use std::path::PathBuf;
 
-use nekodrop_network::iroh_transport::IrohServer;
-use nekodrop_network::Endpoint;
-use nekodrop_service::{
+use nekolattice_network::iroh_transport::IrohServer;
+use nekolattice_network::Endpoint;
+use nekolattice_protocol::PairingDecisionPayload;
+use nekolattice_service::{
     accept_incoming_stream, accept_transfer, connection_code_for_endpoint, create_transfer_plan,
     endpoint_from_connection_code, send_paths_with_progress, stage_text_snippet, SendPacer,
 };
-use nekolink_protocol::PairingDecisionPayload;
 
 fn main() {
     if let Err(error) = run() {
@@ -118,14 +118,14 @@ fn run_receive_iroh(args: &[String]) -> Result<(), String> {
     }
     .map_err(|error| error.to_string())?;
 
-    let endpoint = nekodrop_network::Endpoint {
+    let endpoint = nekolattice_network::Endpoint {
         host: server.node_id_hex(),
         port: 0,
-        transport: nekodrop_network::TransportKind::Iroh,
+        transport: nekolattice_network::TransportKind::Iroh,
         relay_url: server.relay_url(),
         direct_addrs: server.direct_addrs(),
     };
-    let code = nekodrop_network::ConnectionTicket::new(endpoint)
+    let code = nekolattice_network::ConnectionTicket::new(endpoint)
         .and_then(|ticket| ticket.to_code())
         .map_err(|error| error.to_string())?;
     println!(
@@ -147,7 +147,7 @@ fn run_receive_iroh(args: &[String]) -> Result<(), String> {
     )
     .map_err(|error| error.to_string())?;
     match report {
-        nekodrop_service::IncomingSessionReport::Transfer(report) => {
+        nekolattice_service::IncomingSessionReport::Transfer(report) => {
             println!("received files={}", report.files.len());
             for file in report.files {
                 println!(
@@ -159,7 +159,7 @@ fn run_receive_iroh(args: &[String]) -> Result<(), String> {
                 );
             }
         }
-        nekodrop_service::IncomingSessionReport::Pairing(_) => {
+        nekolattice_service::IncomingSessionReport::Pairing(_) => {
             println!("received pairing (declined)");
         }
     }
@@ -177,7 +177,7 @@ fn run_send(args: &[String]) -> Result<(), String> {
     let paths = args[1..].iter().map(PathBuf::from).collect::<Vec<_>>();
     let mut pacer = stage_pacer(limit_kbps);
     let report = send_paths_with_progress(&endpoint, &paths, |event| {
-        if let nekodrop_service::TransferProgressEvent::Sending(ref progress) = event {
+        if let nekolattice_service::TransferProgressEvent::Sending(ref progress) = event {
             pacer.observe(progress.bytes_transferred);
         }
     })
@@ -215,7 +215,7 @@ fn run_text(args: &[String]) -> Result<(), String> {
         .map_err(|error| error.to_string())?;
     let mut pacer = stage_pacer(limit_kbps);
     let report = send_paths_with_progress(&endpoint, std::slice::from_ref(&snippet), |event| {
-        if let nekodrop_service::TransferProgressEvent::Sending(ref progress) = event {
+        if let nekolattice_service::TransferProgressEvent::Sending(ref progress) = event {
             pacer.observe(progress.bytes_transferred);
         }
     })
@@ -275,18 +275,18 @@ fn print_usage() {
         "NekoDrop sidecar\n\
          \n\
          Commands:\n\
-         nekodrop-sidecar plan <path> [path...]\n\
-         nekodrop-sidecar receive <bind-host:port> <receive-dir>\n\
-         nekodrop-sidecar receive-iroh <receive-dir> [--relay]\n\
-         nekodrop-sidecar send <host:port|connection-code> <path> [path...] [--limit <KB/s>]\n\
-         nekodrop-sidecar text <host:port|connection-code> <text...> [--limit <KB/s>]"
+         nekolattice-sidecar plan <path> [path...]\n\
+         nekolattice-sidecar receive <bind-host:port> <receive-dir>\n\
+         nekolattice-sidecar receive-iroh <receive-dir> [--relay]\n\
+         nekolattice-sidecar send <host:port|connection-code> <path> [path...] [--limit <KB/s>]\n\
+         nekolattice-sidecar text <host:port|connection-code> <text...> [--limit <KB/s>]"
     );
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nekodrop_network::ConnectionTicket;
+    use nekolattice_network::ConnectionTicket;
 
     fn args(values: &[&str]) -> Vec<String> {
         values.iter().map(|value| value.to_string()).collect()

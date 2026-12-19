@@ -1,4 +1,4 @@
-use nekolink_protocol::{
+use nekolattice_protocol::{
     BundlePermissionScope, BundlePermissions, BundleSecretsPolicy, BundleType, BundleWriteMode,
     BundleWritePermission,
 };

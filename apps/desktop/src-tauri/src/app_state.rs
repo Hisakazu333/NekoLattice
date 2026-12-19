@@ -1,13 +1,13 @@
-use nekodrop_core::now_ms;
+use nekolattice_core::now_ms;
 use std::collections::HashMap;
 use std::sync::{atomic::AtomicBool, Arc, Condvar, Mutex};
 use std::time::Instant;
 
-use nekodrop_core::{AppConfig, Device};
-use nekodrop_service::TransferReceiveReport;
-use nekolink_protocol::{
+use nekolattice_core::{AppConfig, Device};
+use nekolattice_protocol::{
     BundleType, LocalBridgeClientIdentity, LocalBridgeEvent, LocalBridgePermissionScope,
 };
+use nekolattice_service::TransferReceiveReport;
 
 use crate::app_config::load_app_config;
 use crate::device_identity::{load_or_create_device_identity, LocalDeviceIdentity};
