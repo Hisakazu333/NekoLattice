@@ -1,6 +1,7 @@
-/* 原型的 state.page / prev / prefsOpen / pane / toast() 搬成 React 状态。
-   页面 id 沿用原型：self、activity、running、history、caps、access、welcome，
-   可信设备是 dev:<设备 id>，附近未配对的是 near:<设备 id>，配对页是 pair，远程共享位置是 ws:<设备 id>。 */
+/* 原型的 state.page / prev / prefsOpen / pane / toast() 搬成 React 状态，另加前进。
+   页面 id：self、activity（进行中：等你决定 + 正在传 + 排队）、history、caps、access、welcome，
+   可信设备是 dev:<设备 id>，附近未配对的是 near:<设备 id>，配对页是 pair，远程共享位置是 ws:<设备 id>。
+   旧 id running 并进了 activity，命令面板或旧链接跳 running 时落到 activity。 */
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import type { IconName } from "../ui/icons";
 
@@ -41,6 +42,7 @@ export interface ToastOptions {
 interface NavState {
   page: PageId;
   canBack: boolean;
+  canForward: boolean;
   prefsOpen: boolean;
   pane: PaneId;
   paletteOpen: boolean;
@@ -49,6 +51,7 @@ interface NavState {
   toasts: ToastItem[];
   go: (page: PageId) => void;
   back: () => void;
+  forward: () => void;
   openPrefs: (pane?: PaneId) => void;
   closePrefs: () => void;
   setPane: (pane: PaneId) => void;
@@ -69,6 +72,7 @@ export function motionOn(): boolean {
 export function NavProvider({ initialPage, children }: { initialPage: PageId; children: ReactNode }) {
   const [page, setPage] = useState<PageId>(initialPage);
   const [prev, setPrev] = useState<PageId[]>([]);
+  const [next, setNext] = useState<PageId[]>([]);
   const [prefsOpen, setPrefsOpen] = useState(false);
   const [pane, setPaneState] = useState<PaneId>("general");
   const [palette, setPalette] = useState({ open: false, seed: "" });
@@ -80,6 +84,8 @@ export function NavProvider({ initialPage, children }: { initialPage: PageId; ch
   pageRef.current = page;
   const prevRef = useRef(prev);
   prevRef.current = prev;
+  const nextRef = useRef(next);
+  nextRef.current = next;
   const guardRef = useRef<LeaveGuard | null>(null);
   const setLeaveGuard = useCallback((guard: LeaveGuard | null) => { guardRef.current = guard; }, []);
   /** 要换页面时先过守卫；守卫拦下就等它确认后再走 */
@@ -89,12 +95,14 @@ export function NavProvider({ initialPage, children }: { initialPage: PageId; ch
     proceed();
   }, []);
 
-  const go = useCallback((next: PageId) => {
+  const go = useCallback((target: PageId) => {
     setPrefsOpen(false);
-    if (next === pageRef.current) return;
+    const dest = target === "running" ? "activity" : target;
+    if (dest === pageRef.current) return;
     leave(() => {
       setPrev((stack) => [...stack, pageRef.current]);
-      setPage(next);
+      setNext([]);
+      setPage(dest);
       document.getElementById("content")?.scrollTo({ top: 0 });
     });
   }, [leave]);
@@ -105,9 +113,21 @@ export function NavProvider({ initialPage, children }: { initialPage: PageId; ch
     if (last === undefined) return;
     leave(() => {
       setPrev((stack) => stack.slice(0, -1));
+      setNext((stack) => [...stack, pageRef.current]);
       setPage(last);
     });
   }, [leave, prefsOpen]);
+
+  const forward = useCallback(() => {
+    const ahead = nextRef.current[nextRef.current.length - 1];
+    if (ahead === undefined) return;
+    setPrefsOpen(false);
+    leave(() => {
+      setNext((stack) => stack.slice(0, -1));
+      setPrev((stack) => [...stack, pageRef.current]);
+      setPage(ahead);
+    });
+  }, [leave]);
 
   const dismissToast = useCallback((id: number) => {
     if (!motionOn()) { setToasts((list) => list.filter((item) => item.id !== id)); return; }
@@ -122,14 +142,15 @@ export function NavProvider({ initialPage, children }: { initialPage: PageId; ch
   }, [dismissToast]);
 
   const value = useMemo<NavState>(() => ({
-    page, canBack: prefsOpen || prev.length > 0, prefsOpen, pane, paletteOpen, paletteSeed: palette.seed, toasts,
-    go, back,
+    page, canBack: prefsOpen || prev.length > 0, canForward: !prefsOpen && next.length > 0,
+    prefsOpen, pane, paletteOpen, paletteSeed: palette.seed, toasts,
+    go, back, forward,
     openPrefs: (next) => { if (next) setPaneState(next); setPrefsOpen(true); setPaletteOpen(false); },
     closePrefs: () => setPrefsOpen(false),
     setPane: setPaneState,
     setPaletteOpen,
     toast, dismissToast, setLeaveGuard
-  }), [page, prev.length, prefsOpen, pane, paletteOpen, palette.seed, setPaletteOpen, toasts, go, back, toast, dismissToast, setLeaveGuard]);
+  }), [page, prev.length, next.length, prefsOpen, pane, paletteOpen, palette.seed, setPaletteOpen, toasts, go, back, forward, toast, dismissToast, setLeaveGuard]);
 
   return <NavContext.Provider value={value}>{children}</NavContext.Provider>;
 }

@@ -119,25 +119,40 @@ export function fmt(b: number): string {
   return `${(b / 1024 / MB).toFixed(2)} GB`;
 }
 
-/** 原型的时间写法：今天写 HH:MM，昨天写「昨天」，一周内写周几，再早写日期 */
-export function when(ms: number, now = Date.now()): string {
+/** 翻译函数：页面传 ctx.t 进来；不传就原样返回中文（测试和不在界面里的地方用） */
+export type Tr = (text: string, vars?: Record<string, string | number>) => string;
+const plain: Tr = (text, vars) => text.replace(/\{(\w+)\}/g, (_, key: string) => String(vars?.[key] ?? ""));
+
+const WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+
+/** 时间写法：今天写 HH:MM，昨天写「昨天」，一周内写周几，再早写日期 */
+export function when(ms: number, t: Tr = plain, now = Date.now()): string {
   if (!ms) return "";
   const today = startOfToday(now);
   const d = new Date(ms);
   if (ms >= today) return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-  if (ms >= today - 86400000) return "昨天";
-  if (ms >= today - 6 * 86400000) return ["周日", "周一", "周二", "周三", "周四", "周五", "周六"][d.getDay()];
-  return `${d.getMonth() + 1}月${d.getDate()}日`;
+  if (ms >= today - 86400000) return t("昨天");
+  if (ms >= today - 6 * 86400000) return t(WEEKDAYS[d.getDay()]);
+  return t("{m}月{d}日", { m: d.getMonth() + 1, d: d.getDate() });
+}
+
+/** 记录按天分组用的标题：今天 / 昨天 / 几月几日 */
+export function dayLabel(ms: number, t: Tr = plain, now = Date.now()): string {
+  const today = startOfToday(now);
+  if (ms >= today) return t("今天");
+  if (ms >= today - 86400000) return t("昨天");
+  const d = new Date(ms);
+  return t("{m}月{d}日", { m: d.getMonth() + 1, d: d.getDate() });
 }
 
 /** 多久以前：刚刚 / N 分钟前 / N 小时前 / N 天前 */
-export function ago(ms: number, now = Date.now()): string {
+export function ago(ms: number, t: Tr = plain, now = Date.now()): string {
   if (!ms) return "";
   const s = Math.max(0, Math.round((now - ms) / 1000));
-  if (s < 60) return "刚刚";
-  if (s < 3600) return `${Math.round(s / 60)} 分钟前`;
-  if (s < 86400) return `${Math.round(s / 3600)} 小时前`;
-  return `${Math.round(s / 86400)} 天前`;
+  if (s < 60) return t("刚刚");
+  if (s < 3600) return t("{n} 分钟前", { n: Math.round(s / 60) });
+  if (s < 86400) return t("{n} 小时前", { n: Math.round(s / 3600) });
+  return t("{n} 天前", { n: Math.round(s / 86400) });
 }
 
 /** 跨网收件方式：设置里存的是 off / direct / relay */

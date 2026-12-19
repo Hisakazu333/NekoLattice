@@ -1,12 +1,14 @@
-/* 侧栏：照原型 renderSide()。这台电脑 → 任务 → 设备（含附近未配对）→ 共享位置 → 能力 → 接入 → 设置，
-   底部是收件开关和端口。拖文件到在线设备行上会直接发给它（data-device-drop-id，由 AppContext 的拖放处理）。 */
+/* 侧栏：按「用户要去哪」排。这台电脑 → 传输（进行中、记录）→ 设备（可信设备、附近没配对的、配对新设备）
+   → 共享位置 → 分隔线下是 AI 与应用、算力与工具、设置；底部是收件开关。
+   数量只在有东西时出现：没有就不写「无」「今天 0」这类占位。
+   拖文件到在线设备行上会直接发给它（data-device-drop-id，由 AppContext 的拖放处理）。 */
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { useAppContext } from "../context/AppContext";
 import { Art, FolderIc, Ic, Ring, type IconName } from "../ui/icons";
 import { cx, useJust } from "../ui/lattice";
 import { motionOn, useNav, type PageId } from "./nav";
 import {
-  buildDevices, crossMode, isActiveTransfer, osLabel, pendingCount, runningCount, selfArt, todayCount, unpairedNearby
+  buildDevices, crossMode, isActiveTransfer, osLabel, pendingCount, runningCount, selfArt, unpairedNearby
 } from "./model";
 import type { RemoteShare } from "./remoteShares";
 import { progressPercent } from "../transferProgress";
@@ -16,6 +18,8 @@ const Glyph = ({ name }: { name: IconName }) => <span className="icon-tile" styl
 
 export const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 export const keyLabel = (k: string) => (isMac() ? `⌘${k}` : `Ctrl+${k}`);
+
+const CROSS = { off: "跨网关闭", direct: "跨网直连", relay: "跨网经中继" } as const;
 
 export function Sidebar({ shares }: { shares: RemoteShare[] }) {
   const ctx = useAppContext();
@@ -33,8 +37,12 @@ export function Sidebar({ shares }: { shares: RemoteShare[] }) {
   const receiving = ctx.receiveSession !== null;
   const sending = isActiveTransfer(ctx.sendTransferStatus) ? ctx.sendTransferStatus : null;
   const sendingTo = sending ? ctx.selectedDeviceId : null;
+  const bridge = ctx.localBridgeStatus;
+  const asking = Boolean(bridge?.pending_authorization_client);
   const grantedApps = ctx.localBridgeAuthorizations.length;
-  const bridgeOn = ctx.localBridgeStatus?.active ?? false;
+  const bridgeSub = !bridge?.active ? t("没有运行")
+    : asking ? t("有应用申请授权")
+      : grantedApps ? t("{n} 个已授权", { n: grantedApps }) : null;
 
   const current = (id: PageId) => !nav.prefsOpen && (nav.page === id || (id === "history" && nav.page.startsWith("history:")));
   const item = (id: PageId, inner: ReactNode, cls?: string, dropId?: string) => (
@@ -68,14 +76,11 @@ export function Sidebar({ shares }: { shares: RemoteShare[] }) {
     ind.style.transform = `translateY(${y}px)`;
   });
 
-  const nearbyItems = nearby.map((device) => item(
-    `near:${device.id}`,
-    <><Art id={osLabel(device.platform) === "Windows" ? "art-monitor" : "art-laptop-air"} /><span className="label">{device.name}<small>{t("在附近 · 未配对")}</small></span><span className="trail trail-pill">{t("配对")}</span></>,
-    "is-ghost"
-  ));
-
   const cross = crossMode(ctx.snapshot?.iroh_receive_mode);
-  const port = ctx.snapshot?.receive_port ?? ctx.bindPort;
+  // 进行中：有事等你决定时亮徽标，只是在传就写个数，什么都没有就不写
+  const activityTrail = pending
+    ? <span className={`badge${badgeJust}`}>{pending}</span>
+    : running ? <span className="trail num">{running}</span> : null;
 
   return (
     <aside className="sidebar" aria-label={t("位置")}>
@@ -84,15 +89,13 @@ export function Sidebar({ shares }: { shares: RemoteShare[] }) {
         <span className="brand"><span className="logo-mark" style={{ "--s": "20px", borderRadius: 5 } as CSSProperties} /><span className="wordmark">Neko<b>Lattice</b></span></span>
       </div>
       <nav className="side-scroll" id="side" ref={navRef}>
-        {firstRun && item("welcome", <><Glyph name="spark" /><span className="label">{t("开始使用")}</span><span className="trail">{welcomeDone(ctx)} / 3</span></>)}
+        {firstRun && item("welcome", <><Glyph name="spark" /><span className="label">{t("开始使用")}</span></>)}
         <div className="side-h">{t("这台电脑")}</div>
         {item("self", <><Art id={selfArt(ctx.snapshot?.device_identity.platform)} /><span className="label">{ctx.snapshot?.device_name || t("这台电脑")}<small>{t(receiving ? "收件已开" : "收件已关")}</small></span></>)}
-        <div className="side-h">{t("任务")}</div>
-        {item("activity", <><Glyph name="inbox" /><span className="label">{t("等你决定")}</span>{pending ? <span className={`badge${badgeJust}`}>{pending}</span> : <span className="trail">{t("无")}</span>}</>)}
-        {item("running", <><Glyph name="pulse" /><span className="label">{t("正在运行")}</span><span className="trail">{running || t("无")}</span></>)}
-        {item("history", <><Glyph name="clock" /><span className="label">{t("记录")}</span><span className="trail">{ctx.transfers.length ? t("今天 {n}", { n: todayCount(ctx.transfers) }) : t("无")}</span></>)}
+        <div className="side-h">{t("传输")}</div>
+        {item("activity", <><Glyph name="pulse" /><span className="label">{t("进行中")}</span>{activityTrail}</>)}
+        {item("history", <><Glyph name="clock" /><span className="label">{t("记录")}</span></>)}
         <div className="side-h">{t("设备")}</div>
-        {firstRun && nearby.length === 0 && <p className="side-empty">{t("还没有可信设备")}</p>}
         {devices.map((device) => item(
           `dev:${device.id}`,
           <>
@@ -107,20 +110,20 @@ export function Sidebar({ shares }: { shares: RemoteShare[] }) {
           device.online ? undefined : "is-off",
           device.online ? device.id : undefined
         ))}
-        {nearbyItems.length > 0 && !firstRun && <div className="side-h">{t("在附近")}</div>}
-        {nearbyItems}
-        {!firstRun && shares.length > 0 && <div className="side-h">{t("共享位置")}</div>}
-        {!firstRun && shares.map((share) => {
+        {nearby.map((device) => item(
+          `near:${device.id}`,
+          <><Art id={osLabel(device.platform) === "Windows" ? "art-monitor" : "art-laptop-air"} /><span className="label">{device.name}<small>{t("在附近 · 未配对")}</small></span><span className="trail trail-pill">{t("配对")}</span></>,
+          "is-ghost"
+        ))}
+        {item("pair", <><Glyph name="plus" /><span className="label">{t("配对新设备")}</span>{ctx.pendingPairingRequest ? <span className="badge">1</span> : null}</>, "is-quiet")}
+        {shares.length > 0 && <div className="side-h">{t("共享位置")}</div>}
+        {shares.map((share) => {
           const device = devices.find((d) => d.id === share.deviceId);
           return item(`ws:${share.deviceId}`, <><FolderIc /><span className="label">{share.rootLabel}<small>{device?.name}</small></span></>);
         })}
-        {!firstRun && <>
-          <div className="side-h">{t("能力")}</div>
-          {item("caps", <><Glyph name="chip" /><span className="label">{t("算力与工具")}<small>{t("规划中")}</small></span></>)}
-          <div className="side-h">{t("接入")}</div>
-          {item("access", <><Glyph name="bot" /><span className="label">{t("AI 与应用")}<small>{bridgeOn ? t("{n} 个已授权", { n: grantedApps }) : t("本机接入已关")}</small></span></>)}
-        </>}
         <div className="side-sep" />
+        {item("access", <><Glyph name="bot" /><span className="label">{t("AI 与应用")}{bridgeSub && <small className={asking ? "is-attn" : undefined}>{bridgeSub}</small>}</span></>)}
+        {item("caps", <><Glyph name="chip" /><span className="label">{t("算力与工具")}<small>{t("规划中")}</small></span></>, "is-quiet")}
         <button type="button" className="side-item" aria-current={nav.prefsOpen ? "page" : undefined} onClick={() => nav.openPrefs("general")}>
           <Glyph name="gear" /><span className="label">{t("设置")}</span><kbd>{keyLabel(",")}</kbd>
         </button>
@@ -141,14 +144,8 @@ export function Sidebar({ shares }: { shares: RemoteShare[] }) {
             onClick={() => void (receiving ? ctx.stopReceive() : ctx.startReceive())}
           />
         </div>
-        <span className="meta">{t("局域网")} <span className="num">:{port}</span> · {t({ off: "跨网关闭", direct: "跨网直连", relay: "跨网经中继" }[cross])}</span>
+        <span className="meta">{receiving ? `${t("局域网")} · ${t(CROSS[cross])}` : t("别的设备现在发不过来")}</span>
       </div>
     </aside>
   );
-}
-
-/** 首次打开的三步：起好名字（一直算完成）、打开收件、配对第一台设备 */
-/** 开始使用的三步各自读真实状态：宿主给出了设备名、收件开着、至少有一台可信设备 */
-export function welcomeDone(ctx: { snapshot: { device_name: string } | null; receiveSession: unknown; trustedDevices: unknown[] }): number {
-  return (ctx.snapshot?.device_name ? 1 : 0) + (ctx.receiveSession ? 1 : 0) + (ctx.trustedDevices.length > 0 ? 1 : 0);
 }

@@ -55,6 +55,9 @@ input::placeholder { color: var(--text-3); }
 .side-item.is-off { color: var(--text-2); }
 .side-item.is-off .art { opacity: .5; filter: grayscale(1); }
 .side-item.is-ghost .art { opacity: .55; }
+/* 次要入口（配对新设备、规划中的算力）：字色淡一档，不和真实设备抢 */
+.side-item.is-quiet:not([aria-current="page"]) { color: var(--text-2); }
+.side-item .label small.is-attn { color: var(--warn); font-weight: 600; }
 .trail { margin-left: auto; font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .trail-pill { padding: 1px 7px; border-radius: 99px; background: var(--accent-bg); color: var(--accent-text); font-weight: 600; }
 [data-trail] { display: flex; align-items: center; margin-left: auto; }

@@ -1,8 +1,8 @@
-/* 工具栏：照原型 renderToolbar()。后退、页面标题和副标题、⌘K 搜索、发送。 */
+/* 工具栏：后退 / 前进、页面标题和一行状态、⌘K 搜索、发送。副标题只写当前状态，不写口号。 */
 import { useAppContext } from "../context/AppContext";
 import { Ic } from "../ui/icons";
 import { useNav } from "./nav";
-import { buildDevices, osLabel, pendingCount, runningCount, unpairedNearby } from "./model";
+import { buildDevices, crossMode, osLabel, pendingCount, runningCount, unpairedNearby } from "./model";
 import type { RemoteShare } from "./remoteShares";
 import { keyLabel } from "./Sidebar";
 import { pickAndSend } from "./actions";
@@ -34,15 +34,20 @@ export function Toolbar({ shares, onSend }: { shares: RemoteShare[]; onSend: () 
     title = share?.rootLabel ?? t("共享文件夹");
     sub = t("{name} 的共享文件夹", { name: devices.find((d) => d.id === id)?.name ?? "" });
   } else {
+    const receiving = ctx.receiveSession !== null;
+    const cross = crossMode(ctx.snapshot?.iroh_receive_mode);
+    const selfSub = !receiving ? t("收件已关")
+      : cross === "off" ? t("收件已开 · 局域网") : t("收件已开 · 局域网和跨网");
+    const activitySub = pending ? t("{n} 项等你决定", { n: pending }) : running ? t("{n} 项在传", { n: running }) : "";
+    const bridge = ctx.localBridgeStatus;
     const titles: Record<string, [string, string]> = {
-      welcome: [t("开始使用"), t("三步就能开始互发")],
-      self: [t("这台电脑"), ctx.snapshot ? osLabel(ctx.snapshot.device_identity.platform) : ""],
-      activity: [t("等你决定"), pending ? t("{n} 项待处理", { n: pending }) : t("没有待处理")],
-      running: [t("正在运行"), running ? t("{n} 项", { n: running }) : t("没有任务")],
-      history: [t("记录"), t("文件往来和 AI 调用")],
-      access: [t("AI 与应用"), ctx.localBridgeStatus?.active ? t("{n} 个应用已授权", { n: ctx.localBridgeAuthorizations.length }) : t("已关闭")],
+      welcome: [t("开始使用"), ""],
+      self: [ctx.snapshot?.device_name || t("这台电脑"), selfSub],
+      activity: [t("进行中"), activitySub],
+      history: [t("记录"), ""],
+      access: [t("AI 与应用"), bridge?.active ? t("只接受这台电脑上的应用") : t("没有运行")],
       caps: [t("算力与工具"), t("规划中")],
-      pair: [t("配对新设备"), t("核对 6 位数字")]
+      pair: [t("配对新设备"), ""]
     };
     [title, sub] = titles[nav.page.startsWith("history:") ? "history" : nav.page] ?? ["", ""];
   }
@@ -51,7 +56,7 @@ export function Toolbar({ shares, onSend }: { shares: RemoteShare[]; onSend: () 
     <header className="toolbar">
       <div className="nav-btns">
         <button type="button" className="tb-btn" aria-label={t("后退")} disabled={!nav.canBack} onClick={nav.back}><Ic name="back" /></button>
-        <button type="button" className="tb-btn" aria-label={t("前进")} disabled><Ic name="fwd" /></button>
+        <button type="button" className="tb-btn" aria-label={t("前进")} disabled={!nav.canForward} onClick={nav.forward}><Ic name="fwd" /></button>
       </div>
       <div className="tb-title"><strong>{title}</strong><span>{sub}</span></div>
       <div className="tb-right">
