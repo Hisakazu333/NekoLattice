@@ -1,22 +1,24 @@
-/* 原型 selfPage()：「这台电脑」。hero 写本机名字和指纹，三块磁贴是收件、共享文件夹、AI 与应用，
-   下面是可信设备。开关都接宿主真实命令；AI 与应用的本地桥随应用常驻、没有开关，就只显示状态；
-   算力与工具没有后端，标「规划中」。 */
+/* 这台电脑：别的设备看到的样子，以及这台电脑现在对外开放了什么。
+   hero 是名字（可以就地改）、系统和设备指纹；三张卡是收件、共享文件夹、AI 与应用，开关都接宿主真实命令；
+   下面是最近收到的文件，点「打开」直接在访达 / 资源管理器里定位。
+   可信设备在侧栏里，这里不重复；算力与工具还没做，入口只在侧栏。 */
+import { useState } from "react";
 import { useAppContext } from "../context/AppContext";
-import { errorMessage } from "../context/helpers";
+import type { AppContextType } from "../context/appContextTypes";
+import { copyTextToClipboard, errorMessage } from "../context/helpers";
 import { toggleReceive } from "../shell/actions";
 import { runHostShare, useHostShare } from "../shell/hostShare";
-import { ago, crossMode, groupFingerprint, osLabel, selfArt, useDeviceViews } from "../shell/model";
-import { PANES, useNav, type PaneId } from "../shell/nav";
-import { startOfWeek } from "./device/deviceData";
-import { Art, Ic, Pix } from "../ui/icons";
-import { PlannedTag, Switch, cx } from "../ui/lattice";
+import { fmt, groupFingerprint, osLabel, selfArt, trustedName, when } from "../shell/model";
+import { useNav, type PaneId } from "../shell/nav";
+import type { TransferDto } from "../types";
+import { Art, Ic, Pix, Thumb } from "../ui/icons";
+import { Switch, cx, useJust } from "../ui/lattice";
+import { isOk } from "./device/deviceData";
 
-const TILE_C: Partial<Record<PaneId, string>> = { transfer: "blue", workspace: "blue", bridge: "violet", caps: "amber" };
-const CROSS = { off: "跨网关闭", direct: "跨网直连", relay: "跨网经中继" } as const;
+const RECENT = 5;
 
-function TileIc({ pane, live = false }: { pane: PaneId; live?: boolean }) {
-  const icon = PANES.find(([key]) => key === pane)?.[2] ?? "gear";
-  return <span className={cx("tile ctile", `c-${TILE_C[pane]}`, live && "is-live")}><Pix name={icon} p={2} /></span>;
+function TileIc({ icon, color, live = false }: { icon: string; color: string; live?: boolean }) {
+  return <span className={cx("tile ctile", `c-${color}`, live && "is-live")}><Pix name={icon} p={2} /></span>;
 }
 
 function More({ pane }: { pane: PaneId }) {
@@ -29,49 +31,82 @@ function More({ pane }: { pane: PaneId }) {
   );
 }
 
+/** 开关刚拨过的那一下给卡片加 lit，让图标和状态字重新亮一遍 */
+function useLit(on: boolean): string {
+  return useJust(on) ? " lit" : "";
+}
+
 export function SelfPage() {
   const ctx = useAppContext();
-  const nav = useNav();
-  const { t } = ctx;
-  const identity = ctx.snapshot?.device_identity;
-  const name = ctx.snapshot?.device_name || identity?.device_name || "";
-  const from = startOfWeek();
-  const week = ctx.transfers.filter((item) => item.created_at_ms >= from);
-  const received = week.filter((item) => item.direction === "receive").length;
-  const sent = week.filter((item) => item.direction === "send").length;
-
   return (
     <div className="page narrow narrow--wide">
-      <div className="hero">
-        <div className="hero-art"><Art id={selfArt(identity?.platform)} className="" /></div>
-        <div>
-          <h1>{t("这台电脑")}</h1>
-          <div className="hero-line">
-            {[identity ? osLabel(identity.platform) : "", name ? t("显示为「{name}」", { name }) : ""].filter(Boolean).join(" · ")}
-          </div>
-          {identity?.public_key_fingerprint && (
-            <div className="fp">{t("设备指纹")} <span className="mono">{groupFingerprint(identity.public_key_fingerprint)}</span></div>
-          )}
-        </div>
-        <div className="stats">
-          <div className="stat"><b>{t("{n} 次", { n: received })}</b><span>{t("本周收到")}</span></div>
-          <div className="stat"><b>{t("{n} 次", { n: sent })}</b><span>{t("本周发出")}</span></div>
-          <div className="stat"><b>{t("{n} 台", { n: ctx.trustedDevices.length })}</b><span>{t("可信设备")}</span></div>
-        </div>
-      </div>
-
+      <SelfHero />
       <div className="tiles">
         <ReceiveTile />
         <ShareTile />
         <BridgeTile />
-        <article className="stile stile--plan">
-          <TileIc pane="caps" />
-          <div className="row-main"><strong>{t("开放算力与工具")}<PlannedTag /></strong><span>{t("还没有接入")}</span></div>
-          <button type="button" className="btn" onClick={() => nav.go("caps")}>{t("查看")}</button>
-        </article>
       </div>
+      <RecentGroup ctx={ctx} />
+    </div>
+  );
+}
 
-      <TrustedGroup />
+function SelfHero() {
+  const ctx = useAppContext();
+  const nav = useNav();
+  const { t } = ctx;
+  const [editing, setEditing] = useState(false);
+  const identity = ctx.snapshot?.device_identity;
+  const saved = ctx.snapshot?.device_name || identity?.device_name || "";
+
+  const finish = (save: boolean) => {
+    const next = ctx.deviceNameInput.trim();
+    if (save && next && next !== saved) void ctx.saveDeviceName();
+    else ctx.setDeviceNameInput(saved);
+    setEditing(false);
+  };
+  const copyFingerprint = () => {
+    if (!identity) return;
+    copyTextToClipboard(identity.public_key_fingerprint)
+      .then(() => nav.toast(t("已复制这台电脑的设备指纹")))
+      .catch((error) => ctx.setError(errorMessage(error)));
+  };
+
+  return (
+    <div className="hero">
+      <div className="hero-art"><Art id={selfArt(identity?.platform)} className="" /></div>
+      <div>
+        {editing ? (
+          <input
+            className="input input--text hero-name-input"
+            aria-label={t("这台电脑的名字")}
+            maxLength={32}
+            autoFocus
+            value={ctx.deviceNameInput}
+            onChange={(event) => ctx.setDeviceNameInput(event.currentTarget.value)}
+            onBlur={() => finish(true)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") finish(true);
+              if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); finish(false); }
+            }}
+          />
+        ) : (
+          <h1 className="hero-name">
+            {saved || t("这台电脑")}
+            <button type="button" className="btn btn--icon btn--plain" aria-label={t("改名字")} disabled={!ctx.snapshot} onClick={() => setEditing(true)}>
+              <Ic name="pen" size="sm" />
+            </button>
+          </h1>
+        )}
+        <div className="hero-line">
+          {[identity ? osLabel(identity.platform) : "", t("配对和发文件时，别的设备上显示这个名字")].filter(Boolean).join(" · ")}
+        </div>
+        {identity?.public_key_fingerprint && (
+          <button type="button" className="fp fp-btn" title={t("复制")} onClick={copyFingerprint}>
+            {t("设备指纹")} <span className="mono">{groupFingerprint(identity.public_key_fingerprint)}</span>
+          </button>
+        )}
+      </div>
     </div>
   );
 }
@@ -80,23 +115,23 @@ function ReceiveTile() {
   const ctx = useAppContext();
   const { t } = ctx;
   const on = ctx.receiveSession !== null;
-  const port = ctx.snapshot?.receive_port ?? ctx.bindPort;
-  const cross = crossMode(ctx.snapshot?.iroh_receive_mode);
   const busy = ctx.busy === "receive" || ctx.busy === "stop-receive";
+  const lit = useLit(on);
+  const dir = ctx.receiveDir || ctx.snapshot?.receive_dir || "";
+  const policy = ctx.receivePolicy === "block_all" ? t("拒收所有来件")
+    : ctx.receivePolicy === "auto_accept_trusted" ? t("可信设备发来的直接收下") : t("可信设备发来的先问你");
   return (
-    <article className={cx("stile", !on && "is-off")}>
+    <article className={cx("stile", !on && "is-off") + lit}>
       <header className="stile-h">
-        <TileIc pane="transfer" />
+        <TileIc icon="down" color="blue" />
         <h2>{t("收件")}</h2>
         <Switch on={on} label={t("收件")} disabled={busy} onChange={() => void toggleReceive(ctx)} />
       </header>
-      <div className={cx("stile-big", on && "is-live")}>{t(on ? "正在收件" : "已关闭")}</div>
-      <div className="stile-sub">{on ? <>{t("局域网")} <span className="num">:{port}</span> · {t(CROSS[cross])}</> : null}</div>
+      <div className={cx("stile-big", on && "is-live")}>{t(on ? "正在收件" : "收件已关")}</div>
+      <div className="stile-sub">{on ? policy : t("别的设备现在发不过来")}</div>
       <footer className="stile-foot">
-        <button type="button" className="btn" disabled={!on || !ctx.receiveSession?.connection_code} onClick={() => void ctx.copyConnectionCode()}>
-          <Ic name="copy" size="sm" />{t("复制收件码")}
-        </button>
-        <More pane="network" />
+        <button type="button" className="btn" disabled={!dir} onClick={() => void ctx.openPath(dir)}>{t("打开保存位置")}</button>
+        <More pane="transfer" />
       </footer>
     </article>
   );
@@ -109,6 +144,7 @@ function ShareTile() {
   const host = useHostShare();
   const on = host?.enabled ?? false;
   const label = host?.shared_root_label;
+  const lit = useLit(on);
 
   const run = async (command: Parameters<typeof runHostShare>[0], args: Record<string, unknown> | undefined, done: string | null) => {
     try {
@@ -120,9 +156,9 @@ function ShareTile() {
   };
 
   return (
-    <article className={cx("stile", !on && "is-off")}>
+    <article className={cx("stile", !on && "is-off") + lit}>
       <header className="stile-h">
-        <TileIc pane="workspace" />
+        <TileIc icon="folderOpen" color="blue" />
         <h2>{t("共享文件夹")}</h2>
         <Switch
           on={on}
@@ -133,12 +169,14 @@ function ShareTile() {
       </header>
       <div className="stile-big">{on ? (label ? `「${label}」` : t("还没选文件夹")) : t("没有共享")}</div>
       <div className="stile-sub">
-        {on ? t("所有可信设备能打开 · 远程终端{state}", { state: t(host?.terminal_enabled ? "已开放" : "关闭") }) : null}
+        {on
+          ? (label ? t(host?.terminal_enabled ? "可信设备能打开和修改 · 远程终端已开放" : "可信设备能打开和修改") : t("选一个文件夹后，可信设备才能打开"))
+          : t("可信设备看不到这台电脑上的任何文件")}
       </div>
       <footer className="stile-foot">
         {on && (
-          <button type="button" className="btn" onClick={() => void run("select_remote_access_shared_root", undefined, null)}>
-            {t(label ? "更换文件夹…" : "选择文件夹…")}
+          <button type="button" className={cx("btn", !label && "btn--primary")} onClick={() => void run("select_remote_access_shared_root", undefined, null)}>
+            {t(label ? "换一个文件夹…" : "选择文件夹…")}
           </button>
         )}
         <More pane="workspace" />
@@ -167,60 +205,57 @@ function BridgeTile() {
   return (
     <article className={cx("stile", !active && "is-off")}>
       <header className="stile-h">
-        <TileIc pane="bridge" live={active && attn} />
+        <TileIc icon="bot" color="violet" live={active && attn} />
         <h2>{t("AI 与应用")}</h2>
-        <span className="tag" style={{ marginLeft: "auto" }}>{t("仅本机")}</span>
       </header>
       <div className={cx("stile-big", active && attn && "is-attn")}>{big}</div>
-      <div className="stile-sub">
-        {active ? <>{t("仅本机")} <span className="num">:{status?.port}</span></> : status?.last_error ?? null}
-      </div>
+      <div className="stile-sub">{active ? t("只接受这台电脑上的应用") : status?.last_error ?? null}</div>
       <footer className="stile-foot">
-        {active && (
-          <button type="button" className={cx("btn", attn && "btn--accent")} onClick={() => nav.go(attn ? "activity" : "access")}>
-            {t(attn ? "去决定" : "管理授权")}
-          </button>
-        )}
-        <More pane="bridge" />
+        <button type="button" className={cx("btn", attn && "btn--accent")} onClick={() => nav.go(attn ? "activity" : "access")}>
+          {t(attn ? "去决定" : "管理")}
+        </button>
       </footer>
     </article>
   );
 }
 
-function TrustedGroup() {
-  const ctx = useAppContext();
+function peerOf(ctx: AppContextType, transfer: TransferDto): string {
+  const trusted = ctx.trustedDevices.find((item) => item.device_id === transfer.peer_device_id);
+  if (trusted) return trustedName(trusted);
+  return transfer.peer_name || transfer.target_host || ctx.t("收件码");
+}
+
+/** 最近收到的几批文件：收完最常做的事就是找到它们 */
+function RecentGroup({ ctx }: { ctx: AppContextType }) {
   const nav = useNav();
   const { t } = ctx;
-  const devices = useDeviceViews(ctx);
-  const policy = ctx.receivePolicy === "auto_accept_trusted" ? t("来件直接收") : ctx.receivePolicy === "block_all" ? t("来件全部拒收") : t("来件先问我");
-
+  const recent = ctx.transfers
+    .filter((item) => item.direction === "receive" && isOk(item.status))
+    .sort((a, b) => b.created_at_ms - a.created_at_ms)
+    .slice(0, RECENT);
+  if (recent.length === 0) return null;
   return (
     <section className="group">
       <div className="group-h">
-        <h2>{t("可信设备")}</h2>
-        <span className="count">{t("{n} 台", { n: devices.length })}</span>
-        <button type="button" className="btn btn--plain" onClick={() => nav.go("pair")}><Ic name="plus" size="sm" />{t("配对新设备")}</button>
+        <h2>{t("最近收到")}</h2>
+        <button type="button" className="btn btn--plain" onClick={() => nav.go("history")}>{t("全部记录")}<Ic name="chev" size="sm" /></button>
       </div>
       <div className="list">
-        {devices.map((device) => {
-          const where = device.online
-            ? `${t("局域网")} · ${device.host}`
-            : device.lastSeenMs ? t("离线 · {ago}在线", { ago: ago(device.lastSeenMs) }) : t("离线");
-          return (
-            <button type="button" className="link-row" key={device.id} onClick={() => nav.go(`dev:${device.id}`)}>
-              <Art id={device.art} />
-              <span className="row-main"><strong>{device.name}</strong><span>{where} · {policy}</span></span>
-              <span className="dot" style={{ color: device.online ? "var(--ok)" : "var(--text-3)" }} />
-              <Ic name="chev" size="sm" className="chev" />
-            </button>
-          );
-        })}
-        {devices.length === 0 && (
-          <div className="row">
-            <div className="row-main"><strong>{t("还没有可信设备")}</strong></div>
-            <button type="button" className="btn" onClick={() => nav.go("pair")}>{t("配对新设备")}</button>
+        {recent.map((item) => (
+          <div className="list-row" key={item.id}>
+            <Thumb name={item.root_name || "a.bin"} size="sm" />
+            <div style={{ minWidth: 0 }}>
+              <span className="t">{item.root_name || t("未命名传输")}</span>
+              <span className="m">
+                {t("来自 {name}", { name: peerOf(ctx, item) })} · {item.file_count > 1 ? `${fmt(item.total_bytes)} · ${t("{n} 项", { n: item.file_count })}` : fmt(item.total_bytes)}
+              </span>
+            </div>
+            <div className="list-end">
+              <span className="when">{when(item.created_at_ms, t)}</span>
+              <button type="button" className="btn btn--plain" disabled={ctx.busy === "open"} onClick={() => void ctx.openTransferLocation(item)}>{t("打开")}</button>
+            </div>
           </div>
-        )}
+        ))}
       </div>
     </section>
   );

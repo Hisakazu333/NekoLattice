@@ -189,3 +189,13 @@
 .caps-foot { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 4px 0; font-size: 12px; color: var(--text-2); }
 .caps-foot span { display: inline-flex; align-items: center; gap: 5px; }
 
+
+/* ── 这台电脑：名字可以就地改，指纹点一下复制 ── */
+.hero-name { display: flex; align-items: center; gap: 6px; }
+.hero-name .btn--icon { width: 28px; height: 28px; color: var(--text-3); opacity: 0; transition: opacity .12s; }
+.hero:hover .hero-name .btn--icon, .hero-name .btn--icon:focus-visible { opacity: 1; }
+.hero-name-input { width: min(320px, 100%); height: 38px; font-size: 22px; font-weight: 700; }
+.fp-btn { display: block; padding: 0; text-align: left; }
+.fp-btn:hover .mono { color: var(--text); }
+.list-end { display: flex; align-items: center; gap: 6px; }
+.list-end .when { font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
