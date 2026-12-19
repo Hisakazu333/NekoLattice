@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Px } from "../ui/pixelIcon";
+import {
+  RiCheckLine, RiFileCopyLine, RiFolderOpenLine, RiShieldCheckLine
+} from "@remixicon/react";
 import { Button, Chip, SegmentedControl, SegmentedControlItem, Switch } from "@/ui/controls";
 import { useAppContext } from "../context/AppContext";
 import { buildTransferProgressViewModel, formatBytes } from "../transferProgress";
@@ -107,14 +109,14 @@ export function TransferPanel() {
               </p>
               {receiveSession && (
                 <div className="nd-code-actions">
-                  <Button leadingIcon={Px.copy} size="small" onClick={() => void copyConnectionCode()}>
+                  <Button leadingIcon={RiFileCopyLine} size="small" onClick={() => void copyConnectionCode()}>
                     {t("复制局域网码")}
                   </Button>
                   {receiveDir && (
                     <Button
                       variant="secondary"
                       size="small"
-                      leadingIcon={Px.folderOpen}
+                      leadingIcon={RiFolderOpenLine}
                       title={receiveDir}
                       onClick={() => void openPath(receiveDir)}
                     >
@@ -149,7 +151,7 @@ export function TransferPanel() {
                 )}
               </p>
               {crossNetworkCode && (
-                <Button leadingIcon={Px.copy} size="small" onClick={() => void copyCrossNetworkCode(crossNetworkCode)}>
+                <Button leadingIcon={RiFileCopyLine} size="small" onClick={() => void copyCrossNetworkCode(crossNetworkCode)}>
                   {t("复制跨网收件码")}
                 </Button>
               )}
@@ -175,7 +177,7 @@ export function TransferPanel() {
           {pendingPairingRequest ? (
             <div className="nd-receive-card" aria-label={t("接受配对")}>
               <div className="flex items-center gap-1.5 text-caption-1-semibold text-text-primary">
-                <Px.shield className="size-4 text-accent-500" aria-hidden />
+                <RiShieldCheckLine className="size-4 text-accent-500" aria-hidden />
                 <span>{pendingPairingRequest.device_name}</span>
               </div>
               <p className="nd-pairing-code" dir="ltr">{pendingPairingRequest.pairing_code}</p>
@@ -220,7 +222,7 @@ export function TransferPanel() {
             </div>
           ) : completed ? (
             <div className="nd-receive-card" role="status">
-              <strong className="nd-success"><Px.check aria-hidden /> {t("接收完成")}</strong>
+              <strong className="nd-success"><RiCheckLine aria-hidden /> {t("接收完成")}</strong>
               <p className="text-caption-1-medium text-text-secondary">
                 {receiveReport ? t("{count} 个文件", { count: receiveReport.files.length }) : receiveStatus ?? t("已保存")}
                 {securityKey ? ` · ${t(securityKey)}` : ""}

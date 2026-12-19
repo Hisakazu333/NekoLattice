@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Px } from "../ui/pixelIcon";
+import { RiInboxArchiveLine, RiPlugLine, RiFolderZipLine } from "@remixicon/react";
 import { Button, CloseButton, Chip, Counter } from "@/ui/controls";
 import { ScrollFade, useScrollFade } from "@/ui/scrollFade";
 import { useAppContext } from "../context/AppContext";
@@ -39,7 +39,7 @@ export function InboxDrawer({ isOpen, onClose }: InboxDrawerProps) {
       <aside aria-label={t("收件箱")} className="flex h-full min-w-0 flex-col">
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-separator-border px-5 py-4">
           <div className="flex items-center gap-2">
-            <Px.inboxIn className="size-5 text-foreground-icon-primary" aria-hidden />
+            <RiInboxArchiveLine className="size-5 text-foreground-icon-primary" aria-hidden />
             <h3 className="text-headline-medium text-text-primary">{t("收件箱")}</h3>
             {localBridgePendingActions.length + pendingBundles.length > 0 && (
               <Counter color="primary">{localBridgePendingActions.length + pendingBundles.length}</Counter>
@@ -52,7 +52,7 @@ export function InboxDrawer({ isOpen, onClose }: InboxDrawerProps) {
           <div onScroll={scrollFade.onScroll} className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain p-5">
             <section className="flex flex-col gap-2.5">
               <div className="flex items-center gap-2">
-                <Px.plug className="size-4 text-foreground-icon-tertiary" aria-hidden />
+                <RiPlugLine className="size-4 text-foreground-icon-tertiary" aria-hidden />
                 <span className="text-caption-1-semibold text-text-tertiary">
                   {t("待确认请求 · {count}", { count: localBridgePendingActions.length })}
                 </span>
@@ -94,7 +94,7 @@ export function InboxDrawer({ isOpen, onClose }: InboxDrawerProps) {
 
             <section className="flex flex-col gap-2.5">
               <div className="flex items-center gap-2">
-                <Px.zip className="size-4 text-foreground-icon-tertiary" aria-hidden />
+                <RiFolderZipLine className="size-4 text-foreground-icon-tertiary" aria-hidden />
                 <span className="text-caption-1-semibold text-text-tertiary">
                   {t("收到的资料包 · {count}", { count: pendingBundles.length })}
                 </span>

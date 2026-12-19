@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Px } from "../ui/pixelIcon";
+import {
+  RiApps2Line, RiArrowDownSLine, RiInbox2Line, RiLayoutRightLine,
+  RiMoonClearLine, RiSettings3Line, RiSunLine
+} from "@remixicon/react";
 import { useAppContext } from "../context/AppContext";
 import { LOCALE_OPTIONS } from "../i18n";
 import { getModulesByGroup, STUDIO_MODULES } from "../studioModules";
@@ -47,7 +50,6 @@ export function StudioHeader({
   return (
     <header className="nd-toolbar tauri-drag-region">
       <div className="nd-brand">
-        <span className="nd-brand-mark" aria-hidden><Px.cat size={21} /></span>
         <strong>NekoLattice</strong>
       </div>
 
@@ -65,7 +67,6 @@ export function StudioHeader({
                 setExtOpen(false);
               }}
             >
-              <item.icon aria-hidden />
               <span>{t(item.shortLabel)}</span>
               {item.experimental && <span className="nd-pill-tag">β</span>}
               {item.mode === "settings" && updateInfo && (
@@ -81,9 +82,9 @@ export function StudioHeader({
             aria-label={t("扩展功能区")}
             onClick={() => setExtOpen((open) => !open)}
           >
-            <Px.apps aria-hidden />
+            <RiApps2Line aria-hidden />
             <span>{t("扩展")}</span>
-            <Px.chevronDown aria-hidden />
+            <RiArrowDownSLine aria-hidden />
           </button>
         </nav>
 
@@ -121,7 +122,7 @@ export function StudioHeader({
                 onToggleInbox();
               }}
             >
-              <Px.inbox aria-hidden />
+              <RiInbox2Line aria-hidden />
               <span className="nd-ext-item-copy">
                 <strong>{t("收件箱")}</strong>
                 <small>{t("资料包暂存与本机桥请求")}</small>
@@ -137,7 +138,7 @@ export function StudioHeader({
                 setExtOpen(false);
               }}
             >
-              <Px.settings aria-hidden />
+              <RiSettings3Line aria-hidden />
               <span className="nd-ext-item-copy">
                 <strong>{t("偏好与本机桥")}</strong>
                 <small>{t("收件策略、跨网通道与 Local Bridge")}</small>
@@ -171,7 +172,7 @@ export function StudioHeader({
           aria-label={inboxCount ? `${t("收件箱")} · ${inboxCount}` : t("收件箱")}
           onClick={onToggleInbox}
         >
-          <Px.inbox aria-hidden />
+          <RiInbox2Line aria-hidden />
           {inboxCount > 0 && <span className="nd-notification-dot" aria-hidden />}
         </button>
 
@@ -182,7 +183,7 @@ export function StudioHeader({
           aria-label={t(appearance === "dark" ? "切换浅色" : "切换深色")}
           onClick={() => setAppearance(appearance === "dark" ? "light" : "dark")}
         >
-          {appearance === "dark" ? <Px.sun aria-hidden /> : <Px.moon aria-hidden />}
+          {appearance === "dark" ? <RiSunLine aria-hidden /> : <RiMoonClearLine aria-hidden />}
         </button>
 
         <button
@@ -193,7 +194,7 @@ export function StudioHeader({
           title={`${t(inspectorOpen ? "折叠右侧接收面板" : "展开右侧接收面板")} (⌘\\)`}
           onClick={onToggleInspector}
         >
-          <Px.panelRight aria-hidden />
+          <RiLayoutRightLine aria-hidden />
           {!inspectorOpen && hasPending && (
             <span className="nd-notification-dot" data-tone="warn" aria-hidden />
           )}

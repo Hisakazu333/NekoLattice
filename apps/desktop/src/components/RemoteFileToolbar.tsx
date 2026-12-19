@@ -1,5 +1,13 @@
 import React, { useState } from "react";
-import { Px } from "../ui/pixelIcon";
+import {
+  RiArrowUpSLine,
+  RiCheckLine,
+  RiCloseLine,
+  RiDeleteBinLine,
+  RiEditLine,
+  RiFolderAddLine,
+  RiRefreshLine
+} from "@remixicon/react";
 import { Button } from "@/ui/controls";
 import { IconButton } from "@/ui/controls";
 import { Input } from "@/ui/controls";
@@ -125,7 +133,7 @@ export function RemoteFileToolbar({
         <IconButton
           aria-label={t("上级目录")}
           title={t("上级目录")}
-          icon={Px.chevronUp}
+          icon={RiArrowUpSLine}
           size="small"
           disabled={directoryPath === "." || isDisabled}
           onClick={onNavigateUp}
@@ -136,7 +144,7 @@ export function RemoteFileToolbar({
         <IconButton
           aria-label={t("刷新目录")}
           title={t("刷新目录")}
-          icon={Px.refresh}
+          icon={RiRefreshLine}
           size="small"
           disabled={isDisabled}
           onClick={onRefresh}
@@ -144,7 +152,7 @@ export function RemoteFileToolbar({
         <Button
           variant="secondary"
           size="small"
-          leadingIcon={Px.folderAdd}
+          leadingIcon={RiFolderAddLine}
           disabled={isDisabled}
           onClick={beginCreate}
         >
@@ -155,7 +163,7 @@ export function RemoteFileToolbar({
             <IconButton
               aria-label={t("重命名")}
               title={t("重命名")}
-              icon={Px.pen}
+              icon={RiEditLine}
               size="small"
               disabled={!canMutateSelection}
               onClick={beginRename}
@@ -163,7 +171,7 @@ export function RemoteFileToolbar({
             <IconButton
               aria-label={t("删除")}
               title={t("删除")}
-              icon={Px.trash}
+              icon={RiDeleteBinLine}
               size="small"
               disabled={!canMutateSelection}
               onClick={() => void deleteSelection()}
@@ -187,7 +195,7 @@ export function RemoteFileToolbar({
           <IconButton
             aria-label={t(editMode === "create" ? "新建目录" : "保存")}
             title={t(editMode === "create" ? "新建目录" : "保存")}
-            icon={Px.check}
+            icon={RiCheckLine}
             size="small"
             disabled={isDisabled || !nameDraft.trim()}
             type="submit"
@@ -195,7 +203,7 @@ export function RemoteFileToolbar({
           <IconButton
             aria-label={t("取消")}
             title={t("取消")}
-            icon={Px.close}
+            icon={RiCloseLine}
             size="small"
             disabled={isDisabled}
             onClick={() => setEditMode(null)}

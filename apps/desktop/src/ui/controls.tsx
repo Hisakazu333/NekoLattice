@@ -9,9 +9,9 @@ import {
   type TextareaHTMLAttributes,
   useId
 } from "react";
-import { Px, type PixelIconComponent } from "./pixelIcon";
+import { RiCloseLine, type RemixiconComponentType } from "@remixicon/react";
 
-type Icon = PixelIconComponent;
+type Icon = RemixiconComponentType;
 type ControlSize = "xs" | "sm" | "md" | "lg" | "small" | "medium" | "large";
 type ButtonStyle = {
   variant?: "primary" | "secondary" | "tertiary" | "ghost" | "danger";
@@ -58,7 +58,7 @@ export function IconButton({ icon, ...props }: Parameters<typeof Button>[0] & { 
 }
 
 export function CloseButton(props: Parameters<typeof Button>[0]) {
-  return <IconButton variant="ghost" size="small" aria-label="关闭" {...props} icon={Px.close} />;
+  return <IconButton variant="ghost" size="small" aria-label="关闭" {...props} icon={RiCloseLine} />;
 }
 
 export function Input({

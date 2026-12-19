@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Px } from "../ui/pixelIcon";
+import { RiPlayLine, RiStopLine } from "@remixicon/react";
 import { Button } from "@/ui/controls";
 import { Input } from "@/ui/controls";
 import { invokeCommand } from "../tauri";
@@ -157,14 +157,14 @@ export function RemoteTerminalPanel({ deviceId, cwd, onError }: RemoteTerminalPa
           </div>
         </div>
         {session ? (
-          <Button variant="secondary" size="small" leadingIcon={Px.stop} onClick={closeTerminal}>
+          <Button variant="secondary" size="small" leadingIcon={RiStopLine} onClick={closeTerminal}>
             {t("关闭终端")}
           </Button>
         ) : (
           <Button
             variant="primary"
             size="small"
-            leadingIcon={Px.play}
+            leadingIcon={RiPlayLine}
             disabled={starting}
             onClick={() => void startTerminal()}
           >
@@ -194,7 +194,7 @@ export function RemoteTerminalPanel({ deviceId, cwd, onError }: RemoteTerminalPa
           type="submit"
           variant="primary"
           size="small"
-          leadingIcon={Px.play}
+          leadingIcon={RiPlayLine}
           disabled={!session || sending || !input.trim()}
         >
           {t("运行")}

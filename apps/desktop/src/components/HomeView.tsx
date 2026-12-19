@@ -1,5 +1,8 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
-import { Px } from "../ui/pixelIcon";
+import {
+  RiAddLine, RiArchiveStackLine, RiArrowDownSLine, RiArrowRightSLine,
+  RiArrowUpLine, RiFile3Line, RiFolderOpenLine, RiLink, RiMacbookLine
+} from "@remixicon/react";
 import { Button, CloseButton, Input, Select, SelectItem, TextareaBase, cx } from "@/ui/controls";
 import { useAppContext } from "../context/AppContext";
 import { formatBytes } from "../transferProgress";
@@ -115,13 +118,13 @@ export function HomeView() {
               title={t("前往「设备」页扫描局域网并输入配对码")}
               onClick={() => setMode("devices")}
             >
-              <Px.laptop className="nd-target-icon" aria-hidden />
+              <RiMacbookLine className="nd-target-icon" aria-hidden />
               <span>
                 {nearbyDevices.length > 0
                   ? t("配对附近 {count} 台设备", { count: nearbyDevices.length })
                   : t("配对局域网设备")}
               </span>
-              <Px.chevronRight className="nd-target-chevron" aria-hidden />
+              <RiArrowRightSLine className="nd-target-chevron" aria-hidden />
             </button>
           )}
 
@@ -133,9 +136,9 @@ export function HomeView() {
             title={t("粘贴对方的局域网或跨网收件码，或 IP:端口")}
             onClick={() => changeTargetMode(byCode ? "device" : "code")}
           >
-            <Px.link className="nd-target-icon" aria-hidden />
+            <RiLink className="nd-target-icon" aria-hidden />
             <span>{t("粘贴连接码")}</span>
-            <Px.chevronDown className={cx("nd-target-chevron", byCode && "is-open")} aria-hidden />
+            <RiArrowDownSLine className={cx("nd-target-chevron", byCode && "is-open")} aria-hidden />
           </button>
 
           {!hasTarget && !byCode && (
@@ -149,7 +152,7 @@ export function HomeView() {
               <Input
                 autoFocus
                 aria-label={t("对方连接码")}
-                leadingIcon={Px.link}
+                leadingIcon={RiLink}
                 placeholder={t("粘贴对方的收件码（nekodrop-v1;…）或 IP:端口")}
                 dir="ltr"
                 value={connectionCode}
@@ -173,10 +176,10 @@ export function HomeView() {
             <h1>{t(dragActive ? "松开以添加文件" : "拖放文件或文件夹")}</h1>
             <p className="nd-drop-sub">{t("支持整目录直传，或直接在下方输入文本按 ⌘↩ 发送")}</p>
             <div className="nd-stage-actions">
-              <Button variant="primary" leadingIcon={Px.plus} onClick={() => void pickFiles()} disabled={preparing}>
+              <Button variant="primary" leadingIcon={RiAddLine} onClick={() => void pickFiles()} disabled={preparing}>
                 {t("选择文件")}
               </Button>
-              <Button variant="secondary" leadingIcon={Px.folderOpen} onClick={() => void pickFolders()} disabled={preparing}>
+              <Button variant="secondary" leadingIcon={RiFolderOpenLine} onClick={() => void pickFolders()} disabled={preparing}>
                 {t("选择文件夹")}
               </Button>
             </div>
@@ -198,15 +201,15 @@ export function HomeView() {
             <ul aria-label={t("待发送文件")}>
               {selectedPaths.map((path) => (
                 <li key={path}>
-                  <Px.file aria-hidden />
+                  <RiFile3Line aria-hidden />
                   <span title={path}>{lastPathSegment(path)}</span>
                   <CloseButton size="xs" aria-label={t("移除 {name}", { name: lastPathSegment(path) })} onClick={() => removePath(path)} disabled={preparing} />
                 </li>
               ))}
             </ul>
             <div className="nd-stage-actions">
-              <Button leadingIcon={Px.plus} size="small" onClick={() => void pickFiles()} disabled={preparing}>{t("添加文件")}</Button>
-              <Button leadingIcon={Px.folderOpen} size="small" variant="secondary" onClick={() => void pickFolders()} disabled={preparing}>{t("添加文件夹")}</Button>
+              <Button leadingIcon={RiAddLine} size="small" onClick={() => void pickFiles()} disabled={preparing}>{t("添加文件")}</Button>
+              <Button leadingIcon={RiFolderOpenLine} size="small" variant="secondary" onClick={() => void pickFolders()} disabled={preparing}>{t("添加文件夹")}</Button>
             </div>
           </div>
         )}
@@ -225,7 +228,7 @@ export function HomeView() {
           disabled={preparing}
           onClick={() => void pickFiles()}
         >
-          <Px.plus aria-hidden />
+          <RiAddLine aria-hidden />
           <span>{t("文件")}</span>
         </button>
         <button
@@ -237,7 +240,7 @@ export function HomeView() {
           aria-controls={bundleId}
           onClick={() => setShowBundle((open) => !open)}
         >
-          <Px.stack aria-hidden />
+          <RiArchiveStackLine aria-hidden />
           <span>{t("打包资料包")}</span>
         </button>
 
@@ -262,7 +265,7 @@ export function HomeView() {
         <Button
           className="nd-send-action"
           type="submit"
-          leadingIcon={Px.arrowUp}
+          leadingIcon={RiArrowUpLine}
           variant="primary"
           disabled={!canSend}
           title={targetLabel}

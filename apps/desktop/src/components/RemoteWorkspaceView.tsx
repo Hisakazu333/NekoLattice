@@ -1,5 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Px } from "../ui/pixelIcon";
+import {
+  RiErrorWarningLine,
+  RiFileTextLine,
+  RiFolderLine,
+  RiSave3Line,
+  RiShieldCheckLine,
+  RiTerminalBoxLine
+} from "@remixicon/react";
 import { Button, Select, SelectItem, Textarea, cx } from "@/ui/controls";
 import { useAppContext } from "../context/AppContext";
 import { invokeCommand } from "../tauri";
@@ -231,7 +238,7 @@ export function RemoteWorkspaceView() {
           </div>
           {selectedPeer && (
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-background-secondary-default px-2 py-1 text-caption-1-medium text-text-secondary">
-              <Px.shield className="size-3.5 text-status-lime-text" aria-hidden />
+              <RiShieldCheckLine className="size-3.5 text-status-lime-text" aria-hidden />
               {t("可信设备")}
             </span>
           )}
@@ -258,10 +265,10 @@ export function RemoteWorkspaceView() {
           </Select>
           <div className="inline-flex rounded-xl border border-border-button-default bg-background-tertiary-default p-1" role="group" aria-label="工作区视图">
             <button type="button" aria-pressed={tab === "files"} onClick={() => setTab("files")} className={cx("inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-caption-1-semibold transition-colors", tab === "files" ? "bg-background-secondary-default text-text-primary shadow-xs" : "text-text-tertiary hover:text-text-primary")}>
-              <Px.folder className="size-4" aria-hidden />{t("文件")}
+              <RiFolderLine className="size-4" aria-hidden />{t("文件")}
             </button>
             <button type="button" aria-pressed={tab === "terminal"} onClick={() => setTab("terminal")} className={cx("inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-caption-1-semibold transition-colors", tab === "terminal" ? "bg-background-secondary-default text-text-primary shadow-xs" : "text-text-tertiary hover:text-text-primary")}>
-              <Px.terminal className="size-4" aria-hidden />{t("终端")}
+              <RiTerminalBoxLine className="size-4" aria-hidden />{t("终端")}
             </button>
           </div>
         </div>
@@ -269,7 +276,7 @@ export function RemoteWorkspaceView() {
 
       {error && (
         <div role="alert" className="mx-5 mt-3 flex items-start gap-2 rounded-xl border border-status-rose-text/30 bg-status-rose-background/30 px-3 py-2 text-body-2-regular text-status-rose-text">
-          <Px.alert className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <RiErrorWarningLine className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span className="min-w-0 break-words">{error}</span>
         </div>
       )}
@@ -277,7 +284,7 @@ export function RemoteWorkspaceView() {
       {!selectedPeer ? (
         <div className="flex min-h-0 flex-1 items-center justify-center p-6">
           <div className="max-w-md text-center">
-            <Px.terminal className="mx-auto mb-3 size-8 text-foreground-icon-tertiary" aria-hidden />
+            <RiTerminalBoxLine className="mx-auto mb-3 size-8 text-foreground-icon-tertiary" aria-hidden />
             <h2 className="text-title-3-semibold text-text-primary">
               {t(trustedPeers.length === 0 ? "没有可连接的可信设备" : "选择在线设备")}
             </h2>
@@ -364,7 +371,7 @@ export function RemoteWorkspaceView() {
                     )}
                   >
                     <span className="flex min-w-0 items-center gap-2 text-body-2-medium text-text-primary">
-                      {entry.is_directory ? <Px.folder className="size-4 shrink-0 text-accent-600" aria-hidden /> : <Px.fileText className="size-4 shrink-0 text-foreground-icon-tertiary" aria-hidden />}
+                      {entry.is_directory ? <RiFolderLine className="size-4 shrink-0 text-accent-600" aria-hidden /> : <RiFileTextLine className="size-4 shrink-0 text-foreground-icon-tertiary" aria-hidden />}
                       <span className="truncate">{entry.name}</span>
                     </span>
                     <span className="text-end text-caption-1-medium text-text-tertiary">
@@ -388,7 +395,7 @@ export function RemoteWorkspaceView() {
                   </div>
                 </div>
                 {selectedFile && (
-                  <Button variant="primary" size="small" leadingIcon={Px.save} disabled={saving || fileLoading || draft === selectedFile.content} onClick={() => void saveFile()}>
+                  <Button variant="primary" size="small" leadingIcon={RiSave3Line} disabled={saving || fileLoading || draft === selectedFile.content} onClick={() => void saveFile()}>
                     {t(saving ? "保存中" : "保存")}
                   </Button>
                 )}

@@ -1,4 +1,11 @@
-import { Px, type PixelIconComponent } from "./ui/pixelIcon";
+import {
+  RiArrowLeftRightLine,
+  RiComputerLine,
+  RiFolderOpenLine,
+  RiHistoryLine,
+  RiSettings3Line,
+  type RemixiconComponentType
+} from "@remixicon/react";
 import type { ComposerMode } from "./context/helpers";
 
 export type StudioModuleGroup = "core" | "extension" | "system";
@@ -11,7 +18,7 @@ export interface StudioModuleDefinition {
   shortLabel: string;
   description: string;
   shortcut: string;
-  icon: PixelIconComponent;
+  icon: RemixiconComponentType;
   experimental?: boolean;
 }
 
@@ -33,7 +40,7 @@ export const STUDIO_MODULES: readonly StudioModuleDefinition[] = [
     shortLabel: "速传",
     description: "拖放文件、设备直发、文本快送与资料包打包",
     shortcut: "⌘1",
-    icon: Px.swap
+    icon: RiArrowLeftRightLine
   },
   {
     mode: "devices",
@@ -42,7 +49,7 @@ export const STUDIO_MODULES: readonly StudioModuleDefinition[] = [
     shortLabel: "设备",
     description: "局域网发现、配对授权与可信设备管理",
     shortcut: "⌘2",
-    icon: Px.computer
+    icon: RiComputerLine
   },
   {
     mode: "transfers",
@@ -51,7 +58,7 @@ export const STUDIO_MODULES: readonly StudioModuleDefinition[] = [
     shortLabel: "历史",
     description: "传输历史、安全模式、校验与续传恢复",
     shortcut: "⌘3",
-    icon: Px.history
+    icon: RiHistoryLine
   },
   {
     mode: "remote",
@@ -60,7 +67,7 @@ export const STUDIO_MODULES: readonly StudioModuleDefinition[] = [
     shortLabel: "工作区",
     description: "已配对设备的远程文件编辑与系统 Shell",
     shortcut: "⌘4",
-    icon: Px.folderOpen,
+    icon: RiFolderOpenLine,
     experimental: true
   },
   {
@@ -70,7 +77,7 @@ export const STUDIO_MODULES: readonly StudioModuleDefinition[] = [
     shortLabel: "设置",
     description: "收件目录、跨网通道、外观与 Local Bridge",
     shortcut: "⌘5",
-    icon: Px.settings
+    icon: RiSettings3Line
   }
 ];
 
