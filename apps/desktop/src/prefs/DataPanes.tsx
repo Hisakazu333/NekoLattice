@@ -1,11 +1,12 @@
 /* 设置 · 隐私与安全、存储：照原型 PANE_BODY.privacy / storage。
-   清空记录走宿主 clear_transfer_history（先确认）；收件目录和资料包导入区可以直接打开。
+   清空记录走宿主 clear_transfer_history（先确认）；收件目录可以直接打开，导入区的资料包见 BundlesGroup。
    宿主还没有占用统计、续传临时文件清理和记录保留期，这几项标「规划中」，不显示示例数字。 */
 import { useState } from "react";
 import { useAppContext } from "../context/AppContext";
 import { FolderTile } from "../ui/icons";
 import { Group, PlannedTag, Row } from "../ui/lattice";
-import { ConfirmRow, OkRow, stagingDir } from "./parts";
+import { ConfirmRow, OkRow } from "./parts";
+import { BundlesGroup } from "./BundlesGroup";
 
 export function PrivacyPane() {
   const ctx = useAppContext();
@@ -53,9 +54,6 @@ export function PrivacyPane() {
 export function StoragePane() {
   const ctx = useAppContext();
   const { t } = ctx;
-  const staged = ctx.stagedBundles.filter((bundle) => bundle.staging_status === "saved");
-  const stageDir = stagingDir(ctx.stagedBundles[0]?.staging_path);
-
   return (
     <>
       <Group title={t("明细")}>
@@ -66,11 +64,9 @@ export function StoragePane() {
           </div>
           <button type="button" className="btn" disabled={!ctx.receiveDir} onClick={() => void ctx.openPath(ctx.receiveDir)}>{t("打开所在文件夹")}</button>
         </div>
-        <Row title={t("资料包导入区")} sub={staged.length ? t("{n} 个资料包", { n: staged.length }) : t("没有资料包")}>
-          <button type="button" className="btn" disabled={!stageDir} onClick={() => { if (stageDir) void ctx.openPath(stageDir); }}>{t("打开")}</button>
-        </Row>
         <Row title={t("续传临时文件")}><PlannedTag /></Row>
       </Group>
+      <BundlesGroup />
       <Group title={t("以后")}>
         <Row title={t("占用统计")}><PlannedTag /></Row>
         <Row title={t("自动清理续传临时文件")}><PlannedTag /></Row>
