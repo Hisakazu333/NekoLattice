@@ -1,0 +1,123 @@
+/* 打开着的远程工作区：照原型 wsPage()。上面是对方设备和「终端 / 断开」，接着是位置栏、文件列表 + 预览栏，
+   终端打开时贴在最下面。全部走 remote_access_* 真实命令，没有示例文件和假输出。
+   远程工作区只走局域网 TCP（对方的 REMOTE_ACCESS_PORT），所以没有原型里的 n0 中继提示。 */
+import { useCallback, useState, type MouseEvent } from "react";
+import { useAppContext } from "../../context/AppContext";
+import { useNav } from "../../shell/nav";
+import type { DeviceView } from "../../shell/model";
+import { Art, Ic } from "../../ui/icons";
+import { cx } from "../../ui/lattice";
+import type { RemoteEntry } from "./types";
+import { useWorkspace } from "./useWorkspace";
+import { useTerminal } from "./useTerminal";
+import { WsTools } from "./WsTools";
+import { WsFiles } from "./WsFiles";
+import { WsPreview } from "./WsPreview";
+import { WsTerminal } from "./WsTerminal";
+import { WsContextMenu, type CtxMenu } from "./WsContextMenu";
+import { WsUnavailable } from "./WsUnavailable";
+
+export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceView; rootLabel: string }) {
+  const { t } = useAppContext();
+  const { go, toast } = useNav();
+  const ws = useWorkspace({ deviceId: device.id, deviceName: device.name, t, toast });
+  const root = ws.rootLabel || rootHint || t("共享文件夹");
+  const [termOpen, setTermOpen] = useState(false);
+  /** 对方没有允许远程终端：按钮换成原型的「终端未开放」 */
+  const [termOff, setTermOff] = useState(false);
+  const [menu, setMenu] = useState<CtxMenu | null>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
+
+  const onExit = useCallback((code: number | null) => {
+    if (code !== 0) return;
+    setTermOpen(false);
+    toast(t("已关闭远程终端"));
+  }, [t, toast]);
+  const onDisabled = useCallback(() => {
+    setTermOff(true);
+    setTermOpen(false);
+    toast(t("{name} 没有开放远程终端", { name: device.name }), { icon: "info" });
+  }, [device.name, t, toast]);
+  const term = useTerminal({ deviceId: device.id, deviceName: device.name, t, onExit, onDisabled });
+
+  const backToDevice = () => go(`dev:${device.id}`);
+
+  if (ws.fatal) {
+    return (
+      <WsUnavailable
+        icon="folderOpen"
+        title={t("打不开 {name} 的共享文件夹", { name: device.name })}
+        sub={ws.fatal}
+        t={t}
+        onRetry={ws.retry}
+        onBack={backToDevice}
+      />
+    );
+  }
+
+  const toggleTerm = () => {
+    if (termOpen) { setTermOpen(false); return; }
+    setTermOpen(true);
+    if (!term.session) void term.start(ws.path);
+  };
+
+  const leave = () => ws.guard(() => {
+    term.close();
+    toast(t("已断开 {name} 的「{root}」", { name: device.name, root }));
+    backToDevice();
+  });
+
+  const copyPath = (entry: RemoteEntry) => {
+    // 对方不把绝对路径发过来，这里复制的是共享文件夹里的相对路径
+    navigator.clipboard.writeText(entry.path)
+      .then(() => toast(t("已复制 {path}", { path: entry.path })))
+      .catch(() => toast(t("复制失败"), { tone: "error", icon: "alert" }));
+  };
+
+  const openMenu = (event: MouseEvent, entry: RemoteEntry) => {
+    event.preventDefault();
+    setMenu({
+      x: event.clientX,
+      y: event.clientY,
+      title: entry.name,
+      items: [
+        entry.is_directory
+          ? { icon: "folderOpen", label: t("打开"), run: () => ws.navigate(entry.path) }
+          : { icon: "down", label: t("下载到这台电脑"), run: () => undefined, disabled: true, title: t("规划中") },
+        { icon: "copy", label: t("复制路径"), run: () => copyPath(entry) },
+        { icon: "pen", label: t("重命名…"), run: () => ws.beginRename(entry), disabled: ws.busy },
+        "-",
+        { icon: "trash", label: t("从 {name} 上删除…", { name: device.name }), run: () => ws.askDelete(entry), danger: true, disabled: ws.busy }
+      ]
+    });
+  };
+
+  return (
+    <div className="ws">
+      <div className="ws-bar">
+        <Art id={device.art} />
+        <div className="ws-who"><strong>{device.name}</strong><span>{t("局域网")}</span></div>
+        <span className="cap"><Ic name="lock" size="sm" />{t("可读写")}</span>
+        <div className="ws-bar-actions">
+          {termOff
+            ? <span className="tag" title={t("对方没有开放远程终端")}>{t("终端未开放")}</span>
+            : (
+              <button type="button" className={cx("btn", termOpen && "is-on")} aria-pressed={termOpen} onClick={toggleTerm}>
+                <Ic name="terminal" />{t("终端")}
+              </button>
+            )}
+          <button type="button" className="btn" onClick={leave}>{t("断开")}</button>
+        </div>
+      </div>
+      <WsTools ws={ws} rootLabel={root} t={t} />
+      <div className="ws-body">
+        <WsFiles ws={ws} t={t} onContext={openMenu} />
+        <WsPreview ws={ws} deviceName={device.name} rootLabel={root} t={t} />
+      </div>
+      {termOpen && (
+        <WsTerminal term={term} deviceName={device.name} rootLabel={root} cwd={ws.path} t={t} onHide={() => setTermOpen(false)} />
+      )}
+      {menu && <WsContextMenu menu={menu} onClose={closeMenu} />}
+    </div>
+  );
+}

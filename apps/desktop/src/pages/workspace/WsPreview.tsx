@@ -1,0 +1,137 @@
+/* 右侧预览栏：照原型 wsPage() 的 .ws-preview。
+   UTF-8 文本（256 KiB 以内）直接在 .pv-art 的位置编辑，⌘S 或「保存」写回对方；
+   下载没有对应的宿主命令，按原型「规划中」的写法禁用；删除会真的删掉，不进废纸篓，所以先在这里确认。 */
+import type { CSSProperties } from "react";
+import { Ic, Spinner, Thumb } from "../../ui/icons";
+import { fmt } from "../../shell/model";
+import type { Workspace } from "./useWorkspace";
+import type { Translate } from "./types";
+import { entryContainsFile, kindOf, segmentsOf, stamp } from "./utils";
+
+/** 编辑框沿用 .input 的底色和等宽字，尺寸按预览栏放开 */
+const EDITOR: CSSProperties = {
+  width: "100%",
+  height: "auto",
+  minHeight: 200,
+  flex: "1 0 200px",
+  padding: "10px 12px",
+  lineHeight: 1.6,
+  textAlign: "left",
+  resize: "vertical"
+};
+
+interface Props {
+  ws: Workspace;
+  deviceName: string;
+  rootLabel: string;
+  t: Translate;
+}
+
+export function WsPreview({ ws, deviceName, rootLabel, t }: Props) {
+  const sel = ws.selected;
+  if (!sel) {
+    return (
+      <aside className="ws-preview">
+        {ws.confirm && <ConfirmBlock {...{ ws, deviceName, rootLabel, t }} />}
+        {ws.dir && !ws.confirm && <p className="pv-note">{t("选一个文件查看详情")}</p>}
+      </aside>
+    );
+  }
+  const where = [deviceName, rootLabel, ...segmentsOf(ws.path).map((segment) => segment.name)].join(" › ");
+  return (
+    <aside className="ws-preview" aria-label={t("所选文件")}>
+      {ws.confirm && <ConfirmBlock {...{ ws, deviceName, rootLabel, t }} />}
+      {ws.file ? (
+        <textarea
+          className="input"
+          style={EDITOR}
+          value={ws.draft}
+          spellCheck={false}
+          aria-label={t("编辑「{name}」", { name: sel.name })}
+          onChange={(event) => ws.setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+              event.preventDefault();
+              void ws.save();
+            }
+          }}
+        />
+      ) : <div className="pv-art"><Thumb name={sel.name} /></div>}
+      <div>
+        <div className="pv-name">{sel.name}</div>
+        <div className="pv-meta">
+          {kindOf(sel, t)} · {fmt(ws.file?.size ?? sel.size)}{ws.dirty ? ` · ${t("未保存")}` : ""}
+        </div>
+      </div>
+      {ws.fileLoading && <p className="pv-note"><Spinner /> {t("正在读取…")}</p>}
+      {ws.fileError && <p className="note">{ws.fileError}</p>}
+      <dl className="kv">
+        <dt>{t("位置")}</dt><dd>{where}</dd>
+        <dt>{t("修改")}</dt><dd>{stamp(sel.modified_at_ms, t)}</dd>
+        <dt>{t("权限")}</dt><dd>{t("可读写")}</dd>
+      </dl>
+      <div className="pv-actions">
+        {ws.file && (
+          <button type="button" className="btn btn--primary" disabled={!ws.dirty || ws.saving} onClick={() => void ws.save()}>
+            {ws.saving ? t("正在保存…") : t("保存")}
+          </button>
+        )}
+        <button type="button" className={ws.file ? "btn" : "btn btn--primary"} disabled title={t("规划中")}>
+          <Ic name="down" />{t("下载到这台电脑")}
+        </button>
+        <div className="pv-row">
+          <button type="button" className="btn" disabled={ws.busy} onClick={() => ws.beginRename(sel)}>{t("重命名")}</button>
+          <button type="button" className="btn btn--danger" disabled={ws.busy} onClick={() => ws.askDelete(sel)}>{t("删除…")}</button>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+/** 预览栏最上面的确认：删除（不能撤销），或者有没保存的修改时先问一下 */
+function ConfirmBlock({ ws, deviceName, t }: Props) {
+  const confirm = ws.confirm;
+  if (!confirm) return null;
+  const isDelete = confirm.kind === "delete";
+  const losesDraft = isDelete && ws.dirty && entryContainsFile(confirm.entry, ws.file?.path ?? null);
+  return (
+    <div
+      className="pv-actions"
+      role="alertdialog"
+      aria-label={isDelete ? t("确认删除") : t("放弃修改")}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") { event.stopPropagation(); ws.cancelConfirm(); }
+      }}
+    >
+      {isDelete ? (
+        <p className="note note--warn">
+          <b>{t("确定删除「{name}」？", { name: confirm.entry.name })}</b>
+          {" · "}
+          {confirm.entry.is_directory
+            ? t("会连同里面的全部内容从 {device} 上直接删除，不能撤销", { device: deviceName })
+            : t("会从 {device} 上直接删除，不能撤销", { device: deviceName })}
+          {losesDraft ? ` · ${t("没保存的修改也会丢掉")}` : ""}
+        </p>
+      ) : (
+        <p className="note note--warn">
+          <b>{t("「{name}」还没保存", { name: ws.selected?.name ?? "" })}</b>
+          {" · "}
+          {t("继续会丢掉这些修改")}
+        </p>
+      )}
+      <div className="confirm-actions">
+        <button type="button" className="btn" autoFocus onClick={ws.cancelConfirm}>
+          {isDelete ? t("取消") : t("继续编辑")}
+        </button>
+        <button
+          type="button"
+          className={isDelete ? "btn btn--danger-solid" : "btn btn--danger"}
+          disabled={ws.busy}
+          onClick={ws.acceptConfirm}
+        >
+          {isDelete ? t("删除") : t("放弃修改")}
+        </button>
+      </div>
+    </div>
+  );
+}
