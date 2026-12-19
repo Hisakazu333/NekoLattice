@@ -66,7 +66,7 @@ export function useBridgeDomain(deps: BridgeDeps) {
             trusted_only: true,
             client: {
               client_id: "nekodrop.settings",
-              display_name: "NekoDrop Settings"
+              display_name: "NekoLattice Settings"
             }
           }
         })

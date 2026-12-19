@@ -60,7 +60,7 @@ export function Palette({ shares }: { shares: RemoteShare[] }) {
     add("任务", t("记录"), t("文件往来和 AI 调用"), <Ic name="clock" />, () => go("history"), { kw: "历史 往来 审计 日志 log" });
     add("操作", t(ctx.receiveSession ? "关闭收件" : "打开收件"), t("这台电脑"), <Ic name="inbox" />, () => void toggleReceive(ctx), { kw: "收件 接收" });
     if (ctx.connectionCode || ctx.receiveSession) {
-      add("操作", t("复制局域网收件码"), `nekodrop-v1;transport=tcp;…;port=${ctx.snapshot?.receive_port ?? ""}`, <Ic name="copy" />, () => void ctx.copyConnectionCode(), { kw: "收件码 连接码 code" });
+      add("操作", t("复制局域网收件码"), `${t("局域网")} :${ctx.snapshot?.receive_port ?? ctx.bindPort}`, <Ic name="copy" />, () => void ctx.copyConnectionCode(), { kw: "收件码 连接码 code" });
     }
     add("操作", t("配对新设备"), t("核对 6 位数字"), <Ic name="plus" />, () => go("pair"), { kw: "配对 pair" });
     const dark = ctx.appearance === "dark";

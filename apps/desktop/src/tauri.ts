@@ -88,7 +88,7 @@ export async function invokeCommand<T>(
   args?: Record<string, unknown>
 ): Promise<T> {
   if (!isTauriRuntime()) {
-    throw new Error("NekoDrop 必须在 Tauri 桌面端中运行，不能用浏览器预览代替桌面软件。");
+    throw new Error("NekoLattice 必须在 Tauri 桌面端中运行，不能用浏览器预览代替桌面软件。");
   }
   return invoke<T>(command, args);
 }
