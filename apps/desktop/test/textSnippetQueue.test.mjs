@@ -4,8 +4,10 @@ import { test } from "node:test";
 
 const helpersSource = readFileSync(new URL("../src/context/helpers.ts", import.meta.url), "utf8");
 const contextSource = readFileSync(new URL("../src/context/send.ts", import.meta.url), "utf8");
-const sendSource = readFileSync(new URL("../src/components/HomeView.tsx", import.meta.url), "utf8");
-const bannerSource = readFileSync(new URL("../src/components/TransferTimeline.tsx", import.meta.url), "utf8");
+const devicePageSource = readFileSync(new URL("../src/pages/DevicePage.tsx", import.meta.url), "utf8");
+const pasteSource = readFileSync(new URL("../src/pages/device/hooks.ts", import.meta.url), "utf8");
+const dropZoneSource = readFileSync(new URL("../src/pages/device/SendColumn.tsx", import.meta.url), "utf8");
+const runningSource = readFileSync(new URL("../src/pages/RunningPage.tsx", import.meta.url), "utf8");
 const tauriSource = readFileSync(new URL("../src/tauri.ts", import.meta.url), "utf8");
 const mainSource = readFileSync(new URL("../src-tauri/src/main.rs", import.meta.url), "utf8");
 const sendCommandsSource = readFileSync(new URL("../src-tauri/src/commands/send.rs", import.meta.url), "utf8");
@@ -61,23 +63,30 @@ test("context wires queue lifecycle", () => {
   assert.match(contextSource, /sendCurrentTransfer\(textSnippet\?/);
 });
 
-test("send view composer is a real text input", () => {
-  // textarea 可编辑：有 value/onChange，不再是 readOnly 占位
-  assert.match(sendSource, /value=\{text\}/);
-  assert.match(sendSource, /setText\(event\.currentTarget\.value\)/);
-  assert.doesNotMatch(sendSource, /readOnly\s*\n\s*rows=\{1\}/);
-  // ⌘↩ 发送 与 ⌘V 粘贴
-  assert.match(sendSource, /event\.key === "Enter" && \(event\.metaKey \|\| event\.ctrlKey\)/);
-  assert.match(sendSource, /addEventListener\("paste", onPaste\)/);
-  // 文本条发送键：有目标+有文本即可发（忙线自动入队）
-  assert.match(sendSource, /type="submit"[^>]*disabled=\{!canSend\}/);
-  assert.match(sendSource, /hasPayload && hasTarget && !preparing && !submitting/);
+test("device page sends pasted text as a snippet to that device", () => {
+  // 原型投递区写着「或按 ⌘V 粘贴文字」：设备页真的接管粘贴
+  assert.match(devicePageSource, /usePasteText\(device\)/);
+  assert.match(dropZoneSource, /t\("或按 \{key\} 粘贴文字"\)/);
+  assert.match(dropZoneSource, /keyLabel\("V"\)/);
+  assert.match(pasteSource, /addEventListener\("paste", onPaste\)/);
+  assert.match(pasteSource, /removeEventListener\("paste", onPaste\)/);
+  // 只在设备在线、焦点不在输入框、设置和命令面板都没开时接管
+  assert.match(pasteSource, /if \(!online\) return;/);
+  assert.match(pasteSource, /shell\.prefsOpen \|\| shell\.paletteOpen/);
+  assert.match(pasteSource, /event\.target\.closest\(EDITABLE\)/);
+  assert.match(pasteSource, /if \(!text\.trim\(\)\) return;/);
+  // 存成文字片段后走真实发送（忙线时由发送队列接住）
+  assert.match(pasteSource, /invokeCommand<string>\("stage_text_snippet", \{ text \}\)/);
+  assert.match(pasteSource, /sendDroppedPathsTo\(target, \[path\]\)/);
 });
 
-test("banner surfaces queue state", () => {
-  assert.match(bannerSource, /sendQueue\.map\(\(entry\)/);
-  assert.match(bannerSource, /cancelQueuedSend/);
-  assert.match(bannerSource, /aria-label="发送队列"/);
+test("queue state is visible and cancellable", () => {
+  assert.match(runningSource, /queued\.map\(\(entry\)/);
+  assert.match(runningSource, /ctx\.cancelQueuedSend\(entry\.id\)/);
+  assert.match(runningSource, /ctx\.clearSendQueue\(\)/);
+  assert.match(runningSource, /t\("排队等发"\)/);
+  assert.match(dropZoneSource, /entry\.target === device\.id && !entry\.inFlight/);
+  assert.match(dropZoneSource, /ctx\.cancelQueuedSend\(entry\.id\)/);
 });
 
 test("rust side registers text snippet staging", () => {
