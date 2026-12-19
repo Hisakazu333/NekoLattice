@@ -2,7 +2,7 @@
 
 This document defines how the NekoLattice repository is divided. It is intended for contributors and maintainers.
 
-The current repository contains the NekoLattice desktop product and the early NekoLattice Core protocol code used by that product. iroh is already integrated as a second transport inside `nekodrop-network` (see [STATUS.md](../product/STATUS.md)); long-term OpenNeko, NekoState, mobile, and self-hosted Relay work may integrate with this code later, but those areas should not be mixed into the desktop file transfer path before they are implemented.
+The current repository contains the NekoLattice desktop product and the early NekoLattice Core protocol code used by that product. iroh is already integrated as a second transport inside `nekolattice-network` (see [STATUS.md](../product/STATUS.md)); long-term OpenNeko, NekoState, mobile, and self-hosted Relay work may integrate with this code later, but those areas should not be mixed into the desktop file transfer path before they are implemented.
 
 ## Layers
 
@@ -37,7 +37,7 @@ Do not split NekoLattice Core into a separate repository until at least one of t
 - Relay or iroh transport work needs independent release cadence;
 - external contributors need a stable protocol package.
 
-Until then, keep NekoLattice Core code isolated in `crates/nekolink-protocol` and keep product-specific file transfer code outside that crate.
+Until then, keep NekoLattice Core code isolated in `crates/nekolattice-protocol` and keep product-specific file transfer code outside that crate.
 
 ## Module Responsibilities
 
@@ -45,10 +45,10 @@ Until then, keep NekoLattice Core code isolated in `crates/nekolink-protocol` an
 | --- | --- | --- |
 | `apps/desktop` | React UI, desktop interaction, Tauri IPC calls | Protocol rules, file hashing, transport internals |
 | `apps/desktop/src-tauri` | Tauri command handlers, app state, persisted config, device/history stores | Core protocol definitions |
-| `crates/nekolink-protocol` | Envelope, message kinds, capabilities, device identity payloads, encrypted session payloads, replay window, encrypted file frame headers, bundle and local bridge JSON models | TCP sockets, files, UI, Tauri |
-| `crates/nekodrop-network` | Endpoint parsing, connection code, TCP transport, iroh transport (direct / n0 public relay, bridged to a synchronous TcpStream), encrypted/plain file frames, discovery models | UI state, receive directory policy |
-| `crates/nekodrop-storage` | Manifest building, SHA-256, safe receive paths, partial files, resume plan inspection, bundle detection and staging | TCP streams, device pairing |
-| `crates/nekodrop-service` | Product workflows built from protocol, network, and storage; send/receive; pairing; staged bundle reports; local bridge handler skeleton | Rendering, component layout |
+| `crates/nekolattice-protocol` | Envelope, message kinds, capabilities, device identity payloads, encrypted session payloads, replay window, encrypted file frame headers, bundle and local bridge JSON models | TCP sockets, files, UI, Tauri |
+| `crates/nekolattice-network` | Endpoint parsing, connection code, TCP transport, iroh transport (direct / n0 public relay, bridged to a synchronous TcpStream), encrypted/plain file frames, discovery models | UI state, receive directory policy |
+| `crates/nekolattice-storage` | Manifest building, SHA-256, safe receive paths, partial files, resume plan inspection, bundle detection and staging | TCP streams, device pairing |
+| `crates/nekolattice-service` | Product workflows built from protocol, network, and storage; send/receive; pairing; staged bundle reports; local bridge handler skeleton | Rendering, component layout |
 | `apps/sidecar` | CLI/sidecar experiments and diagnostics | Main desktop UX |
 | `docs/` | Current status, architecture, protocol, security, roadmap | Unverified feature claims |
 
@@ -58,21 +58,21 @@ Preferred dependency direction:
 
 ```text
 apps/desktop/src-tauri
-  -> nekodrop-service
-  -> nekodrop-network
-  -> nekodrop-storage
-  -> nekodrop-core
+  -> nekolattice-service
+  -> nekolattice-network
+  -> nekolattice-storage
+  -> nekolattice-core
 
-nekodrop-network
-  -> nekolink-protocol
+nekolattice-network
+  -> nekolattice-protocol
 
-nekodrop-service
-  -> nekolink-protocol
-  -> nekodrop-network
-  -> nekodrop-storage
+nekolattice-service
+  -> nekolattice-protocol
+  -> nekolattice-network
+  -> nekolattice-storage
 ```
 
-Avoid reverse dependencies. For example, `nekolink-protocol` must not depend on Tauri, React, TCP sockets, local filesystem behavior, or NekoLattice desktop state.
+Avoid reverse dependencies. For example, `nekolattice-protocol` must not depend on Tauri, React, TCP sockets, local filesystem behavior, or NekoLattice desktop state.
 
 ## Feature Status Policy
 

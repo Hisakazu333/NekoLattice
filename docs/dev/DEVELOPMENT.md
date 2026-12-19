@@ -140,7 +140,7 @@ apps/desktop/src/styles.css
 - 新命令族不要继续塞进 `commands/mod.rs`，先拆到 `commands/<area>.rs`。
 - 新页面状态不要继续塞进 `App.tsx`，先拆到 `views/<ViewName>.tsx`。
 - 新样式不要继续把全局 CSS 变成杂物间，能按 layout / view / component 拆就拆。
-- 新协议模型不要和桌面业务混在一起，先放 `nekolink-protocol`，再由 service/network 调用。
+- 新协议模型不要和桌面业务混在一起，先放 `nekolattice-protocol`，再由 service/network 调用。
 - 新上层应用能力不能写死某个第三方应用，先走 bundle / adapter / local bridge。
 
 拆分不单独追求文件数量。只有在下面情况出现时才拆：
@@ -170,14 +170,14 @@ App.tsx
   -> views/SettingsView.tsx
 ```
 
-`nekolink-protocol/src/` 已按契约拆分（#284）：`envelope`、`errors`、`identity`、`pairing`、`device_keys`、`session_handshake`、`session_transcript`、`session_identity`、`session_keys`、`session_payload`、`session_traffic`、`transfer`、`bundle`、`bridge_request`、`bridge_event`。`lib.rs` 只保留常量与重导出，`nekolink_protocol::X` 路径不变；新的协议域另建同级模块，不要再塞回 `lib.rs`。
+`nekolattice-protocol/src/` 已按契约拆分（#284）：`envelope`、`errors`、`identity`、`pairing`、`device_keys`、`session_handshake`、`session_transcript`、`session_identity`、`session_keys`、`session_payload`、`session_traffic`、`transfer`、`bundle`、`bridge_request`、`bridge_event`。`lib.rs` 只保留常量与重导出，`nekolattice_protocol::X` 路径不变；新的协议域另建同级模块，不要再塞回 `lib.rs`。
 
 功能 PR 可以顺手做小范围拆分，但不要把一次 PR 变成大搬家。大拆分要单独开 `refactor/...` 分支，保证行为不变、测试先跑通。
 
 ## 实现顺序
 
-1. 保持 `nekodrop-core` 作为产品模型源头。
-2. 在 `nekodrop-storage` 中实现文件 / 文件夹 manifest 扫描。
+1. 保持 `nekolattice-core` 作为产品模型源头。
+2. 在 `nekolattice-storage` 中实现文件 / 文件夹 manifest 扫描。
 3. 保持发现状态、错误恢复和跨 Mac / Windows 真实验证。
 4. 继续打磨可信设备发送和连接码兜底的操作路径。
 5. 收口 legacy plain 路径策略，继续补 authenticated session 的异常和兼容测试。
@@ -203,7 +203,7 @@ App.tsx
 
 ## Rust 边界
 
-`nekodrop-core`:
+`nekolattice-core`:
 
 - device model
 - pairing model
@@ -211,14 +211,14 @@ App.tsx
 - app config
 - manifest model
 
-`nekodrop-storage`:
+`nekolattice-storage`:
 
 - safe path handling
 - chunk planning
 - checksum implementation
 - partial file and resume state
 
-`nekodrop-network`:
+`nekolattice-network`:
 
 - discovery
 - protocol messages
@@ -237,17 +237,17 @@ App.tsx
 不依赖桌面的命令行收发，适合脚本与远程机器：
 
 ```bash
-cargo run -p nekodrop-sidecar -- plan <path> [path...]                       # 预演：列出文件/大小/SHA-256
-cargo run -p nekodrop-sidecar -- receive 0.0.0.0:0 <目录>                     # TCP 监听并打印连接码，收一个传输
-cargo run -p nekodrop-sidecar -- receive-iroh <目录> [--relay]                # iroh 跨网接收；--relay 启用 n0 公网中继（默认纯直连打洞）
-cargo run -p nekodrop-sidecar -- send <host:port|连接码> <路径> [路径...] [--limit <KB/s>]  # 发送文件/目录，可限速
-cargo run -p nekodrop-sidecar -- text <host:port|连接码> <文本> [--limit <KB/s>]           # 文本快送（暂存 .txt 后走加密通道）
+cargo run -p nekolattice-sidecar -- plan <path> [path...]                       # 预演：列出文件/大小/SHA-256
+cargo run -p nekolattice-sidecar -- receive 0.0.0.0:0 <目录>                     # TCP 监听并打印连接码，收一个传输
+cargo run -p nekolattice-sidecar -- receive-iroh <目录> [--relay]                # iroh 跨网接收；--relay 启用 n0 公网中继（默认纯直连打洞）
+cargo run -p nekolattice-sidecar -- send <host:port|连接码> <路径> [路径...] [--limit <KB/s>]  # 发送文件/目录，可限速
+cargo run -p nekolattice-sidecar -- text <host:port|连接码> <文本> [--limit <KB/s>]           # 文本快送（暂存 .txt 后走加密通道）
 ```
 
 `receive-iroh` 会自动创建接收目录，打印 iroh 节点连接码（`nekodrop-v1;transport=iroh;...`），收完一个连接即退出。不带 `--relay` 时纯打洞直连（零第三方参与）；带 `--relay` 时经 n0 公共中继，可跨 NAT 收件，连接元数据对中继可见。
 
 `--limit <KB/s>` 可出现在参数任意位置，缺省或 `0` 为不限速；`send` 和 `text` 都支持。
 
-`text` 与桌面端共用 `nekodrop-service::stage_text_snippet`（2 MB 上限、同秒防覆盖），该 helper 只负责写入不负责删除；sidecar `text` 发送结束后自动清理暂存文件，桌面端发送后暂存文件保留在系统临时目录。
+`text` 与桌面端共用 `nekolattice-service::stage_text_snippet`（2 MB 上限、同秒防覆盖），该 helper 只负责写入不负责删除；sidecar `text` 发送结束后自动清理暂存文件，桌面端发送后暂存文件保留在系统临时目录。
 
 边界：`receive-iroh` 不做配对校验——配对请求一律明确 decline（`apps/sidecar/src/main.rs` 的 pairing 回调直接拒绝），传输也不经接收端逐个确认，只建议在受控环境、临时目录中使用。

@@ -1,14 +1,14 @@
 [package]
-name = "nekodrop-sidecar"
+name = "nekolattice-sidecar"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
-nekodrop-network = { path = "../../crates/nekodrop-network" }
-nekodrop-service = { path = "../../crates/nekodrop-service" }
-nekolink-protocol = { path = "../../crates/nekolink-protocol" }
+nekolattice-network = { path = "../../crates/nekolattice-network" }
+nekolattice-service = { path = "../../crates/nekolattice-service" }
+nekolattice-protocol = { path = "../../crates/nekolattice-protocol" }
 
 [[bin]]
-name = "nekodrop-sidecar"
+name = "nekolattice-sidecar"
 path = "src/main.rs"

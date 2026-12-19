@@ -4,7 +4,7 @@
 use super::*;
 
 pub(crate) fn local_bridge_retry_send_response(
-    request: &nekolink_protocol::LocalBridgeSendBundleRequest,
+    request: &nekolattice_protocol::LocalBridgeSendBundleRequest,
     pending_actions: &[LocalBridgePendingAction],
     action_results: &[LocalBridgePendingActionResult],
 ) -> Option<LocalBridgeResponseDto> {
@@ -72,7 +72,7 @@ pub(crate) fn local_bridge_retry_send_response(
 }
 
 pub(crate) fn local_bridge_retry_import_response(
-    request: &nekolink_protocol::LocalBridgeImportBundleRequest,
+    request: &nekolattice_protocol::LocalBridgeImportBundleRequest,
     pending_actions: &[LocalBridgePendingAction],
     action_results: &[LocalBridgePendingActionResult],
 ) -> Option<LocalBridgeResponseDto> {
@@ -140,7 +140,7 @@ pub(crate) fn local_bridge_retry_import_response(
 }
 
 pub(crate) fn local_bridge_retry_rollback_response(
-    request: &nekolink_protocol::LocalBridgeRollbackBundleImportRequest,
+    request: &nekolattice_protocol::LocalBridgeRollbackBundleImportRequest,
     pending_actions: &[LocalBridgePendingAction],
     action_results: &[LocalBridgePendingActionResult],
 ) -> Option<LocalBridgeResponseDto> {

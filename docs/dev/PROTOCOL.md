@@ -321,7 +321,7 @@ Encrypted control envelope. The outer message kind is `session.control`; the enc
 
 Associated data binds protocol name, version, session_id, message_id, outer kind, and inner kind. Moving the ciphertext to another envelope or changing the inner kind makes opening fail. Replay-window validation rejects duplicate or out-of-window control counters.
 
-`nekodrop-network` exposes helper functions to write/read this encrypted `session.control` envelope over the existing length-prefixed TCP JSON frame format. It also has typed helpers for encrypted `file.offer`, `file.accept`, and `file.decline` control messages, including inner-kind checks on read. The desktop send/receive workflow uses this encrypted-control path before file bytes start.
+`nekolattice-network` exposes helper functions to write/read this encrypted `session.control` envelope over the existing length-prefixed TCP JSON frame format. It also has typed helpers for encrypted `file.offer`, `file.accept`, and `file.decline` control messages, including inner-kind checks on read. The desktop send/receive workflow uses this encrypted-control path before file bytes start.
 
 ### Encrypted File Frames
 

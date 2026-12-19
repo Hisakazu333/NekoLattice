@@ -28,7 +28,7 @@ pub(crate) fn push_local_bridge_transfer_status_event(
     };
     push_local_bridge_runtime_event(
         runtime,
-        LocalBridgeEvent::TransferUpdated(nekolink_protocol::LocalBridgeTransferUpdatedEvent {
+        LocalBridgeEvent::TransferUpdated(nekolattice_protocol::LocalBridgeTransferUpdatedEvent {
             event_id: format!(
                 "transfer:{transfer_id}:{}:{}-{}",
                 status.phase,
@@ -50,7 +50,7 @@ pub(crate) fn push_local_bridge_bundle_received_event(
 ) -> Result<(), String> {
     push_local_bridge_runtime_event(
         runtime,
-        LocalBridgeEvent::BundleReceived(nekolink_protocol::LocalBridgeBundleReceivedEvent {
+        LocalBridgeEvent::BundleReceived(nekolattice_protocol::LocalBridgeBundleReceivedEvent {
             event_id: format!("bundle:{transfer_id}:{}", bundle.bundle_id),
             transfer_id: transfer_id.to_string(),
             bundle_id: bundle.bundle_id.clone(),
@@ -76,21 +76,21 @@ pub(crate) fn set_transfer_status_and_push_bridge_event(
 
 pub(crate) fn local_bridge_transfer_phase_from_status(
     phase: &str,
-) -> Option<nekolink_protocol::LocalBridgeTransferPhase> {
+) -> Option<nekolattice_protocol::LocalBridgeTransferPhase> {
     match phase {
         "queued" | "connecting" | "awaiting_approval" | "accepted" | "auto_accepted" => {
-            Some(nekolink_protocol::LocalBridgeTransferPhase::Queued)
+            Some(nekolattice_protocol::LocalBridgeTransferPhase::Queued)
         }
         "sending" | "transferring" | "retrying" => {
-            Some(nekolink_protocol::LocalBridgeTransferPhase::Sending)
+            Some(nekolattice_protocol::LocalBridgeTransferPhase::Sending)
         }
-        "receiving" => Some(nekolink_protocol::LocalBridgeTransferPhase::Receiving),
-        "verifying" => Some(nekolink_protocol::LocalBridgeTransferPhase::Receiving),
-        "completed" => Some(nekolink_protocol::LocalBridgeTransferPhase::Completed),
+        "receiving" => Some(nekolattice_protocol::LocalBridgeTransferPhase::Receiving),
+        "verifying" => Some(nekolattice_protocol::LocalBridgeTransferPhase::Receiving),
+        "completed" => Some(nekolattice_protocol::LocalBridgeTransferPhase::Completed),
         "failed" | "blocked" | "expired" | "declined" => {
-            Some(nekolink_protocol::LocalBridgeTransferPhase::Failed)
+            Some(nekolattice_protocol::LocalBridgeTransferPhase::Failed)
         }
-        "cancelled" | "closed" => Some(nekolink_protocol::LocalBridgeTransferPhase::Cancelled),
+        "cancelled" | "closed" => Some(nekolattice_protocol::LocalBridgeTransferPhase::Cancelled),
         _ => None,
     }
 }
@@ -98,7 +98,7 @@ pub(crate) fn local_bridge_transfer_phase_from_status(
 #[allow(clippy::too_many_arguments)] // _at 参数化测试辅助的既有签名风格
 pub(crate) fn wait_for_local_bridge_events(
     runtime: &LocalBridgeRuntimeState,
-    request: nekolink_protocol::LocalBridgePollEventsRequest,
+    request: nekolattice_protocol::LocalBridgePollEventsRequest,
     trusted_devices: &[TrustedDeviceRecord],
     transfer_status: Option<&TransferStatusState>,
     staging_root: &std::path::Path,

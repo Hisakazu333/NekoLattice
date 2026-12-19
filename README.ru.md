@@ -80,7 +80,7 @@ flowchart TD
 
 Сплошные линии — существующие пути, пунктир — планы. Удалённое пространство использует только TCP; общая транспортная архитектура является целью, а не реализованным управлением через iroh.
 
-Настольное приложение: Tauri 2, React 19, TypeScript, Vite, Tailwind CSS. Local Bridge, Adapter, Rust sidecar — локальная интеграция. Внутренние имена сохранены: `nekolink-protocol` (сообщения, идентичность, сеансы), `nekodrop-core` (домен), `nekodrop-network` (TCP/iroh, кадры), `nekodrop-service` (оркестрация, скорость, подготовка текста), `nekodrop-storage` (запись, проверка, докачка, история, пакеты), `remote_access` (экспериментальные удалённые операции).
+Настольное приложение: Tauri 2, React 19, TypeScript, Vite, Tailwind CSS. Local Bridge, Adapter, Rust sidecar — локальная интеграция. Rust-модули: `nekolattice-protocol` (сообщения, идентичность, сеансы), `nekolattice-core` (домен), `nekolattice-network` (TCP/iroh, кадры), `nekolattice-service` (оркестрация, скорость, подготовка текста), `nekolattice-storage` (запись, проверка, докачка, история, пакеты), `remote_access` (экспериментальные удалённые операции).
 
 LAN TCP по умолчанию. iroh `direct` проходит NAT без публичного ретранслятора, строгий NAT может препятствовать соединению; `relay` передаёт шифротекст через n0, метаданные соединения видны; `off` по умолчанию отключает только межсетевой приём. Собственный ретранслятор и мобильный транспорт запланированы.
 
@@ -183,7 +183,7 @@ npm run tauri dev
 ```
 
 ```bash
-cargo run -p nekodrop-sidecar -- --help
+cargo run -p nekolattice-sidecar -- --help
 ```
 
 CLI: `plan`, `receive`, `receive-iroh`, `send`, `text`. CLI-приём iroh не обрабатывает сопряжение, использовать только в контролируемой среде. Проверять desktop в Tauri и на реальных устройствах. Пакет macOS `./scripts/package-desktop.sh --dmg`, Windows `npm run package:windows -- -Bundles nsis`.

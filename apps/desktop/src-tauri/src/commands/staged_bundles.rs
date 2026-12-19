@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::time::SystemTime;
 
-use nekodrop_storage::{
+use nekolattice_storage::{
     delete_staged_bundle as delete_staged_bundle_storage,
     import_staged_bundle as import_staged_bundle_storage, import_staged_bundle_with_strategy,
     list_bundle_import_receipts, list_staged_bundles as list_staged_bundles_storage,
@@ -297,7 +297,7 @@ fn receipt_to_imported_bundle_dto(
     }))
 }
 
-fn can_request_rollback(plan: &nekodrop_storage::BundleImportRollbackPlan) -> bool {
+fn can_request_rollback(plan: &nekolattice_storage::BundleImportRollbackPlan) -> bool {
     plan.can_rollback_now && !plan.files.is_empty()
 }
 

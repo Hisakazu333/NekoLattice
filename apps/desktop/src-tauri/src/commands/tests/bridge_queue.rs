@@ -75,11 +75,11 @@ fn authorized_local_bridge_bundle_send_is_queued_as_pending_action() {
     let events = runtime.events.lock().unwrap();
     assert_eq!(events.len(), 1);
     match &events[0] {
-        nekolink_protocol::LocalBridgeEvent::ActionUpdated(event) => {
+        nekolattice_protocol::LocalBridgeEvent::ActionUpdated(event) => {
             assert_eq!(event.request_id, "bridge-request-send");
             assert_eq!(
                 event.status,
-                nekolink_protocol::LocalBridgeActionLifecycleStatus::Queued
+                nekolattice_protocol::LocalBridgeActionLifecycleStatus::Queued
             );
             assert_eq!(event.bundle_type, Some(BundleType::Skill));
             assert_eq!(event.target_device_id.as_deref(), Some("device-a"));
@@ -216,7 +216,7 @@ fn authorized_local_bridge_bundle_import_is_queued_as_pending_action() {
     let events = runtime.events.lock().unwrap();
     assert_eq!(events.len(), 1);
     match &events[0] {
-        nekolink_protocol::LocalBridgeEvent::ActionUpdated(event) => {
+        nekolattice_protocol::LocalBridgeEvent::ActionUpdated(event) => {
             assert_eq!(event.request_id, "bridge-request-import");
             assert_eq!(event.bundle_id.as_deref(), Some("bundle_1234567890"));
             assert_eq!(event.bundle_type, Some(BundleType::Skill));
@@ -290,7 +290,7 @@ fn authorized_local_bridge_bundle_rollback_is_queued_as_pending_action() {
     let events = runtime.events.lock().unwrap();
     assert_eq!(events.len(), 1);
     match &events[0] {
-        nekolink_protocol::LocalBridgeEvent::ActionUpdated(event) => {
+        nekolattice_protocol::LocalBridgeEvent::ActionUpdated(event) => {
             assert_eq!(event.request_id, "bridge-request-rollback");
             assert_eq!(event.bundle_id.as_deref(), Some("bundle_1234567890"));
             assert_eq!(event.bundle_type, None);

@@ -21,8 +21,8 @@ fn authorized_local_bridge_client_can_poll_runtime_events() {
         ));
     push_local_bridge_runtime_event(
         &runtime,
-        nekolink_protocol::LocalBridgeEvent::BundleReceived(
-            nekolink_protocol::LocalBridgeBundleReceivedEvent {
+        nekolattice_protocol::LocalBridgeEvent::BundleReceived(
+            nekolattice_protocol::LocalBridgeBundleReceivedEvent {
                 event_id: "bridge-event-1".to_string(),
                 transfer_id: "transfer-1".to_string(),
                 bundle_id: "bundle_1234567890".to_string(),
@@ -95,11 +95,11 @@ fn local_bridge_event_poll_can_wait_for_new_events() {
         thread::sleep(Duration::from_millis(20));
         push_local_bridge_runtime_event(
             &producer_runtime,
-            nekolink_protocol::LocalBridgeEvent::TransferUpdated(
-                nekolink_protocol::LocalBridgeTransferUpdatedEvent {
+            nekolattice_protocol::LocalBridgeEvent::TransferUpdated(
+                nekolattice_protocol::LocalBridgeTransferUpdatedEvent {
                     event_id: "bridge-event-waited".to_string(),
                     transfer_id: "transfer-1".to_string(),
-                    phase: nekolink_protocol::LocalBridgeTransferPhase::Sending,
+                    phase: nekolattice_protocol::LocalBridgeTransferPhase::Sending,
                     bytes_transferred: 10,
                     total_bytes: 100,
                 },
@@ -208,14 +208,14 @@ fn local_bridge_transfer_status_producer_pushes_transfer_updated_event() {
     let events = runtime.events.lock().unwrap();
     assert_eq!(events.len(), 1);
     match &events[0] {
-        nekolink_protocol::LocalBridgeEvent::TransferUpdated(event) => {
+        nekolattice_protocol::LocalBridgeEvent::TransferUpdated(event) => {
             assert!(event
                 .event_id
                 .starts_with("transfer:transfer-1:completed:42-"));
             assert_eq!(event.transfer_id, "transfer-1");
             assert_eq!(
                 event.phase,
-                nekolink_protocol::LocalBridgeTransferPhase::Completed
+                nekolattice_protocol::LocalBridgeTransferPhase::Completed
             );
             assert_eq!(event.bytes_transferred, 200);
             assert_eq!(event.total_bytes, 200);
@@ -243,7 +243,7 @@ fn local_bridge_bundle_report_producer_pushes_bundle_received_event() {
     let events = runtime.events.lock().unwrap();
     assert_eq!(events.len(), 1);
     match &events[0] {
-        nekolink_protocol::LocalBridgeEvent::BundleReceived(event) => {
+        nekolattice_protocol::LocalBridgeEvent::BundleReceived(event) => {
             assert_eq!(event.event_id, "bundle:transfer-1:bundle_1234567890");
             assert_eq!(event.transfer_id, "transfer-1");
             assert_eq!(event.bundle_id, "bundle_1234567890");

@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use nekolink_protocol::{DeviceIdentity, MessageKind, SignedSessionIdentityBinding};
+use nekolattice_protocol::{DeviceIdentity, MessageKind, SignedSessionIdentityBinding};
 
 use crate::device_identity::LocalDeviceIdentity;
 use crate::trusted_devices::TrustedDeviceRecord;

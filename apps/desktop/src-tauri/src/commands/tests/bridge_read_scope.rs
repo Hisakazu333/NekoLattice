@@ -8,7 +8,7 @@ fn local_bridge_devices_list_returns_trusted_devices_without_bundle_scope() {
     let dir = unique_bundle_temp_dir("local-bridge-devices");
     let staging_root = dir.join("bundle_staging");
     let bundle_root = create_desktop_test_bundle(&dir, "source", "bundle_1234567890");
-    nekodrop_storage::stage_bundle_directory(&bundle_root, &staging_root).unwrap();
+    nekolattice_storage::stage_bundle_directory(&bundle_root, &staging_root).unwrap();
     let trusted = vec![trusted_record("device-a", "MacBook", "sha256:device-a")];
     let request = serde_json::json!({
         "kind": "devices.list",
@@ -55,7 +55,7 @@ fn local_bridge_devices_list_includes_staged_bundles_with_bundle_scope() {
     let dir = unique_bundle_temp_dir("local-bridge-devices-with-bundle-scope");
     let staging_root = dir.join("bundle_staging");
     let bundle_root = create_desktop_test_bundle(&dir, "source", "bundle_1234567890");
-    nekodrop_storage::stage_bundle_directory(&bundle_root, &staging_root).unwrap();
+    nekolattice_storage::stage_bundle_directory(&bundle_root, &staging_root).unwrap();
     let trusted = vec![trusted_record("device-a", "MacBook", "sha256:device-a")];
     let request = serde_json::json!({
         "kind": "devices.list",

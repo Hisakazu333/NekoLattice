@@ -3,12 +3,12 @@
 
 use super::staged_bundles::import_staged_bundle_at;
 use super::*;
-use nekodrop_core::Device;
-use nekolink_protocol::SignedSessionIdentityBinding;
+use nekolattice_core::Device;
+use nekolattice_protocol::SignedSessionIdentityBinding;
 use std::net::IpAddr;
 
 use crate::commands::transfer_dtos::RECEIVE_FILE_PREVIEW_LIMIT;
-use nekolink_protocol::{
+use nekolattice_protocol::{
     BundleChecksums, BundleCompatibility, BundleFile, BundleManifest, BundlePermissionScope,
     BundlePermissions, BundleSecretsPolicy, BundleSender, BundleSummary, BundleType,
     BundleWriteMode, BundleWritePermission, Capability, BUNDLE_CHECKSUM_SHA256, BUNDLE_SCHEMA_V1,

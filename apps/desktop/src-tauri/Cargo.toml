@@ -1,5 +1,5 @@
 [package]
-name = "nekodrop-desktop"
+name = "nekolattice-desktop"
 version = "0.1.0"
 edition = "2021"
 license.workspace = true
@@ -8,11 +8,11 @@ license.workspace = true
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-nekolink-protocol = { path = "../../../crates/nekolink-protocol" }
-nekodrop-core = { path = "../../../crates/nekodrop-core" }
-nekodrop-network = { path = "../../../crates/nekodrop-network" }
-nekodrop-service = { path = "../../../crates/nekodrop-service" }
-nekodrop-storage = { path = "../../../crates/nekodrop-storage" }
+nekolattice-protocol = { path = "../../../crates/nekolattice-protocol" }
+nekolattice-core = { path = "../../../crates/nekolattice-core" }
+nekolattice-network = { path = "../../../crates/nekolattice-network" }
+nekolattice-service = { path = "../../../crates/nekolattice-service" }
+nekolattice-storage = { path = "../../../crates/nekolattice-storage" }
 getrandom = "0.3"
 hex = "0.4"
 mdns-sd = "0.20"

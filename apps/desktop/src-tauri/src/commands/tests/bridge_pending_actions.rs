@@ -99,11 +99,11 @@ fn local_bridge_pending_action_can_be_removed_by_request_id() {
     let events = runtime.events.lock().unwrap();
     assert_eq!(events.len(), 1);
     match &events[0] {
-        nekolink_protocol::LocalBridgeEvent::ActionUpdated(event) => {
+        nekolattice_protocol::LocalBridgeEvent::ActionUpdated(event) => {
             assert_eq!(event.request_id, "bridge-send-1");
             assert_eq!(
                 event.status,
-                nekolink_protocol::LocalBridgeActionLifecycleStatus::Cancelled
+                nekolattice_protocol::LocalBridgeActionLifecycleStatus::Cancelled
             );
         }
         other => panic!("expected action.updated event, got {other:?}"),

@@ -1,4 +1,4 @@
-use nekodrop_core::now_ms;
+use nekolattice_core::now_ms;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -9,26 +9,26 @@ use std::sync::{
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use nekodrop_core::{DeviceTrustState, NekoDropError, ReceivePolicy};
-use nekodrop_network::{
+use nekolattice_core::{DeviceTrustState, NekoDropError, ReceivePolicy};
+use nekolattice_network::{
     ConnectionTicket, Endpoint, PairingDecisionPayload, PairingRequestPayload, TransferOffer,
     TransferProgress, TransportStream, TCP_IO_STALL_TIMEOUT,
 };
-use nekodrop_service::{
+use nekolattice_protocol::{
+    BundleSender, BundleType, DeviceIdentity, LocalBridgeActionLifecycleStatus,
+    LocalBridgeActionUpdatedEvent, LocalBridgeAuthorizationRequest,
+    LocalBridgeBundleSendPreflightEvent, LocalBridgeBundleSendPreflightStatus,
+    LocalBridgeClientIdentity, LocalBridgeEvent, LocalBridgePermissionScope, LocalBridgeRequest,
+};
+use nekolattice_service::{
     accept_incoming_stream_with_authenticated_control_bundle_staging_peer_verifier_and_cancel,
     create_transfer_plan as create_service_transfer_plan, create_transfer_plan_with_scan_progress,
     send_pairing_request, send_plan_with_authenticated_session_peer_verifier_and_cancel,
     IncomingSessionReport, ReceivedBundleReport, TransferPlanScanProgress, TransferProgressEvent,
     TransferReceiveReport, TransferSecurityMode,
 };
-use nekodrop_storage::{
+use nekolattice_storage::{
     create_manual_bundle_directory, detect_bundle_directory, ManualBundleCreateRequest,
-};
-use nekolink_protocol::{
-    BundleSender, BundleType, DeviceIdentity, LocalBridgeActionLifecycleStatus,
-    LocalBridgeActionUpdatedEvent, LocalBridgeAuthorizationRequest,
-    LocalBridgeBundleSendPreflightEvent, LocalBridgeBundleSendPreflightStatus,
-    LocalBridgeClientIdentity, LocalBridgeEvent, LocalBridgePermissionScope, LocalBridgeRequest,
 };
 use tauri::Manager;
 use tauri::{AppHandle, Emitter, State};

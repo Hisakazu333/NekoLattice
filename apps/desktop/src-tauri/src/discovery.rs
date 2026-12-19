@@ -1,4 +1,4 @@
-use nekodrop_core::now_ms;
+use nekolattice_core::now_ms;
 use std::collections::{HashMap, HashSet};
 use std::net::IpAddr;
 use std::sync::{Arc, Mutex};
@@ -6,7 +6,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use mdns_sd::{ResolvedService, ServiceDaemon, ServiceEvent, ServiceInfo};
-use nekodrop_core::{Device, DeviceId, DevicePlatform, DeviceTrustState};
+use nekolattice_core::{Device, DeviceId, DevicePlatform, DeviceTrustState};
 
 use crate::app_state::{ActiveReceiveSession, AppState, DiscoveryStatusState};
 use crate::device_identity::LocalDeviceIdentity;

@@ -5,7 +5,7 @@
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 
-use nekodrop_core::RemoteAccessHostConfig;
+use nekolattice_core::RemoteAccessHostConfig;
 use serde::Serialize;
 
 use crate::device_identity::LocalDeviceIdentity;

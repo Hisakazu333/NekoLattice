@@ -80,7 +80,7 @@ flowchart TD
 
 Durchgezogene Linien stehen für vorhandene Pfade, gestrichelte für geplante Integration. Remote-Workspaces verwenden nur TCP; gemeinsamer Transport ist Zielarchitektur, keine bereits vorhandene iroh-Fernsteuerung.
 
-Desktop: Tauri 2, React 19, TypeScript, Vite, Tailwind CSS. Local Bridge, Adapter und Rust-Sidecar dienen lokalen Aufrufen. Interne Kompatibilitätsnamen: `nekolink-protocol` (Nachrichten, Identität, Sitzungen), `nekodrop-core` (Domänenmodelle), `nekodrop-network` (TCP/iroh, Frames), `nekodrop-service` (Sende-/Empfangsabläufe, Drosselung, Text-Staging), `nekodrop-storage` (Schreiben, Prüfung, Wiederaufnahme, Verlauf, Bundles), `remote_access` (experimentelle Fernoperationen).
+Desktop: Tauri 2, React 19, TypeScript, Vite, Tailwind CSS. Local Bridge, Adapter und Rust-Sidecar dienen lokalen Aufrufen. Rust-Module: `nekolattice-protocol` (Nachrichten, Identität, Sitzungen), `nekolattice-core` (Domänenmodelle), `nekolattice-network` (TCP/iroh, Frames), `nekolattice-service` (Sende-/Empfangsabläufe, Drosselung, Text-Staging), `nekolattice-storage` (Schreiben, Prüfung, Wiederaufnahme, Verlauf, Bundles), `remote_access` (experimentelle Fernoperationen).
 
 LAN-TCP ist Standard. iroh `direct` nutzt QUIC NAT-Traversal ohne öffentliches Relay; restriktives NAT kann scheitern. `relay` leitet Chiffretext über n0 weiter; Verbindungsmetadaten sind sichtbar. `off` deaktiviert standardmäßig nur netzübergreifenden Empfang. Eigenes Relay und mobiler Transport sind geplant.
 
@@ -183,7 +183,7 @@ npm run tauri dev
 ```
 
 ```bash
-cargo run -p nekodrop-sidecar -- --help
+cargo run -p nekolattice-sidecar -- --help
 ```
 
 CLI: `plan`, `receive`, `receive-iroh`, `send`, `text`. iroh-CLI-Empfang verarbeitet kein Pairing, nur in kontrollierter Umgebung nutzen. Desktop in Tauri und auf echten Geräten prüfen. macOS `./scripts/package-desktop.sh --dmg`, Windows `npm run package:windows -- -Bundles nsis`.

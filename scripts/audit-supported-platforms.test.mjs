@@ -25,8 +25,8 @@ test("collectResolvedCrates only keeps crates present in the resolved target gra
         source: "registry+https://github.com/rust-lang/crates.io-index",
       },
       {
-        id: "path+file:///repo/crates/nekodrop-core#0.1.0",
-        name: "nekodrop-core",
+        id: "path+file:///repo/crates/nekolattice-core#0.1.0",
+        name: "nekolattice-core",
         version: "0.1.0",
         source: null,
       },
@@ -37,7 +37,7 @@ test("collectResolvedCrates only keeps crates present in the resolved target gra
           id: "registry+https://github.com/rust-lang/crates.io-index#tauri@2.11.2",
         },
         {
-          id: "path+file:///repo/crates/nekodrop-core#0.1.0",
+          id: "path+file:///repo/crates/nekolattice-core#0.1.0",
         },
       ],
     },
