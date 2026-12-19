@@ -7,7 +7,7 @@
 - 开始工作前读取 `README.md`、`docs/product/STATUS.md`、相关代码和测试，检查 `git status --short`，保留已有变更；按实际调用链确认本次范围。
 - 当前技术栈：React 19 + Vite + TypeScript 前端（`apps/desktop/src`）、Tauri 2 / Rust 宿主（`apps/desktop/src-tauri`）、Rust workspace 五 crate（`crates/nekodrop-core|network|service|storage` 与 `nekolink-protocol`）、sidecar CLI（`apps/sidecar`）。沿用既有分层与锁文件，不为局部迭代引入另一套框架。
 - crate 职责：`nekodrop-core` 配置与领域类型；`nekolink-protocol` 线格式与会话加密；`nekodrop-network` 传输（TCP / iroh）与帧收发；`nekodrop-service` 传输编排（计划、限速、文本暂存）；`nekodrop-storage` 落盘与历史。`src-tauri/commands` 只做桥接，业务下沉 crate。
-- 布局按「任务式」组织：左侧工具栏负责导航、可信设备直发和收件箱，中间发送文件和选择目标，底部队列管理发送，右侧固定展示接收端（`App.tsx` / `Rail.tsx` / `HomeView.tsx` / `TransferTimeline.tsx` / `TransferPanel.tsx`）。改界面先读这套结构，不回退到横幅藏状态或居中聊天页式布局。
+- 布局照桌面原型 `docs/prototypes/desktop-panel-a.html`（方向 A）：左侧侧栏按位置导航（这台电脑、任务、设备、共享位置、能力、接入、设置，底部收件开关），右侧工具栏 + 当前页面，设置盖在主区上（`App.tsx` / `shell/Sidebar.tsx` / `shell/Toolbar.tsx` / `pages/*` / `prefs/*`）。改界面先对照原型，不回退到顶栏标签加右侧检查器的旧布局。
 - 线格式是契约：连接码 `nekodrop-v1;transport=…` 字段、serde snake_case 枚举、存储 schema version，变更必须提供兼容或迁移及对应测试。对外路径（如 `nekolink_protocol::SessionTrafficFrameHeader`）保持稳定，模块拆分不得改变引用方。
 - 安全立场：默认零云端零遥测；iroh 跨网收件默认关闭，「直连」纯打洞零第三方，「中继」经 n0 公共中继仅转发密文但元数据可见——涉及中继的界面与文档必须保留这条披露。任何「已接入 / 已完成」的声明必须有一个真实调用点或测试作证，只写不验的死代码按未完成处理。
 - 已知平台坑：macOS 上 `-webkit-app-region: drag` 区域会吞掉滚轮事件（滚动容器必须 no-drag）；iroh 端点随最后持有者 drop 会吞掉发送队列（服务端必须活过传输期）；Node 25 的 `node --test` 不接受目录参数，必须用 glob 形式。
