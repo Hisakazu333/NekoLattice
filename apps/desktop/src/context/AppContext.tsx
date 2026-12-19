@@ -711,7 +711,8 @@ const {
     }
   }
 
-  async function forgetTrustedDevice(device: TrustedDeviceDto) {
+  /** 解除配对；成功返回 true，提示由调用的页面按设备名给出 */
+  async function forgetTrustedDevice(device: TrustedDeviceDto): Promise<boolean> {
     setBusy("forget");
     setError(null);
     try {
@@ -720,24 +721,27 @@ const {
         setSelectedDeviceId(null);
         setSelectedDeviceSnapshot(null);
       }
-      setToast(`已移除：${device.device_name}`);
       await refreshReceiveState({ includeDirectoryState: true });
+      return true;
     } catch (nextError) {
       setError(errorMessage(nextError));
+      return false;
     } finally {
       setBusy(null);
     }
   }
 
-  async function setTrustedDeviceAlias(deviceId: string, alias: string) {
+  /** 改备注名，留空就清掉；成功返回 true，提示由调用的页面给出 */
+  async function setTrustedDeviceAlias(deviceId: string, alias: string): Promise<boolean> {
     setBusy("forget");
     setError(null);
     try {
       await invokeCommand<TrustedDeviceDto>("set_trusted_device_alias", { deviceId, alias });
-      setToast(alias.trim() ? `备注已更新：${alias.trim()}` : "备注已清除");
       await refreshReceiveState({ includeDirectoryState: true });
+      return true;
     } catch (nextError) {
       setError(errorMessage(nextError));
+      return false;
     } finally {
       setBusy(null);
     }

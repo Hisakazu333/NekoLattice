@@ -1,61 +1,40 @@
-/* 原型 devicePage() 里的「X 开放给你」：只列真实的。共享文件夹按 remote_access_get_workspace 的回答；
-   远程终端要先有共享文件夹，对方是否开放只有打开时才知道；算力与工具、屏幕操控没有后端，标「规划中」。 */
+/* 「X 开放给你」：只问真实的。在线时用 remote_access_get_workspace 问对方开放了哪个共享文件夹；
+   远程终端开在共享文件夹里，对方是否单独开放只有打开时才知道，所以并在同一行里说明。离线时不问。 */
 import { useAppContext } from "../../context/AppContext";
 import type { DeviceView } from "../../shell/model";
 import { useNav } from "../../shell/nav";
-import { FolderTile, Pix } from "../../ui/icons";
-import { PlannedTag, Tier } from "../../ui/lattice";
+import { FolderTile, Ic } from "../../ui/icons";
+import { Tier, useJust } from "../../ui/lattice";
 import type { ShareState } from "./hooks";
 
 export function OpenToYouCard({ device, share }: { device: DeviceView; share: ShareState }) {
   const nav = useNav();
   const { t } = useAppContext();
   const offline = !device.online;
-  const closedTag = <span className="tag">{offline ? t("离线") : share.phase === "loading" ? "…" : t("关闭")}</span>;
-  const openWorkspace = () => nav.go(`ws:${device.id}`);
+  const j = useJust(offline ? "off" : share.phase);
 
   return (
-    <div className="card">
-      <div className="card-h"><h2>{t("{name} 开放给你", { name: device.name })}</h2></div>
+    <div className={`card${j}`}>
+      <div className="card-h"><h2>{t("{name} 开放给你的", { name: device.name })}</h2></div>
       {share.phase === "open" ? (
         <div className="offer-row">
           <FolderTile />
           <div>
             <strong>{t("共享文件夹「{name}」", { name: share.label })}<Tier k="write" /></strong>
-            <span>{t("可以浏览、上传和修改里面的文件")}</span>
+            <span>{t("可以浏览、上传和修改；对方开放了终端的话，也能在里面开终端")}</span>
           </div>
-          <button type="button" className="btn" disabled={offline} onClick={openWorkspace}>{t("打开")}</button>
+          <button type="button" className="btn" disabled={offline} onClick={() => nav.go(`ws:${device.id}`)}>{t("打开")}</button>
         </div>
       ) : (
-        <div className="offer-row">
-          <span className="icon-tile"><Pix name="link" /></span>
-          <div>
-            <strong>{t("共享文件夹")}</strong>
-            {share.phase === "loading" && <span>{t("正在询问对方…")}</span>}
-          </div>
-          {closedTag}
+        <div className="resolved" style={{ padding: "6px 0 4px" }}>
+          <Ic name={share.phase === "loading" ? "clock" : "folderOpen"} size="sm" />
+          {offline
+            ? t("{name} 离线，上线后才知道它开放了什么", { name: device.name })
+            : share.phase === "loading"
+              ? t("正在问 {name}…", { name: device.name })
+              : t("{name} 没有共享文件夹给你。它在自己的设置里选一个文件夹后，这里就能打开。", { name: device.name })}
         </div>
       )}
-      <div className="offer-row">
-        <span className="icon-tile"><Pix name="terminal" /></span>
-        <div>
-          <strong>{t("远程终端")}<Tier k="high" /></strong>
-          {share.phase === "open" && <span>{t("对方单独开放后，在共享文件夹里打开")}</span>}
-        </div>
-        {share.phase === "open"
-          ? <button type="button" className="btn" disabled={offline} onClick={openWorkspace}>{t("打开")}</button>
-          : closedTag}
-      </div>
-      <div className="offer-row">
-        <span className="icon-tile"><Pix name="chip" /></span>
-        <div><strong>{t("算力与工具")}<PlannedTag /></strong><span>{t("还没有接入")}</span></div>
-        <button type="button" className="btn btn--plain" onClick={() => nav.go("caps")}>{t("查看")}</button>
-      </div>
-      <div className="offer-row">
-        <span className="icon-tile"><Pix name="screen" /></span>
-        <div><strong>{t("屏幕操控")}<PlannedTag /><Tier k="high" /></strong></div>
-        <span className="tag">{t("关闭")}</span>
-      </div>
     </div>
   );
 }

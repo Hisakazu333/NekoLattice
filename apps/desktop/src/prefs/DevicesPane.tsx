@@ -18,7 +18,7 @@ function TrustedRow({ device, confirming, onConfirm }: {
 
   const forget = async () => {
     if (!device.trusted) return;
-    await ctx.forgetTrustedDevice(device.trusted);
+    if (await ctx.forgetTrustedDevice(device.trusted)) nav.toast(t("已解除和 {name} 的配对", { name: device.name }));
     onConfirm(false);
   };
 

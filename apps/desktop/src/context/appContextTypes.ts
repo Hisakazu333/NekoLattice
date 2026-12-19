@@ -127,8 +127,8 @@ export interface AppContextType {
   clearTransferHistory: () => Promise<void>;
   requestPairing: (device: DeviceDto) => Promise<void>;
   respondPairingRequest: (accept: boolean) => Promise<void>;
-  forgetTrustedDevice: (device: TrustedDeviceDto) => Promise<void>;
-  setTrustedDeviceAlias: (deviceId: string, alias: string) => Promise<void>;
+  forgetTrustedDevice: (device: TrustedDeviceDto) => Promise<boolean>;
+  setTrustedDeviceAlias: (deviceId: string, alias: string) => Promise<boolean>;
   autoCopyTextSnippets: boolean;
   setTextSnippetAutoCopy: (enabled: boolean) => void;
   respondReceiveOffer: (accept: boolean) => Promise<void>;

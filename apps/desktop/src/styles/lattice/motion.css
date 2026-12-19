@@ -38,7 +38,6 @@
 .prefs-body.is-same > * { animation: none; }
 
 @media (max-width: 1120px) {
-  .stats { display: none; }
   .hero { grid-template-columns: 200px minmax(0, 1fr); }
   .hero-art { width: 200px; height: 134px; }
 }
@@ -47,12 +46,8 @@
   .grid2 > .col { display: contents; }
   .grid2 .decide { order: -1; }
   .pair { grid-template-columns: minmax(0, 1fr); }
-  .grant-cols { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .grant { padding: 0; }
-  .grant + .grant { border-left: 0; border-top: 1px solid var(--sep); padding-top: 12px; }
   .narrow .hero { grid-template-columns: 150px minmax(0, 1fr); }
   .narrow .hero-art { width: 150px; height: 100px; }
-  .narrow .stats { display: none; }
   .tiles { grid-template-columns: minmax(0, 1fr); }
   .tiles > .stile--plan { grid-template-columns: auto minmax(0, 1fr); }
   .app-req { grid-template-columns: minmax(0, 1fr) auto; }

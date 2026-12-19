@@ -41,28 +41,6 @@
 .ctx-item.is-danger:hover:not(:disabled), .ctx-item.is-danger:focus-visible { background: var(--danger-bg); color: var(--danger); }
 .ctx-sep { height: 1px; margin: 5px 6px; background: var(--sep); }
 
-/* ── 连接路线：这台电脑到对方走哪条路，一眼看清；正在传时线上有数据在走 ── */
-.route-line { display: flex; align-items: flex-start; padding: 14px 0 2px; }
-.route-node { display: grid; justify-items: center; gap: 5px; flex: 0 1 92px; min-width: 60px; font-size: 12px; text-align: center; }
-.route-node .art { width: 42px; height: 28px; }
-.route-node b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--text); }
-.route-node.is-relay { flex-basis: 64px; }
-.relay-ic { display: grid; place-items: center; width: 34px; height: 28px; border-radius: 8px; color: var(--warn); background: var(--warn-bg); }
-.route-seg { position: relative; flex: 1; min-width: 44px; height: 28px; }
-.route-seg::before { content: ""; position: absolute; left: 4px; right: 4px; top: 13px; height: 2px; border-radius: 1px; background: var(--accent); }
-.route-seg.is-direct::before { background: repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 10px); }
-.route-seg.is-relay::before { background: var(--warn); }
-.route-seg.is-off::before { background: repeating-linear-gradient(90deg, var(--text-3) 0 3px, transparent 3px 7px); opacity: .7; }
-.route-seg > span { position: absolute; left: 0; right: 0; top: -11px; font-size: 12px; color: var(--text-2); text-align: center; white-space: nowrap; }
-.route-seg .x { position: absolute; left: 50%; top: 5px; display: grid; place-items: center; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; color: var(--text-3); background: var(--card); box-shadow: 0 0 0 1px var(--ctl-edge); }
-.route-seg i { position: absolute; top: 11px; left: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); animation: flow 1.4s linear infinite; }
-.route-seg.is-relay i { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-bg); }
-.route-seg i + i { animation-delay: -.7s; }
-@keyframes flow { from { left: 4px; opacity: 0; } 15%, 85% { opacity: 1; } to { left: calc(100% - 10px); opacity: 0; } }
-.route-note { margin-top: 12px; font-size: 12px; line-height: 1.55; color: var(--text-2); }
-.route-note b { font-weight: 600; color: var(--text); }
-.route-note.is-warn { padding: 9px 11px; border-radius: 8px; color: var(--text); background: var(--warn-bg); }
-
 /* ── 空状态：说清楚这里会出现什么、现在能做什么 ── */
 .empty { display: grid; justify-items: center; gap: 4px; padding: 40px 24px 44px; border-radius: 10px; text-align: center; background: var(--card); box-shadow: var(--card-shadow); }
 .empty-ic { display: grid; place-items: center; width: 27px; height: 27px; margin-bottom: 14px; color: var(--text); }
