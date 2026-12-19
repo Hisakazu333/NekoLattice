@@ -1,11 +1,11 @@
-/* 设置 · 设备与配对：照原型 PANE_BODY.devices。可信设备列表、解除配对（先确认）、本机指纹都是真实数据；
-   配对核对码由两边的设备钥匙算出（trusted_devices.rs pairing_code_for_values），没有有效期。 */
+/* 设置 · 设备与配对：照原型 PANE_BODY.devices。可信设备列表、解除配对（先确认）、本机指纹都是真实数据。
+   宿主还没有「只允许附近设备发起配对」和「重置设备身份」，不放进来。 */
 import { useState } from "react";
 import { useAppContext } from "../context/AppContext";
 import { useNav } from "../shell/nav";
 import { ago, groupFingerprint, useDeviceViews, type DeviceView } from "../shell/model";
 import { Art, Ic } from "../ui/icons";
-import { AlwaysTag, Group, PlannedTag, Row } from "../ui/lattice";
+import { Group, Row } from "../ui/lattice";
 import { ConfirmRow, useCopy } from "./parts";
 
 function TrustedRow({ device, confirming, onConfirm }: {
@@ -76,16 +76,11 @@ export function DevicesPane() {
           ))
           : <Row title={t("还没有可信设备")} sub={t("配对后对方会出现在这里")} />}
       </Group>
-      <Group title={t("配对")}>
-        <Row title={t("允许附近的设备向我发起配对")}><PlannedTag /></Row>
-        <Row title={t("核对方式")} sub={t("两边显示同一组 6 位码才接受")}><AlwaysTag /></Row>
-      </Group>
       <Group title={t("这台电脑的身份")}>
         <div className="row">
           <div className="row-main"><strong>{t("设备指纹")}</strong><span className="mono">{fingerprint ? groupFingerprint(fingerprint) : "—"}</span></div>
           <button type="button" className="btn" disabled={!fingerprint} onClick={() => copy(fingerprint, "已复制设备指纹")}><Ic name="copy" size="sm" />{t("复制")}</button>
         </div>
-        <Row title={t("重置设备身份")} sub={t("所有设备都要重新配对")}><PlannedTag /></Row>
       </Group>
     </>
   );

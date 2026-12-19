@@ -6,18 +6,15 @@ import type { IconName } from "../ui/icons";
 
 export type PageId = string;
 
+/** 设置分类：只放现在真能改的东西。原型里的 AI 与应用在侧栏「接入」页管理；
+    算力与工具、通知、高级还没有后端，等做了再加回来，不放一页灰掉的开关。 */
 export const PANES = [
   ["general", "通用", "gear"],
   ["transfer", "收发文件", "down"],
   ["network", "网络与连接", "globe"],
   ["devices", "设备与配对", "link"],
   ["workspace", "远程工作区", "folderOpen"],
-  ["bridge", "AI 与应用", "bot"],
-  ["caps", "算力与工具", "chip"],
-  ["notify", "通知", "bell"],
-  ["privacy", "隐私与安全", "lock"],
-  ["storage", "存储", "disk"],
-  ["advanced", "高级", "sliders"],
+  ["storage", "存储与记录", "disk"],
   ["about", "关于 NekoLattice", "logo"]
 ] as const;
 export type PaneId = (typeof PANES)[number][0];

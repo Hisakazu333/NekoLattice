@@ -1,8 +1,10 @@
 /* 打开着的远程工作区：照原型 wsPage()。上面是对方设备和「终端 / 断开」，接着是位置栏、文件列表 + 预览栏，
    终端打开时贴在最下面。全部走 remote_access_* 真实命令，没有示例文件和假输出。
    远程工作区只走局域网 TCP（对方的 REMOTE_ACCESS_PORT），所以没有原型里的 n0 中继提示。
-   对方掉线时这一页不卸载：编辑器只读、改动类按钮停用，顶上说明修改还在；有没保存的修改时，离开这一页先问。 */
+   对方掉线时这一页不卸载：编辑器只读、改动类按钮停用，顶上说明修改还在；有没保存的修改时，离开这一页、关窗口先问。 */
 import { useCallback, useEffect, useState, type MouseEvent } from "react";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { isTauriRuntime } from "../../tauri";
 import { useAppContext } from "../../context/AppContext";
 import { useNav } from "../../shell/nav";
 import type { DeviceView } from "../../shell/model";
@@ -22,12 +24,25 @@ export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceV
   const { t } = useAppContext();
   const { go, toast, setLeaveGuard } = useNav();
   const ws = useWorkspace({ deviceId: device.id, deviceName: device.name, online: device.online, t, toast });
-  const { guard } = ws;
+  const { guard, hasUnsaved } = ws;
   // 侧栏、命令面板、后退换页面时，有没保存的修改就先在预览栏问一下
   useEffect(() => {
     setLeaveGuard(guard);
     return () => setLeaveGuard(null);
   }, [guard, setLeaveGuard]);
+  // 关窗口也一样：拦下关闭，选「放弃修改」后才真的关
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    const win = getCurrentWindow();
+    let disposed = false;
+    let unlisten: (() => void) | undefined;
+    void win.onCloseRequested((event) => {
+      if (!hasUnsaved()) return;
+      event.preventDefault();
+      guard(() => { void win.destroy(); });
+    }).then((stop) => { if (disposed) stop(); else unlisten = stop; });
+    return () => { disposed = true; unlisten?.(); };
+  }, [guard, hasUnsaved]);
   const root = ws.rootLabel || rootHint || t("共享文件夹");
   const [termOpen, setTermOpen] = useState(false);
   /** 对方没有允许远程终端：按钮换成原型的「终端未开放」 */

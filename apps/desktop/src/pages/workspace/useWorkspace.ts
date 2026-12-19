@@ -1,6 +1,6 @@
 /* 远程工作区的文件部分：打开共享文件夹、进出目录、选中并读取文本、编辑保存、新建文件夹、重命名、删除。
    每类请求带序号，晚回来的旧结果直接丢掉。没保存的修改不会被悄悄丢掉：
-   - 换文件、换目录、断开、离开这一页（WorkspaceView 注册的导航守卫）前先在预览栏问一下；
+   - 换文件、换目录、断开、离开这一页、关窗口（WorkspaceView 注册的守卫）前先在预览栏问一下；
    - 保存失败不动编辑器，失败原因留在保存按钮上方，修改还在；
    - 对方离线时编辑器只读、不能保存和改动文件，修改留着，重新上线后列一遍目录就能接着保存；
    - 对方那边把正在改的文件删了或改了名，刷新目录时也保留这份修改（保存会按原路径重新建）。 */
@@ -58,10 +58,8 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
   const putFile = useCallback((next: RemoteTextFile | null) => { fileRef.current = next; setFile(next); }, []);
   const putDraft = useCallback((next: string) => { draftRef.current = next; setDraft(next); }, []);
   const putSel = useCallback((next: string | null) => { selRef.current = next; setSelPath(next); }, []);
-  /** 读 ref 而不是 state：在回调里拿到的总是最新的修改 */
-  function hasUnsaved() {
-    return Boolean(fileRef.current && draftRef.current !== fileRef.current.content);
-  }
+  /** 读 ref 而不是 state：在回调里拿到的总是最新的修改；引用不变，可以放进 effect 依赖 */
+  const hasUnsaved = useCallback(() => Boolean(fileRef.current && draftRef.current !== fileRef.current.content), []);
 
   const resetFile = useCallback(() => {
     fileReq.current += 1;
@@ -131,7 +129,7 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
     } finally {
       if (id === dirReq.current) setListing(false);
     }
-  }, [deviceId, resetFile, selectFile, toast]);
+  }, [deviceId, hasUnsaved, resetFile, selectFile, toast]);
 
   useEffect(() => {
     let active = true;
@@ -183,7 +181,7 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
     }
     proceed();
     return false;
-  }, []);
+  }, [hasUnsaved]);
 
   // 离线时不去问对方（顶上已经说明离线），点了也不会把正在看的文件换掉
   const navigate = useCallback((path: string) => {
@@ -313,7 +311,8 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
     navigate,
     select,
     save,
-    guard
+    guard,
+    hasUnsaved
   };
 }
 

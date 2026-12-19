@@ -1,5 +1,6 @@
 /* 设置：盖在主区上的一页，照原型 renderPrefs()。左边搜索 + 分类，右边标题 + 当前分类的内容。
-   Esc 关闭由 App.tsx 处理；各分类的内容在同目录的 *Pane(s).tsx 里，全部接真实设置，没做的标「规划中」。 */
+   Esc 关闭由 App.tsx 处理；各分类的内容在同目录的 *Pane(s).tsx 里，只放现在真能改的设置。
+   搜索除了分类名，也按分类里各项设置的名字找（比如搜「端口」会找到「网络与连接」）。 */
 import { useRef, useState, type ReactNode } from "react";
 import { useAppContext } from "../context/AppContext";
 import { PANES, useNav, type PaneId } from "../shell/nav";
@@ -8,9 +9,8 @@ import type { IconName } from "../ui/icons";
 import { GeneralPane, TransferPane } from "./GeneralPanes";
 import { NetworkPane } from "./NetworkPane";
 import { DevicesPane } from "./DevicesPane";
-import { BridgePane, WorkspacePane } from "./SharePanes";
-import { AdvancedPane, CapsPane, NotifyPane } from "./PlannedPanes";
-import { PrivacyPane, StoragePane } from "./DataPanes";
+import { WorkspacePane } from "./SharePanes";
+import { StoragePane } from "./DataPanes";
 import { AboutPane } from "./AboutPane";
 
 const BODY: Record<PaneId, () => ReactNode> = {
@@ -19,13 +19,19 @@ const BODY: Record<PaneId, () => ReactNode> = {
   network: () => <NetworkPane />,
   devices: () => <DevicesPane />,
   workspace: () => <WorkspacePane />,
-  bridge: () => <BridgePane />,
-  caps: () => <CapsPane />,
-  notify: () => <NotifyPane />,
-  privacy: () => <PrivacyPane />,
   storage: () => <StoragePane />,
-  advanced: () => <AdvancedPane />,
   about: () => <AboutPane />
+};
+
+/** 每个分类里的设置项名字（和面板里的行标题一致），搜索时一起匹配 */
+const FIELDS: Record<PaneId, readonly string[]> = {
+  general: ["外观", "动态效果", "语言", "名称"],
+  transfer: ["保存位置", "按发送设备分子文件夹", "可信设备发来的东西", "收到文字时复制到剪贴板"],
+  network: ["端口", "局域网收件码", "跨网收件", "跨网收件码", "发送限速", "连接诊断"],
+  devices: ["可信设备", "配对新设备", "设备指纹"],
+  workspace: ["共享文件夹", "远程终端"],
+  storage: ["收到的文件", "传输记录", "资料包导入区"],
+  about: ["检查更新", "发布说明", "第三方许可"]
 };
 
 export function Prefs() {
@@ -34,7 +40,8 @@ export function Prefs() {
   const [query, setQuery] = useState("");
   const bodyRef = useRef<HTMLDivElement>(null);
   const q = query.trim().toLowerCase();
-  const shown = PANES.filter(([, label]) => !q || t(label).toLowerCase().includes(q) || label.includes(q));
+  const matches = (text: string) => t(text).toLowerCase().includes(q) || text.includes(q);
+  const shown = PANES.filter(([key, label]) => !q || matches(label) || FIELDS[key].some(matches));
   const title = PANES.find(([key]) => key === nav.pane)?.[1] ?? "";
 
   const pick = (pane: PaneId) => {
@@ -48,13 +55,19 @@ export function Prefs() {
         <label className="prefs-find">
           <Ic name="search" size="sm" />
           <span className="sr">{t("搜索设置")}</span>
-          <input id="prefsFind" placeholder={t("搜索设置")} value={query} onChange={(event) => setQuery(event.target.value)} />
+          <input
+            id="prefsFind"
+            placeholder={t("搜索设置")}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => { if (event.key === "Enter" && shown[0]) pick(shown[0][0]); }}
+          />
         </label>
         <nav className="prefs-nav" aria-label={t("设置分类")}>
           {shown.length
             ? shown.map(([key, label, icon], index) => (
               <div key={key} style={{ display: "contents" }}>
-                {(key === "about" || (index > 0 && (key === "workspace" || key === "notify"))) && <div className="pref-gap" />}
+                {index > 0 && (key === "workspace" || key === "storage" || key === "about") && <div className="pref-gap" />}
                 <button type="button" className="pref-item" aria-current={nav.pane === key ? "page" : undefined} onClick={() => pick(key)}>
                   {icon === "logo" ? <LogoMark size={22} radius={6} /> : <span className="tile"><Ic name={icon as IconName} /></span>}
                   <span>{t(label)}</span>

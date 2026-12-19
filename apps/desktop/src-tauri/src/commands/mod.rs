@@ -136,6 +136,7 @@ mod local_bridge;
 mod receive;
 mod remote_access;
 mod remote_access_host;
+mod project_links;
 mod send;
 mod settings;
 
@@ -146,6 +147,7 @@ pub(crate) use local_bridge::*;
 pub(crate) use receive::*;
 pub(crate) use remote_access::*;
 pub(crate) use remote_access_host::*;
+pub(crate) use project_links::*;
 pub(crate) use send::*;
 pub(crate) use settings::*;
 

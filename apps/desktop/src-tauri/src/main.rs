@@ -50,6 +50,7 @@ pub fn run() {
             commands::set_receive_policy,
             commands::set_device_name,
             commands::open_path,
+            commands::open_project_page,
             commands::start_receive_once,
             commands::stop_receive_once,
             commands::cancel_current_transfer,

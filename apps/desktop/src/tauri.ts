@@ -32,6 +32,7 @@ type CommandName =
   | "set_receive_policy"
   | "set_device_name"
   | "open_path"
+  | "open_project_page"
   | "start_receive_once"
   | "stop_receive_once"
   | "cancel_current_transfer"

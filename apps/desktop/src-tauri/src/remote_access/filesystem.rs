@@ -1,9 +1,11 @@
-use std::fs::{self, File, OpenOptions};
-use std::io::{Read, Seek, SeekFrom, Write};
+use std::fs::{self, File};
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Component, Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 use super::types::{DirectoryEntry, DirectoryEntryKind, MAX_FILE_CHUNK_BYTES, MAX_FILE_READ_BYTES};
+
+mod atomic_write;
 
 const MAX_DIRECTORY_ENTRIES: usize = 4_000;
 
@@ -153,12 +155,8 @@ impl RemoteFileSystem {
         if !truncate && offset > current_length {
             return Err("写入位置不能跳过文件现有内容".to_string());
         }
-        let mut options = OpenOptions::new();
-        options.write(true).create(true).truncate(truncate);
-        let mut file = options.open(path).map_err(display_io_error)?;
-        file.seek(SeekFrom::Start(offset))
-            .map_err(display_io_error)?;
-        file.write_all(bytes).map_err(display_io_error)
+        // 不在原文件上截断再写：先写临时文件再整个替换，目标电脑上读这个文件的程序不会看到半截内容
+        atomic_write::write_file_atomically(&path, offset, truncate, bytes)
     }
 
     pub fn create_directory(&self, relative_path: &str) -> Result<(), String> {

@@ -1,21 +1,22 @@
-/* 设置 · 通用、收发文件：照原型 PANE_BODY.general / transfer。
-   能改的都接宿主真实设置；宿主还没有的开关（开机启动、同名文件处理、收完之后、大文件先问）标「规划中」。 */
+/* 设置 · 通用、收发文件：照原型 PANE_BODY.general / transfer，只放宿主真能改的设置。
+   保存位置、来件规则写宿主配置；收件开着时改保存位置会静默重开收件让它马上生效（AppContext.reopenReceive），
+   正在收东西时不让改。开机启动、同名文件处理这些宿主还没有的不放进来。 */
 import { useAppContext } from "../context/AppContext";
 import type { ReceivePolicyMode } from "../context/helpers";
 import { LOCALE_OPTIONS, type Locale } from "../i18n";
+import { toggleReceive } from "../shell/actions";
 import { FolderTile } from "../ui/icons";
-import { AlwaysTag, Group, PlannedTag, Row, Select, Seg, Switch } from "../ui/lattice";
+import { Group, Row, Select, Seg, Switch } from "../ui/lattice";
 import { setMotionPref, setThemePref, themePrefOf, useLocalPrefs, type MotionPref, type ThemePref } from "./localPrefs";
-import { stagingDir, trayName } from "./parts";
 
 export function GeneralPane() {
   const ctx = useAppContext();
   const { t } = ctx;
   const local = useLocalPrefs();
-  const tray = t(trayName(ctx.snapshot?.device_identity.platform));
   const themes: ReadonlyArray<readonly [ThemePref, string]> = [["system", t("跟随系统")], ["light", t("浅色")], ["dark", t("深色")]];
   const motions: ReadonlyArray<readonly [MotionPref, string]> = [["system", t("跟随系统")], ["reduce", t("减少")]];
   const locales = LOCALE_OPTIONS.map((option) => [option.id, option.label] as const);
+  const savedName = ctx.snapshot?.device_name ?? "";
 
   return (
     <>
@@ -31,25 +32,27 @@ export function GeneralPane() {
         </Row>
       </Group>
       <Group title={t("这台电脑")}>
-        <Row title={t("名称")}>
+        <Row title={t("名称")} sub={t("配对和发文件时别的设备看到的名字")}>
           <label>
             <span className="sr">{t("名称")}</span>
             <input
               className="input input--text"
               value={ctx.deviceNameInput}
               maxLength={32}
-              disabled={ctx.busy === "device-name"}
+              disabled={ctx.busy === "device-name" || !ctx.snapshot}
               onChange={(event) => ctx.setDeviceNameInput(event.target.value)}
-              onBlur={() => void ctx.saveDeviceName()}
-              onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }}
+              onBlur={() => { if (ctx.deviceNameInput.trim()) void ctx.saveDeviceName(); else ctx.setDeviceNameInput(savedName); }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.currentTarget.blur();
+                // Esc 先撤回这次输入，不连带关掉设置
+                if (event.key === "Escape" && ctx.deviceNameInput !== savedName) {
+                  event.stopPropagation();
+                  ctx.setDeviceNameInput(savedName);
+                }
+              }}
             />
           </label>
         </Row>
-      </Group>
-      <Group title={t("启动与后台")}>
-        <Row title={t("开机时启动 NekoLattice")}><PlannedTag /></Row>
-        <Row title={t("关闭窗口后继续收件")}><PlannedTag /></Row>
-        <Row title={t("在{place}显示图标", { place: tray })}><PlannedTag /></Row>
       </Group>
     </>
   );
@@ -60,50 +63,46 @@ export function TransferPane() {
   const { t } = ctx;
   const organize = ctx.snapshot?.organize_receive_by_device ?? false;
   const policy: ReceivePolicyMode = ctx.receivePolicy;
-  const askNew: "ask" | "auto" = policy === "auto_accept_trusted" ? "auto" : "ask";
-  const staged = ctx.stagedBundles.filter((bundle) => bundle.staging_status === "saved");
-  const stageDir = stagingDir(ctx.stagedBundles[0]?.staging_path);
   const busy = ctx.busy !== null;
+  const receiving = ctx.receiveSession !== null;
+  const policies: ReadonlyArray<readonly [ReceivePolicyMode, string]> = [
+    ["always_ask", t("每次问我")],
+    ["auto_accept_trusted", t("直接收下")],
+    ["block_all", t("一律拒收")]
+  ];
 
   return (
     <>
-      <Group title={t("保存")}>
+      <Group title={t("保存")} foot={ctx.receiveInFlight ? t("正在接收，收完再改保存位置。") : undefined}>
         <div className="row">
           <div className="row-lead">
             <FolderTile />
             <div className="row-main"><strong>{t("保存位置")}</strong><span className="mono">{ctx.receiveDir || "—"}</span></div>
           </div>
-          <button type="button" className="btn" disabled={busy || !ctx.snapshot} onClick={() => void ctx.chooseReceiveDir()}>{t("更改…")}</button>
+          <div className="confirm-actions">
+            <button type="button" className="btn btn--plain" disabled={!ctx.receiveDir} onClick={() => void ctx.openPath(ctx.receiveDir)}>{t("打开")}</button>
+            <button type="button" className="btn" disabled={busy || !ctx.snapshot || ctx.receiveInFlight} onClick={() => void ctx.chooseReceiveDir()}>{t("更改…")}</button>
+          </div>
         </div>
         <Row title={t("按发送设备分子文件夹")} sub={t("每台设备的文件放进以它命名的文件夹")}>
           <Switch on={organize} label={t("按发送设备分子文件夹")} disabled={busy || !ctx.snapshot} onChange={(next) => void ctx.updateOrganizeByDevice(next)} />
         </Row>
-        <Row title={t("遇到同名文件")}><PlannedTag /></Row>
-        <Row title={t("收完之后")}><PlannedTag /></Row>
       </Group>
-      <Group title={t("来件规则")} foot={policy === "block_all" ? t("现在拒收所有来件，去「这台电脑」或这里改回来。") : t("对所有可信设备生效；没配对的设备发来的总是先问你。")}>
+      <Group
+        title={t("来件")}
+        foot={policy === "block_all" ? t("谁发来的都会直接拒收。") : t("没配对的设备发来的总是先问你。")}
+      >
+        {!receiving && (
+          <Row title={t("收件已关")} sub={t("别的设备现在发不过来")}>
+            <button type="button" className="btn" disabled={busy} onClick={() => void toggleReceive(ctx)}>{t("打开收件")}</button>
+          </Row>
+        )}
         <Row title={t("可信设备发来的东西")}>
-          {policy === "block_all"
-            ? <button type="button" className="btn" disabled={busy} onClick={() => void ctx.updateReceivePolicy("always_ask")}>{t("恢复收件")}</button>
-            : <Seg label={t("可信设备发来的东西")} items={[["ask", t("每次问我")], ["auto", t("直接收下")]] as const} value={askNew} disabled={busy} onChange={(next) => void ctx.updateReceivePolicy(next === "auto" ? "auto_accept_trusted" : "always_ask")} />}
+          <Seg label={t("可信设备发来的东西")} items={policies} value={policy} disabled={busy || !ctx.snapshot} onChange={(next) => void ctx.updateReceivePolicy(next)} />
         </Row>
-        <Row title={t("拒收所有来件")}>
-          <Switch on={policy === "block_all"} label={t("拒收所有来件")} disabled={busy} onChange={(next) => void ctx.updateReceivePolicy(next ? "block_all" : "always_ask")} />
-        </Row>
-        <Row title={t("超过 2 GB 的总是先问我")}><PlannedTag /></Row>
         <Row title={t("收到文字时复制到剪贴板")}>
           <Switch on={ctx.autoCopyTextSnippets} label={t("收到文字时复制到剪贴板")} onChange={ctx.setTextSnippetAutoCopy} />
         </Row>
-      </Group>
-      <Group title={t("资料包")}>
-        <Row title={t("先放进导入区，确认后再导入")}><AlwaysTag /></Row>
-        <Row title={t("导入区")} sub={staged.length ? t("{n} 个资料包等你确认", { n: staged.length }) : t("没有资料包")}>
-          <button type="button" className="btn" disabled={!stageDir} onClick={() => { if (stageDir) void ctx.openPath(stageDir); }}>{t("打开")}</button>
-        </Row>
-      </Group>
-      <Group title={t("可靠性")}>
-        <Row title={t("完整性校验")} sub="SHA-256"><AlwaysTag /></Row>
-        <Row title={t("断点续传")}><AlwaysTag /></Row>
       </Group>
     </>
   );
