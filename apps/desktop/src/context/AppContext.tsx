@@ -17,7 +17,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { readInitialLocale, translate, writeLocale, type Locale } from "../i18n";
 import { listen } from "@tauri-apps/api/event";
 import { bindWindowDragDrop } from "../dragDrop";
-import { checkForUpdate, type UpdateInfo } from "../updateCheck";
+import { useUpdateDomain } from "./updates";
 import { invokeCommand, isTauriRuntime } from "../tauri";
 import {
   bundleImportStrategyLabel,
@@ -148,7 +148,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [transferMetrics, setTransferMetrics] = useState<TransferMetrics>(EMPTY_TRANSFER_METRICS);
-  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
   const nearbyDevicesRef = useRef<DeviceDto[]>([]);
   nearbyDevicesRef.current = nearbyDevices;
 
@@ -258,20 +257,8 @@ const {
     return () => window.clearTimeout(slowRefreshTimer);
   }, []);
 
-  // 应用内更新检查：启动后读 GitHub Releases 最新 tag，有新版本才写 updateInfo
-  // （设置页提示，不自动下载）；检查失败静默，保持「已是最新」显示。
-  useEffect(() => {
-    if (!desktopRuntime) return;
-    let active = true;
-    checkForUpdate()
-      .then((info) => {
-        if (active) setUpdateInfo(info);
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, [desktopRuntime]);
+  // 更新检查：读宿主真实版本，按设置决定启动时是否自动查（见 context/updates.ts）
+  const { appVersion, updateInfo, updateState, checkUpdatesNow } = useUpdateDomain(desktopRuntime);
 
   const hasActiveTransfer = Boolean(transferStatus && shouldShowActiveTransferBar(transferStatus));
 
@@ -821,6 +808,9 @@ const {
   const value: AppContextType = {
     snapshot,
     updateInfo,
+    appVersion,
+    updateState,
+    checkUpdatesNow,
     selectedPaths,
     manualPaths,
     manualBundleType,

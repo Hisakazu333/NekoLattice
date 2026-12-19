@@ -3,6 +3,7 @@ import type {
 } from "./helpers";
 import type { SendOutcome } from "./send";
 import type { UpdateInfo } from "../updateCheck";
+import type { UpdateState } from "./updates";
 import type {
   AppSnapshot, DeviceDto, DiscoveryStatusDto, LocalBridgeAuthorizationDto, LocalBridgePendingActionDto,
   LocalBridgePendingActionResultDto, LocalBridgeRuntimeStatusDto, ManualBundleCreateDto, PendingPairingRequestDto, PendingReceiveOfferDto,
@@ -98,6 +99,9 @@ export interface AppContextType {
   updateOrganizeByDevice: (enabled: boolean) => Promise<void>;
   updateIrohReceiveMode: (mode: "off" | "direct" | "relay") => Promise<void>;
   updateInfo: UpdateInfo | null;
+  appVersion: string | null;
+  updateState: UpdateState;
+  checkUpdatesNow: () => Promise<void>;
   saveDeviceName: () => Promise<void>;
   openPath: (path: string) => Promise<void>;
   scanPaths: (paths?: string[], manual?: string) => Promise<void>;

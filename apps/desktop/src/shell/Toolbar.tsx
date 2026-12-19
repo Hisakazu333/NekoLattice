@@ -1,6 +1,5 @@
 /* 工具栏：照原型 renderToolbar()。后退、页面标题和副标题、⌘K 搜索、发送。 */
 import { useAppContext } from "../context/AppContext";
-import { CURRENT_VERSION } from "../updateCheck";
 import { Ic } from "../ui/icons";
 import { useNav } from "./nav";
 import { buildDevices, osLabel, pendingCount, runningCount, unpairedNearby } from "./model";
@@ -20,7 +19,7 @@ export function Toolbar({ shares, onSend }: { shares: RemoteShare[]; onSend: () 
   let sub = "";
   if (nav.prefsOpen) {
     title = t("设置");
-    sub = `NekoLattice ${CURRENT_VERSION}`;
+    sub = ctx.appVersion ? `NekoLattice ${ctx.appVersion}` : "NekoLattice";
   } else if (nav.page.startsWith("dev:")) {
     const device = devices.find((d) => `dev:${d.id}` === nav.page);
     title = device?.name ?? t("设备");
