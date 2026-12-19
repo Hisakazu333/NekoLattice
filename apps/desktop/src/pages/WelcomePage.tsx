@@ -26,6 +26,8 @@ export function WelcomePage() {
   const barFrom = lastDone.current;
   const barJ = useJust(done);
   useEffect(() => { lastDone.current = done; }, [done]);
+  const named = Boolean(ctx.snapshot?.device_name);
+  const jn = useJust(named);
   const jr = useJust(receiving);
   const jp = useJust(paired);
 
@@ -52,7 +54,7 @@ export function WelcomePage() {
         </div>
       </div>
       <ol className="wel-steps">
-        <li className="wel-step is-done">
+        <li className={cx("wel-step", named && "is-done") + jn}>
           <div className="row-main"><strong>{t("给这台电脑起个名字")}</strong><span>{t("别的设备看到的名字")}</span></div>
           <form onSubmit={(event) => { event.preventDefault(); void ctx.saveDeviceName(); }}>
             <label>

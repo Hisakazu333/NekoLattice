@@ -36,7 +36,7 @@ export function Sidebar({ shares }: { shares: RemoteShare[] }) {
   const grantedApps = ctx.localBridgeAuthorizations.length;
   const bridgeOn = ctx.localBridgeStatus?.active ?? false;
 
-  const current = (id: PageId) => !nav.prefsOpen && nav.page === id;
+  const current = (id: PageId) => !nav.prefsOpen && (nav.page === id || (id === "history" && nav.page.startsWith("history:")));
   const item = (id: PageId, inner: ReactNode, cls?: string, dropId?: string) => (
     <button
       key={id}
@@ -148,6 +148,7 @@ export function Sidebar({ shares }: { shares: RemoteShare[] }) {
 }
 
 /** 首次打开的三步：起好名字（一直算完成）、打开收件、配对第一台设备 */
-export function welcomeDone(ctx: { receiveSession: unknown; trustedDevices: unknown[] }): number {
-  return 1 + (ctx.receiveSession ? 1 : 0) + (ctx.trustedDevices.length > 0 ? 1 : 0);
+/** 开始使用的三步各自读真实状态：宿主给出了设备名、收件开着、至少有一台可信设备 */
+export function welcomeDone(ctx: { snapshot: { device_name: string } | null; receiveSession: unknown; trustedDevices: unknown[] }): number {
+  return (ctx.snapshot?.device_name ? 1 : 0) + (ctx.receiveSession ? 1 : 0) + (ctx.trustedDevices.length > 0 ? 1 : 0);
 }

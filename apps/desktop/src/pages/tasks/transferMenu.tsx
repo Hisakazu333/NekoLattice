@@ -1,0 +1,97 @@
+/* 一条传输记录的状态标签和「更多」菜单：设备页的往来和「记录」页共用。
+   菜单里都是 AppContext 原有的操作：打开位置、重新发送（发出的）、复制收到的文字、删除记录。 */
+import { useState, type MouseEvent, type ReactNode } from "react";
+import { useAppContext } from "../../context/AppContext";
+import { copyTextToClipboard, errorMessage } from "../../context/helpers";
+import { useNav } from "../../shell/nav";
+import { invokeCommand } from "../../tauri";
+import type { TransferDto } from "../../types";
+import { Ic } from "../../ui/icons";
+import { CtxMenu, type CtxItem } from "../device/CtxMenu";
+import { isOk, isTextSnippet } from "../device/deviceData";
+
+export function TransferState({ transfer }: { transfer: TransferDto }) {
+  const { t } = useAppContext();
+  if (isOk(transfer.status)) return <span className="state-ok"><Ic name="check" size="xs" />{t("已校验")}</span>;
+  if (transfer.status === "failed") {
+    return <span className="state-bad" title={transfer.error_message ?? undefined}><Ic name="alert" size="xs" />{t("失败")}</span>;
+  }
+  if (transfer.status === "cancelled") return <span>{t("已取消")}</span>;
+  if (transfer.status === "declined") return <span className="state-bad"><Ic name="x" size="xs" />{t("对方拒绝")}</span>;
+  return <span>{t("进行中")}</span>;
+}
+
+interface MenuState {
+  x: number;
+  y: number;
+  transfer: TransferDto;
+  anchor: HTMLElement | null;
+}
+
+/** 返回打开菜单的两个入口（右键、行尾按钮）和要渲染的菜单 */
+export function useTransferMenu() {
+  const ctx = useAppContext();
+  const nav = useNav();
+  const { t } = ctx;
+  const [menu, setMenu] = useState<MenuState | null>(null);
+
+  const copyText = async (transfer: TransferDto) => {
+    try {
+      const text = await invokeCommand<string>("read_received_text", { transferId: transfer.id });
+      await copyTextToClipboard(text);
+      nav.toast(t("文本已复制到剪贴板"));
+    } catch (error) {
+      ctx.setError(errorMessage(error));
+    }
+  };
+
+  const itemsFor = (transfer: TransferDto): CtxItem[] => [
+    { icon: "folderOpen", label: t("打开位置"), run: () => void ctx.openTransferLocation(transfer), disabled: ctx.busy === "open" },
+    ...(transfer.direction === "send"
+      ? [{ icon: "send", label: t("重新发送"), run: () => void ctx.resendTransfer(transfer), disabled: ctx.busy === "send" || ctx.busy === "resend" } as const]
+      : []),
+    ...(isTextSnippet(transfer)
+      ? [{ icon: "copy", label: t("复制文本到剪贴板"), run: () => void copyText(transfer) } as const]
+      : []),
+    "-",
+    { icon: "trash", label: t("删除记录"), run: () => void ctx.deleteTransfer(transfer), danger: true }
+  ];
+
+  const open = (x: number, y: number, transfer: TransferDto, anchor: HTMLElement | null) => {
+    if (menu && menu.transfer.id === transfer.id && anchor) { setMenu(null); return; }
+    setMenu({ x, y, transfer, anchor });
+  };
+
+  const rowProps = (transfer: TransferDto) => ({
+    onContextMenu: (event: MouseEvent) => { event.preventDefault(); open(event.clientX, event.clientY, transfer, null); }
+  });
+
+  const moreButton = (transfer: TransferDto): ReactNode => (
+    <button
+      type="button"
+      className="btn btn--plain btn--icon"
+      aria-label={t("更多操作")}
+      aria-haspopup="menu"
+      aria-expanded={menu?.transfer.id === transfer.id}
+      onClick={(event) => {
+        const r = event.currentTarget.getBoundingClientRect();
+        open(r.right - 220, r.bottom + 4, transfer, event.currentTarget);
+      }}
+    >
+      <Ic name="more" />
+    </button>
+  );
+
+  const rendered = menu ? (
+    <CtxMenu
+      title={menu.transfer.root_name || t("未命名传输")}
+      items={itemsFor(menu.transfer)}
+      x={menu.x}
+      y={menu.y}
+      anchor={menu.anchor}
+      onClose={(restoreFocus) => { const anchor = menu.anchor; setMenu(null); if (restoreFocus) anchor?.focus(); }}
+    />
+  ) : null;
+
+  return { rowProps, moreButton, menu: rendered };
+}

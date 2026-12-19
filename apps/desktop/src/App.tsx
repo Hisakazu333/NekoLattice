@@ -27,7 +27,7 @@ import { Prefs } from "./prefs/Prefs";
 function modeFor(page: PageId, prefsOpen: boolean): ComposerMode {
   if (prefsOpen || page === "access" || page === "activity") return "settings";
   if (page.startsWith("ws:")) return "remote";
-  if (page === "history") return "transfers";
+  if (page === "history" || page.startsWith("history:")) return "transfers";
   return "send";
 }
 
@@ -38,11 +38,12 @@ function PageView({ page, shares }: { page: PageId; shares: RemoteShare[] }) {
     const deviceId = page.slice(3);
     return <WorkspacePage key={page} deviceId={deviceId} rootLabel={shares.find((s) => s.deviceId === deviceId)?.rootLabel ?? ""} />;
   }
+  if (page.startsWith("history:")) return <HistoryPage key={page} initial={page.slice(8) === "ai" ? "ai" : "file"} />;
   switch (page) {
     case "welcome": return <WelcomePage />;
     case "activity": return <ActivityPage />;
     case "running": return <RunningPage />;
-    case "history": return <HistoryPage />;
+    case "history": return <HistoryPage key="history" />;
     case "access": return <AccessPage />;
     case "caps": return <CapsPage />;
     case "pair": return <PairPage key="pair" />;

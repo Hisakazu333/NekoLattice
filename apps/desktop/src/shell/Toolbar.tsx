@@ -45,7 +45,7 @@ export function Toolbar({ shares, onSend }: { shares: RemoteShare[]; onSend: () 
       caps: [t("算力与工具"), t("规划中")],
       pair: [t("配对新设备"), t("核对 6 位数字")]
     };
-    [title, sub] = titles[nav.page] ?? ["", ""];
+    [title, sub] = titles[nav.page.startsWith("history:") ? "history" : nav.page] ?? ["", ""];
   }
 
   return (
