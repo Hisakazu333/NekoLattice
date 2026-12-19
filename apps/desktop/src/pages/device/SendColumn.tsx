@@ -103,7 +103,7 @@ function XferCard({ device }: { device: DeviceView }) {
   );
 }
 
-function SendNums({ status, pct }: { status: TransferStatusDto; pct: number }) {
+export function SendNums({ status, pct }: { status: TransferStatusDto; pct: number }) {
   const ctx = useAppContext();
   const { t } = ctx;
   if (status.phase === "connecting") return <span>{t("正在连接…")}</span>;

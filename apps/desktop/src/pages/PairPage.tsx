@@ -23,7 +23,7 @@ export function PairPage({ nearbyId }: { nearbyId?: string }) {
     return (
       <div className="page">
         <Empty
-          icon="wifi"
+          icon="link"
           title={trusted ? t("已经配对过了") : t("它已经不在附近")}
           sub={trusted ? undefined : t("确认两台设备在同一个网络里、对方开着 NekoLattice。")}
           action={trusted

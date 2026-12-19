@@ -27,7 +27,7 @@ export function DevicePage({ id }: { id: string }) {
     return (
       <div className="page">
         <Empty
-          icon="devices"
+          icon="device"
           title={t("这台设备已经不在可信列表里")}
           sub={t("可能已经解除配对。重新配对后会回到侧栏。")}
           action={<button type="button" className="btn" onClick={() => nav.go("pair")}>{t("配对新设备")}</button>}
