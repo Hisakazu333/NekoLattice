@@ -84,7 +84,7 @@ npm --workspace apps/desktop run tauri -- build --bundles $Bundles
 if (-not $NoCopy) {
   $OutputDir = Join-Path $RootDir "release\desktop\$Stamp"
   $BundleDir = Join-Path $env:CARGO_TARGET_DIR "release\bundle"
-  $ExePath = Join-Path $env:CARGO_TARGET_DIR "release\nekolattice.exe"
+  $ExePath = Join-Path $env:CARGO_TARGET_DIR "release\NekoLattice.exe"
 
   New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
 
@@ -100,7 +100,7 @@ if (-not $NoCopy) {
   Write-Host $OutputDir
 
   $InstallerFiles = Get-ChildItem -Path $OutputDir -Recurse -File -Include *.exe,*.msi,*.msix,*.appx |
-    Where-Object { $_.FullName -notlike "*\release\desktop\$Stamp\nekolattice.exe" } |
+    Where-Object { $_.FullName -notlike "*\release\desktop\$Stamp\NekoLattice.exe" } |
     Sort-Object FullName
 
   if ($InstallerFiles.Count -gt 0) {

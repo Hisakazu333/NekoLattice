@@ -94,7 +94,7 @@ npm --workspace apps/desktop run tauri -- build --bundles "$BUNDLES"
 if [[ "$COPY_BUNDLES" -eq 1 ]]; then
   OUTPUT_DIR="$ROOT_DIR/release/desktop/$STAMP"
   BUNDLE_DIR="$CARGO_TARGET_DIR/release/bundle"
-  BINARY_PATH="$CARGO_TARGET_DIR/release/nekolattice"
+  BINARY_PATH="$CARGO_TARGET_DIR/release/NekoLattice"
 
   mkdir -p "$OUTPUT_DIR"
 
