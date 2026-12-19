@@ -17,6 +17,12 @@ export function crossNote(mode: string): string {
   return "只和同一个网络里的设备互发。";
 }
 
+/** 资料包导入区就是暂存目录（资料包所在目录的上一级）；宿主没收过资料包时还没建它 */
+export function stagingDir(path: string | undefined): string | null {
+  if (!path) return null;
+  return path.replace(/[\\/]+$/, "").replace(/[\\/][^\\/]+$/, "") || null;
+}
+
 export function useCopy() {
   const nav = useNav();
   const { t, setError } = useAppContext();

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useAppContext } from "../context/AppContext";
 import { copyTextToClipboard, errorMessage } from "../context/helpers";
 import { artFor, crossMode, osLabel, unpairedNearby } from "../shell/model";
+import { buildDiscoveryCopy } from "../networkPermissionHints";
 import { useNav } from "../shell/nav";
 import { invokeCommand } from "../tauri";
 import { Art, Ic } from "../ui/icons";
@@ -35,6 +36,8 @@ export function PairPage({ nearbyId }: { nearbyId?: string }) {
   }
 
   const nearby = unpairedNearby(ctx.trustedDevices, ctx.nearbyDevices);
+  // 附近没人时按发现服务的真实状态给排查提示（同一局域网、系统网络权限、改用收件码）
+  const discovery = buildDiscoveryCopy(ctx.discoveryStatus, nearby.length, ctx.snapshot?.device_identity.platform);
   return (
     <div className="page narrow">
       {ctx.pendingPairingRequest && <IncomingPairCard request={ctx.pendingPairingRequest} />}
@@ -52,8 +55,8 @@ export function PairPage({ nearbyId }: { nearbyId?: string }) {
           {nearby.length === 0 && (
             <div className="row">
               <div className="row-main">
-                <strong>{t("附近还没有发现别的设备")}</strong>
-                <span>{t("两台设备要在同一个网络里，并且都开着 NekoLattice。")}</span>
+                <strong>{discovery.isError ? t(discovery.emptyTitle) : t("附近还没有发现别的设备")}</strong>
+                <span>{t(discovery.emptyBody || "两台设备要在同一个网络里，并且都开着 NekoLattice。")}</span>
               </div>
             </div>
           )}

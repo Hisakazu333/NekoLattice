@@ -22,6 +22,7 @@ import { AccessPage } from "./pages/AccessPage";
 import { CapsPage } from "./pages/CapsPage";
 import { WorkspacePage } from "./pages/WorkspacePage";
 import { Prefs } from "./prefs/Prefs";
+import { useApplyLocalPrefs } from "./prefs/localPrefs";
 
 /** AppContext 的刷新节奏按大类走：设置和 AI 与应用要本机接入的明细，远程工作区单独，其余都要设备和记录 */
 function modeFor(page: PageId, prefsOpen: boolean): ComposerMode {
@@ -60,6 +61,7 @@ function Shell() {
   const shares = useRemoteShares(onlineTrusted);
   const send = useSendAction(() => nav.setPaletteOpen(true, ctx.t("发送文件给")));
   const { setMode } = ctx;
+  useApplyLocalPrefs(ctx.setAppearance);
 
   useEffect(() => {
     document.documentElement.dataset.runtime = isTauriRuntime() ? "tauri" : "web";

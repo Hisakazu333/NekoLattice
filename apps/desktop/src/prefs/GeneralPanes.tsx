@@ -6,7 +6,7 @@ import { LOCALE_OPTIONS, type Locale } from "../i18n";
 import { FolderTile } from "../ui/icons";
 import { AlwaysTag, Group, PlannedTag, Row, Select, Seg, Switch } from "../ui/lattice";
 import { setMotionPref, setThemePref, themePrefOf, useLocalPrefs, type MotionPref, type ThemePref } from "./localPrefs";
-import { trayName } from "./parts";
+import { stagingDir, trayName } from "./parts";
 
 export function GeneralPane() {
   const ctx = useAppContext();
@@ -31,7 +31,7 @@ export function GeneralPane() {
         </Row>
       </Group>
       <Group title={t("这台电脑")}>
-        <Row title={t("名称")} sub={t("配对和收件时对方看到的名字")}>
+        <Row title={t("名称")}>
           <label>
             <span className="sr">{t("名称")}</span>
             <input
@@ -53,12 +53,6 @@ export function GeneralPane() {
       </Group>
     </>
   );
-}
-
-/** 导入区就是资料包暂存目录；没有资料包时宿主还没建它，就不给打开 */
-function stagingDir(path: string | undefined): string | null {
-  if (!path) return null;
-  return path.replace(/[\\/]+$/, "").replace(/[\\/][^\\/]+$/, "") || null;
 }
 
 export function TransferPane() {

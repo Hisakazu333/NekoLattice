@@ -678,6 +678,7 @@ const {
     try {
       await invokeCommand<void>("clear_transfer_history");
       setSelectedTransferId(null);
+      setToast("已清空传输记录");
       await refreshTransfers();
     } catch (nextError) {
       setError(errorMessage(nextError));

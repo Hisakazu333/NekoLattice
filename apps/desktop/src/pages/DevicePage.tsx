@@ -110,7 +110,6 @@ function GrantsCard({ device, confirming, onConfirming }: {
   const unpair = async () => {
     if (!device.trusted) return;
     await ctx.forgetTrustedDevice(device.trusted);
-    nav.toast(t("已和 {name} 解除配对", { name: device.name }), { icon: "info" });
     nav.go("self");
   };
 

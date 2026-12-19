@@ -70,7 +70,7 @@ export function NetworkPane() {
     <>
       <Group title={t("局域网")}>
         <Row title={t("在局域网里可以被发现")} sub={ctx.snapshot?.discovery_enabled === false ? t("只能用收件码找到你") : undefined}>
-          {ctx.snapshot?.discovery_enabled === false ? <PlannedTag /> : <AlwaysTag />}
+          {ctx.snapshot?.discovery_enabled === false ? <span className="tag">{t("已关闭")}</span> : <AlwaysTag />}
         </Row>
         <Row title={t("端口")} sub={session ? t("收件开着时不能改，先关掉收件") : undefined}>
           <label>
