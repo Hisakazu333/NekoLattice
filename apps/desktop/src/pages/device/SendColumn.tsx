@@ -1,5 +1,6 @@
 /* 设备页左栏「发给它」：投递区、正在传（原型 xferCard）、排队等发，往来记录在 HistoryCard。
    拖到投递区的文件由 AppContext 的原生拖放按 data-device-drop-id 直接发给这台设备。 */
+import { useState } from "react";
 import { useAppContext } from "../../context/AppContext";
 import { pickAndSend } from "../../shell/actions";
 import { ago, fmt, type DeviceView } from "../../shell/model";
@@ -11,11 +12,15 @@ import { Ic, Thumb } from "../../ui/icons";
 import { cx } from "../../ui/lattice";
 import { etaText, sendTo } from "./deviceData";
 import { HistoryCard } from "./HistoryCard";
+import { BundleSendCard } from "./BundleSend";
+import { CtxMenu } from "./CtxMenu";
 
 export function SendColumn({ device, history }: { device: DeviceView; history: TransferDto[] }) {
+  const [bundleOpen, setBundleOpen] = useState(false);
   return (
     <>
-      <DropZone device={device} />
+      <DropZone device={device} onBundle={() => setBundleOpen(true)} />
+      {bundleOpen && device.nearby && <BundleSendCard target={device.nearby} name={device.name} onClose={() => setBundleOpen(false)} />}
       <XferCard device={device} />
       <QueueCard device={device} />
       <HistoryCard device={device} history={history} />
@@ -27,10 +32,11 @@ const DropArt = () => (
   <div className="drop-art"><Thumb name="a.pdf" /><Thumb name="a.fig" /><Thumb name="a.zip" /></div>
 );
 
-function DropZone({ device }: { device: DeviceView }) {
+function DropZone({ device, onBundle }: { device: DeviceView; onBundle: () => void }) {
   const ctx = useAppContext();
   const { t } = ctx;
   const target = device.nearby;
+  const [menu, setMenu] = useState<{ x: number; y: number; anchor: HTMLElement } | null>(null);
 
   if (!target) {
     const seen = device.lastSeenMs ? ago(device.lastSeenMs) : "";
@@ -54,7 +60,36 @@ function DropZone({ device }: { device: DeviceView }) {
         <h3>{t("把文件拖到这里，发给 {name}", { name: device.name })}</h3>
         <p>{before}<kbd>{keyLabel("V")}</kbd>{after}</p>
       </div>
-      <button type="button" className="btn" onClick={() => void pickAndSend(ctx, target)}>{t("选择文件…")}</button>
+      <div className="confirm-actions">
+        <button type="button" className="btn" onClick={() => void pickAndSend(ctx, target)}>{t("选择文件…")}</button>
+        <button
+          type="button"
+          className="btn btn--icon"
+          aria-label={t("更多发送方式")}
+          aria-haspopup="menu"
+          aria-expanded={menu !== null}
+          onClick={(event) => {
+            if (menu) { setMenu(null); return; }
+            const r = event.currentTarget.getBoundingClientRect();
+            setMenu({ x: r.right - 220, y: r.bottom + 4, anchor: event.currentTarget });
+          }}
+        >
+          <Ic name="more" />
+        </button>
+      </div>
+      {menu && (
+        <CtxMenu
+          title={t("发给 {name}", { name: device.name })}
+          x={menu.x}
+          y={menu.y}
+          anchor={menu.anchor}
+          items={[
+            { icon: "folderOpen", label: t("选择文件夹…"), run: () => void pickAndSend(ctx, target, "folders") },
+            { icon: "send", label: t("打包成资料包发送…"), run: onBundle }
+          ]}
+          onClose={(restoreFocus) => { const anchor = menu.anchor; setMenu(null); if (restoreFocus) anchor.focus(); }}
+        />
+      )}
     </div>
   );
 }

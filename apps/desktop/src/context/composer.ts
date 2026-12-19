@@ -21,7 +21,7 @@ export function useComposerDomain(deps: ComposerDeps) {
 
   const [manualBundleSourcePath, setManualBundleSourcePath] = useState("");
 
-  const [manualBundleSourceApp, setManualBundleSourceApp] = useState("NekoDrop");
+  const [manualBundleSourceApp, setManualBundleSourceApp] = useState("NekoLattice");
 
   const [manualBundleDisplayName, setManualBundleDisplayName] = useState("");
 
@@ -74,11 +74,12 @@ export function useComposerDomain(deps: ComposerDeps) {
     }
   }
 
-  async function createManualBundleForSend() {
+  /** 把来源文件夹打包成资料包放进暂存区，返回它；由调用方决定发给谁（设备页直接发给那台设备） */
+  async function createManualBundleForSend(): Promise<ManualBundleCreateDto | null> {
     const sourcePath = manualBundleSourcePath.trim();
     if (!sourcePath) {
       setError("选择来源目录");
-      return;
+      return null;
     }
     setBusy("scan");
     setError(null);
@@ -89,14 +90,15 @@ export function useComposerDomain(deps: ComposerDeps) {
           source_path: sourcePath,
           bundle_type: manualBundleType,
           display_name: manualBundleDisplayName.trim() || lastPathSegment(sourcePath),
-          source_app: manualBundleSourceApp.trim() || "NekoDrop"
+          source_app: manualBundleSourceApp.trim() || "NekoLattice"
         }
       });
       setCreatedManualBundle(bundle);
       setToast(`已创建资料包：${bundle.display_name}`);
-      await applyPickedPaths([bundle.staging_path]);
+      return bundle;
     } catch (nextError) {
       setError(errorMessage(nextError));
+      return null;
     } finally {
       setBusy(null);
     }
