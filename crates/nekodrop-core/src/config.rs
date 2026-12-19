@@ -80,11 +80,16 @@ pub struct AppConfig {
     pub remote_access: RemoteAccessHostConfig,
 }
 
+/// 默认收件文件夹（品牌迁移后跟产品名一致）。
+pub const DEFAULT_RECEIVE_DIR: &str = "~/Downloads/NekoLattice";
+/// 品牌迁移前的默认收件文件夹：配置里原样保留着它，说明用户从没改过，读取时换成新的默认值。
+pub const LEGACY_DEFAULT_RECEIVE_DIR: &str = "~/Downloads/NekoDrop";
+
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
             device_name: "这台电脑".to_string(),
-            receive_dir: "~/Downloads/NekoDrop".to_string(),
+            receive_dir: DEFAULT_RECEIVE_DIR.to_string(),
             receive_port: 45821,
             launch_at_login: false,
             tray_enabled: false,

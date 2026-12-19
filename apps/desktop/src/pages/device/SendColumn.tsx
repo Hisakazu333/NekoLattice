@@ -142,7 +142,8 @@ export function SendNums({ status, pct }: { status: TransferStatusDto; pct: numb
   const ctx = useAppContext();
   const { t } = ctx;
   if (status.phase === "connecting") return <span>{t("正在连接…")}</span>;
-  if (status.phase === "waiting_for_decision") return <span>{t("等对方接收")}</span>;
+  if (status.phase === "awaiting_approval") return <span>{t("等对方接收")}</span>;
+  if (status.phase === "retrying") return <span>{t("连接断了，正在重试…")}</span>;
   if (status.phase === "verifying") return <><span><b>{pct}%</b></span><span>{t("正在校验…")}</span></>;
   const metrics = ctx.transferStatus?.direction === "send" ? ctx.transferMetrics : null;
   const speed = metrics?.speedBytesPerSecond ?? null;

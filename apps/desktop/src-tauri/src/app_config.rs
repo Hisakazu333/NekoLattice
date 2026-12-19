@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use nekodrop_core::{AppConfig, ReceivePolicy, RemoteAccessHostConfig};
+use nekodrop_core::{AppConfig, ReceivePolicy, RemoteAccessHostConfig, LEGACY_DEFAULT_RECEIVE_DIR};
 use serde::{Deserialize, Serialize};
 
 use crate::device_identity::app_config_dir;
@@ -52,9 +52,11 @@ fn app_config_from_json(device_name: &str, content: &str) -> Result<AppConfig, S
     }
 
     let default_config = AppConfig::default();
+    let persisted_dir = persisted.receive_dir.trim();
     let mut config = AppConfig {
         device_name: device_name.to_string(),
-        receive_dir: if persisted.receive_dir.trim().is_empty() {
+        // 空值或原封不动的旧默认值（~/Downloads/NekoDrop）都换成新的默认文件夹；用户自己选的保留。
+        receive_dir: if persisted_dir.is_empty() || persisted_dir == LEGACY_DEFAULT_RECEIVE_DIR {
             default_config.receive_dir
         } else {
             persisted.receive_dir
@@ -163,6 +165,40 @@ mod tests {
         );
         assert_eq!(parse_receive_policy("block_all"), ReceivePolicy::BlockAll);
         assert_eq!(parse_receive_policy("unknown"), ReceivePolicy::AlwaysAsk);
+    }
+
+    #[test]
+    fn untouched_legacy_receive_dir_moves_to_the_new_default() {
+        let config_with = |dir: &str| {
+            let json = format!(
+                r#"{{
+  "schema_version": 1,
+  "receive_dir": "{dir}",
+  "launch_at_login": false,
+  "tray_enabled": false,
+  "discovery_enabled": true,
+  "receive_policy": "always_ask"
+}}"#
+            );
+            app_config_from_json("MacBook", &json).unwrap()
+        };
+
+        // 旧默认值原样保留着 = 用户没改过，换成新的默认文件夹
+        assert_eq!(
+            config_with("~/Downloads/NekoDrop").receive_dir,
+            "~/Downloads/NekoLattice"
+        );
+        assert_eq!(config_with("").receive_dir, "~/Downloads/NekoLattice");
+        // 用户自己选的文件夹（哪怕名字里有 NekoDrop）保留
+        assert_eq!(
+            config_with("/Users/me/Downloads/NekoDrop").receive_dir,
+            "/Users/me/Downloads/NekoDrop"
+        );
+        assert_eq!(
+            config_with("~/Documents/收件").receive_dir,
+            "~/Documents/收件"
+        );
+        assert_eq!(AppConfig::default().receive_dir, "~/Downloads/NekoLattice");
     }
 
     #[test]

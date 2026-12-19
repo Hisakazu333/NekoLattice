@@ -4,6 +4,7 @@ import type { AppContextType } from "../context/appContextTypes";
 import type { DeviceDto, TransferDto, TransferStatusDto, TrustedDeviceDto } from "../types";
 import type { ArtId } from "../ui/icons";
 import { isPendingInboxBundle } from "../bundleState";
+import { isTransferActivePhase } from "../context/helpers";
 
 export interface DeviceView {
   id: string;
@@ -78,11 +79,9 @@ export function useDeviceViews(ctx: Pick<AppContextType, "trustedDevices" | "nea
   return buildDevices(ctx.trustedDevices, ctx.nearbyDevices);
 }
 
-/** 宿主上报的传输阶段里，这几个算「正在进行」（其余如 listening、completed、declined 都不算） */
-const ACTIVE_PHASES = new Set(["connecting", "transferring", "verifying", "waiting_for_decision"]);
-
+/** 传输还在进行（等对方确认、重试、传输、校验）；阶段名单在 context/helpers 里和宿主对齐 */
 export function isActiveTransfer(status: TransferStatusDto | null | undefined): status is TransferStatusDto {
-  return Boolean(status && ACTIVE_PHASES.has(status.phase));
+  return Boolean(status && isTransferActivePhase(status.phase));
 }
 
 /** 等你决定：来件、配对请求、应用发来的操作、待导入的资料包 */

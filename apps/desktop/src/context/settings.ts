@@ -22,7 +22,7 @@ export function useSettingsDomain(deps: SettingsDeps) {
 
   const [sendLimitInput, setSendLimitInput] = useState("0");
 
-  const [receiveDir, setReceiveDir] = useState("~/Downloads/NekoDrop");
+  const [receiveDir, setReceiveDir] = useState("~/Downloads/NekoLattice");
 
   const [snapshot, setSnapshot] = useState<AppSnapshot | null>(null);
 

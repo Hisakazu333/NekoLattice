@@ -163,8 +163,14 @@ export function lastPathSegment(path: string) {
   return normalized.split("/").filter(Boolean).pop() ?? path;
 }
 
-export function isReceiveTransferActivePhase(phase: string): boolean {
-  return ["connecting", "transferring", "waiting_for_decision"].includes(phase);
+/** 宿主上报的传输阶段里算「正在进行」的（名字以宿主 commands/*.rs 实际发出的为准）：
+    等对方确认、已接受、重试、传输、校验都算；listening、completed、failed、declined、blocked、expired 不算。 */
+const ACTIVE_TRANSFER_PHASES = new Set([
+  "connecting", "awaiting_approval", "accepted", "auto_accepted", "retrying", "transferring", "verifying"
+]);
+
+export function isTransferActivePhase(phase: string): boolean {
+  return ACTIVE_TRANSFER_PHASES.has(phase);
 }
 
 export function isCancelMessage(msg: string): boolean {

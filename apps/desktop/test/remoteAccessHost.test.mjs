@@ -4,9 +4,13 @@ import { test } from "node:test";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-const hostSettings = read("../src/components/RemoteAccessHostSettings.tsx");
-const settingsView = read("../src/components/SettingsView.tsx");
-const workspaceView = read("../src/components/RemoteWorkspaceView.tsx");
+const hostSettings = read("../src/prefs/SharePanes.tsx");
+const prefsSource = read("../src/prefs/Prefs.tsx");
+const workspacePage = read("../src/pages/WorkspacePage.tsx");
+const workspaceView = read("../src/pages/workspace/WorkspaceView.tsx");
+const workspaceHook = read("../src/pages/workspace/useWorkspace.ts");
+const workspaceTypes = read("../src/pages/workspace/types.ts");
+const openToYouCard = read("../src/pages/device/OpenToYouCard.tsx");
 const tauriSource = read("../src/tauri.ts");
 const mainRust = read("../src-tauri/src/main.rs");
 const hostCommands = read("../src-tauri/src/commands/remote_access_host.rs");
@@ -36,19 +40,27 @@ test("controller can no longer choose or see the target's root path", () => {
   assert.doesNotMatch(remoteTypes, /SelectWorkspaceRoot/);
   assert.doesNotMatch(controllerCommands, /remote_access_set_workspace_root/);
   assert.doesNotMatch(tauriSource, /remote_access_set_workspace_root/);
-  assert.doesNotMatch(workspaceView, /RemoteWorkspaceRootPicker|root_path|rootPath/);
+  for (const source of [workspacePage, workspaceView, workspaceHook, workspaceTypes]) {
+    assert.doesNotMatch(source, /RemoteWorkspaceRootPicker|root_path|rootPath/);
+  }
   assert.equal(existsSync(new URL("../src/components/RemoteWorkspaceRootPicker.tsx", import.meta.url)), false);
-  assert.match(workspaceView, /目标电脑需先在设置中开启远程工作区并选择共享文件夹/);
+  // 控制端只拿到共享文件夹的名称；对方没开放时如实显示「关闭」，离线时说明要等它上线
+  assert.match(workspaceTypes, /这里只拿到名称，拿不到对方的绝对路径/);
+  assert.match(openToYouCard, /share\.phase === "open"/);
+  assert.match(openToYouCard, /t\("关闭"\)/);
+  assert.match(workspacePage, /它在局域网里上线后，才能打开共享文件夹/);
 });
 
 test("settings explain the remote access boundary and confirm terminal access", () => {
-  assert.match(settingsView, /<RemoteAccessHostSettings \/>/);
+  assert.match(prefsSource, /workspace: \(\) => <WorkspacePane \/>/);
   assert.match(hostSettings, /配对本身不会授予远程访问/);
   assert.match(hostSettings, /未选择：远程设备无法访问任何文件/);
   assert.match(hostSettings, /不受共享文件夹限制/);
-  // 开启终端前必须确认；总开关关闭时终端开关不可用
-  assert.match(hostSettings, /if \(checked && !window\.confirm\(/);
-  assert.match(hostSettings, /isDisabled=\{!enabled \|\| pending\}/);
+  // 开启终端前必须在页内确认（不用 window.confirm）；总开关关闭时终端开关不可用
+  assert.doesNotMatch(hostSettings, /window\.confirm/);
+  assert.match(hostSettings, /if \(next\) \{ setConfirmTerminal\(true\); return; \}/);
+  assert.match(hostSettings, /t\("确定开放远程终端？"\)/);
+  assert.match(hostSettings, /disabled=\{!on \|\| working \|\| confirmTerminal\}/);
 });
 
 test("turning remote access off revokes the terminal and cancelling the picker stays silent", () => {
