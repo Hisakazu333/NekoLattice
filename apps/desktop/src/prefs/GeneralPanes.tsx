@@ -1,13 +1,48 @@
-/* 设置 · 通用、收发文件：照原型 PANE_BODY.general / transfer，只放宿主真能改的设置。
-   保存位置、来件规则写宿主配置；收件开着时改保存位置会静默重开收件让它马上生效（AppContext.reopenReceive），
-   正在收东西时不让改。开机启动、同名文件处理这些宿主还没有的不放进来。 */
+/* 设置 · 通用、收发文件：只放真能改、改了马上生效的设置。
+   登录时打开走宿主 get/set_launch_at_login（各系统自己的自启动登记）。
+   保存位置二选一：NekoLattice 自己的文件夹（~/Downloads/NekoLattice，没有就建）或自己选的文件夹；
+   收件开着时改保存位置会静默重开收件让它马上生效（AppContext.reopenReceive），正在收东西时不让改。 */
+import { useEffect, useState } from "react";
 import { useAppContext } from "../context/AppContext";
+import { errorMessage } from "../context/helpers";
+import { invokeCommand, isTauriRuntime } from "../tauri";
+import { tildePath } from "../pages/device/deviceData";
 import type { ReceivePolicyMode } from "../context/helpers";
 import { LOCALE_OPTIONS, type Locale } from "../i18n";
 import { toggleReceive } from "../shell/actions";
 import { FolderTile } from "../ui/icons";
-import { Group, Row, Select, Seg, Switch } from "../ui/lattice";
-import { setMotionPref, setThemePref, themePrefOf, useLocalPrefs, type MotionPref, type ThemePref } from "./localPrefs";
+import { Group, Row, Select, Seg, Switch, cx } from "../ui/lattice";
+import { setMotionPref, setOpenAfterReceive, setThemePref, themePrefOf, useLocalPrefs, type MotionPref, type ThemePref } from "./localPrefs";
+
+/** 登录时打开：先读系统里现在登记没登记，改完再读一次，显示的永远是系统里的真实状态 */
+function LaunchRow() {
+  const ctx = useAppContext();
+  const { t } = ctx;
+  const [on, setOn] = useState<boolean | null>(null);
+  const [working, setWorking] = useState(false);
+
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    invokeCommand<boolean>("get_launch_at_login").then(setOn).catch(() => setOn(null));
+  }, []);
+
+  const change = async (next: boolean) => {
+    setWorking(true);
+    try {
+      setOn(await invokeCommand<boolean>("set_launch_at_login", { enabled: next }));
+    } catch (error) {
+      ctx.setError(errorMessage(error));
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  return (
+    <Row title={t("登录时打开 NekoLattice")} sub={t("开机登录后自动打开，收件开关保持上次的状态")}>
+      <Switch on={on ?? false} label={t("登录时打开 NekoLattice")} disabled={on === null || working} onChange={(next) => void change(next)} />
+    </Row>
+  );
+}
 
 export function GeneralPane() {
   const ctx = useAppContext();
@@ -30,6 +65,9 @@ export function GeneralPane() {
         <Row title={t("语言")}>
           <Select<Locale> label={t("语言")} value={ctx.locale} options={locales} onChange={ctx.setLocale} />
         </Row>
+      </Group>
+      <Group title={t("启动")}>
+        <LaunchRow />
       </Group>
       <Group title={t("这台电脑")}>
         <Row title={t("名称")} sub={t("配对和发文件时别的设备看到的名字")}>
@@ -65,6 +103,10 @@ export function TransferPane() {
   const policy: ReceivePolicyMode = ctx.receivePolicy;
   const busy = ctx.busy !== null;
   const receiving = ctx.receiveSession !== null;
+  const local = useLocalPrefs();
+  const dir = ctx.receiveDir || ctx.snapshot?.receive_dir || "";
+  const isDefault = ctx.snapshot?.receive_dir_is_default ?? true;
+  const folderLocked = busy || !ctx.snapshot || ctx.receiveInFlight;
   const policies: ReadonlyArray<readonly [ReceivePolicyMode, string]> = [
     ["always_ask", t("每次问我")],
     ["auto_accept_trusted", t("直接收下")],
@@ -74,18 +116,33 @@ export function TransferPane() {
   return (
     <>
       <Group title={t("保存")} foot={ctx.receiveInFlight ? t("正在接收，收完再改保存位置。") : undefined}>
-        <div className="row">
+        <Row title={t("收到的文件存到")}>
+          <Seg
+            label={t("收到的文件存到")}
+            items={[["default", t("NekoLattice 文件夹")], ["custom", t("自己选的文件夹…")]] as const}
+            value={isDefault ? "default" : "custom"}
+            disabled={folderLocked}
+            onChange={(next) => void (next === "default" ? ctx.resetReceiveDir() : ctx.chooseReceiveDir())}
+          />
+        </Row>
+        <div className={cx("row", "reveal")} key={isDefault ? "default" : "custom"}>
           <div className="row-lead">
             <FolderTile />
-            <div className="row-main"><strong>{t("保存位置")}</strong><span className="mono">{ctx.receiveDir || "—"}</span></div>
+            <div className="row-main">
+              <strong>{isDefault ? t("NekoLattice 文件夹") : t("自己选的文件夹")}</strong>
+              <span className="mono">{tildePath(dir) || "—"}</span>
+            </div>
           </div>
           <div className="confirm-actions">
-            <button type="button" className="btn btn--plain" disabled={!ctx.receiveDir} onClick={() => void ctx.openPath(ctx.receiveDir)}>{t("打开")}</button>
-            <button type="button" className="btn" disabled={busy || !ctx.snapshot || ctx.receiveInFlight} onClick={() => void ctx.chooseReceiveDir()}>{t("更改…")}</button>
+            <button type="button" className="btn btn--plain" disabled={!dir} onClick={() => void ctx.openPath(dir)}>{t("打开")}</button>
+            {!isDefault && <button type="button" className="btn" disabled={folderLocked} onClick={() => void ctx.chooseReceiveDir()}>{t("换一个…")}</button>}
           </div>
         </div>
-        <Row title={t("按发送设备分子文件夹")} sub={t("每台设备的文件放进以它命名的文件夹")}>
-          <Switch on={organize} label={t("按发送设备分子文件夹")} disabled={busy || !ctx.snapshot} onChange={(next) => void ctx.updateOrganizeByDevice(next)} />
+        <Row title={t("按发送设备分文件夹")} sub={t("每台设备发来的放进以它命名的文件夹")}>
+          <Switch on={organize} label={t("按发送设备分文件夹")} disabled={busy || !ctx.snapshot} onChange={(next) => void ctx.updateOrganizeByDevice(next)} />
+        </Row>
+        <Row title={t("收完后打开所在文件夹")}>
+          <Switch on={local.openAfterReceive} label={t("收完后打开所在文件夹")} onChange={setOpenAfterReceive} />
         </Row>
       </Group>
       <Group

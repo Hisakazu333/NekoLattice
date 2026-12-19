@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use mdns_sd::{ResolvedService, ServiceDaemon, ServiceEvent, ServiceInfo};
 use nekodrop_core::{Device, DeviceId, DevicePlatform, DeviceTrustState};
 
-use crate::app_config::AppConfig;
+use nekodrop_core::AppConfig;
 use crate::app_state::{ActiveReceiveSession, AppState, DiscoveryStatusState};
 use crate::device_identity::LocalDeviceIdentity;
 use crate::network::primary_lan_ip;

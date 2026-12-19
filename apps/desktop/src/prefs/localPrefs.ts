@@ -1,4 +1,4 @@
-/* 只存在本机界面里的两项偏好：外观是否跟随系统、动态效果。
+/* 只存在本机界面里的偏好：外观是否跟随系统、动态效果、收完后要不要打开所在文件夹。
    外观的浅色 / 深色仍由 AppContext 的 appearance 落地；选「跟随系统」时这里盯着系统主题，变了就同步过去。
    动态效果写到 <html data-motion>，motion.css 和 nav.tsx 的 motionOn() 都读它。 */
 import { useEffect, useSyncExternalStore } from "react";
@@ -9,6 +9,7 @@ export type MotionPref = "system" | "reduce";
 
 const FOLLOW_SYSTEM_KEY = "nekolattice.themeFollowSystem";
 const MOTION_KEY = "nekolattice.motion";
+const OPEN_AFTER_RECEIVE_KEY = "nekolattice.openAfterReceive";
 
 function readFlag(key: string): string | null {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -20,11 +21,12 @@ function writeFlag(key: string, value: string) {
 
 let followSystem = readFlag(FOLLOW_SYSTEM_KEY) === "1";
 let motion: MotionPref = readFlag(MOTION_KEY) === "reduce" ? "reduce" : "system";
+let openAfterReceive = readFlag(OPEN_AFTER_RECEIVE_KEY) === "1";
 const listeners = new Set<() => void>();
-let snapshot = { followSystem, motion };
+let snapshot = { followSystem, motion, openAfterReceive };
 
 function publish() {
-  snapshot = { followSystem, motion };
+  snapshot = { followSystem, motion, openAfterReceive };
   listeners.forEach((listener) => listener());
 }
 
@@ -56,6 +58,13 @@ export function setThemePref(next: ThemePref, setAppearance: (mode: AppearanceMo
 export function setMotionPref(next: MotionPref) {
   motion = next;
   writeFlag(MOTION_KEY, next);
+  publish();
+}
+
+/** 收完一批文件后自动在访达 / 资源管理器里打开它们所在的文件夹 */
+export function setOpenAfterReceive(next: boolean) {
+  openAfterReceive = next;
+  writeFlag(OPEN_AFTER_RECEIVE_KEY, next ? "1" : "0");
   publish();
 }
 

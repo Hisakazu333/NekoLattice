@@ -1,14 +1,15 @@
-/* 设置 · 网络与连接：照原型 PANE_BODY.network，只放宿主真能改的。
+/* 设置 · 网络与连接：只放宿主真能改的。
+   「让附近的设备发现这台电脑」控制局域网广播（宿主 set_discovery_enabled，两秒内生效）。
    端口、跨网收件写宿主配置；收件开着时改了会静默重开收件让它马上生效，正在收东西时不让改。
+   收件码不在这里重复：要用收件码互发去「配对新设备」页。
    连接诊断调宿主的收件端口诊断（只查本机端口和局域网地址，不连外网）。
    跨网收件选「经中继」时必须保留「IP 和连接时间对 n0 公共中继可见」的披露。 */
 import { useState } from "react";
 import { useAppContext } from "../context/AppContext";
-import { toggleReceive } from "../shell/actions";
 import { crossMode, type CrossMode } from "../shell/model";
 import { Spinner } from "../ui/icons";
-import { Group, Row, Seg } from "../ui/lattice";
-import { CodeBox, OkRow, crossNote } from "./parts";
+import { Group, Row, Seg, Switch } from "../ui/lattice";
+import { OkRow, crossNote } from "./parts";
 
 type LimitChoice = "none" | "10" | "50" | "custom";
 const LIMIT_KBPS: Record<Exclude<LimitChoice, "custom">, number> = { none: 0, "10": 10 * 1024, "50": 50 * 1024 };
@@ -73,9 +74,17 @@ export function NetworkPane() {
   const limitItems: ReadonlyArray<readonly [LimitChoice, string]> = [["none", t("不限")], ["10", "10 MB/s"], ["50", "50 MB/s"]];
   const savedPort = String(ctx.snapshot?.receive_port ?? "");
 
+  const visible = ctx.snapshot?.discovery_enabled ?? true;
+
   return (
     <>
-      <Group title={t("局域网")} foot={locked ? t("正在接收，收完再改端口和跨网收件。") : undefined}>
+      <Group
+        title={t("局域网")}
+        foot={locked ? t("正在接收，收完再改端口和跨网收件。") : visible ? undefined : t("关掉后，没配对的设备找不到这台电脑；已经配对的设备还能按记住的地址发过来。")}
+      >
+        <Row title={t("让附近的设备发现这台电脑")} sub={t("同一个网络里的设备会在「附近」看到它")}>
+          <Switch on={visible} label={t("让附近的设备发现这台电脑")} disabled={busy || !ctx.snapshot} onChange={(next) => void ctx.updateDiscoveryEnabled(next)} />
+        </Row>
         <Row title={t("端口")} sub={session ? t("改了会重新打开收件") : undefined}>
           <label>
             <span className="sr">{t("端口")}</span>
@@ -97,21 +106,14 @@ export function NetworkPane() {
             />
           </label>
         </Row>
-        {session?.connection_code
-          ? <CodeBox title={t("局域网收件码")} code={session.connection_code} done="已复制局域网收件码" />
-          : (
-            <Row title={t("局域网收件码")} sub={t("打开收件后才有")}>
-              <button type="button" className="btn" disabled={busy} onClick={() => void toggleReceive(ctx)}>{t("打开收件")}</button>
-            </Row>
-          )}
       </Group>
       <Group title={t("跨网收件")} foot={t(crossNote(cross))}>
-        <Row title={t("不在同一个网络时")}>
+        <Row
+          title={t("不在同一个网络时")}
+          sub={cross !== "off" && session && !session.irohConnectionCode ? t("跨网收件没有启动成功，关掉收件再打开试试") : undefined}
+        >
           <Seg label={t("跨网收件")} items={crossItems} value={cross} disabled={busy || locked} onChange={(next) => void ctx.updateIrohReceiveMode(next)} />
         </Row>
-        {cross !== "off" && (session?.irohConnectionCode
-          ? <CodeBox title={t("跨网收件码")} code={session.irohConnectionCode} done="已复制跨网收件码" />
-          : <Row title={t("跨网收件码")} sub={session ? t("跨网收件没有启动成功，关掉收件再打开试试") : t("打开收件后才有")} />)}
       </Group>
       <Group title={t("速度")}>
         <Row title={t("发送限速")} sub={limit === "custom" ? t("当前 {kbps} KB/s", { kbps: kbps ?? 0 }) : undefined}>

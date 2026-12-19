@@ -101,6 +101,12 @@ export function shortDir(path: string): string {
   return parts.slice(-2).join("/") || path;
 }
 
+/** 完整路径，但把用户主目录写成 ~，例如 ~/Downloads/NekoLattice */
+export function tildePath(path: string): string {
+  const unix = (path || "").replace(/\\/g, "/");
+  return unix.replace(/^(\/Users\/[^/]+|\/home\/[^/]+|[A-Za-z]:\/Users\/[^/]+)(?=\/|$)/, "~");
+}
+
 export function sameFingerprint(a: string | null | undefined, b: string | null | undefined): boolean {
   const clean = (value: string | null | undefined) => (value || "").replace(/[^0-9a-z]/gi, "").toUpperCase();
   return clean(a) === clean(b);

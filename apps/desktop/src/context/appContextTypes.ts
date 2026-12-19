@@ -100,6 +100,7 @@ export interface AppContextType {
   setSendLimitInput: (value: string) => void;
   saveSendLimit: (overrideKbps?: number) => Promise<void>;
   updateOrganizeByDevice: (enabled: boolean) => Promise<void>;
+  updateDiscoveryEnabled: (enabled: boolean) => Promise<void>;
   updateIrohReceiveMode: (mode: "off" | "direct" | "relay") => Promise<void>;
   updateInfo: UpdateInfo | null;
   appVersion: string | null;

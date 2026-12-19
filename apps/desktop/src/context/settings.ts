@@ -160,7 +160,22 @@ export function useSettingsDomain(deps: SettingsDeps) {
       setSnapshot((current) =>
         current ? { ...current, organize_receive_by_device: enabled } : current
       );
-      setToast(enabled ? "接收将按设备归档到子目录" : "接收不再按设备归档");
+      setToast(enabled ? "收到的文件会按设备分文件夹" : "收到的文件不再按设备分文件夹");
+    } catch (nextError) {
+      setError(errorMessage(nextError));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /** 让附近的设备发现这台电脑：关掉后发现服务停止广播，宿主两秒内生效 */
+  async function updateDiscoveryEnabled(enabled: boolean) {
+    setBusy("receive-policy");
+    setError(null);
+    try {
+      await invokeCommand<void>("set_discovery_enabled", { enabled });
+      setSnapshot((current) => (current ? { ...current, discovery_enabled: enabled } : current));
+      setToast(enabled ? "附近的设备能发现这台电脑了" : "附近的设备不会再发现这台电脑");
     } catch (nextError) {
       setError(errorMessage(nextError));
     } finally {
@@ -224,7 +239,7 @@ export function useSettingsDomain(deps: SettingsDeps) {
   return {
     snapshot, receiveDir, bindPort, receivePolicy, deviceNameInput,
     setReceiveDir, setBindPort, setReceivePolicy, setDeviceNameInput,
-    refreshSnapshot, chooseReceiveDir, resetReceiveDir, saveReceivePort, sendLimitInput, setSendLimitInput, saveSendLimit, updateOrganizeByDevice, updateIrohReceiveMode,
+    refreshSnapshot, chooseReceiveDir, resetReceiveDir, saveReceivePort, sendLimitInput, setSendLimitInput, saveSendLimit, updateOrganizeByDevice, updateDiscoveryEnabled, updateIrohReceiveMode,
     updateReceivePolicy, saveDeviceName, openPath,
   };
 }

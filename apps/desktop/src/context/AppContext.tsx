@@ -147,7 +147,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
 const {
     snapshot, receiveDir, bindPort, receivePolicy, deviceNameInput,
-    sendLimitInput, setSendLimitInput, saveSendLimit, updateOrganizeByDevice, updateIrohReceiveMode,
+    sendLimitInput, setSendLimitInput, saveSendLimit, updateOrganizeByDevice, updateDiscoveryEnabled, updateIrohReceiveMode,
     setReceiveDir, setBindPort, setReceivePolicy, setDeviceNameInput,
     refreshSnapshot, chooseReceiveDir, resetReceiveDir, saveReceivePort,
     updateReceivePolicy, saveDeviceName, openPath,
@@ -869,7 +869,7 @@ const {
     sendLimitInput,
     setSendLimitInput,
     saveSendLimit,
-    updateOrganizeByDevice, updateIrohReceiveMode,
+    updateOrganizeByDevice, updateDiscoveryEnabled, updateIrohReceiveMode,
     updateReceivePolicy,
     saveDeviceName,
     openPath,
