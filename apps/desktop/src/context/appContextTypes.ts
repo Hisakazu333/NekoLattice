@@ -106,6 +106,7 @@ export interface AppContextType {
   sendFilesToDevice: (device: DeviceDto) => Promise<void>;
   sendCurrentTransfer: (textSnippet?: string) => Promise<SendOutcome>;
   sendDroppedPathsTo: (device: DeviceDto, paths: string[]) => Promise<void>;
+  sendPathsToCode: (code: string, paths: string[]) => Promise<void>;
   sendQueue: QueuedSend[];
   pauseCurrentTransfer: () => Promise<void>;
   resumeQueuedSendById: (id: string) => void;

@@ -57,9 +57,8 @@ export function sendTo(
 ): TransferStatusDto | null {
   const status = ctx.sendTransferStatus;
   if (!status || sendingTarget(ctx) !== id) return null;
-  if (isActiveTransfer(status)) return status;
-  if (status.phase === "completed" && now - status.updated_at_ms < DONE_WINDOW_MS) return status;
-  return null;
+  if (status.phase === "completed") return now - status.updated_at_ms < DONE_WINDOW_MS ? status : null;
+  return isActiveTransfer(status) ? status : null;
 }
 
 /** 正在收的那一项是不是这台设备发来的：在这一页上见过它的来件，或者记录里有它的未完成接收 */

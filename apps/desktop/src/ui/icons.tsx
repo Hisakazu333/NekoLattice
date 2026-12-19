@@ -73,16 +73,19 @@ export function Ring({ p }: { p: number }) {
   return <i className="ring" style={{ "--p": Math.round(p) } as CSSProperties} aria-hidden="true" />;
 }
 
-/** 渐变和插画只挂一次，页面里的 <use href="#art-…"> 都引用这里。 */
+/** 渐变和插画只挂一次，页面里的 <use href="#art-…"> 都引用这里。
+    要放在 .window 外面：.window 是网格，多一个子元素就会占掉侧栏那一格。 */
 export function ArtSprite() {
   return (
-    <>
+    <div style={{ position: "absolute", width: 0, height: 0, overflow: "hidden" }} aria-hidden="true">
       <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true" focusable="false" dangerouslySetInnerHTML={{ __html: DEFS }} />
       <div dangerouslySetInnerHTML={{ __html: SPRITE }} />
-    </>
+    </div>
   );
 }
 
-export function LogoMark({ size = 20, radius = 5 }: { size?: number; radius?: number }) {
-  return <span className="logo-mark" style={{ "--s": `${size}px`, borderRadius: radius } as CSSProperties} aria-hidden="true" />;
+/** radius 不给时用 CSS 默认的 23%（原型的欢迎页、关于页大图标就是这样）。 */
+export function LogoMark({ size = 20, radius }: { size?: number; radius?: number }) {
+  const style = radius === undefined ? { "--s": `${size}px` } : { "--s": `${size}px`, borderRadius: radius };
+  return <span className="logo-mark" style={style as CSSProperties} aria-hidden="true" />;
 }

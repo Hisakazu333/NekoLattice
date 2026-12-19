@@ -1,4 +1,4 @@
-/* 设备页的三个副作用：问对方开放了哪个共享文件夹、读本机共享状态、⌘V 粘贴文字直接发给这台设备。
+/* 设备页的两个副作用：问对方开放了哪个共享文件夹、⌘V 粘贴文字直接发给这台设备。
    都只调用宿主已有的命令。 */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAppContext } from "../../context/AppContext";
@@ -34,28 +34,6 @@ export function useDeviceShare(id: string, online: boolean): ShareState {
   }, [id, online]);
 
   return state;
-}
-
-/** 本机作为被控端的共享状态，对应 Rust `RemoteAccessHostStatus` 里用得到的几项 */
-export interface HostShare {
-  enabled: boolean;
-  shared_root_label: string | null;
-  terminal_enabled: boolean;
-}
-
-export function useHostShare(): HostShare | null {
-  const [status, setStatus] = useState<HostShare | null>(null);
-
-  useEffect(() => {
-    if (!isTauriRuntime()) return;
-    let active = true;
-    invokeCommand<HostShare>("get_remote_access_host_status")
-      .then((next) => { if (active) setStatus(next); })
-      .catch(() => undefined);
-    return () => { active = false; };
-  }, []);
-
-  return status;
 }
 
 const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";

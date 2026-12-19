@@ -221,7 +221,7 @@ const {
   const trimmedConnectionCode = connectionCode.trim();
 
   const {
-    sendQueue, sendInFlightRef, sendCurrentTransfer, sendFilesToDevice, sendDroppedPathsTo,
+    sendQueue, sendInFlightRef, sendCurrentTransfer, sendFilesToDevice, sendDroppedPathsTo, sendPathsToCode,
     pauseCurrentTransfer, resumeQueuedSendById, cancelQueuedSend, clearSendQueue
   } = useSendDomain({
     busy, transferPaths, selectedDevice,
@@ -913,6 +913,7 @@ const {
     sendFilesToDevice,
     sendCurrentTransfer,
     sendDroppedPathsTo,
+    sendPathsToCode,
     sendQueue,
     pauseCurrentTransfer,
     resumeQueuedSendById,

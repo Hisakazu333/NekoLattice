@@ -153,6 +153,14 @@ export function useSendDomain({
     await dispatchSend("device", device.id, payload.join("\n"), `已发送到 ${device.name}`);
   }
 
+  // 按对方的收件码发送（对方不在附近、走跨网时）：同样走队列
+  async function sendPathsToCode(code: string, paths: string[]) {
+    const target = code.trim();
+    const payload = uniquePaths(paths);
+    if (!target || payload.length === 0) return;
+    await dispatchSend("code", target, payload.join("\n"), "发送完成");
+  }
+
   // 空闲时自动出队发送：执行前仅标记 inFlight，完成后再移出，防止崩溃丢失任务
   useEffect(() => {
     if (busy !== null || sendInFlightRef.current || queueFlushInFlight.current) return;
@@ -208,6 +216,6 @@ export function useSendDomain({
   }
 
 
-  return { sendQueue, sendInFlightRef, sendCurrentTransfer, sendFilesToDevice, sendDroppedPathsTo,
+  return { sendQueue, sendInFlightRef, sendCurrentTransfer, sendFilesToDevice, sendDroppedPathsTo, sendPathsToCode,
     pauseCurrentTransfer, resumeQueuedSendById, cancelQueuedSend, clearSendQueue };
 }

@@ -83,8 +83,9 @@ function Shell() {
 
   const flush = nav.page.startsWith("ws:");
   return (
+    <>
+    <ArtSprite />
     <div className="window" id="win">
-      <ArtSprite />
       <Sidebar shares={shares} />
       <section className="main">
         <Toolbar shares={shares} onSend={send} />
@@ -96,6 +97,7 @@ function Shell() {
       </section>
       {nav.paletteOpen && <Palette shares={shares} />}
     </div>
+    </>
   );
 }
 

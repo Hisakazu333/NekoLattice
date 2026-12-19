@@ -31,7 +31,7 @@ export function RouteCard({ device, flowing }: { device: DeviceView; flowing: bo
         {device.online ? (
           <div className="route-seg">{dots}<span>{t("局域网")}</span></div>
         ) : (
-          <div className="route-seg is-off"><span>{t("上次走局域网")}</span><em className="x"><Ic name="x" size="xs" /></em></div>
+          <div className="route-seg is-off"><span>{t("未连接")}</span><em className="x"><Ic name="x" size="xs" /></em></div>
         )}
         <div className="route-node"><Art id={device.art} /><b>{device.name}</b></div>
       </div>

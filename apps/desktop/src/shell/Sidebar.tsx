@@ -86,7 +86,7 @@ export function Sidebar({ shares }: { shares: RemoteShare[] }) {
       <nav className="side-scroll" id="side" ref={navRef}>
         {firstRun && item("welcome", <><Glyph name="spark" /><span className="label">{t("开始使用")}</span><span className="trail">{welcomeDone(ctx)} / 3</span></>)}
         <div className="side-h">{t("这台电脑")}</div>
-        {item("self", <><Art id={selfArt(ctx.snapshot?.device_identity.platform)} /><span className="label">{ctx.snapshot?.device_name ?? ""}<small>{t(receiving ? "收件已开" : "收件已关")}</small></span></>)}
+        {item("self", <><Art id={selfArt(ctx.snapshot?.device_identity.platform)} /><span className="label">{ctx.snapshot?.device_name || t("这台电脑")}<small>{t(receiving ? "收件已开" : "收件已关")}</small></span></>)}
         <div className="side-h">{t("任务")}</div>
         {item("activity", <><Glyph name="inbox" /><span className="label">{t("等你决定")}</span>{pending ? <span className={`badge${badgeJust}`}>{pending}</span> : <span className="trail">{t("无")}</span>}</>)}
         {item("running", <><Glyph name="pulse" /><span className="label">{t("正在运行")}</span><span className="trail">{running || t("无")}</span></>)}
