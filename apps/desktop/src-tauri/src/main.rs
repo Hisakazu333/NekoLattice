@@ -1,5 +1,6 @@
 mod app_config;
 mod app_state;
+mod autostart;
 mod commands;
 mod device_identity;
 mod discovery;
@@ -15,7 +16,7 @@ use app_state::AppState;
 use tauri::Manager;
 
 pub fn run() {
-    let app_state = AppState::new().expect("failed to initialize NekoDrop app state");
+    let app_state = AppState::new().expect("failed to initialize NekoLattice app state");
     tauri::Builder::default()
         .manage(app_state)
         .invoke_handler(tauri::generate_handler![
@@ -36,6 +37,9 @@ pub fn run() {
             commands::set_send_limit,
             commands::set_organize_receive_by_device,
             commands::set_iroh_receive_mode,
+            commands::set_discovery_enabled,
+            autostart::get_launch_at_login,
+            autostart::set_launch_at_login,
             commands::send_paths_to_code,
             commands::send_paths_to_device,
             commands::resend_transfer,
@@ -117,7 +121,7 @@ pub fn run() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running NekoDrop desktop app");
+        .expect("error while running NekoLattice desktop app");
 }
 
 /// 让窗口本身成为磨砂玻璃（macOS NSVisualEffectView / Windows Mica）。

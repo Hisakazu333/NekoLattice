@@ -82,6 +82,21 @@ pub fn set_organize_receive_by_device(
     Ok(())
 }
 
+/// 让附近的设备发现这台电脑（局域网 mDNS 广播）。关掉后发现服务停止广播，
+/// 这台电脑仍能看到别人，已配对的设备也还能按记住的地址发过来。
+#[tauri::command(async)]
+pub fn set_discovery_enabled(state: State<'_, AppState>, enabled: bool) -> Result<(), String> {
+    let mut config = state.config.lock().map_err(|error| error.to_string())?;
+    if config.discovery_enabled == enabled {
+        return Ok(());
+    }
+    let mut next_config = config.clone();
+    next_config.discovery_enabled = enabled;
+    save_app_config(&next_config)?;
+    *config = next_config;
+    Ok(())
+}
+
 #[tauri::command(async)]
 pub fn set_iroh_receive_mode(state: State<'_, AppState>, mode: String) -> Result<(), String> {
     let mode = nekodrop_core::IrohReceiveMode::parse(mode.trim())
