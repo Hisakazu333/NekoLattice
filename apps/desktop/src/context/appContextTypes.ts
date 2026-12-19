@@ -31,6 +31,8 @@ export interface AppContextType {
   nearbyDevices: DeviceDto[];
   discoveryStatus: DiscoveryStatusDto | null;
   receiveSession: ReceiveSessionDto | null;
+  /** 正在收东西（来件等你决定、已接受、传输、校验中）：这时不改保存位置、端口和跨网模式 */
+  receiveInFlight: boolean;
   receiveDiagnostics: ReceivePortDiagnosticsDto | null;
   receiveStatus: string | null;
   receiveReport: ReceiveReportDto | null;
@@ -90,7 +92,6 @@ export interface AppContextType {
   removePath: (path: string) => void;
   clearQueue: () => void;
   chooseReceiveDir: () => Promise<void>;
-  saveReceiveDir: () => Promise<void>;
   saveReceivePort: () => Promise<void>;
   updateReceivePolicy: (policy: ReceivePolicyMode) => Promise<void>;
   sendLimitInput: string;

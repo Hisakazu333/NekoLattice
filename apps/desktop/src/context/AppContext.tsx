@@ -5,7 +5,7 @@ import {
   portFromBindAddr, buildPathPayload, uniquePaths, keepIfEqual, resetTransferMetrics, APPEARANCE_STORAGE_KEY,
   lastPathSegment, isCancelMessage, copyTextToClipboard,
   readTextSnippetAutoCopy, writeTextSnippetAutoCopy,
-  deviceIdAtDropPosition
+  deviceIdAtDropPosition, isTransferActivePhase
 } from "./helpers";
 import { useSettingsDomain } from "./settings";
 import { useComposerDomain } from "./composer";
@@ -66,20 +66,6 @@ import type {
 // 声明和工具函数 / Helper Declarations and Utility Functions
 // ---------------------------------------------------------
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 function isTrustedDeviceState(state: string): boolean {
   return state === "Trusted";
 }
@@ -97,12 +83,9 @@ function trustedDeviceToDeviceDto(device: TrustedDeviceDto): DeviceDto {
   };
 }
 
-
 // ---------------------------------------------------------
 // Context 接口定义 / Context Interface Definition
 // ---------------------------------------------------------
-
-
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
@@ -166,9 +149,11 @@ const {
     snapshot, receiveDir, bindPort, receivePolicy, deviceNameInput,
     sendLimitInput, setSendLimitInput, saveSendLimit, updateOrganizeByDevice, updateIrohReceiveMode,
     setReceiveDir, setBindPort, setReceivePolicy, setDeviceNameInput,
-    refreshSnapshot, chooseReceiveDir, saveReceiveDir, saveReceivePort,
+    refreshSnapshot, chooseReceiveDir, saveReceivePort,
     updateReceivePolicy, saveDeviceName, openPath,
-  } = useSettingsDomain({ setBusy, setError, setToast, refreshReceiveState, receiveSession, parseReceivePortValue });
+  } = useSettingsDomain({
+    setBusy, setError, setToast, parseReceivePortValue, reopenReceive, receiveInFlight
+  });
 
   const {
     selectedPaths, setSelectedPaths, manualPaths, setManualPaths,
@@ -231,8 +216,6 @@ const {
   });
 
   // Native snapshots, events and polling.
-
-
 
   useEffect(() => {
     document.documentElement.dataset.theme = appearance;
@@ -456,7 +439,6 @@ const {
   // 核心 API 调用 / Core API Invocations
   // ---------------------------------------------------------
 
-
   async function refreshReceiveState(options: { includeDiagnostics?: boolean; includeDirectoryState?: boolean } = {}) {
     await Promise.all([
       refreshRealtimeState(),
@@ -529,29 +511,15 @@ const {
     setTransfers((current) => keepIfEqual(current, nextTransfers));
   }
 
-
-
-
-
-
   const applyPickedPathsRef = useRef(applyPickedPaths);
   applyPickedPathsRef.current = applyPickedPaths;
-
-
-
-
-
 
   function parseReceivePortValue(val: string): number | null {
     const parsed = parseInt(val.trim(), 10);
     return isNaN(parsed) || parsed < 1 || parsed > 65535 ? null : parsed;
   }
 
-
-
-
-
-  async function startReceive(options: { receiveDirOverride?: string; receivePortOverride?: number; silent?: boolean } = {}) {
+  async function startReceive(options: { receiveDirOverride?: string; receivePortOverride?: number; silent?: boolean; quiet?: boolean } = {}) {
     const silent = options.silent ?? false;
     const requestedPort = options.receivePortOverride ?? parseReceivePortValue(bindPort);
     if (requestedPort === null) {
@@ -571,13 +539,32 @@ const {
       setReceiveSession(session);
       setBindPort(String(portFromBindAddr(session.bind_addr) ?? requestedPort));
       setReceiveStatus("等待接收中");
-      setToast(silent ? "已自动打开收件" : "收件已打开");
+      if (!options.quiet) setToast(silent ? "已自动打开收件" : "收件已打开");
       await refreshDiagnosticsState();
     } catch (nextError) {
       setError(errorMessage(nextError));
     } finally {
       if (!silent) setBusy(null);
     }
+  }
+
+  /** 有没有正在收的东西（来件等你决定、已接受、传输、校验中）：这时不能为了改设置重开收件 */
+  function receiveInFlight() {
+    return Boolean(pendingReceiveOffer || (receiveTransferStatus && isTransferActivePhase(receiveTransferStatus.phase)));
+  }
+
+  /** 收件服务启动时就定下了保存位置、端口和跨网模式。收件开着时改了它们，静默重开一次收件让新设置马上生效；
+      设置页在 receiveInFlight() 时不让改，所以这里不会打断正在收的东西。 */
+  async function reopenReceive(next: { receiveDir?: string; receivePort?: number } = {}) {
+    if (!receiveSession || receiveInFlight()) return;
+    try {
+      await invokeCommand<void>("stop_receive_once");
+    } catch (nextError) {
+      setError(errorMessage(nextError));
+      return;
+    }
+    setReceiveSession(null);
+    await startReceive({ receiveDirOverride: next.receiveDir, receivePortOverride: next.receivePort, silent: true, quiet: true });
   }
 
   async function stopReceive() {
@@ -789,19 +776,6 @@ const {
   // 本地桥与资料包功能 / Local Bridge & Bundle Functions
   // ---------------------------------------------------------
 
-
-
-
-
-
-
-
-
-
-
-
-
-
   // ---------------------------------------------------------
   // 暴露的值 / Exposed Values
   // ---------------------------------------------------------
@@ -830,6 +804,7 @@ const {
     nearbyDevices,
     discoveryStatus,
     receiveSession,
+    receiveInFlight: receiveInFlight(),
     receiveDiagnostics,
     receiveStatus,
     receiveReport,
@@ -889,7 +864,6 @@ const {
     removePath,
     clearQueue,
     chooseReceiveDir,
-    saveReceiveDir,
     saveReceivePort,
     sendLimitInput,
     setSendLimitInput,

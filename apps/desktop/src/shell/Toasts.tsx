@@ -1,4 +1,5 @@
-/* 提示条：照原型 toast()。AppContext 里的提示和错误也从这里冒出来，出错的那条留得久一些、用红色图标。 */
+/* 提示条：照原型 toast()。AppContext 里的提示和错误也从这里冒出来（经 t() 翻译；宿主报的错没有词条时原样显示），
+   出错的那条留得久一些、用红色图标。 */
 import { useEffect } from "react";
 import { useAppContext } from "../context/AppContext";
 import { Ic } from "../ui/icons";
@@ -11,15 +12,15 @@ export function Toasts() {
 
   useEffect(() => {
     if (!ctxToast) return;
-    nav.toast(ctxToast);
+    nav.toast(t(ctxToast));
     setToast(null);
-  }, [ctxToast, nav, setToast]);
+  }, [ctxToast, nav, setToast, t]);
 
   useEffect(() => {
     if (!error) return;
-    nav.toast(error, { icon: "alert", tone: "error" });
+    nav.toast(t(error), { icon: "alert", tone: "error" });
     setError(null);
-  }, [error, nav, setError]);
+  }, [error, nav, setError, t]);
 
   return (
     <div className="toasts" id="toasts" aria-live="polite">
