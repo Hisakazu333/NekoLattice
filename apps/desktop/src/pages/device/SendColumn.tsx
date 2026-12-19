@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useAppContext } from "../../context/AppContext";
 import { pickAndSend } from "../../shell/actions";
-import { ago, fmt, type DeviceView } from "../../shell/model";
+import { fmt, type DeviceView } from "../../shell/model";
 import { useNav } from "../../shell/nav";
 import { keyLabel } from "../../shell/Sidebar";
 import { progressPercent } from "../../transferProgress";
@@ -39,15 +39,13 @@ function DropZone({ device, onBundle }: { device: DeviceView; onBundle: () => vo
   const [menu, setMenu] = useState<{ x: number; y: number; anchor: HTMLElement } | null>(null);
 
   if (!target) {
-    const seen = device.lastSeenMs ? ago(device.lastSeenMs) : "";
     return (
       <div className="drop is-disabled">
         <DropArt />
         <div>
           <h3>{t("{name} 离线", { name: device.name })}</h3>
-          <p>{seen ? t("{ago}在线", { ago: seen }) : t("还没在附近出现过")}</p>
+          <p>{t("它和这台电脑连上同一个网络、打开 NekoLattice 后，就能把文件拖到这里发给它。")}</p>
         </div>
-        <button type="button" className="btn" disabled>{t("选择文件…")}</button>
       </div>
     );
   }

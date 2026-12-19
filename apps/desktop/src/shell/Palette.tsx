@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAppContext } from "../context/AppContext";
 import { Art, FolderIc, Ic, LogoMark, Thumb, type IconName } from "../ui/icons";
 import { PANES, useNav } from "./nav";
-import { buildDevices, osLabel, pendingCount, runningCount, unpairedNearby, when } from "./model";
+import { ago, buildDevices, osLabel, pendingCount, runningCount, unpairedNearby, when } from "./model";
 import type { RemoteShare } from "./remoteShares";
 import { pickAndSend, toggleReceive } from "./actions";
 import { transferStateText } from "../pages/device/deviceData";
@@ -39,7 +39,7 @@ export function Palette({ shares }: { shares: RemoteShare[] }) {
     const add = (g: string, title: string, s: string, icon: ReactNode, run: () => void, opts: Partial<Cmd> = {}) =>
       cmds.push({ g, t: title, s, icon, run, ...opts });
     const devices = buildDevices(ctx.trustedDevices, ctx.nearbyDevices);
-    devices.forEach((d) => add("设备", d.name, d.online ? t("局域网") : t("离线 · {when}在线", { when: when(d.lastSeenMs) }), <Art id={d.art} />, () => go(`dev:${d.id}`), { kw: d.os }));
+    devices.forEach((d) => add("设备", d.name, d.online ? t("局域网") : t("离线 · {when}在线", { when: ago(d.lastSeenMs, t) }), <Art id={d.art} />, () => go(`dev:${d.id}`), { kw: d.os }));
     unpairedNearby(ctx.trustedDevices, ctx.nearbyDevices).forEach((d) =>
       add("设备", d.name, t("在附近 · 未配对"), <Art id={osLabel(d.platform) === "Windows" ? "art-monitor" : "art-laptop-air"} />, () => go(`near:${d.id}`), { kw: "配对 pair" }));
     shares.forEach((share) => {
@@ -69,7 +69,7 @@ export function Palette({ shares }: { shares: RemoteShare[] }) {
     PANES.forEach(([k, label, icon]) => add("设置", t(label), t("设置"), icon === "logo" ? <LogoMark size={20} radius={5} /> : <Ic name={icon as IconName} />, () => nav.openPrefs(k), { kw: "设置 偏好" }));
     ctx.transfers.slice(0, 200).forEach((item) => {
       const out = item.direction === "send";
-      add("记录", item.root_name, `${t(out ? "发给" : "来自")} ${item.peer_name ?? item.target_host ?? ""} · ${when(item.created_at_ms)}`, <Thumb name={item.root_name} />,
+      add("记录", item.root_name, `${t(out ? "发给" : "来自")} ${item.peer_name ?? item.target_host ?? ""} · ${when(item.created_at_ms, t)}`, <Thumb name={item.root_name} />,
         () => go(item.peer_device_id ? `dev:${item.peer_device_id}` : "history"),
         // 记录按名称、对方、状态都能搜到（"失败"、"对方拒绝"…），三种语言的状态词都算
         { onlyQuery: true, kw: `${transferStateText(item)} ${t(transferStateText(item))}` });

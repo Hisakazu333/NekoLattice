@@ -42,7 +42,7 @@ export function HistoryCard({ device, history }: { device: DeviceView; history: 
               </span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-              <div className="end"><span>{when(transfer.created_at_ms)}</span><TransferState transfer={transfer} /></div>
+              <div className="end"><span>{when(transfer.created_at_ms, t)}</span><TransferState transfer={transfer} /></div>
               {moreButton(transfer)}
             </div>
           </div>

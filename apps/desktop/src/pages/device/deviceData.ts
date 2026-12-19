@@ -1,4 +1,4 @@
-/* 设备页要的派生数据：和这台设备的往来、本周统计、正在发给它 / 正在从它那里收的那一项。
+/* 设备页要的派生数据：和这台设备的往来、正在发给它 / 正在从它那里收的那一项。
    这里只整理 AppContext 里的真实状态，不发命令。 */
 import type { AppContextType } from "../../context/appContextTypes";
 import type { TransferDto, TransferStatusDto } from "../../types";
@@ -25,30 +25,6 @@ export function peerTransfers(transfers: TransferDto[], id: string): TransferDto
   return transfers
     .filter((item) => item.peer_device_id === id)
     .sort((a, b) => b.created_at_ms - a.created_at_ms);
-}
-
-/** 本周从周一零点算起 */
-export function startOfWeek(now = Date.now()): number {
-  const day = new Date(now);
-  day.setHours(0, 0, 0, 0);
-  day.setDate(day.getDate() - ((day.getDay() + 6) % 7));
-  return day.getTime();
-}
-
-export interface WeekStats {
-  count: number;
-  bytes: number;
-  lastMs: number;
-}
-
-export function weekStats(history: TransferDto[], now = Date.now()): WeekStats {
-  const from = startOfWeek(now);
-  const week = history.filter((item) => item.created_at_ms >= from);
-  return {
-    count: week.length,
-    bytes: week.reduce((sum, item) => sum + item.transferred_bytes, 0),
-    lastMs: history[0]?.updated_at_ms ?? 0
-  };
 }
 
 /** 正在发的那一项发给谁：队列里正在执行的条目说了算；直接发送时看当前选中的设备（和侧栏进度环同一口径） */

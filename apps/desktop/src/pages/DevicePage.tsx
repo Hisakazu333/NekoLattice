@@ -81,7 +81,7 @@ function UnpairConfirm({ device, onCancel }: { device: DeviceView; onCancel: () 
 
   return (
     <div
-      className="card unpair rise"
+      className="card unpair"
       role="alertdialog"
       aria-label={t("解除和 {name} 的配对？", { name: device.name })}
       onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); onCancel(); } }}
@@ -118,10 +118,10 @@ function RulesCard({ device }: { device: DeviceView }) {
   const { t } = ctx;
   const host = useHostShare();
   const dir = tildePath(ctx.receiveDir || ctx.snapshot?.receive_dir || "");
-  const receiveOff = !ctx.isReceiving;
+  const receiveOff = ctx.receiveSession === null;
   const policy = receiveOff ? t("收件关着，现在发不过来") : t(POLICY_TEXT[ctx.receivePolicy]);
   const j = useJust(`${ctx.receivePolicy}|${receiveOff}|${host?.enabled}|${host?.shared_root_label}`);
-  const shared = host?.enabled && host.shared_root_label;
+  const shared = host?.enabled ? host.shared_root_label ?? "" : "";
 
   return (
     <div className={`card rules${j}`}>
@@ -141,8 +141,8 @@ function RulesCard({ device }: { device: DeviceView }) {
           <span>
             {shared
               ? host?.terminal_enabled
-                ? t("能打开「{name}」，也能在里面开终端", { name: host.shared_root_label })
-                : t("能打开和修改「{name}」", { name: host.shared_root_label })
+                ? t("能打开「{name}」，也能在里面开终端", { name: shared })
+                : t("能打开和修改「{name}」", { name: shared })
               : t("没有共享文件夹")}
           </span>
         </div>

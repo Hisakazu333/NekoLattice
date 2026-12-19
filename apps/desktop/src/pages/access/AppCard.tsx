@@ -27,7 +27,7 @@ export function AppCard({ auth }: { auth: LocalBridgeAuthorizationDto }) {
   const { t } = ctx;
   const waiting = ctx.localBridgePendingActions.filter((action) => action.client_id === auth.client_id).length;
   const busy = ctx.busy === "open";
-  const used = auth.last_used_at_ms ? t("{ago}用过", { ago: ago(auth.last_used_at_ms) }) : t("还没用过");
+  const used = auth.last_used_at_ms ? t("{ago}用过", { ago: ago(auth.last_used_at_ms, t) }) : t("还没用过");
 
   const revokeAll = async () => {
     for (const scope of auth.scopes) await ctx.revokeLocalBridgeAuthorization(auth, scope);

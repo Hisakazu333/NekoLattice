@@ -29,6 +29,8 @@
 .decide.just .actions { animation-delay: 120ms; }
 .decide.just .decide-h .i, .decide.just .resolved .i { animation: pop 420ms var(--ease) 80ms both; }
 .hero.just .hero-art { animation: pop 520ms var(--ease) both; }
+/* 卡片换了内容（对方开放了什么、规则改了）、解除配对的确认出现：新内容浮上来 */
+.card.just:not(.decide) > :not(.card-h), .unpair { animation: rise var(--d3) var(--ease) both; }
 .bar i.grow { animation: grow-w 600ms var(--ease) both; }
 .toast.is-leaving { animation: toast-out 160ms ease-in forwards; }
 /* 设置换分类：右侧内容浮上来；同一分类里改选项不重播 */

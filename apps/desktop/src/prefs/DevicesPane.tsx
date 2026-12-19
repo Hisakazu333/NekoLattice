@@ -14,7 +14,7 @@ function TrustedRow({ device, confirming, onConfirm }: {
   const ctx = useAppContext();
   const nav = useNav();
   const { t } = ctx;
-  const status = device.online ? `${t("在线")} · ${t("局域网")}` : `${t("离线")} · ${t("{when}在线", { when: ago(device.lastSeenMs) })}`;
+  const status = device.online ? `${t("在线")} · ${t("局域网")}` : `${t("离线")} · ${t("{when}在线", { when: ago(device.lastSeenMs, t) })}`;
 
   const forget = async () => {
     if (!device.trusted) return;

@@ -1,7 +1,7 @@
 /* 界面要的派生数据：把 AppContext 里的可信设备、附近设备、传输状态整理成原型页面用的样子。
    这里只做整理，不发命令；在线与否只看本机是否在局域网里发现了它。 */
 import type { AppContextType } from "../context/appContextTypes";
-import type { DeviceDto, TransferDto, TransferStatusDto, TrustedDeviceDto } from "../types";
+import type { DeviceDto, TransferStatusDto, TrustedDeviceDto } from "../types";
 import type { ArtId } from "../ui/icons";
 import { isPendingInboxBundle } from "../bundleState";
 import { isTransferActivePhase } from "../context/helpers";
@@ -104,11 +104,6 @@ export function startOfToday(now = Date.now()): number {
   const day = new Date(now);
   day.setHours(0, 0, 0, 0);
   return day.getTime();
-}
-
-export function todayCount(transfers: TransferDto[]): number {
-  const from = startOfToday();
-  return transfers.filter((item) => item.created_at_ms >= from).length;
 }
 
 const MB = 1024 * 1024;
