@@ -16,7 +16,6 @@ import { SelfPage } from "./pages/SelfPage";
 import { DevicePage } from "./pages/DevicePage";
 import { PairPage } from "./pages/PairPage";
 import { ActivityPage } from "./pages/ActivityPage";
-import { RunningPage } from "./pages/RunningPage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { AccessPage } from "./pages/AccessPage";
 import { CapsPage } from "./pages/CapsPage";
@@ -24,8 +23,9 @@ import { WorkspacePage } from "./pages/WorkspacePage";
 import { Prefs } from "./prefs/Prefs";
 import { useApplyLocalPrefs } from "./prefs/localPrefs";
 import { useDropHover } from "./shell/dropHover";
+import { useOpenAfterReceive } from "./shell/openAfterReceive";
 
-/** AppContext 的刷新节奏按大类走：设置和 AI 与应用要本机接入的明细，远程工作区单独，其余都要设备和记录 */
+/** AppContext 的刷新节奏按大类走：设置、AI 与应用、进行中要本机接入的明细，远程工作区单独，其余都要设备和记录 */
 function modeFor(page: PageId, prefsOpen: boolean): ComposerMode {
   if (prefsOpen || page === "access" || page === "activity") return "settings";
   if (page.startsWith("ws:")) return "remote";
@@ -44,7 +44,6 @@ function PageView({ page, shares }: { page: PageId; shares: RemoteShare[] }) {
   switch (page) {
     case "welcome": return <WelcomePage />;
     case "activity": return <ActivityPage />;
-    case "running": return <RunningPage />;
     case "history": return <HistoryPage key="history" />;
     case "access": return <AccessPage />;
     case "caps": return <CapsPage />;
@@ -64,6 +63,7 @@ function Shell() {
   const { setMode } = ctx;
   useApplyLocalPrefs(ctx.setAppearance);
   useDropHover();
+  useOpenAfterReceive(ctx);
 
   useEffect(() => {
     document.documentElement.dataset.runtime = isTauriRuntime() ? "tauri" : "web";
