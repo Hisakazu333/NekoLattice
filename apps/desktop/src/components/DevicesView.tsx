@@ -1,13 +1,5 @@
 import React, { useState } from "react";
-import {
-  RiMacbookLine,
-  RiShieldCheckLine,
-  RiKey2Line,
-  RiSendPlane2Line,
-  RiEditLine,
-  RiDeleteBinLine,
-  RiFingerprintLine
-} from "@remixicon/react";
+import { Px } from "../ui/pixelIcon";
 import { Avatar, Button, Chip, Counter, Input } from "@/ui/controls";
 import { ScrollFade, useScrollFade } from "@/ui/scrollFade";
 import { useAppContext } from "../context/AppContext";
@@ -94,12 +86,12 @@ export function DevicesView() {
         <div className="flex items-center gap-2">
           <Button variant="secondary" size="xs" onClick={() => aim(device.id)}>{t("选择")}</Button>
           {trusted ? (
-            <Button variant="primary" size="xs" leadingIcon={RiSendPlane2Line} disabled={busy === "send"}
+            <Button variant="primary" size="xs" leadingIcon={Px.send} disabled={busy === "send"}
               onClick={() => void sendFilesToDevice(device)}>
               {t("发送")}
             </Button>
           ) : (
-            <Button variant="primary" size="xs" leadingIcon={RiKey2Line} disabled={busy === "pair"}
+            <Button variant="primary" size="xs" leadingIcon={Px.key} disabled={busy === "pair"}
               onClick={() => void requestPairing(device)}>
               {t("配对")}
             </Button>
@@ -180,13 +172,13 @@ export function DevicesView() {
         {!renaming && (
           <div className="flex items-center gap-1.5">
             <Button variant="secondary" size="xs" onClick={() => aim(device.device_id)}>{t("选择")}</Button>
-            <Button variant="secondary" size="xs" leadingIcon={RiEditLine} onClick={() => {
+            <Button variant="secondary" size="xs" leadingIcon={Px.pen} onClick={() => {
               setRenamingId(device.device_id);
               setAliasDraft(device.alias ?? "");
             }}>
               {t("备注")}
             </Button>
-            <Button variant="danger" size="xs" leadingIcon={RiDeleteBinLine} onClick={() => void forgetTrustedDevice(device)}>
+            <Button variant="danger" size="xs" leadingIcon={Px.trash} onClick={() => void forgetTrustedDevice(device)}>
               {t("忘记")}
             </Button>
           </div>
@@ -208,7 +200,7 @@ export function DevicesView() {
         <section className="flex flex-col gap-2.5 rounded-2xl border border-border-button-default bg-background-secondary-default p-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <RiMacbookLine className="size-4 text-foreground-icon-primary" aria-hidden />
+              <Px.laptop className="size-4 text-foreground-icon-primary" aria-hidden />
               <span className="text-body-medium text-text-primary">
                 {t("本机 · {name}", { name: snapshot?.device_name ?? t("这台电脑") })}
               </span>
@@ -216,7 +208,7 @@ export function DevicesView() {
             <Chip variant="caption" color="blue">{snapshot?.device_identity.platform ?? "Desktop"}</Chip>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-caption-1-medium text-text-secondary">
-            <RiFingerprintLine className="size-4 shrink-0 text-foreground-icon-tertiary" aria-hidden />
+            <Px.fingerprint className="size-4 shrink-0 text-foreground-icon-tertiary" aria-hidden />
             <span>{t("设备指纹：")}</span>
             <code dir="ltr" className="rounded-md bg-background-tertiary-default px-2 py-0.5 font-mono text-caption-1-medium text-text-primary select-text">
               {snapshot?.device_identity.public_key_fingerprint ?? "—"}
@@ -242,7 +234,7 @@ export function DevicesView() {
 
         <section className="flex flex-col gap-2.5">
           <div className="flex items-center gap-2">
-            <RiShieldCheckLine className="size-4 text-status-lime-text" aria-hidden />
+            <Px.shield className="size-4 text-status-lime-text" aria-hidden />
             <span className="text-body-medium text-text-primary">{t("已配对设备")}</span>
             <Counter>{trustedDevices.length}</Counter>
           </div>

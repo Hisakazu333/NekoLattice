@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { RiCheckboxCircleLine, RiErrorWarningLine } from "@remixicon/react";
+import { Px } from "./ui/pixelIcon";
 import { cx } from "@/ui/controls";
 import { isTauriRuntime } from "./tauri";
 import { AppProvider, useAppContext } from "./context/AppContext";
@@ -114,8 +114,8 @@ function AppContent() {
       <InboxDrawer isOpen={inboxOpen} onClose={() => setInboxOpen(false)} />
       {(error || toast) && (
         <div className="nd-notifications">
-          {error && <div role="alert"><RiErrorWarningLine aria-hidden />{error}</div>}
-          {toast && <div role="status"><RiCheckboxCircleLine aria-hidden />{toast}</div>}
+          {error && <div role="alert"><Px.alert aria-hidden />{error}</div>}
+          {toast && <div role="status"><Px.checkCircle aria-hidden />{toast}</div>}
         </div>
       )}
     </div>

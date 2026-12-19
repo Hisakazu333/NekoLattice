@@ -1,7 +1,5 @@
 import React from "react";
-import {
-  RiFileCopyLine, RiFolder3Line, RiPlugLine, RiDownloadCloud2Line, RiShieldCheckLine
-} from "@remixicon/react";
+import { Px } from "../ui/pixelIcon";
 import {
   Button, ButtonLink, Chip, Input, SegmentedControl, SegmentedControlItem, Switch
 } from "@/ui/controls";
@@ -54,7 +52,7 @@ export function SettingsView() {
                       className="max-w-[220px] truncate rounded-lg bg-background-tertiary-default px-2.5 py-1 font-mono text-caption-1-medium text-text-primary select-text">
                       {receiveSession.connection_code}
                     </code>
-                    <Button variant="secondary" size="xs" leadingIcon={RiFileCopyLine} onClick={() =>
+                    <Button variant="secondary" size="xs" leadingIcon={Px.copy} onClick={() =>
                       void copyTextToClipboard(receiveSession.connection_code)
                         .then(() => setToast?.(t("连接码已复制")))
                         .catch(() => setError?.(t("剪贴板不可用")))
@@ -73,7 +71,7 @@ export function SettingsView() {
                         className="max-w-[220px] truncate rounded-lg bg-background-tertiary-default px-2.5 py-1 font-mono text-caption-1-medium text-text-primary select-text">
                         {receiveSession.irohConnectionCode}
                       </code>
-                      <Button variant="secondary" size="xs" leadingIcon={RiFileCopyLine} onClick={() =>
+                      <Button variant="secondary" size="xs" leadingIcon={Px.copy} onClick={() =>
                         void copyTextToClipboard(receiveSession.irohConnectionCode ?? "")
                           .then(() => setToast?.(t("跨网连接码已复制")))
                           .catch(() => setError?.(t("剪贴板不可用")))
@@ -105,7 +103,7 @@ export function SettingsView() {
                 <div className="max-w-[320px] truncate text-caption-1-medium text-text-tertiary" title={receiveDir}>{receiveDir}</div>
               </div>
               <div className="flex items-center gap-2">
-                <Button variant="secondary" size="xs" leadingIcon={RiFolder3Line} disabled={busy === "pick-receive"}
+                <Button variant="secondary" size="xs" leadingIcon={Px.folder} disabled={busy === "pick-receive"}
                   onClick={() => void chooseReceiveDir()}>{t("更改")}</Button>
                 <Button variant="primary" size="xs" disabled={receiveDir === snapshot?.receive_dir || busy === "pick-receive"}
                   onClick={() => void saveReceiveDir()}>{t("保存")}</Button>
@@ -227,7 +225,7 @@ export function SettingsView() {
               {updateInfo ? (
                 <div className="flex items-center gap-2">
                   <Chip variant="caption" color="lime">{t("新版本 {tag}", { tag: updateInfo.tagName })}</Chip>
-                  <ButtonLink variant="primary" size="xs" leadingIcon={RiDownloadCloud2Line} href={updateInfo.url}
+                  <ButtonLink variant="primary" size="xs" leadingIcon={Px.download} href={updateInfo.url}
                     target="_blank" rel="noopener noreferrer">{t("前往下载")}</ButtonLink>
                 </div>
               ) : (
@@ -239,7 +237,7 @@ export function SettingsView() {
 
         <section className="flex flex-col gap-2.5">
           <div className="flex items-center gap-2">
-            <RiPlugLine className="size-4 text-foreground-icon-primary" aria-hidden />
+            <Px.plug className="size-4 text-foreground-icon-primary" aria-hidden />
             <h3 className="text-body-medium text-text-primary">{t("本地桥 · 本机应用接入")}</h3>
           </div>
           <div className="flex flex-col divide-y divide-separator-border rounded-2xl border border-border-button-default bg-background-secondary-default">
@@ -264,7 +262,7 @@ export function SettingsView() {
               <div className="flex items-center gap-2">
                 <Input aria-label={t("授权码确认")} size="small" placeholder="XXX-XXX" value={localBridgeAuthorizationCode}
                   onChange={setLocalBridgeAuthorizationCode} className="w-[140px]" />
-                <Button variant="primary" size="xs" leadingIcon={RiShieldCheckLine} disabled={!localBridgeAuthorizationCode.trim()}
+                <Button variant="primary" size="xs" leadingIcon={Px.shield} disabled={!localBridgeAuthorizationCode.trim()}
                   onClick={() => void confirmLocalBridgeAuthorization()}>{t("确认授权")}</Button>
               </div>
             </div>

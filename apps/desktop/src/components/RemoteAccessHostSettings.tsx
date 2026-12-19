@@ -1,7 +1,5 @@
 import React, { useEffect, useState } from "react";
-import {
-  RiDeleteBinLine, RiErrorWarningLine, RiFolder3Line, RiShieldCheckLine, RiTerminalBoxLine
-} from "@remixicon/react";
+import { Px } from "../ui/pixelIcon";
 import { Button, Chip, Switch } from "@/ui/controls";
 import { useAppContext } from "../context/AppContext";
 import { errorMessage } from "../context/helpers";
@@ -76,7 +74,7 @@ export function RemoteAccessHostSettings() {
   return (
     <section className="flex flex-col gap-2.5" aria-labelledby="remote-access-host-title">
       <div className="flex items-center gap-2">
-        <RiShieldCheckLine className="size-4 text-foreground-icon-primary" aria-hidden />
+        <Px.shield className="size-4 text-foreground-icon-primary" aria-hidden />
         <h3 id="remote-access-host-title" className="text-body-medium text-text-primary">{t("远程工作区 · 允许被控制")}</h3>
       </div>
       <div className="flex flex-col divide-y divide-separator-border rounded-2xl border border-border-button-default bg-background-secondary-default">
@@ -103,13 +101,13 @@ export function RemoteAccessHostSettings() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="secondary" size="xs" leadingIcon={RiFolder3Line} disabled={!status || pending}
+            <Button variant="secondary" size="xs" leadingIcon={Px.folder} disabled={!status || pending}
               onClick={() => void run("select_remote_access_shared_root", undefined,
                 (previous, next) => (next.shared_root !== previous?.shared_root ? "共享文件夹已更新" : null))}>
               {t("选择文件夹")}
             </Button>
             {status?.shared_root && (
-              <Button variant="secondary" size="xs" leadingIcon={RiDeleteBinLine} disabled={pending}
+              <Button variant="secondary" size="xs" leadingIcon={Px.trash} disabled={pending}
                 onClick={() => void run("clear_remote_access_shared_root", undefined, "已移除共享文件夹")}>
                 {t("移除")}
               </Button>
@@ -120,7 +118,7 @@ export function RemoteAccessHostSettings() {
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="min-w-0 max-w-[420px]">
             <div className="flex items-center gap-1.5 text-body-2-medium text-text-primary">
-              <RiTerminalBoxLine className="size-4 text-foreground-icon-tertiary" aria-hidden />
+              <Px.terminal className="size-4 text-foreground-icon-tertiary" aria-hidden />
               {t("允许远程终端")}
             </div>
             <div className="text-caption-1-medium text-status-rose-text">
@@ -143,7 +141,7 @@ export function RemoteAccessHostSettings() {
 
         {status?.error && (
           <div role="alert" className="flex items-start gap-2 px-4 py-3 text-caption-1-medium text-status-rose-text">
-            <RiErrorWarningLine className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <Px.alert className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span className="min-w-0 break-words">{status.error}</span>
           </div>
         )}

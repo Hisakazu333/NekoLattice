@@ -1,4 +1,4 @@
-import { RiFile3Line, RiPauseLine, RiPlayLine } from "@remixicon/react";
+import { Px } from "../ui/pixelIcon";
 import { Button, CloseButton } from "@/ui/controls";
 import { useAppContext } from "../context/AppContext";
 import { buildTransferProgressViewModel } from "../transferProgress";
@@ -29,7 +29,7 @@ export function TransferTimeline() {
             {active && <progress max={100} value={progress.progressPercent} aria-label={t("发送中")} />}
             {active ? (
               <div className="nd-queue-actions">
-                <Button size="xs" leadingIcon={RiPauseLine} disabled={busy === "cancel-transfer"} onClick={() => void pauseCurrentTransfer()}>{t("暂停")}</Button>
+                <Button size="xs" leadingIcon={Px.pause} disabled={busy === "cancel-transfer"} onClick={() => void pauseCurrentTransfer()}>{t("暂停")}</Button>
                 <CloseButton size="xs" aria-label={t("取消发送")} onClick={() => void cancelCurrentTransfer("send")} />
               </div>
             ) : status.phase === "failed" && latest && (
@@ -39,10 +39,10 @@ export function TransferTimeline() {
         )}
         {sendQueue.map((entry) => (
           <article className="nd-queue-clip" key={entry.id}>
-            <RiFile3Line aria-hidden />
+            <Px.file aria-hidden />
             <strong title={entry.pathsText}>{entry.label}</strong>
             <small>{t(entry.inFlight ? "发送中" : entry.paused ? "已暂停" : "排队中")}</small>
-            {entry.paused && <Button size="xs" leadingIcon={RiPlayLine} onClick={() => resumeQueuedSendById(entry.id)}>{t("继续")}</Button>}
+            {entry.paused && <Button size="xs" leadingIcon={Px.play} onClick={() => resumeQueuedSendById(entry.id)}>{t("继续")}</Button>}
             {!entry.inFlight && <CloseButton size="xs" aria-label={t("移除 {name}", { name: entry.label })} onClick={() => cancelQueuedSend(entry.id)} />}
           </article>
         ))}

@@ -1,8 +1,5 @@
 import React, { useState } from "react";
-import {
-  RiArrowUpLine, RiDownload2Line, RiFileCopyLine, RiCheckLine,
-  RiFolderOpenLine, RiRefreshLine, RiDeleteBinLine, RiSearchLine
-} from "@remixicon/react";
+import { Px } from "../ui/pixelIcon";
 import {
   Button, IconButton, Chip, type ChipColor, Input, SegmentedControl, SegmentedControlItem
 } from "@/ui/controls";
@@ -132,7 +129,7 @@ export function HistoryView() {
               aria-label={t("搜索名称 / 对方 / 状态…")}
               size="small"
               type="search"
-              leadingIcon={RiSearchLine}
+              leadingIcon={Px.search}
               placeholder={t("搜索名称 / 对方 / 状态…")}
               value={query}
               onChange={setQuery}
@@ -141,7 +138,7 @@ export function HistoryView() {
           )}
 
           {transfers.length > 0 && (
-            <Button variant="danger" size="small" leadingIcon={RiDeleteBinLine} onClick={() => void clearTransferHistory()} className="ms-auto">
+            <Button variant="danger" size="small" leadingIcon={Px.trash} onClick={() => void clearTransferHistory()} className="ms-auto">
               {t("清空历史")}
             </Button>
           )}
@@ -170,7 +167,7 @@ export function HistoryView() {
                       <TableCell>
                         <div className="flex min-w-0 items-center gap-2">
                           <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-background-tertiary-default text-foreground-icon-secondary">
-                            {transfer.direction === "send" ? <RiArrowUpLine className="size-3.5" aria-hidden /> : <RiDownload2Line className="size-3.5" aria-hidden />}
+                            {transfer.direction === "send" ? <Px.arrowUp className="size-3.5" aria-hidden /> : <Px.download className="size-3.5" aria-hidden />}
                           </span>
                           <div className="min-w-0">
                             <div className="max-w-[200px] truncate text-body-2-medium text-text-primary">
@@ -195,15 +192,15 @@ export function HistoryView() {
                       <TableCell>
                         <div className="flex items-center gap-1">
                           {isTextSnippet(transfer) && (
-                            <IconButton aria-label={t("复制文本到剪贴板")} icon={copyingId === transfer.id ? RiCheckLine : RiFileCopyLine}
+                            <IconButton aria-label={t("复制文本到剪贴板")} icon={copyingId === transfer.id ? Px.check : Px.copy}
                               size="small" disabled={busy === "open" || copyingId === transfer.id}
                               onClick={() => void copyReceivedText(transfer)} title={t("复制文本到剪贴板")} />
                           )}
-                          <IconButton aria-label={t("打开位置")} icon={RiFolderOpenLine} size="small"
+                          <IconButton aria-label={t("打开位置")} icon={Px.folderOpen} size="small"
                             onClick={() => void openTransferLocation(transfer)} title={t("打开位置")} />
-                          <IconButton aria-label={t("重新发送")} icon={RiRefreshLine} size="small"
+                          <IconButton aria-label={t("重新发送")} icon={Px.refresh} size="small"
                             onClick={() => void resendTransfer(transfer)} title={t("重新发送")} />
-                          <IconButton aria-label={t("删除记录")} icon={RiDeleteBinLine} size="small"
+                          <IconButton aria-label={t("删除记录")} icon={Px.trash} size="small"
                             onClick={() => void deleteTransfer(transfer)} title={t("删除记录")} />
                         </div>
                       </TableCell>
