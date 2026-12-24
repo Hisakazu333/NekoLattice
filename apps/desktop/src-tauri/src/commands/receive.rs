@@ -119,22 +119,22 @@ pub fn start_receive_once(
         .config
         .lock()
         .map(|config| config.iroh_receive_mode)
-        .unwrap_or(nekodrop_core::IrohReceiveMode::Off);
+        .unwrap_or(nekolattice_core::IrohReceiveMode::Off);
     let iroh_session = match iroh_mode {
-        nekodrop_core::IrohReceiveMode::Off => None,
+        nekolattice_core::IrohReceiveMode::Off => None,
         mode => {
             let server = match mode {
-                nekodrop_core::IrohReceiveMode::Relay => {
-                    nekodrop_network::iroh_transport::IrohServer::bind_with_public_relays()
+                nekolattice_core::IrohReceiveMode::Relay => {
+                    nekolattice_network::iroh_transport::IrohServer::bind_with_public_relays()
                 }
-                _ => nekodrop_network::iroh_transport::IrohServer::bind_direct_only(),
+                _ => nekolattice_network::iroh_transport::IrohServer::bind_direct_only(),
             };
             match server {
                 Ok(server) => {
-                    let endpoint = nekodrop_network::Endpoint {
+                    let endpoint = nekolattice_network::Endpoint {
                         host: server.node_id_hex(),
                         port: 0,
-                        transport: nekodrop_network::TransportKind::Iroh,
+                        transport: nekolattice_network::TransportKind::Iroh,
                         relay_url: server.relay_url(),
                         direct_addrs: server.direct_addrs(),
                     };

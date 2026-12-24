@@ -2795,21 +2795,21 @@ dependencies = [
 ]
 
 [[package]]
-name = "nekodrop-core"
+name = "nekolattice-core"
 version = "0.1.1"
 
 [[package]]
-name = "nekodrop-desktop"
+name = "nekolattice-desktop"
 version = "0.1.0"
 dependencies = [
  "getrandom 0.3.4",
  "hex",
  "mdns-sd",
- "nekodrop-core",
- "nekodrop-network",
- "nekodrop-service",
- "nekodrop-storage",
- "nekolink-protocol",
+ "nekolattice-core",
+ "nekolattice-network",
+ "nekolattice-protocol",
+ "nekolattice-service",
+ "nekolattice-storage",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -2820,55 +2820,20 @@ dependencies = [
 ]
 
 [[package]]
-name = "nekodrop-network"
+name = "nekolattice-network"
 version = "0.1.1"
 dependencies = [
  "iroh",
- "nekodrop-core",
- "nekodrop-storage",
- "nekolink-protocol",
+ "nekolattice-core",
+ "nekolattice-protocol",
+ "nekolattice-storage",
  "serde",
  "serde_json",
  "tokio",
 ]
 
 [[package]]
-name = "nekodrop-service"
-version = "0.1.1"
-dependencies = [
- "nekodrop-core",
- "nekodrop-network",
- "nekodrop-storage",
- "nekolink-protocol",
-]
-
-[[package]]
-name = "nekodrop-sidecar"
-version = "0.1.1"
-dependencies = [
- "nekodrop-network",
- "nekodrop-service",
- "nekolink-protocol",
-]
-
-[[package]]
-name = "nekodrop-storage"
-version = "0.1.1"
-dependencies = [
- "filetime",
- "hex",
- "libc",
- "nekodrop-core",
- "nekolink-protocol",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "walkdir",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "nekolink-protocol"
+name = "nekolattice-protocol"
 version = "0.1.1"
 dependencies = [
  "aes-gcm",
@@ -2882,6 +2847,41 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "x25519-dalek",
+]
+
+[[package]]
+name = "nekolattice-service"
+version = "0.1.1"
+dependencies = [
+ "nekolattice-core",
+ "nekolattice-network",
+ "nekolattice-protocol",
+ "nekolattice-storage",
+]
+
+[[package]]
+name = "nekolattice-sidecar"
+version = "0.1.1"
+dependencies = [
+ "nekolattice-network",
+ "nekolattice-protocol",
+ "nekolattice-service",
+]
+
+[[package]]
+name = "nekolattice-storage"
+version = "0.1.1"
+dependencies = [
+ "filetime",
+ "hex",
+ "libc",
+ "nekolattice-core",
+ "nekolattice-protocol",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "walkdir",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

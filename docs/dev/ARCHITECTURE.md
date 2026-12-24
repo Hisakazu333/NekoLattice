@@ -15,19 +15,19 @@ apps/desktop
 apps/desktop/src-tauri
   Tauri commands, app state, desktop lifecycle, platform integration
 
-crates/nekodrop-service
+crates/nekolattice-service
   Product workflows: send, receive, pairing, history, bundle staging reports
 
-crates/nekodrop-network
+crates/nekolattice-network
   Discovery, connection code, TCP transport, file frames, session wire helpers
 
-crates/nekodrop-storage
+crates/nekolattice-storage
   Manifest building, checksum, safe receive paths, partial/resume, bundle staging
 
-crates/nekodrop-core
+crates/nekolattice-core
   Device, pairing, transfer, manifest, config, shared errors
 
-crates/nekolink-protocol
+crates/nekolattice-protocol
   Envelope, identity, encrypted session model, replay window, bundle and bridge JSON models
 ```
 
@@ -36,12 +36,12 @@ The dependency direction should stay one way:
 ```text
 desktop UI
   -> Tauri commands
-  -> nekodrop-service
-  -> nekodrop-network / nekodrop-storage / nekodrop-core
-  -> nekolink-protocol
+  -> nekolattice-service
+  -> nekolattice-network / nekolattice-storage / nekolattice-core
+  -> nekolattice-protocol
 ```
 
-`nekolink-protocol` must stay free of Tauri, React, sockets, local filesystem
+`nekolattice-protocol` must stay free of Tauri, React, sockets, local filesystem
 rules, and NekoLattice UI state.
 
 ## Architecture Health
@@ -90,11 +90,11 @@ apps/desktop/src/styles/
   components.css
 ```
 
-`crates/nekolink-protocol/src/` is already split by contract: `envelope`,
+`crates/nekolattice-protocol/src/` is already split by contract: `envelope`,
 `errors`, `identity`, `pairing`, `device_keys`, `session_handshake`,
 `session_transcript`, `session_identity`, `session_keys`, `session_payload`,
 `session_traffic`, `transfer`, `bundle`, `bridge_request` and `bridge_event`.
-`lib.rs` only holds constants and re-exports, so `nekolink_protocol::X` paths
+`lib.rs` only holds constants and re-exports, so `nekolattice_protocol::X` paths
 stay stable. New protocol domains get their own module next to these.
 
 Do not split just to move code around. Split when the new boundary makes the
@@ -198,7 +198,7 @@ Current repository status:
 
 ```text
 local app request JSON
-  -> LocalBridgeRequest model in nekolink-protocol
+  -> LocalBridgeRequest model in nekolattice-protocol
   -> localhost POST /bridge/request bound to 127.0.0.1
   -> scoped authorization with short confirmation code
   -> read-only snapshots or queued mutating actions
@@ -221,7 +221,7 @@ Current stable transport:
 Second transport (integrated):
 
 - iroh: QUIC + NAT traversal + optional n0 public relay
-  (`crates/nekodrop-network/src/iroh_transport.rs`). Desktop receiving can be
+  (`crates/nekolattice-network/src/iroh_transport.rs`). Desktop receiving can be
   switched `off` / `direct` / `relay` in Settings, and the sidecar exposes
   `receive-iroh`. iroh bidirectional streams are bridged into a synchronous
   `TcpStream`, so the existing session, file-frame, and bundle stack runs
@@ -263,11 +263,11 @@ Use this rule when adding code:
 | --- | --- |
 | React view state, page layout, copy | `apps/desktop/src` |
 | Tauri commands, app state, platform glue | `apps/desktop/src-tauri` |
-| Send/receive/pairing workflow | `crates/nekodrop-service` |
-| TCP, discovery, connection code, file frames | `crates/nekodrop-network` |
-| Manifests, checksum, receive paths, staging | `crates/nekodrop-storage` |
-| Device, transfer, config domain models | `crates/nekodrop-core` |
-| Protocol JSON, session frame model, bundle/bridge types | `crates/nekolink-protocol` |
+| Send/receive/pairing workflow | `crates/nekolattice-service` |
+| TCP, discovery, connection code, file frames | `crates/nekolattice-network` |
+| Manifests, checksum, receive paths, staging | `crates/nekolattice-storage` |
+| Device, transfer, config domain models | `crates/nekolattice-core` |
+| Protocol JSON, session frame model, bundle/bridge types | `crates/nekolattice-protocol` |
 
 If a feature is only useful for one third-party application, keep it behind an
 adapter or local bridge layer. NekoLattice Core itself should stay application-neutral.
@@ -287,7 +287,7 @@ If the change adds a new page state machine:
   create a view module and keep App.tsx as shell/routing glue.
 
 If the change adds a new protocol object:
-  put protocol types and validation in nekolink-protocol, then call them from
+  put protocol types and validation in nekolattice-protocol, then call them from
   service/network code.
 
 If the change adds third-party app behavior:

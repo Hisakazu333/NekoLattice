@@ -2,7 +2,7 @@ use super::*;
 
 /// 收件循环的共享上下文：TCP 与 iroh 两条接受线程复用同一处理体。
 pub(super) struct ReceiveLoopCtx {
-    pub config: Arc<Mutex<nekodrop_core::AppConfig>>,
+    pub config: Arc<Mutex<nekolattice_core::AppConfig>>,
     pub transfer_status: Arc<Mutex<Option<TransferStatusState>>>,
     pub receive_transfer_status: Arc<Mutex<Option<TransferStatusState>>>,
     /// 串行化 TCP 与 iroh 入站连接，避免双路并发互相覆盖取消信号与待确认槽位。

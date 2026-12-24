@@ -66,20 +66,20 @@ apps/
     src-tauri/    Rust 命令层、应用状态、系统集成
   sidecar/        无 UI 的 CLI，支持文件和文本收发
 crates/
-  nekolink-protocol   协议库：信封、加密会话、bundle、local bridge 模型
-  nekodrop-core       领域类型：设备、清单、传输任务、配对
-  nekodrop-network    连接码、TCP / iroh transport、网络帧
-  nekodrop-storage    路径安全、checksum、partial/resume、bundle 暂存
-  nekodrop-service    收发编排：把 protocol / storage / network 串起来
+  nekolattice-protocol   协议库：信封、加密会话、bundle、local bridge 模型
+  nekolattice-core       领域类型：设备、清单、传输任务、配对
+  nekolattice-network    连接码、TCP / iroh transport、网络帧
+  nekolattice-storage    路径安全、checksum、partial/resume、bundle 暂存
+  nekolattice-service    收发编排：把 protocol / storage / network 串起来
 docs/              按读者分组：product/ dev/ testing/ examples/ archive/
 scripts/           打包与审计脚本
 ```
 
 **模块边界**（改代码时不要跨层调用）：
 
-- `nekolink-protocol` 不依赖 Tauri、React、桌面 UI。
-- `nekodrop-storage` 不做网络连接，不做 UI 状态。
-- `nekodrop-network` 不写入最终文件。
+- `nekolattice-protocol` 不依赖 Tauri、React、桌面 UI。
+- `nekolattice-storage` 不做网络连接，不做 UI 状态。
+- `nekolattice-network` 不写入最终文件。
 - 桌面前端只展示状态和发命令；文件扫描、hash、落盘、信任策略不写在前端。
 - UI 改动与协议 / Rust 改动分 PR 提交。
 
@@ -143,7 +143,7 @@ git diff --check
 测试要求：
 
 - 新逻辑配测试；修 bug 先写复现测试再修。
-- `nekolink-protocol` 和 `nekodrop-storage` 是测试重点区。
+- `nekolattice-protocol` 和 `nekolattice-storage` 是测试重点区。
 - 前端测试请写行为断言，避免只对源码做正则匹配的"文本断言"。
 
 ## PR 检查清单

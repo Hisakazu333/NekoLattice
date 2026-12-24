@@ -25,14 +25,14 @@ fn local_bridge_event_poll_treats_hidden_cursor_as_missing() {
     ]);
     push_local_bridge_runtime_event(
         &runtime,
-        nekolink_protocol::LocalBridgeEvent::ActionUpdated(
-            nekolink_protocol::LocalBridgeActionUpdatedEvent {
+        nekolattice_protocol::LocalBridgeEvent::ActionUpdated(
+            nekolattice_protocol::LocalBridgeActionUpdatedEvent {
                 event_id: "bridge-action-import-hidden".to_string(),
                 request_id: "bridge-import-1".to_string(),
                 action_kind: "bundle.import".to_string(),
                 client_id: "importer-app".to_string(),
                 client_app_kind: Some("agent".to_string()),
-                status: nekolink_protocol::LocalBridgeActionLifecycleStatus::Running,
+                status: nekolattice_protocol::LocalBridgeActionLifecycleStatus::Running,
                 reason: None,
                 message: "import running".to_string(),
                 bundle_id: Some("bundle_1234567890".to_string()),
@@ -45,14 +45,14 @@ fn local_bridge_event_poll_treats_hidden_cursor_as_missing() {
     .unwrap();
     push_local_bridge_runtime_event(
         &runtime,
-        nekolink_protocol::LocalBridgeEvent::ActionUpdated(
-            nekolink_protocol::LocalBridgeActionUpdatedEvent {
+        nekolattice_protocol::LocalBridgeEvent::ActionUpdated(
+            nekolattice_protocol::LocalBridgeActionUpdatedEvent {
                 event_id: "bridge-action-send-visible".to_string(),
                 request_id: "bridge-send-1".to_string(),
                 action_kind: "bundle.send".to_string(),
                 client_id: "sender-app".to_string(),
                 client_app_kind: Some("agent".to_string()),
-                status: nekolink_protocol::LocalBridgeActionLifecycleStatus::Running,
+                status: nekolattice_protocol::LocalBridgeActionLifecycleStatus::Running,
                 reason: None,
                 message: "send running".to_string(),
                 bundle_id: Some("bundle_send".to_string()),
@@ -127,11 +127,11 @@ fn local_bridge_event_poll_returns_only_events_after_cursor() {
         ));
     push_local_bridge_runtime_event(
         &runtime,
-        nekolink_protocol::LocalBridgeEvent::TransferUpdated(
-            nekolink_protocol::LocalBridgeTransferUpdatedEvent {
+        nekolattice_protocol::LocalBridgeEvent::TransferUpdated(
+            nekolattice_protocol::LocalBridgeTransferUpdatedEvent {
                 event_id: "bridge-event-1".to_string(),
                 transfer_id: "transfer-1".to_string(),
-                phase: nekolink_protocol::LocalBridgeTransferPhase::Sending,
+                phase: nekolattice_protocol::LocalBridgeTransferPhase::Sending,
                 bytes_transferred: 10,
                 total_bytes: 100,
             },
@@ -140,11 +140,11 @@ fn local_bridge_event_poll_returns_only_events_after_cursor() {
     .unwrap();
     push_local_bridge_runtime_event(
         &runtime,
-        nekolink_protocol::LocalBridgeEvent::TransferUpdated(
-            nekolink_protocol::LocalBridgeTransferUpdatedEvent {
+        nekolattice_protocol::LocalBridgeEvent::TransferUpdated(
+            nekolattice_protocol::LocalBridgeTransferUpdatedEvent {
                 event_id: "bridge-event-2".to_string(),
                 transfer_id: "transfer-1".to_string(),
-                phase: nekolink_protocol::LocalBridgeTransferPhase::Completed,
+                phase: nekolattice_protocol::LocalBridgeTransferPhase::Completed,
                 bytes_transferred: 100,
                 total_bytes: 100,
             },
@@ -210,11 +210,11 @@ fn local_bridge_event_poll_returns_cursor_metadata_for_paging() {
     ] {
         push_local_bridge_runtime_event(
             &runtime,
-            nekolink_protocol::LocalBridgeEvent::TransferUpdated(
-                nekolink_protocol::LocalBridgeTransferUpdatedEvent {
+            nekolattice_protocol::LocalBridgeEvent::TransferUpdated(
+                nekolattice_protocol::LocalBridgeTransferUpdatedEvent {
                     event_id: event_id.to_string(),
                     transfer_id: "transfer-1".to_string(),
-                    phase: nekolink_protocol::LocalBridgeTransferPhase::Sending,
+                    phase: nekolattice_protocol::LocalBridgeTransferPhase::Sending,
                     bytes_transferred,
                     total_bytes: 100,
                 },
@@ -333,11 +333,11 @@ fn local_bridge_event_poll_reports_missing_cursor() {
         ));
     push_local_bridge_runtime_event(
         &runtime,
-        nekolink_protocol::LocalBridgeEvent::TransferUpdated(
-            nekolink_protocol::LocalBridgeTransferUpdatedEvent {
+        nekolattice_protocol::LocalBridgeEvent::TransferUpdated(
+            nekolattice_protocol::LocalBridgeTransferUpdatedEvent {
                 event_id: "bridge-event-current".to_string(),
                 transfer_id: "transfer-1".to_string(),
-                phase: nekolink_protocol::LocalBridgeTransferPhase::Sending,
+                phase: nekolattice_protocol::LocalBridgeTransferPhase::Sending,
                 bytes_transferred: 10,
                 total_bytes: 100,
             },

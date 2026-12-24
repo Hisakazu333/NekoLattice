@@ -36,8 +36,8 @@ pub fn stage_text_snippet(text: String) -> Result<String, String> {
     if text.len() > MAX_TEXT_SNIPPET_BYTES {
         return Err("文本超过 2 MB 上限，请改用文件发送".to_string());
     }
-    let now_millis = u64::try_from(nekodrop_core::now_ms()).unwrap_or(0);
-    nekodrop_service::stage_text_snippet(&std::env::temp_dir(), &text, now_millis)
+    let now_millis = u64::try_from(nekolattice_core::now_ms()).unwrap_or(0);
+    nekolattice_service::stage_text_snippet(&std::env::temp_dir(), &text, now_millis)
         .map(|path| path.to_string_lossy().into_owned())
         .map_err(|error| error.to_string())
 }
@@ -194,7 +194,7 @@ pub(crate) fn send_paths_to_endpoint_with_history_id(
             let runtime_for_progress = local_bridge_runtime.clone();
             let transfer_id_for_progress = transfer_id.clone();
             let cancel_for_attempt = cancel_for_send.clone();
-            let mut pacer_for_attempt = nekodrop_service::SendPacer::from_kbps(send_limit_kbps);
+            let mut pacer_for_attempt = nekolattice_service::SendPacer::from_kbps(send_limit_kbps);
             let local_device_identity = local_device_identity.clone();
             let peer_for_verifier = peer.clone();
             send_plan_with_authenticated_session_peer_verifier_and_cancel(
@@ -211,7 +211,8 @@ pub(crate) fn send_paths_to_endpoint_with_history_id(
                         .map_err(NekoDropError::Network)
                 },
                 move |event| {
-                    if let nekodrop_service::TransferProgressEvent::Sending(ref progress) = event {
+                    if let nekolattice_service::TransferProgressEvent::Sending(ref progress) = event
+                    {
                         pacer_for_attempt.observe(progress.bytes_transferred);
                     }
                     if let Some(status) = status_from_progress_event("send", None, event) {
@@ -227,7 +228,7 @@ pub(crate) fn send_paths_to_endpoint_with_history_id(
                 || cancel_for_attempt.load(Ordering::SeqCst),
             )
         },
-        |retry_number, retry_limit, error: &nekodrop_core::NekoDropError| {
+        |retry_number, retry_limit, error: &nekolattice_core::NekoDropError| {
             let (file_index, current_file, bytes_transferred, _) =
                 current_transfer_progress(&state.send_transfer_status);
             let retrying_status = TransferStatusState {
@@ -249,9 +250,9 @@ pub(crate) fn send_paths_to_endpoint_with_history_id(
             set_transfer_status(&state.transfer_status, retrying_status);
         },
     )
-    .map_err(|error: nekodrop_core::NekoDropError| {
+    .map_err(|error: nekolattice_core::NekoDropError| {
         let cancelled = cancel.load(Ordering::SeqCst)
-            || matches!(error, nekodrop_core::NekoDropError::TransferCancelled);
+            || matches!(error, nekolattice_core::NekoDropError::TransferCancelled);
         let message = if cancelled {
             "传输已取消".to_string()
         } else {
@@ -362,10 +363,10 @@ pub(crate) const SEND_AUTO_RETRY_LIMIT: usize = 1;
 pub(crate) fn send_with_auto_retry<T, S, R>(
     mut send: S,
     mut on_retry: R,
-) -> Result<T, nekodrop_core::NekoDropError>
+) -> Result<T, nekolattice_core::NekoDropError>
 where
-    S: FnMut() -> Result<T, nekodrop_core::NekoDropError>,
-    R: FnMut(usize, usize, &nekodrop_core::NekoDropError),
+    S: FnMut() -> Result<T, nekolattice_core::NekoDropError>,
+    R: FnMut(usize, usize, &nekolattice_core::NekoDropError),
 {
     for attempt_index in 0..=SEND_AUTO_RETRY_LIMIT {
         match send() {
@@ -382,8 +383,8 @@ where
     unreachable!("send retry loop always returns from success or final error")
 }
 
-pub(crate) fn is_retryable_send_error(error: &nekodrop_core::NekoDropError) -> bool {
-    use nekodrop_core::NekoDropError;
+pub(crate) fn is_retryable_send_error(error: &nekolattice_core::NekoDropError) -> bool {
+    use nekolattice_core::NekoDropError;
     match error {
         // 语义结局：重试只会得到同样结果
         NekoDropError::TransferDeclined(_)
@@ -426,9 +427,9 @@ pub(crate) fn is_retryable_send_error(error: &nekodrop_core::NekoDropError) -> b
 
 #[cfg(test)]
 mod text_snippet_tests {
-    // 实现已下沉 nekodrop-service::stage_text_snippet；这里保留桌面命令侧的
+    // 实现已下沉 nekolattice-service::stage_text_snippet；这里保留桌面命令侧的
     // 长度上限与空文本行为断言。
-    use nekodrop_service::{stage_text_snippet, MAX_TEXT_SNIPPET_BYTES};
+    use nekolattice_service::{stage_text_snippet, MAX_TEXT_SNIPPET_BYTES};
 
     #[test]
     fn snippet_limits_are_enforced() {

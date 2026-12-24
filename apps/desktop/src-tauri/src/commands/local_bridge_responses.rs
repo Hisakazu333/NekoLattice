@@ -1,4 +1,4 @@
-use nekolink_protocol::LocalBridgeClientIdentity;
+use nekolattice_protocol::LocalBridgeClientIdentity;
 
 use crate::app_state::PendingLocalBridgeAuthorization;
 

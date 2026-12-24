@@ -1,10 +1,10 @@
-use nekodrop_core::{FileManifest, ManifestItem, ManifestItemKind};
-use nekodrop_network::TransferOffer;
-use nekodrop_service::{
+use nekolattice_core::{FileManifest, ManifestItem, ManifestItemKind};
+use nekolattice_network::TransferOffer;
+use nekolattice_service::{
     ReceivedBundleReport, TransferPlanScanProgress, TransferReceiveReport, TransferSecurityMode,
     TransferSendReport, TransferSourceFile, TransferSourcePlan,
 };
-use nekodrop_storage::{build_resume_plan_for_files, ResumeExpectedFile, ResumePlan};
+use nekolattice_storage::{build_resume_plan_for_files, ResumeExpectedFile, ResumePlan};
 
 use crate::app_state::{
     PendingPairingRequest, PendingReceiveOffer, PendingReceiveResumeSummary, TransferStatusState,
@@ -285,7 +285,7 @@ pub(super) fn transfer_security_mode_label(mode: TransferSecurityMode) -> &'stat
 mod tests {
     use std::path::PathBuf;
 
-    use nekodrop_service::{ReceivedBundleReport, TransferPlanScanPhase};
+    use nekolattice_service::{ReceivedBundleReport, TransferPlanScanPhase};
 
     use super::*;
 
@@ -317,7 +317,7 @@ mod tests {
             sender_public_key_fingerprint: None,
             bundle: None,
             files: (0..100)
-                .map(|index| nekodrop_storage::ReceivedFile {
+                .map(|index| nekolattice_storage::ReceivedFile {
                     path: PathBuf::from(format!("/tmp/drop/file-{index:03}.txt")),
                     manifest_path: format!("drop/file-{index:03}.txt"),
                     bytes_written: 1,
@@ -346,7 +346,7 @@ mod tests {
             sender_public_key_fingerprint: None,
             bundle: Some(ReceivedBundleReport {
                 bundle_id: "bundle_1234567890".to_string(),
-                bundle_type: nekolink_protocol::BundleType::Skill,
+                bundle_type: nekolattice_protocol::BundleType::Skill,
                 display_name: "voice_transcribe".to_string(),
                 source_app: "Generic Agent App".to_string(),
                 file_count: 2,

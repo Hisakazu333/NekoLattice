@@ -80,7 +80,7 @@ flowchart TD
 
 실선은 현재 경로, 점선은 계획입니다. 원격 작업 공간은 현재 TCP 전용이며 공유 Transport는 iroh 원격 제어가 구현되었다는 뜻이 아닙니다.
 
-데스크톱: Tauri 2, React 19, TypeScript, Vite, Tailwind CSS. Local Bridge, Adapter, Rust sidecar는 로컬 연동을 담당합니다. 호환성을 위해 기존 내부 이름 유지: `nekolink-protocol`(메시지·신원·세션), `nekodrop-core`(도메인), `nekodrop-network`(TCP/iroh·프레임), `nekodrop-service`(전송 조정·속도 제한·텍스트 스테이징), `nekodrop-storage`(쓰기·검증·재개·이력·번들), `remote_access`(실험 원격 작업).
+데스크톱: Tauri 2, React 19, TypeScript, Vite, Tailwind CSS. Local Bridge, Adapter, Rust sidecar는 로컬 연동을 담당합니다. Rust 모듈: `nekolattice-protocol`(메시지·신원·세션), `nekolattice-core`(도메인), `nekolattice-network`(TCP/iroh·프레임), `nekolattice-service`(전송 조정·속도 제한·텍스트 스테이징), `nekolattice-storage`(쓰기·검증·재개·이력·번들), `remote_access`(실험 원격 작업).
 
 LAN TCP가 기본입니다. iroh `direct`는 공개 릴레이 없이 NAT 통과(제한적인 NAT에서 실패 가능), `relay`는 n0에서 암호문을 전달하되 연결 메타데이터가 노출됩니다. 기본값 `off`는 네트워크 간 수신만 끕니다. 자체 릴레이 및 모바일 전송은 계획입니다.
 
@@ -183,7 +183,7 @@ npm run tauri dev
 ```
 
 ```bash
-cargo run -p nekodrop-sidecar -- --help
+cargo run -p nekolattice-sidecar -- --help
 ```
 
 CLI: `plan`, `receive`, `receive-iroh`, `send`, `text`. CLI iroh 수신은 페어링을 처리하지 않아 통제된 환경에서만 사용합니다. Tauri와 실기기에서 검증하세요. macOS 패키징 `./scripts/package-desktop.sh --dmg`, Windows `npm run package:windows -- -Bundles nsis`.

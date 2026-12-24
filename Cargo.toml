@@ -3,11 +3,11 @@ resolver = "2"
 members = [
   "apps/sidecar",
   "apps/desktop/src-tauri",
-  "crates/nekodrop-core",
-  "crates/nekodrop-network",
-  "crates/nekodrop-service",
-  "crates/nekodrop-storage",
-  "crates/nekolink-protocol",
+  "crates/nekolattice-core",
+  "crates/nekolattice-network",
+  "crates/nekolattice-service",
+  "crates/nekolattice-storage",
+  "crates/nekolattice-protocol",
 ]
 
 [workspace.package]

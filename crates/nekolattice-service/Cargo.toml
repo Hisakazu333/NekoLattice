@@ -1,0 +1,14 @@
+[package]
+name = "nekolattice-service"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+nekolattice-core = { path = "../nekolattice-core" }
+nekolattice-network = { path = "../nekolattice-network" }
+nekolattice-storage = { path = "../nekolattice-storage" }
+nekolattice-protocol = { path = "../nekolattice-protocol" }
+
+[lib]
+path = "src/lib.rs"

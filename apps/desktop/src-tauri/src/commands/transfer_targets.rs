@@ -1,8 +1,8 @@
 use std::net::IpAddr;
 
-use nekodrop_core::Device;
-use nekodrop_network::{ConnectionTicket, Endpoint};
-use nekolink_protocol::{DeviceIdentity, SignedSessionIdentityBinding};
+use nekolattice_core::Device;
+use nekolattice_network::{ConnectionTicket, Endpoint};
+use nekolattice_protocol::{DeviceIdentity, SignedSessionIdentityBinding};
 
 use super::transfer_feedback::friendly_transfer_error;
 use super::ReceiveTrustContext;
