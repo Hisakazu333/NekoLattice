@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
-use nekolink_protocol::MessageKind;
+use nekolattice_protocol::MessageKind;
 
 use crate::remote_access::runtime::{SHARED_ROOT_MISSING_MESSAGE, TERMINAL_DISABLED_MESSAGE};
 use crate::remote_access::{AuthenticatedSession, RemoteAccessRequest, RemoteAccessResponse};

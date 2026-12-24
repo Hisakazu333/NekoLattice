@@ -1,4 +1,4 @@
-use nekolink_protocol::{LocalBridgeClientIdentity, LocalBridgeEvent};
+use nekolattice_protocol::{LocalBridgeClientIdentity, LocalBridgeEvent};
 
 use super::local_bridge_responses::LocalBridgeEventPage;
 
@@ -128,7 +128,7 @@ fn local_bridge_event_is_allowed(
 }
 
 fn local_bridge_action_event_is_allowed(
-    event: &nekolink_protocol::LocalBridgeActionUpdatedEvent,
+    event: &nekolattice_protocol::LocalBridgeActionUpdatedEvent,
     can_send_bundles: bool,
     can_import_bundles: bool,
     client: Option<&LocalBridgeClientIdentity>,

@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::remote_access::{RemoteAccessHostStatus, RemoteFileSystem};
-use nekodrop_core::RemoteAccessHostConfig;
+use nekolattice_core::RemoteAccessHostConfig;
 
 #[tauri::command(async)]
 pub fn get_remote_access_host_status(

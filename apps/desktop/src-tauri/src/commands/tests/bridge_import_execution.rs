@@ -58,15 +58,15 @@ fn local_bridge_bundle_import_execution_imports_staged_bundle_and_records_result
     let statuses: Vec<_> = events
         .iter()
         .filter_map(|event| match event {
-            nekolink_protocol::LocalBridgeEvent::ActionUpdated(event) => Some(event.status),
+            nekolattice_protocol::LocalBridgeEvent::ActionUpdated(event) => Some(event.status),
             _ => None,
         })
         .collect();
     assert_eq!(
         statuses,
         vec![
-            nekolink_protocol::LocalBridgeActionLifecycleStatus::Running,
-            nekolink_protocol::LocalBridgeActionLifecycleStatus::Succeeded,
+            nekolattice_protocol::LocalBridgeActionLifecycleStatus::Running,
+            nekolattice_protocol::LocalBridgeActionLifecycleStatus::Succeeded,
         ]
     );
 
@@ -232,12 +232,12 @@ fn local_bridge_bundle_import_execution_reports_name_conflict() {
     assert!(!import_root.join("bundle_1234567890.importing").exists());
     let events = runtime.events.lock().unwrap();
     let last_status = events.iter().rev().find_map(|event| match event {
-        nekolink_protocol::LocalBridgeEvent::ActionUpdated(event) => Some(event.status),
+        nekolattice_protocol::LocalBridgeEvent::ActionUpdated(event) => Some(event.status),
         _ => None,
     });
     assert_eq!(
         last_status,
-        Some(nekolink_protocol::LocalBridgeActionLifecycleStatus::Conflict)
+        Some(nekolattice_protocol::LocalBridgeActionLifecycleStatus::Conflict)
     );
 
     fs::remove_dir_all(dir).unwrap();

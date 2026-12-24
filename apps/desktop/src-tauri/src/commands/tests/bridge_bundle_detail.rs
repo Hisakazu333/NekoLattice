@@ -8,7 +8,7 @@ fn local_bridge_bundle_detail_returns_matching_staged_bundle() {
     let dir = unique_bundle_temp_dir("local-bridge-bundle-detail");
     let staging_root = dir.join("bundle_staging");
     let bundle_root = create_desktop_test_bundle(&dir, "source", "bundle_1234567890");
-    nekodrop_storage::stage_bundle_directory(&bundle_root, &staging_root).unwrap();
+    nekolattice_storage::stage_bundle_directory(&bundle_root, &staging_root).unwrap();
     let request = serde_json::json!({
         "kind": "bundle.detail",
         "payload": {
@@ -63,7 +63,7 @@ fn local_bridge_bundle_detail_requires_bundle_read_scope() {
     let dir = unique_bundle_temp_dir("local-bridge-bundle-detail-scope");
     let staging_root = dir.join("bundle_staging");
     let bundle_root = create_desktop_test_bundle(&dir, "source", "bundle_1234567890");
-    nekodrop_storage::stage_bundle_directory(&bundle_root, &staging_root).unwrap();
+    nekolattice_storage::stage_bundle_directory(&bundle_root, &staging_root).unwrap();
     let request = serde_json::json!({
         "kind": "bundle.detail",
         "payload": {
@@ -108,7 +108,7 @@ fn local_bridge_bundle_detail_returns_imported_status_without_local_paths() {
     let staging_root = dir.join("bundle_staging");
     let import_root = dir.join("bundle_imports");
     let bundle_root = create_desktop_test_bundle(&dir, "source", "bundle_1234567890");
-    nekodrop_storage::stage_bundle_directory(&bundle_root, &staging_root).unwrap();
+    nekolattice_storage::stage_bundle_directory(&bundle_root, &staging_root).unwrap();
     import_staged_bundle_at(&staging_root, &import_root, "bundle_1234567890").unwrap();
     let request = serde_json::json!({
         "kind": "bundle.detail",
@@ -167,7 +167,7 @@ fn local_bridge_bundle_detail_returns_rolled_back_status_without_local_paths() {
     let staging_root = dir.join("bundle_staging");
     let import_root = dir.join("bundle_imports");
     let bundle_root = create_desktop_test_bundle(&dir, "source", "bundle_1234567890");
-    nekodrop_storage::stage_bundle_directory(&bundle_root, &staging_root).unwrap();
+    nekolattice_storage::stage_bundle_directory(&bundle_root, &staging_root).unwrap();
     import_staged_bundle_at(&staging_root, &import_root, "bundle_1234567890").unwrap();
     rollback_imported_bundle_at(&import_root, "bundle_1234567890").unwrap();
     let request = serde_json::json!({

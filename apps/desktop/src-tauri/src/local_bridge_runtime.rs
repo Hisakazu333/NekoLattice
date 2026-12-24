@@ -500,7 +500,7 @@ mod tests {
                 client_id: "local-app".to_string(),
                 display_name: "Local App".to_string(),
                 app_kind: Some("generic".to_string()),
-                scopes: vec![nekolink_protocol::LocalBridgePermissionScope::BundleImportRequest],
+                scopes: vec![nekolattice_protocol::LocalBridgePermissionScope::BundleImportRequest],
                 granted_at_ms: 1_000,
                 last_used_at_ms: 1_000,
                 expires_at_ms: None,
@@ -543,12 +543,14 @@ mod tests {
         runtime.pending_authorization.lock().unwrap().replace(
             crate::app_state::PendingLocalBridgeAuthorization {
                 request_id: "bridge-auth".to_string(),
-                client: nekolink_protocol::LocalBridgeClientIdentity {
+                client: nekolattice_protocol::LocalBridgeClientIdentity {
                     client_id: "local-app".to_string(),
                     display_name: "Local App".to_string(),
                     app_kind: Some("generic".to_string()),
                 },
-                requested_scopes: vec![nekolink_protocol::LocalBridgePermissionScope::BundleSend],
+                requested_scopes: vec![
+                    nekolattice_protocol::LocalBridgePermissionScope::BundleSend,
+                ],
                 reason: "Send a local bundle".to_string(),
                 authorization_code: "ABC-123".to_string(),
                 requested_at_ms: 1_000,
@@ -559,13 +561,13 @@ mod tests {
             crate::app_state::LocalBridgePendingAction::ImportBundle(
                 crate::app_state::LocalBridgePendingImportBundleAction {
                     request_id: "bridge-import".to_string(),
-                    client: nekolink_protocol::LocalBridgeClientIdentity {
+                    client: nekolattice_protocol::LocalBridgeClientIdentity {
                         client_id: "local-app".to_string(),
                         display_name: "Local App".to_string(),
                         app_kind: Some("generic".to_string()),
                     },
                     staged_bundle_id: "bundle_1234567890".to_string(),
-                    expected_bundle_type: Some(nekolink_protocol::BundleType::Skill),
+                    expected_bundle_type: Some(nekolattice_protocol::BundleType::Skill),
                     conflict_strategy: "reject".to_string(),
                     requested_at_ms: 1_500,
                 },

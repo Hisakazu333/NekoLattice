@@ -7,7 +7,7 @@ const settingsViewSource = readFileSync(new URL("../src/components/SettingsView.
 const typesSource = readFileSync(new URL("../src/types.ts", import.meta.url), "utf8");
 const rustSend = readFileSync(new URL("../src-tauri/src/commands/send.rs", import.meta.url), "utf8");
 const rustSettings = readFileSync(new URL("../src-tauri/src/commands/settings.rs", import.meta.url), "utf8");
-const coreConfig = readFileSync(new URL("../../../crates/nekodrop-core/src/config.rs", import.meta.url), "utf8");
+const coreConfig = readFileSync(new URL("../../../crates/nekolattice-core/src/config.rs", import.meta.url), "utf8");
 const sidecar = readFileSync(new URL("../../../apps/sidecar/src/main.rs", import.meta.url), "utf8");
 
 test("send throttle flows end to end", () => {

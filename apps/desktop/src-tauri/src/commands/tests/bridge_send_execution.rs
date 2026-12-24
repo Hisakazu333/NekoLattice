@@ -390,15 +390,15 @@ fn local_bridge_bundle_send_execution_records_completed_result_without_sensitive
     let statuses: Vec<_> = events
         .iter()
         .filter_map(|event| match event {
-            nekolink_protocol::LocalBridgeEvent::ActionUpdated(event) => Some(event.status),
+            nekolattice_protocol::LocalBridgeEvent::ActionUpdated(event) => Some(event.status),
             _ => None,
         })
         .collect();
     assert_eq!(
         statuses,
         vec![
-            nekolink_protocol::LocalBridgeActionLifecycleStatus::Running,
-            nekolink_protocol::LocalBridgeActionLifecycleStatus::Succeeded,
+            nekolattice_protocol::LocalBridgeActionLifecycleStatus::Running,
+            nekolattice_protocol::LocalBridgeActionLifecycleStatus::Succeeded,
         ]
     );
 

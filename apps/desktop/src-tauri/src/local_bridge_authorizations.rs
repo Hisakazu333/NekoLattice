@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use nekolink_protocol::LocalBridgePermissionScope;
+use nekolattice_protocol::LocalBridgePermissionScope;
 use serde::{Deserialize, Serialize};
 
 use crate::app_state::LocalBridgeAuthorizationRecord;
@@ -166,7 +166,7 @@ mod tests {
     use std::fs;
     use std::path::PathBuf;
 
-    use nekolink_protocol::LocalBridgePermissionScope;
+    use nekolattice_protocol::LocalBridgePermissionScope;
 
     use super::*;
     use crate::app_state::LocalBridgeAuthorizationRecord;

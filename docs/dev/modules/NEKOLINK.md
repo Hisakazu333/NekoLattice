@@ -35,7 +35,7 @@ Bluetooth / USB transport
 
 已接入：
 
-- `crates/nekolink-protocol`
+- `crates/nekolattice-protocol`
 - Envelope
 - message kind
 - capability
@@ -64,7 +64,7 @@ Bluetooth / USB transport
 
 ## 3. 建议 crate 拆分
 
-### nekolink-protocol
+### nekolattice-protocol
 
 职责：
 
@@ -204,7 +204,7 @@ iroh 已接入为第二个 transport：
 IrohTransport
 ```
 
-实现见 `crates/nekodrop-network/src/iroh_transport.rs`：接收端支持纯直连（禁中继）和 n0 公共中继两种模式，双向流桥接为同步 TcpStream，上层加密 session / 文件帧栈原样复用。
+实现见 `crates/nekolattice-network/src/iroh_transport.rs`：接收端支持纯直连（禁中继）和 n0 公共中继两种模式，双向流桥接为同步 TcpStream，上层加密 session / 文件帧栈原样复用。
 
 上层 NekoLattice 只依赖：
 

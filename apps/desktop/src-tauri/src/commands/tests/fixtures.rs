@@ -5,9 +5,9 @@ use super::*;
 pub(super) fn nearby_device(device_id: &str, fingerprint: &str) -> Device {
     let public_key = test_public_key(device_id);
     let mut device = Device::new(
-        nekodrop_core::DeviceId::new(device_id).unwrap(),
+        nekolattice_core::DeviceId::new(device_id).unwrap(),
         "MacBook",
-        nekodrop_core::DevicePlatform::MacOS,
+        nekolattice_core::DevicePlatform::MacOS,
         "192.168.1.20",
         45821,
     )
@@ -70,20 +70,20 @@ pub(super) fn local_bridge_authorization(
     }
 }
 
-pub(super) fn test_public_key(label: &str) -> nekolink_protocol::DeviceIdentityPublicKey {
-    let mut seed = [0_u8; nekolink_protocol::DEVICE_IDENTITY_SIGNING_KEY_LEN];
+pub(super) fn test_public_key(label: &str) -> nekolattice_protocol::DeviceIdentityPublicKey {
+    let mut seed = [0_u8; nekolattice_protocol::DEVICE_IDENTITY_SIGNING_KEY_LEN];
     for (index, byte) in label.as_bytes().iter().enumerate() {
         seed[index % seed.len()] ^= *byte;
     }
-    nekolink_protocol::DeviceIdentitySigningKey::from_seed(seed).public_key()
+    nekolattice_protocol::DeviceIdentitySigningKey::from_seed(seed).public_key()
 }
 
 pub(super) fn test_identity(device_id: &str) -> DeviceIdentity {
     DeviceIdentity::new(
         device_id,
         "This Mac",
-        nekolink_protocol::DeviceKind::Desktop,
-        nekolink_protocol::PlatformKind::Macos,
+        nekolattice_protocol::DeviceKind::Desktop,
+        nekolattice_protocol::PlatformKind::Macos,
         "sha256:self",
         [],
     )
@@ -91,26 +91,26 @@ pub(super) fn test_identity(device_id: &str) -> DeviceIdentity {
 
 pub(super) fn test_identity_signing_key(
     device_id: &str,
-) -> nekolink_protocol::DeviceIdentitySigningKey {
-    let mut seed = [0_u8; nekolink_protocol::DEVICE_IDENTITY_SIGNING_KEY_LEN];
+) -> nekolattice_protocol::DeviceIdentitySigningKey {
+    let mut seed = [0_u8; nekolattice_protocol::DEVICE_IDENTITY_SIGNING_KEY_LEN];
     for (index, byte) in device_id.as_bytes().iter().enumerate() {
         seed[index % seed.len()] ^= byte.rotate_left((index % 8) as u32);
     }
-    nekolink_protocol::DeviceIdentitySigningKey::from_seed(seed)
+    nekolattice_protocol::DeviceIdentitySigningKey::from_seed(seed)
 }
 
 pub(super) fn test_identity_with_signing_key(
     device_id: &str,
-    signing_key: &nekolink_protocol::DeviceIdentitySigningKey,
+    signing_key: &nekolattice_protocol::DeviceIdentitySigningKey,
 ) -> DeviceIdentity {
     let public_key = signing_key.public_key();
     DeviceIdentity::new(
         device_id,
         "This Mac",
-        nekolink_protocol::DeviceKind::Desktop,
-        nekolink_protocol::PlatformKind::Macos,
+        nekolattice_protocol::DeviceKind::Desktop,
+        nekolattice_protocol::PlatformKind::Macos,
         public_key.fingerprint,
-        [nekolink_protocol::Capability::EncryptedSession],
+        [nekolattice_protocol::Capability::EncryptedSession],
     )
 }
 

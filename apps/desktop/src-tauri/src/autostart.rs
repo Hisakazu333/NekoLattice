@@ -152,7 +152,17 @@ pub(crate) fn set_enabled(enabled: bool) -> Result<(), String> {
     let output = if enabled {
         let exe = format!("\"{}\"", current_exe()?.display());
         std::process::Command::new("reg")
-            .args(["add", RUN_KEY, "/v", RUN_VALUE_NAME, "/t", "REG_SZ", "/d", &exe, "/f"])
+            .args([
+                "add",
+                RUN_KEY,
+                "/v",
+                RUN_VALUE_NAME,
+                "/t",
+                "REG_SZ",
+                "/d",
+                &exe,
+                "/f",
+            ])
             .output()
     } else {
         if !is_enabled()? {
@@ -190,11 +200,12 @@ mod tests {
 
     #[test]
     fn launch_agent_runs_this_executable_at_login() {
-        let plist = macos_launch_agent(Path::new("/Applications/NekoLattice.app/Contents/MacOS/NekoLattice"));
-        assert!(plist.contains("<string>app.nekodrop.desktop</string>"));
-        assert!(plist.contains(
-            "<string>/Applications/NekoLattice.app/Contents/MacOS/NekoLattice</string>"
+        let plist = macos_launch_agent(Path::new(
+            "/Applications/NekoLattice.app/Contents/MacOS/NekoLattice",
         ));
+        assert!(plist.contains("<string>app.nekodrop.desktop</string>"));
+        assert!(plist
+            .contains("<string>/Applications/NekoLattice.app/Contents/MacOS/NekoLattice</string>"));
         assert!(plist.contains("<key>RunAtLoad</key>\n  <true/>"));
     }
 

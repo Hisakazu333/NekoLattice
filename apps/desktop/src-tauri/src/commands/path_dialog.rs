@@ -2,7 +2,7 @@ use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use nekodrop_core::DEFAULT_RECEIVE_DIR;
+use nekolattice_core::DEFAULT_RECEIVE_DIR;
 
 pub(crate) fn expand_home_dir(path: &str) -> PathBuf {
     if path == "~" {
@@ -341,7 +341,9 @@ mod tests {
 
         assert!(mac.starts_with("on run argv"));
         assert!(mac.contains("default location (POSIX file (item 1 of argv))"));
-        assert!(!macos_dialog_script(PathDialogKind::ReceiveFolder, false).contains("default location"));
+        assert!(
+            !macos_dialog_script(PathDialogKind::ReceiveFolder, false).contains("default location")
+        );
         assert!(windows.contains("$dialog.SelectedPath = $env:NEKOLATTICE_DIALOG_START"));
     }
 

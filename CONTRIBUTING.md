@@ -44,11 +44,11 @@ Replace YOUR_GITHUB_ID with your username after forking. The browser-only fronte
 | apps/desktop/src | React frontend |
 | apps/desktop/src-tauri | Rust commands, application state, OS integration |
 | apps/sidecar | Headless file/text transfer |
-| nekolink-protocol | Envelope, encryption, bundle and bridge contracts |
-| nekodrop-core | Domain types |
-| nekodrop-network | Connection codes, TCP/iroh, frames |
-| nekodrop-storage | Path safety, integrity, partial/resume, staging |
-| nekodrop-service | Transfer orchestration |
+| nekolattice-protocol | Envelope, encryption, bundle and bridge contracts |
+| nekolattice-core | Domain types |
+| nekolattice-network | Connection codes, TCP/iroh, frames |
+| nekolattice-storage | Path safety, integrity, partial/resume, staging |
+| nekolattice-service | Transfer orchestration |
 | docs/ · scripts/ | Documentation, packaging and audits |
 
 Protocol must not depend on Tauri/React; storage does not connect to networks or manage UI state; network does not write final files. Frontend displays state and invokes commands, not scans, hashes, writes or decides trust. Separate unrelated UI and protocol/Rust changes.

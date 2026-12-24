@@ -139,7 +139,7 @@ pub(crate) fn local_bridge_pending_action_request_id(action: &LocalBridgePending
 }
 
 pub(crate) fn local_bridge_pending_send_action_from_request(
-    request: &nekolink_protocol::LocalBridgeSendBundleRequest,
+    request: &nekolattice_protocol::LocalBridgeSendBundleRequest,
     now_ms: u128,
 ) -> Result<LocalBridgePendingSendBundleAction, String> {
     let client = request
@@ -158,7 +158,7 @@ pub(crate) fn local_bridge_pending_send_action_from_request(
 }
 
 pub(crate) fn local_bridge_pending_import_action_from_request(
-    request: &nekolink_protocol::LocalBridgeImportBundleRequest,
+    request: &nekolattice_protocol::LocalBridgeImportBundleRequest,
     now_ms: u128,
 ) -> Result<LocalBridgePendingImportBundleAction, String> {
     let client = request
@@ -179,7 +179,7 @@ pub(crate) fn local_bridge_pending_import_action_from_request(
 }
 
 pub(crate) fn local_bridge_pending_rollback_action_from_request(
-    request: &nekolink_protocol::LocalBridgeRollbackBundleImportRequest,
+    request: &nekolattice_protocol::LocalBridgeRollbackBundleImportRequest,
     now_ms: u128,
 ) -> Result<LocalBridgePendingRollbackBundleImportAction, String> {
     let client = request

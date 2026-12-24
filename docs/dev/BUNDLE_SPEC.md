@@ -284,7 +284,7 @@ bridge 可以做：
 - 请求导入 staging bundle
 - 查询可信设备和传输状态
 
-第一版 bridge 合约先落在 `nekolink-protocol`：
+第一版 bridge 合约先落在 `nekolattice-protocol`：
 
 - `LocalBridgeRequest`
   - `devices.list`
@@ -356,10 +356,10 @@ bundle
 
 建议按这个顺序实现：
 
-1. `nekolink-protocol` 增加 bundle manifest 类型和校验
-2. `nekodrop-storage` 增加 bundle 目录识别
-3. `nekodrop-storage` 增加 staging 保存和校验
-4. `nekodrop-service` 在接收完成后产生 bundle detected 事件
+1. `nekolattice-protocol` 增加 bundle manifest 类型和校验
+2. `nekolattice-storage` 增加 bundle 目录识别
+3. `nekolattice-storage` 增加 staging 保存和校验
+4. `nekolattice-service` 在接收完成后产生 bundle detected 事件
 5. 桌面 UI 只展示 bundle 预览和保存状态
 6. 本机 local bridge 增加 bundle 发送和接收通知
 7. 上层应用 adapter 接入真实导入确认和第三方应用写入回滚

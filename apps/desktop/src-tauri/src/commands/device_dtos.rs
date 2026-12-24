@@ -1,5 +1,5 @@
-use nekodrop_core::Device;
-use nekolink_protocol::DeviceIdentity;
+use nekolattice_core::Device;
+use nekolattice_protocol::DeviceIdentity;
 
 use super::{DeviceDto, DeviceIdentityDto, DiscoveryStatusDto, TrustedDeviceDto};
 use crate::app_state::AppState;
