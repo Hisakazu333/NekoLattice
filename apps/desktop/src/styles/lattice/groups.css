@@ -203,3 +203,22 @@
 .log-bar .log-open { margin-left: auto; }
 .log-day { margin: 18px 4px 8px; font-size: 12px; font-weight: 600; color: var(--text-2); }
 .log-bar + .log-day { margin-top: 4px; }
+
+/* ── 远程工作区总览：每台电脑一行，中间五格像素是通没通 ──
+   能打开时五格亮着，正在等对方打开时来回闪，不在线时只剩底格。 */
+.remote { display: grid; gap: 16px; }
+.remote-row { grid-template-columns: auto minmax(0, 1fr) auto minmax(88px, auto); min-height: 60px; }
+.remote-row > .art { width: 48px; height: 32px; }
+.remote-row.is-off > .art { opacity: .5; filter: grayscale(1); }
+.remote-row > div > span { overflow-wrap: anywhere; }
+.remote-row > div .i { margin-right: 4px; vertical-align: -2px; }
+.remote-row > div > .remote-how { color: var(--accent-text); }
+.wire { display: flex; gap: 2px; }
+.wire i { width: 4px; height: 4px; background: var(--track); }
+.wire.is-open i { background: var(--accent); }
+.wire.is-open.just i { animation: px-in 240ms steps(2, end) both; }
+.wire.is-wait i { background: var(--accent); animation: px-live 1.6s var(--ease) infinite; }
+.wire i:nth-child(2) { animation-delay: 90ms; }
+.wire i:nth-child(3) { animation-delay: 180ms; }
+.wire i:nth-child(4) { animation-delay: 270ms; }
+.wire i:nth-child(5) { animation-delay: 360ms; }

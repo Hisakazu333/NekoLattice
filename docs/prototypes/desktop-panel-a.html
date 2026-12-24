@@ -211,6 +211,7 @@ body {
 .ring { --p: 0; display: inline-block; width: 16px; height: 16px; border-radius: 50%; flex: none; background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--track) 0); -webkit-mask: radial-gradient(circle, transparent 4.6px, #000 5px); mask: radial-gradient(circle, transparent 4.6px, #000 5px); }
 .badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 6px; background: var(--accent-strong); color: #FFFFFF; font-size: 11px; font-weight: 700; }
 .folder-ic { width: 20px; height: 16px; flex: none; }
+.side-item .folder-ic { margin: 0 5px; }
 .side-foot { flex: none; margin: 0 10px 12px; padding: 12px 14px; border-radius: 16px; background: var(--side-card); box-shadow: var(--card-shadow); display: grid; gap: 6px; }
 .side-foot .row { min-height: 0; }
 .side-foot .meta { font-size: 12px; color: var(--text-2); }
@@ -678,6 +679,25 @@ kbd { font-family: var(--font); font-size: 11px; color: var(--text-2); padding: 
 .about .logo-mark { margin-bottom: 8px; box-shadow: 0 0 0 .5px rgba(25, 35, 36, .3), 0 14px 30px -8px rgba(16, 28, 32, .32); }
 .about .wordmark { font-size: 26px; }
 .about p { color: var(--text-2); }
+
+/* ── 远程工作区总览：每台电脑一行，中间五格像素是通没通 ──
+   能打开时五格亮着，正在等对方打开时来回闪，不在线时只剩底格。 */
+.remote { display: grid; gap: 16px; }
+.remote-row { grid-template-columns: auto minmax(0, 1fr) auto minmax(88px, auto); min-height: 60px; }
+.remote-row > .art { width: 48px; height: 32px; }
+.remote-row.is-off > .art { opacity: .5; filter: grayscale(1); }
+.remote-row > div > span { overflow-wrap: anywhere; }
+.remote-row > div .i { margin-right: 4px; vertical-align: -2px; }
+.remote-row > div > .remote-how { color: var(--accent-text); }
+.wire { display: flex; gap: 2px; }
+.wire i { width: 4px; height: 4px; background: var(--track); }
+.wire.is-open i { background: var(--accent); }
+.wire.is-open.just i { animation: px-in 240ms steps(2, end) both; }
+.wire.is-wait i { background: var(--accent); animation: px-live 1.6s var(--ease) infinite; }
+.wire i:nth-child(2) { animation-delay: 90ms; }
+.wire i:nth-child(3) { animation-delay: 180ms; }
+.wire i:nth-child(4) { animation-delay: 270ms; }
+.wire i:nth-child(5) { animation-delay: 360ms; }
 
 /* ── 远程工作区 ── */
 .content.is-flush { display: flex; padding: 0; overflow: hidden; }
@@ -1493,10 +1513,11 @@ function renderSide() {
   const devices = fr
     ? `${paired ? room : '<p class="side-empty">还没有可信设备</p>'}${paired ? '' : `<div class="side-h">在附近</div>${room}`}`
     : `${Object.entries(DEVICES).map(([id, d]) => item(id, `${art(d.art)}<span class="label">${esc(d.name)}</span><span data-trail="${id}">${trailFor(id)}</span>`, d.online ? '' : 'is-off').replace('<button ', d.online ? `<button data-drop="${id}" ` : '<button ')).join('')}${room}`;
-  const shares = fr ? '' : `<div class="side-h">共享位置</div>
+  /* 「远程工作区」一直在；下面只列现在能打开的文件夹 */
+  const shares = `<div class="side-h">共享位置</div>
+    ${item('remote', `${glyph('screen')}<span class="label">远程工作区</span>`)}${fr ? '' : `
     ${item('ws:studio', `${folderIc}<span class="label">项目资料<small>Studio</small></span>${DEVICES.studio.term ? `<span class="trail" title="对方开放了远程终端">${ic('terminal', 'xs')}</span>` : ''}`)}
-    ${item('ws:win', `${folderIc}<span class="label">构建产物<small>公司的 Windows · 经中继</small></span>`)}
-    ${item('nas', `${folderIc}<span class="label">照片<small>家里的 NAS · 离线</small></span>`, 'is-off').replace('aria-current="page"', '')}`;
+    ${item('ws:win', `${folderIc}<span class="label">构建产物<small>公司的 Windows · 经中继</small></span>`)}`}`;
   const caps = fr ? '' : `<div class="side-h">能力</div>
     ${item('caps', `${glyph('chip')}<span class="label">算力与工具<small>规划中</small></span>`)}`;
   const access = fr ? '' : `<div class="side-h">接入</div>
@@ -1535,7 +1556,7 @@ function renderToolbar() {
     access: ['AI 与应用', state.host.bridge ? `${grantedCount()} 个应用已授权` : '已关闭'],
     running: ['正在运行', runningCount() ? `${runningCount()} 项` : '没有任务'],
     room: ['会议室电脑', state.pairing === 'done' ? '已配对' : '在附近 · 未配对'], settings: ['设置', 'NekoLattice 0.1.1'],
-    caps: ['算力与工具', '规划中 · 示例数据']
+    caps: ['算力与工具', '规划中 · 示例数据'], remote: ['远程工作区', state.firstRun ? '' : `${Object.values(DEVICES).filter((d) => d.online && d.shares.length).length} 个能打开`]
   };
   const wsId = state.page.startsWith('ws:') ? state.page.slice(3) : null;
   const [t, s] = wsId ? [WS[wsId].root, `${DEVICES[wsId].name} 的共享文件夹`] : titles[state.page] ?? [DEVICES[state.page].name, DEVICES[state.page].kind];
@@ -1754,6 +1775,26 @@ function welcomePage() {
     <section class="gd-panel${just('gd-step', step)}">${panel}</section>
   </div>`;
 }
+/* ── 远程工作区总览：侧栏里一直在的入口，能打开的直接打开，打不开的写清还差哪一步 ── */
+function remotePage() {
+  const paired = !state.firstRun || state.pairing === 'done';
+  if (!paired) return `<div class="page narrow">${emptyBlock('folderOpen', '先配对一台电脑', '配对后，就能在这里打开它共享的文件夹', '<button type="button" class="btn btn--primary" data-page-link="room">配对新设备</button>')}</div>`;
+  const wire = (s) => `<span class="wire is-${s}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>`;
+  const row = (id, d) => {
+    const share = d.online && d.shares[0];
+    const line = share ? `${ic('folderOpen', 'xs')}${esc(share.name)}` : d.online ? '还没打开共享，或者被防火墙挡住了' : '不在线。要在同一个局域网里，并且打开收件';
+    return `<div class="offer-row remote-row ${d.online ? '' : 'is-off'}">${art(d.art)}<div><strong>${esc(d.name)}</strong><span>${line}</span>${d.online && !share ? '<span class="remote-how">在那台电脑上：设置 › 远程工作区</span>' : ''}</div>${wire(share ? 'open' : d.online ? 'wait' : 'off')}${share ? `<button type="button" class="btn btn--primary" data-page-link="ws:${id}">打开</button>` : ''}</div>`;
+  };
+  const list = state.firstRun ? [['room', { name: '会议室电脑', art: 'art-monitor', online: true, shares: [] }]] : Object.entries(DEVICES);
+  const own = state.host.share && state.folders[0];
+  return `<div class="page narrow remote">
+    <div class="card"><div class="card-h"><h2>别的电脑</h2></div>${list.map(([id, d]) => row(id, d)).join('')}</div>
+    <div class="card"><div class="card-h"><h2>这台电脑</h2></div>
+      <div class="offer-row remote-row">${art('art-laptop-pro')}<div><strong>${esc(state.prefs.name)}</strong><span>${own ? `别的电脑能打开「${esc(own.name)}」` : state.host.share ? '还没选要共享的文件夹' : '还没打开共享'}</span></div>${wire(own ? 'open' : 'off')}<button type="button" class="btn" data-prefs="workspace">${own ? '更改' : '去打开'}</button></div>
+    </div>
+  </div>`;
+}
+
 /* ── 远程工作区（对方共享的文件夹） ── */
 const WS = {
   studio: {
@@ -2233,7 +2274,7 @@ function renderMain() {
   const fresh = p !== renderMain.last;
   $('#content').classList.toggle('is-same', !fresh);
   renderMain.last = p;
-  $('#content').innerHTML = p === 'welcome' ? welcomePage() : p === 'self' ? selfPage() : p === 'activity' ? activityPage() : p === 'history' ? historyPage() : p === 'room' ? pairPage() : p === 'caps' ? capsPage() : p === 'access' ? accessPage() : p === 'running' ? runningPage() : flush ? wsPage(p.slice(3)) : devicePage(p);
+  $('#content').innerHTML = p === 'welcome' ? welcomePage() : p === 'self' ? selfPage() : p === 'activity' ? activityPage() : p === 'history' ? historyPage() : p === 'room' ? pairPage() : p === 'caps' ? capsPage() : p === 'remote' ? remotePage() : p === 'access' ? accessPage() : p === 'running' ? runningPage() : flush ? wsPage(p.slice(3)) : devicePage(p);
   if (fresh && motionOn()) document.querySelectorAll('#content .stat b, #content .lat-sum b').forEach(countUp);
   if (flush) { const tb = $('#termBody'); if (tb) tb.scrollTop = tb.scrollHeight; }
 }
@@ -2290,6 +2331,7 @@ function palCommands() {
   const devs = state.firstRun ? [] : Object.entries(DEVICES);
   devs.forEach(([id, d]) => add('设备', d.name, d.online ? `${LINK[d.link].label}${d.latency && d.link !== 'relay' ? ` · ${d.latency}` : ''}` : `离线 · ${d.seen}在线`, art(d.art), () => go(id), { kw: d.kind }));
   add('设备', '会议室电脑', state.pairing === 'done' ? '已配对 · 局域网' : '在附近 · 未配对', art('art-monitor'), () => go('room'), { kw: 'windows 配对' });
+  add('共享位置', '远程工作区', '', ic('screen'), () => go('remote'), { kw: '文件夹 共享 远程 终端 remote workspace' });
   if (!state.firstRun) {
     add('共享位置', '项目资料', 'Studio 的共享文件夹', folderIc, () => go('ws:studio'), { kw: '文件夹 共享 远程' });
     add('共享位置', '构建产物', '公司的 Windows · 经中继', folderIc, () => go('ws:win'), { kw: '文件夹 共享 远程' });

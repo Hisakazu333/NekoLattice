@@ -1,7 +1,8 @@
-/* 侧栏「共享位置」：问一遍在线的可信设备有没有开放共享文件夹，开放了的才列出来。
-   没开放、不在线或者出错都不列，进不去的位置不放进侧栏。 */
-import { useEffect, useState } from "react";
+/* 别的设备共享给你的文件夹。在线的可信设备隔一会儿问一遍：对方后来才打开共享、换了文件夹或者关掉，
+   侧栏都会自己跟上；窗口回到前面、打开远程工作区总览或设备页时马上再问。窗口藏着时不问。 */
+import { useEffect, useSyncExternalStore } from "react";
 import { invokeCommand, isTauriRuntime } from "../tauri";
+import { createShareStore, type ShareState } from "./shareProbe";
 
 export interface RemoteShare {
   deviceId: string;
@@ -13,29 +14,57 @@ interface RemoteWorkspaceInfo {
   current_path: string;
 }
 
-export function useRemoteShares(onlineIds: string[]): RemoteShare[] {
-  const [shares, setShares] = useState<Record<string, string | null>>({});
+/** 平时 15 秒问一遍；停在总览页等对方打开时 4 秒 */
+const CALM_MS = 15_000;
+const EAGER_MS = 4_000;
+
+const ASKING: ShareState = { phase: "loading" };
+const AWAY: ShareState = { phase: "none", gap: "other", reason: "" };
+
+const store = createShareStore(async (deviceId) =>
+  (await invokeCommand<RemoteWorkspaceInfo>("remote_access_get_workspace", { deviceId })).root_label);
+
+/** 整个窗口只在 Shell 里挂一次：负责定时去问，返回已经开放的那些 */
+export function useRemoteShares(onlineIds: string[], eager: boolean): RemoteShare[] {
+  const states = useSyncExternalStore(store.subscribe, store.get);
   const key = [...onlineIds].sort().join(",");
 
   useEffect(() => {
-    if (!isTauriRuntime() || !key) return;
+    if (!isTauriRuntime()) return;
+    store.setOnline(key ? key.split(",") : []);
+    if (!key) return;
     let active = true;
-    const ids = key.split(",");
-    void Promise.all(ids.map(async (deviceId) => {
-      try {
-        const info = await invokeCommand<RemoteWorkspaceInfo>("remote_access_get_workspace", { deviceId });
-        return [deviceId, info.root_label || null] as const;
-      } catch {
-        return [deviceId, null] as const;
-      }
-    })).then((entries) => {
-      if (active) setShares(Object.fromEntries(entries));
-    });
-    return () => { active = false; };
-  }, [key]);
+    let timer = 0;
+    const round = async () => {
+      if (!document.hidden) await store.probeAll();
+      if (!active) return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => void round(), eager ? EAGER_MS : CALM_MS);
+    };
+    const wake = () => { if (!document.hidden) void round(); };
+    void round();
+    window.addEventListener("focus", wake);
+    document.addEventListener("visibilitychange", wake);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", wake);
+      document.removeEventListener("visibilitychange", wake);
+    };
+  }, [key, eager]);
 
   return onlineIds.flatMap((deviceId) => {
-    const rootLabel = shares[deviceId];
-    return rootLabel ? [{ deviceId, rootLabel }] : [];
+    const state = states[deviceId];
+    return state?.phase === "open" ? [{ deviceId, rootLabel: state.label }] : [];
   });
+}
+
+/** 一台设备现在共享了什么；打开它的页面时马上再问一次。离线时不问 */
+export function useDeviceShare(deviceId: string, online: boolean): ShareState {
+  const states = useSyncExternalStore(store.subscribe, store.get);
+  useEffect(() => {
+    if (online) void store.probe(deviceId);
+  }, [deviceId, online]);
+  if (!online || !isTauriRuntime()) return AWAY;
+  return states[deviceId] ?? ASKING;
 }

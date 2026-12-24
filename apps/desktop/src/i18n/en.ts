@@ -412,5 +412,21 @@ export const EN_DICT: Record<string, string> = {
   "允许 NekoLattice 访问 Windows 专用网络；可用收件码": "Allow NekoLattice on Windows private networks, or use a receive code.",
   "允许 NekoLattice 访问 macOS 本地网络；可用收件码": "Allow NekoLattice on the macOS local network, or use a receive code.",
   "允许 NekoLattice 访问专用网络或本地网络；可用收件码": "Allow NekoLattice on private or local networks, or use a receive code.",
-  "再配一台": "Pair another"
+  "再配一台": "Pair another",
+
+  // 远程工作区总览
+  "共享位置": "Shared locations",
+  "配对新设备": "Pair a new device",
+  "{n} 个能打开": "{n} available",
+  "先配对一台电脑": "Pair a computer first",
+  "配对后，就能在这里打开它共享的文件夹": "Once paired, the folder it shares opens from here",
+  "别的电脑": "Other computers",
+  "正在问 {name}…": "Asking {name}…",
+  "还没选要共享的文件夹": "No shared folder chosen yet",
+  "还没打开共享": "Sharing isn't on yet",
+  "还没打开共享，或者被防火墙挡住了": "Sharing isn't on yet, or a firewall is blocking it",
+  "不在线。要在同一个局域网里，并且打开收件": "Offline. It must be on the same network with receiving on",
+  "在那台电脑上：设置 › 远程工作区": "On that computer: Settings › Remote Workspace",
+  "别的电脑能打开「{name}」": "Other computers can open “{name}”",
+  "去打开": "Turn on…"
 };

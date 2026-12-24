@@ -1,40 +1,10 @@
-/* 设备页的两个副作用：问对方开放了哪个共享文件夹、⌘V 粘贴文字直接发给这台设备。
-   都只调用宿主已有的命令。 */
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+/* 设备页的副作用：⌘V 粘贴文字直接发给这台设备。只调用宿主已有的命令。 */
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useAppContext } from "../../context/AppContext";
 import { errorMessage } from "../../context/helpers";
-import { invokeCommand, isTauriRuntime } from "../../tauri";
+import { invokeCommand } from "../../tauri";
 import { useNav } from "../../shell/nav";
 import type { DeviceView } from "../../shell/model";
-
-export type ShareState =
-  | { phase: "loading" }
-  | { phase: "none" }
-  | { phase: "open"; label: string };
-
-/** 对方有没有开放共享文件夹：只在它在线时问；没开放、出错都算没有 */
-export function useDeviceShare(id: string, online: boolean): ShareState {
-  const [state, setState] = useState<ShareState>(online ? { phase: "loading" } : { phase: "none" });
-
-  useEffect(() => {
-    if (!online || !isTauriRuntime()) {
-      setState({ phase: "none" });
-      return;
-    }
-    let active = true;
-    setState({ phase: "loading" });
-    invokeCommand<{ root_label: string }>("remote_access_get_workspace", { deviceId: id })
-      .then((info) => {
-        if (active) setState(info.root_label ? { phase: "open", label: info.root_label } : { phase: "none" });
-      })
-      .catch(() => {
-        if (active) setState({ phase: "none" });
-      });
-    return () => { active = false; };
-  }, [id, online]);
-
-  return state;
-}
 
 const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
 

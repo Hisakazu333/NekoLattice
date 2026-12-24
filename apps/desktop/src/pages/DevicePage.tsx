@@ -6,6 +6,7 @@ import { useAppContext } from "../context/AppContext";
 import { useDeviceViews, type DeviceView } from "../shell/model";
 import { useNav } from "../shell/nav";
 import { useHostShare } from "../shell/hostShare";
+import { useDeviceShare } from "../shell/remoteShares";
 import { Ic } from "../ui/icons";
 import { Empty, useJust } from "../ui/lattice";
 import { DeviceHero } from "./device/DeviceHero";
@@ -13,7 +14,7 @@ import { IncomingCard } from "./device/IncomingCard";
 import { OpenToYouCard } from "./device/OpenToYouCard";
 import { SendColumn } from "./device/SendColumn";
 import { peerTransfers, receivingFrom, tildePath } from "./device/deviceData";
-import { useDeviceShare, usePasteText } from "./device/hooks";
+import { usePasteText } from "./device/hooks";
 
 export function DevicePage({ id }: { id: string }) {
   const ctx = useAppContext();

@@ -47,7 +47,8 @@ export function Toolbar({ shares, onSend }: { shares: RemoteShare[]; onSend: () 
       history: [t("记录"), ""],
       access: [t("AI 与应用"), bridge?.active ? t("只接受这台电脑上的应用") : t("没有运行")],
       caps: [t("算力与工具"), t("规划中")],
-      pair: [t("配对新设备"), ""]
+      pair: [t("配对新设备"), ""],
+      remote: [t("远程工作区"), shares.length ? t("{n} 个能打开", { n: shares.length }) : ""]
     };
     [title, sub] = titles[nav.page.startsWith("history:") ? "history" : nav.page] ?? ["", ""];
   }

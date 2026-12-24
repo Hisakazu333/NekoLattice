@@ -1,6 +1,7 @@
 /* 原型的 state.page / prev / prefsOpen / pane / toast() 搬成 React 状态，另加前进。
    页面 id：self、activity（进行中：等你决定 + 正在传 + 排队）、history、caps、access、welcome，
-   可信设备是 dev:<设备 id>，附近未配对的是 near:<设备 id>，配对页是 pair，远程共享位置是 ws:<设备 id>。
+   可信设备是 dev:<设备 id>，附近未配对的是 near:<设备 id>，配对页是 pair，
+   远程工作区总览是 remote，打开某台设备的共享文件夹是 ws:<设备 id>。
    旧 id running 并进了 activity，命令面板或旧链接跳 running 时落到 activity。 */
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import type { IconName } from "../ui/icons";

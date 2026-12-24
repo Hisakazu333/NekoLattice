@@ -9,7 +9,7 @@ import { useNav } from "../../shell/nav";
 import { Art, Ic } from "../../ui/icons";
 import { cx } from "../../ui/lattice";
 import { CtxMenu, type CtxItem } from "./CtxMenu";
-import type { ShareState } from "./hooks";
+import type { ShareState } from "../../shell/shareProbe";
 
 export interface DeviceHeroProps {
   device: DeviceView;

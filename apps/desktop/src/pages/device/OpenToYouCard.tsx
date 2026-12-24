@@ -5,7 +5,7 @@ import type { DeviceView } from "../../shell/model";
 import { useNav } from "../../shell/nav";
 import { FolderTile, Ic } from "../../ui/icons";
 import { Tier, useJust } from "../../ui/lattice";
-import type { ShareState } from "./hooks";
+import type { ShareState } from "../../shell/shareProbe";
 
 export function OpenToYouCard({ device, share }: { device: DeviceView; share: ShareState }) {
   const nav = useNav();
@@ -21,7 +21,7 @@ export function OpenToYouCard({ device, share }: { device: DeviceView; share: Sh
           <FolderTile />
           <div>
             <strong>{t("共享文件夹「{name}」", { name: share.label })}<Tier k="write" /></strong>
-            <span>{t("可以浏览、上传和修改；对方开放了终端的话，也能在里面开终端")}</span>
+            <span>{t("可以浏览和修改；对方开放了终端的话，也能在里面开终端")}</span>
           </div>
           <button type="button" className="btn" disabled={offline} onClick={() => nav.go(`ws:${device.id}`)}>{t("打开")}</button>
         </div>

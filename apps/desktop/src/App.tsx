@@ -20,6 +20,7 @@ import { ActivityPage } from "./pages/ActivityPage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { AccessPage } from "./pages/AccessPage";
 import { CapsPage } from "./pages/CapsPage";
+import { RemotePage } from "./pages/RemotePage";
 import { WorkspacePage } from "./pages/WorkspacePage";
 import { Prefs } from "./prefs/Prefs";
 import { useApplyLocalPrefs } from "./prefs/localPrefs";
@@ -49,6 +50,7 @@ function PageView({ page, shares }: { page: PageId; shares: RemoteShare[] }) {
     case "access": return <AccessPage />;
     case "caps": return <CapsPage />;
     case "pair": return <PairPage key="pair" />;
+    case "remote": return <RemotePage />;
     default: return <SelfPage />;
   }
 }
@@ -59,7 +61,7 @@ function Shell() {
   const onlineTrusted = ctx.trustedDevices
     .filter((device) => ctx.nearbyDevices.some((seen) => seen.id === device.device_id))
     .map((device) => device.device_id);
-  const shares = useRemoteShares(onlineTrusted);
+  const shares = useRemoteShares(onlineTrusted, nav.page === "remote" && !nav.prefsOpen);
   const send = useSendAction(() => nav.setPaletteOpen(true, ctx.t("发送文件给")));
   const { setMode } = ctx;
   useApplyLocalPrefs(ctx.setAppearance);

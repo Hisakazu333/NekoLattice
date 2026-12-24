@@ -1,5 +1,5 @@
 /* 侧栏：按「用户要去哪」排。这台电脑 → 传输（进行中、记录）→ 设备（可信设备、附近没配对的、配对新设备）
-   → 共享位置 → 分隔线下是 AI 与应用、算力与工具、设置；底部是收件开关。
+   → 共享位置（远程工作区一直在，下面列出能打开的文件夹）→ 分隔线下是 AI 与应用、算力与工具、设置；底部是收件开关。
    数量只在有东西时出现：没有就不写「无」「今天 0」这类占位。
    拖文件到在线设备行上会直接发给它（data-device-drop-id，由 AppContext 的拖放处理）。 */
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
@@ -120,7 +120,8 @@ export function Sidebar({ shares }: { shares: RemoteShare[] }) {
           "is-ghost"
         ))}
         {item("pair", <><Glyph name="plus" /><span className="label">{t("配对新设备")}</span>{ctx.pendingPairingRequest ? <span className="badge">1</span> : null}</>, "is-quiet")}
-        {shares.length > 0 && <div className="side-h">{t("共享位置")}</div>}
+        <div className="side-h">{t("共享位置")}</div>
+        {item("remote", <><Glyph name="screen" /><span className="label">{t("远程工作区")}</span></>)}
         {shares.map((share) => {
           const device = devices.find((d) => d.id === share.deviceId);
           return item(`ws:${share.deviceId}`, <><FolderIc /><span className="label">{share.rootLabel}<small>{device?.name}</small></span></>);

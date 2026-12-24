@@ -42,6 +42,7 @@ export function Palette({ shares }: { shares: RemoteShare[] }) {
     devices.forEach((d) => add("设备", d.name, d.online ? t("局域网") : t("离线 · {when}在线", { when: ago(d.lastSeenMs, t) }), <Art id={d.art} />, () => go(`dev:${d.id}`), { kw: d.os }));
     unpairedNearby(ctx.trustedDevices, ctx.nearbyDevices).forEach((d) =>
       add("设备", d.name, t("在附近 · 未配对"), <Art id={osLabel(d.platform) === "Windows" ? "art-monitor" : "art-laptop-air"} />, () => go(`near:${d.id}`), { kw: "配对 pair" }));
+    add("共享位置", t("远程工作区"), shares.length ? t("{n} 个能打开", { n: shares.length }) : "", <Ic name="screen" />, () => go("remote"), { kw: "文件夹 共享 远程 终端 remote workspace" });
     shares.forEach((share) => {
       const owner = devices.find((d) => d.id === share.deviceId)?.name ?? "";
       add("共享位置", share.rootLabel, t("{name} 的共享文件夹", { name: owner }), <FolderIc />, () => go(`ws:${share.deviceId}`), { kw: "文件夹 共享 远程 终端 terminal" });
