@@ -36,7 +36,7 @@ export function AppCard({ auth }: { auth: LocalBridgeAuthorizationDto }) {
   return (
     <article className="app-card">
       <header className="app-h">
-        <span className="icon-tile ctile c-violet"><Pix name="bot" /></span>
+        <span className="icon-tile ctile"><Pix name="bot" /></span>
         <div className="row-main">
           <strong title={t("名称由应用自己声明，按 ID 区分")}>
             {auth.display_name}{auth.app_kind && <span className="tag">{auth.app_kind}</span>}

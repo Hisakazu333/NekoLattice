@@ -17,8 +17,8 @@ import { isOk } from "./device/deviceData";
 
 const RECENT = 5;
 
-function TileIc({ icon, color, live = false }: { icon: string; color: string; live?: boolean }) {
-  return <span className={cx("tile ctile", `c-${color}`, live && "is-live")}><Pix name={icon} /></span>;
+function TileIc({ icon, live = false }: { icon: string; live?: boolean }) {
+  return <span className={cx("tile ctile", live && "is-live")}><Pix name={icon} /></span>;
 }
 
 function More({ pane }: { pane: PaneId }) {
@@ -99,7 +99,7 @@ function SelfHero() {
           </h1>
         )}
         <div className="hero-line">
-          {[identity ? osLabel(identity.platform) : "", t("配对和发文件时，别的设备上显示这个名字")].filter(Boolean).join(" · ")}
+          {identity ? osLabel(identity.platform) : ""}
         </div>
         {identity?.public_key_fingerprint && (
           <button type="button" className="fp fp-btn" title={t("复制")} onClick={copyFingerprint}>
@@ -123,11 +123,11 @@ function ReceiveTile() {
   return (
     <article className={cx("stile", !on && "is-off") + lit}>
       <header className="stile-h">
-        <TileIc icon="down" color="blue" />
+        <TileIc icon="down" />
         <h2>{t("收件")}</h2>
         <Switch on={on} label={t("收件")} disabled={busy} onChange={() => void toggleReceive(ctx)} />
       </header>
-      <div className={cx("stile-big", on && "is-live")}>{t(on ? "正在收件" : "收件已关")}</div>
+      <div className="stile-big">{t(on ? "正在收件" : "收件已关")}</div>
       <div className="stile-sub">{on ? policy : t("别的设备现在发不过来")}</div>
       <footer className="stile-foot">
         <button type="button" className="btn" disabled={!dir} onClick={() => void ctx.openPath(dir)}>{t("打开保存位置")}</button>
@@ -158,7 +158,7 @@ function ShareTile() {
   return (
     <article className={cx("stile", !on && "is-off") + lit}>
       <header className="stile-h">
-        <TileIc icon="folderOpen" color="blue" />
+        <TileIc icon="folderOpen" />
         <h2>{t("共享文件夹")}</h2>
         <Switch
           on={on}
@@ -205,7 +205,7 @@ function BridgeTile() {
   return (
     <article className={cx("stile", !active && "is-off")}>
       <header className="stile-h">
-        <TileIc icon="bot" color="violet" live={active && attn} />
+        <TileIc icon="bot" live={active && attn} />
         <h2>{t("AI 与应用")}</h2>
       </header>
       <div className={cx("stile-big", active && attn && "is-attn")}>{big}</div>

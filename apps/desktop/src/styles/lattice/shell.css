@@ -43,9 +43,9 @@ input::placeholder { color: var(--text-3); }
 .side-item { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 5px 12px; border-radius: 12px; transition: background-color .12s; }
 .side-item:hover { background: var(--side-hover); }
 /* 选中：品牌色浅底 + 左侧三格像素，不用 macOS 的灰色胶囊 */
-.side-item[aria-current="page"] { background: var(--side-active); color: var(--accent-text); font-weight: 600; }
+.side-item[aria-current="page"] { background: var(--side-active); font-weight: 600; }
 #side { position: relative; }
-.side-ind { position: absolute; left: 10px; top: 0; z-index: 1; width: 4px; height: 16px; background: repeating-linear-gradient(var(--accent) 0 4px, transparent 4px 6px); pointer-events: none; }
+.side-ind { position: absolute; left: 10px; top: 0; z-index: 1; width: 4px; height: 16px; background: repeating-linear-gradient(var(--text) 0 4px, transparent 4px 6px); pointer-events: none; }
 .side-item[aria-current="page"] .label small { color: var(--text-2); font-weight: 400; }
 .side-item[aria-current="page"] .icon-tile { color: var(--text); }
 .side-item .art { width: 30px; height: 20px; flex: none; }

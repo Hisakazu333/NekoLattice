@@ -22,134 +22,132 @@
 .wordmark b { font-weight: 700; }
 :root[data-theme="light"] {
   color-scheme: light;
-  /* 底色学谷歌：近白的冷灰做底，白卡片靠软阴影浮起来，不画硬边框。
-     颜色取自官网：墨色 #1F212F，四个产品色 #4B62B6 / #8466B8 / #AD7F4B / #5F7489 原值照用 */
-  --wall: #E8EBF2;
-  --sidebar: #F1F4FA;
-  --sidebar-edge: rgba(31, 33, 47, .08);
-  --side-hover: rgba(64, 88, 160, .07);
-  --side-active: #DEE6FA;
+  /* 配色学 Gemini：侧栏是偏暖的浅灰，主区是没有色偏的近白，卡片纯白；选中用灰，不用蓝。
+     蓝只出现在「信号」上：像素光晕、进度、通着的线、徽标、链接。底色、按钮、图标块都不掺蓝 */
+  --wall: #E3E1DF;
+  --sidebar: #EFEDEB;
+  --sidebar-edge: rgba(31, 30, 28, .08);
+  --side-hover: rgba(31, 30, 28, .05);
+  --side-active: rgba(31, 30, 28, .1);
   --side-card: #FFFFFF;
-  --side-card-edge: rgba(31, 33, 47, .07);
-  --main: #FAFBFD;
-  --toolbar: #FAFBFD;
+  --side-card-edge: rgba(31, 30, 28, .07);
+  --main: #F9F9F9;
+  --toolbar: #F9F9F9;
   --card: #FFFFFF;
-  --card-edge: rgba(31, 33, 47, .08);
+  --card-edge: rgba(31, 30, 28, .08);
   --card-hi: rgba(255, 255, 255, 1);
-  --sh1: rgba(31, 33, 47, .05);
-  --sh2: rgba(52, 72, 140, .16);
+  --sh1: rgba(31, 30, 28, .04);
+  --sh2: rgba(31, 30, 28, .14);
   /* 对比度：正文 12:1 以上，次要 7:1 以上，最弱的说明文字 4.5:1 以上（侧栏、选中底色、浅灰底上都算过） */
-  --text: #1F212F;
-  --text-2: #444859;
-  --text-3: #5A5F73;
-  --sep: rgba(31, 33, 47, .08);
-  --fill: rgba(64, 88, 160, .08);
-  --fill-2: rgba(64, 88, 160, .14);
-  --track: rgba(64, 88, 160, .16);
-  /* 颜色分工：蓝 = 开着、能点、选中；琥珀 = 等你处理；红 = 危险；绿只用在文字和小圆点上表示正常，不做底色。
-     蓝就是官网上 NekoLattice 的产品色 */
-  --accent: #4B62B6;
-  --accent-top: #5C74CB;
-  --accent-text: #36498F;
-  --accent-bg: rgba(75, 98, 182, .11);
-  --accent-strong: #4B62B6;
-  --on: #4B62B6;
-  --on-top: #3F54A2;
-  --c-blue: #4B62B6;
+  --text: #1F1F1F;
+  --text-2: #474645;
+  --text-3: #5C5B59;
+  --sep: rgba(31, 30, 28, .08);
+  --fill: rgba(31, 30, 28, .06);
+  --fill-2: rgba(31, 30, 28, .11);
+  --track: rgba(31, 30, 28, .12);
+  /* 颜色分工：蓝 = 正在发生（进度、连通、徽标）和链接；墨色 = 开着、选中、主要按钮；
+     琥珀 = 等你处理；红 = 危险；绿只用在小圆点和短状态上 */
+  --accent: #2A7DF0;
+  --accent-top: #5B9DF5;
+  --accent-text: #0B57D0;
+  --accent-bg: rgba(88, 172, 250, .16);
+  --accent-strong: #0B57D0;
+  --on: #1F1F1F;
+  --on-top: #3A3938;
+  --on-knob: #FFFFFF;
   --c-violet: #8466B8;
   --c-amber: #AD7F4B;
-  --c-slate: #5F7489;
   --ga: #4B62B6;
   --gb: #2F7A70;
-  --primary: #1F212F;
-  --primary-hover: #353742;
-  --on-primary: #FDFCFC;
+  --primary: #1F1F1F;
+  --primary-hover: #3A3938;
+  --on-primary: #FFFFFF;
   --ok: #1A6B3F;
   --ok-bg: #E6F4EA;
   --warn: #79500B;
   --warn-bg: #FDF1D8;
   --danger: #B3261E;
   --danger-bg: #FCE8E6;
-  --info: #36498F;
-  --info-bg: #E6ECFB;
-  --btn-edge: rgba(31, 33, 47, .16);
-  --win-shadow: 0 0 0 1px rgba(31,33,47,.1), 0 24px 60px -20px rgba(52,72,140,.34);
+  --info: #0B57D0;
+  --info-bg: #E4F1FE;
+  --btn-edge: rgba(31, 30, 28, .16);
+  --win-shadow: 0 0 0 1px rgba(31,30,28,.1), 0 24px 60px -20px rgba(31,30,28,.3);
   --drop-bg: #FFFFFF;
-  --drop-edge: rgba(75, 98, 182, .42);
-  --ctl-edge: rgba(31, 33, 47, .18);
-  --switch-edge: rgba(31, 33, 47, .55);
+  --drop-edge: rgba(31, 30, 28, .22);
+  --ctl-edge: rgba(31, 30, 28, .18);
+  --switch-edge: rgba(31, 30, 28, .5);
   --on-accent: #FFFFFF;
-  --card-shadow: 0 0 0 1px rgba(31, 33, 47, .045), 0 1px 2px var(--sh1), 0 10px 26px -14px var(--sh2);
-  /* 像素光晕的颜色：官网产品蓝往谷歌那种天蓝过渡；分段控件选中的一格是白色浮片 */
-  --halo-ink: linear-gradient(100deg, #A9D3FB 22%, #B3C1F4 68%);
+  --card-shadow: 0 0 0 1px rgba(31, 30, 28, .045), 0 1px 2px var(--sh1), 0 10px 26px -16px var(--sh2);
+  /* 像素光晕：Gemini 首页那团很淡的天蓝，用像素点画 */
+  --halo-ink: linear-gradient(100deg, #BFE0FC 22%, #D3E6FC 68%);
   /* 会动的像素场（引导页的连线台）由外到里三档 */
-  --px-1: #CFE3FB;
-  --px-2: #A9C3F6;
-  --px-3: #7F97DE;
+  --px-1: #DDEDFC;
+  --px-2: #B5D8FB;
+  --px-3: #7DB9F8;
   --seg-on: #FFFFFF;
-  --seg-shadow: 0 0 0 1px rgba(31, 33, 47, .05), 0 1px 3px rgba(31, 33, 47, .14);
+  --seg-shadow: 0 0 0 1px rgba(31, 30, 28, .05), 0 1px 3px rgba(31, 30, 28, .14);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  /* 取自官网深色区块：#0b0d12 侧栏、#0e1116 底、#171b22 卡片；四个产品色各提亮一档 */
-  --wall: #050608;
-  --sidebar: #0B0D12;
+  /* 深色同样不掺蓝：中性的炭黑，侧栏比主区亮一档 */
+  --wall: #0A0A0A;
+  --sidebar: #1C1B1B;
   --sidebar-edge: rgba(255, 255, 255, .08);
-  --side-hover: rgba(180, 196, 255, .07);
-  --side-active: #232C48;
-  --side-card: #161A21;
+  --side-hover: rgba(255, 255, 255, .06);
+  --side-active: rgba(255, 255, 255, .12);
+  --side-card: #272625;
   --side-card-edge: rgba(255, 255, 255, .07);
-  --main: #0E1116;
-  --toolbar: #0E1116;
-  --card: #171B22;
+  --main: #131313;
+  --toolbar: #131313;
+  --card: #1E1E1E;
   --card-edge: rgba(255, 255, 255, .08);
   --card-hi: rgba(255, 255, 255, .04);
   --sh1: rgba(0, 0, 0, .3);
   --sh2: rgba(0, 0, 0, .22);
   /* 对比度：次要 7:1 以上，最弱的说明文字 4.5:1 以上（各种底色上都算过） */
-  --text: #EEF0F6;
-  --text-2: #BDC2D1;
-  --text-3: #989FB2;
+  --text: #EDEDEC;
+  --text-2: #C6C4C2;
+  --text-3: #A3A19F;
   --sep: rgba(255, 255, 255, .08);
-  --fill: rgba(180, 196, 255, .08);
-  --fill-2: rgba(180, 196, 255, .14);
-  --track: rgba(180, 196, 255, .16);
-  --accent: #9DB0F2;
-  --accent-top: #B4C3F6;
-  --accent-text: #B9C7F8;
-  --accent-bg: rgba(157, 176, 242, .14);
-  --accent-strong: #566EC6;
-  --on: #566EC6;
-  --on-top: #667DD2;
-  --c-blue: #9DB0F2;
+  --fill: rgba(255, 255, 255, .07);
+  --fill-2: rgba(255, 255, 255, .13);
+  --track: rgba(255, 255, 255, .15);
+  --accent: #6FB0FB;
+  --accent-top: #94C5FC;
+  --accent-text: #A8CFFC;
+  --accent-bg: rgba(111, 176, 251, .14);
+  --accent-strong: #1F66C7;
+  --on: #EDEDEC;
+  --on-top: #FFFFFF;
+  --on-knob: #1F1F1F;
   --c-violet: #B9A2E6;
   --c-amber: #DDB381;
-  --c-slate: #A3B5C9;
   --ga: #9DB0F2;
   --gb: #7CCBBD;
-  --primary: #F4F5F5;
+  --primary: #EDEDEC;
   --primary-hover: #FFFFFF;
-  --on-primary: #1F212F;
+  --on-primary: #1F1F1F;
   --ok: #86D9A9;
   --ok-bg: rgba(134, 217, 169, .1);
   --warn: #EFC47E;
   --warn-bg: rgba(239, 196, 126, .1);
   --danger: #FF9A90;
   --danger-bg: rgba(255, 154, 144, .11);
-  --info: #B9C7F8;
-  --info-bg: rgba(157, 176, 242, .12);
+  --info: #A8CFFC;
+  --info-bg: rgba(111, 176, 251, .12);
   --btn-edge: rgba(255, 255, 255, .17);
   --win-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 0 0 2px rgba(0,0,0,.5), 0 24px 60px -16px rgba(0,0,0,.7);
-  --drop-bg: #171B22;
-  --drop-edge: rgba(157, 176, 242, .4);
+  --drop-bg: #1E1E1E;
+  --drop-edge: rgba(255, 255, 255, .24);
   --ctl-edge: rgba(255, 255, 255, .2);
-  --switch-edge: rgba(255, 255, 255, .6);
-  --on-accent: #0B0D12;
+  --switch-edge: rgba(255, 255, 255, .55);
+  --on-accent: #131313;
   --card-shadow: 0 0 0 1px rgba(255, 255, 255, .055);
-  --halo-ink: linear-gradient(100deg, #2B5078 22%, #3A4A8C 68%);
-  --px-1: #1E2C4A;
-  --px-2: #2F4680;
-  --px-3: #4B62B6;
-  --seg-on: #34406A;
+  --halo-ink: linear-gradient(100deg, #1F4261 22%, #234058 68%);
+  --px-1: #172A3C;
+  --px-2: #1F4669;
+  --px-3: #3576B2;
+  --seg-on: #3D3C3B;
   --seg-shadow: none;
 }

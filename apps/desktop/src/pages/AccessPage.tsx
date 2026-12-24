@@ -22,7 +22,7 @@ export function AccessPage() {
     <div className="page narrow">
       <div className="access-ch">
         <div className={cx("ch", active && "is-on")}>
-          <span className={cx("icon-tile", active && "ctile c-violet")}><Pix name="bot" /></span>
+          <span className={cx("icon-tile", active && "ctile")}><Pix name="bot" /></span>
           <div className="row-main">
             <strong>{t("本机接入")}</strong>
             <span>{active ? <span className="mono">{status?.bind_host}:{status?.port}</span> : status?.last_error ?? t("没有运行")}</span>
@@ -79,7 +79,7 @@ function AskingCard({ client }: { client: string }) {
   return (
     <article className="app-card app-add">
       <header className="app-h">
-        <span className="icon-tile ctile c-violet"><Pix name="bot" /></span>
+        <span className="icon-tile ctile"><Pix name="bot" /></span>
         <div className="row-main"><strong>{client}</strong><span><span className="mono">{client}</span> · {t("刚刚发来申请")}</span></div>
         <span />
       </header>
@@ -118,7 +118,7 @@ function AddPanel({ address, onCancel }: { address: string; onCancel: () => void
   return (
     <article className="app-card app-add">
       <header className="app-h">
-        <span className="icon-tile ctile c-blue is-live"><Pix name="plus" /></span>
+        <span className="icon-tile ctile is-live"><Pix name="plus" /></span>
         <div className="row-main"><strong>{t("添加应用")}</strong><span className="app-wait"><Spinner />{t("等应用发来申请")}</span></div>
         <button type="button" className="btn btn--plain" onClick={onCancel}>{t("取消")}</button>
       </header>
