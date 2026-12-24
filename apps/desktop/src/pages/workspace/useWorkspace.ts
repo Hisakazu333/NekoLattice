@@ -83,7 +83,7 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
     setConfirm(null);
     if (entry.size > MAX_TEXT_BYTES) {
       setFileLoading(false);
-      setFileError(tRef.current("文件超过 256 KiB，暂不支持在这里预览"));
+      setFileError("文件超过 256 KiB，暂不支持在这里预览");
       return;
     }
     setFileLoading(true);
@@ -125,7 +125,7 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
     } catch (cause) {
       if (id !== dirReq.current) return;
       if (pathRef.current === null) setFatal(errText(cause));
-      else toast(errText(cause), FAIL);
+      else toast(tRef.current(errText(cause)), FAIL);
     } finally {
       if (id === dirReq.current) setListing(false);
     }
@@ -225,7 +225,7 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
       toast(done, opts);
       if (pathRef.current !== null) await openDir(pathRef.current);
     } catch (cause) {
-      toast(errText(cause), FAIL);
+      toast(tRef.current(errText(cause)), FAIL);
     } finally {
       setBusy(false);
     }

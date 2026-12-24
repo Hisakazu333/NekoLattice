@@ -72,7 +72,7 @@ export function Palette({ shares }: { shares: RemoteShare[] }) {
       const out = item.direction === "send";
       add("记录", item.root_name, `${t(out ? "发给" : "来自")} ${item.peer_name ?? item.target_host ?? ""} · ${when(item.created_at_ms, t)}`, <Thumb name={item.root_name} />,
         () => go(item.peer_device_id ? `dev:${item.peer_device_id}` : "history"),
-        // 记录按名称、对方、状态都能搜到（"失败"、"对方拒绝"…），三种语言的状态词都算
+        // 记录按名称、对方、状态都能搜到（"失败"、"对方拒绝"…），中文和当前语言的状态词都算
         { onlyQuery: true, kw: `${transferStateText(item)} ${t(transferStateText(item))}` });
     });
     return cmds;
@@ -80,11 +80,11 @@ export function Palette({ shares }: { shares: RemoteShare[] }) {
 
   const needle = q.trim().toLowerCase();
   const results = useMemo(() => {
-    const list = commands.filter((c) => (needle ? `${c.t} ${c.s} ${c.kw ?? ""} ${c.g}`.toLowerCase().includes(needle) : !c.onlyQuery && c.g !== "设置"));
+    const list = commands.filter((c) => (needle ? `${c.t} ${c.s} ${c.kw ?? ""} ${c.g} ${t(c.g)}`.toLowerCase().includes(needle) : !c.onlyQuery && c.g !== "设置"));
     list.sort((a, b) => PAL_ORDER.indexOf(a.g) - PAL_ORDER.indexOf(b.g));
     const per: Record<string, number> = {};
     return list.filter((c) => (per[c.g] = (per[c.g] ?? 0) + 1) <= (needle ? 6 : 5));
-  }, [commands, needle]);
+  }, [commands, needle, t]);
   const active = Math.min(sel, Math.max(0, results.length - 1));
 
   const run = (i: number) => { const c = results[i]; if (!c) return; close(); c.run(); };

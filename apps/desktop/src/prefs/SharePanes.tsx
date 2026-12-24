@@ -56,17 +56,17 @@ export function WorkspacePane() {
                 <div className="row-main"><strong>{host.shared_root_label || host.shared_root}</strong><span className="mono">{host.shared_root}</span></div>
               </div>
               <div className="confirm-actions">
-                <button type="button" className="btn" disabled={working} onClick={() => void run("select_remote_access_shared_root", undefined, null)}>{t("更换…")}</button>
+                <button type="button" className="btn" disabled={working} onClick={() => void run("select_remote_access_shared_root", { title: t("选择要共享给可信设备的文件夹") }, null)}>{t("更换…")}</button>
                 <button type="button" className="btn btn--plain is-danger" disabled={working} onClick={() => void run("clear_remote_access_shared_root", undefined, "已移除共享文件夹")}>{t("移除")}</button>
               </div>
             </div>
           )
           : (
             <Row title={t("还没选文件夹")} sub={t("未选择：远程设备无法访问任何文件")}>
-              <button type="button" className="btn" disabled={working} onClick={() => void run("select_remote_access_shared_root", undefined, null)}>{t("选择文件夹…")}</button>
+              <button type="button" className="btn" disabled={working} onClick={() => void run("select_remote_access_shared_root", { title: t("选择要共享给可信设备的文件夹") }, null)}>{t("选择文件夹…")}</button>
             </Row>
           ))}
-        {on && host?.error && <Row title={t("共享没有启动")} sub={host.error} />}
+        {on && host?.error && <Row title={t("共享没有启动")} sub={t(host.error)} />}
       </Group>
       <Group title={t("远程终端")}>
         <Row title={t("远程终端")} sub={on ? t("以你的身份执行命令，不受文件夹限制") : t("先打开共享文件夹")}>

@@ -153,7 +153,7 @@ const {
     refreshSnapshot, chooseReceiveDir, resetReceiveDir, saveReceivePort,
     updateReceivePolicy, saveDeviceName, openPath,
   } = useSettingsDomain({
-    setBusy, setError, setToast, parseReceivePortValue, reopenReceive, receiveInFlight
+    setBusy, setError, setToast, parseReceivePortValue, reopenReceive, receiveInFlight, t
   });
 
   const {
@@ -164,12 +164,12 @@ const {
     createdManualBundle, setCreatedManualBundle,
     pickFiles, pickFolders, chooseManualBundleSourceDir, createManualBundleForSend,
     applyPickedPaths, removePath, clearQueue, scanPaths,
-  } = useComposerDomain({ setBusy, setError, setToast, setMode, setSendReport });
+  } = useComposerDomain({ setBusy, setError, setToast, setMode, setSendReport, t });
 
   const {
     stagedBundles, setStagedBundles,
     importCurrentStagedBundle, rollbackCurrentBundle, deleteCurrentStagedBundle,
-  } = useInboxDomain({ setBusy, setError, setToast, setReceiveReport, refreshDirectoryState, refreshReceiveState });
+  } = useInboxDomain({ setBusy, setError, setToast, setReceiveReport, refreshDirectoryState, refreshReceiveState, t });
 
   const {
     localBridgeStatus, setLocalBridgeStatus,
@@ -183,7 +183,7 @@ const {
     runLocalBridgeSelfCheck, confirmLocalBridgeAuthorization,
     removeLocalBridgePendingAction, respondLocalBridgePendingAction,
     revokeLocalBridgeAuthorization, pruneLocalBridgeAuthorizations,
-  } = useBridgeDomain({ setBusy, setError, setToast, refreshDirectoryState });
+  } = useBridgeDomain({ setBusy, setError, setToast, refreshDirectoryState, t });
 
   const transferPaths = useMemo(
     () => buildPathPayload(selectedPaths, manualPaths),
@@ -212,7 +212,7 @@ const {
     busy, transferPaths, selectedDevice,
     connectionCode: connectionCodeOpen ? trimmedConnectionCode : "",
     setSelectedDeviceId, setConnectionCodeOpen, setConnectionCode,
-    setBusy, setMode, setError, setToast, setSendReport, refreshTransfers,
+    setBusy, setMode, setError, setToast, setSendReport, refreshTransfers, t,
     cancelSend: () => cancelCurrentTransfer("send")
   });
 
@@ -381,7 +381,7 @@ const {
       try {
         const text = await invokeCommand<string>("read_received_text", { transferId: target.id });
         await copyTextToClipboard(text);
-        setToast(`文本已自动复制（${target.root_name}）`);
+        setToast(t("文本已自动复制（{name}）", { name: target.root_name }));
       } catch {
         // 读取或剪贴板失败时静默：手动复制按钮仍在历史页可用
       }
@@ -419,7 +419,7 @@ const {
       },
       onError: (message) => {
         setDragDropReady(false);
-        setError(`拖放初始化失败：${message}`);
+        setError(t("拖放初始化失败：{detail}", { detail: message }));
       }
     }).then((nextUnlisten) => {
       if (cancelled) {
@@ -619,7 +619,7 @@ const {
       const report = await invokeCommand<SendReportDto>("resend_transfer", { transferId: transfer.id });
       setSendReport(report);
       setMode("send");
-      setToast(`重发完成：${report.file_count} 个文件`);
+      setToast(t("重发完成：{n} 个文件", { n: report.file_count }));
       await refreshTransfers();
     } catch (nextError) {
       const message = errorMessage(nextError);
@@ -689,7 +689,7 @@ const {
       });
       setConnectionCodeOpen(false);
       setConnectionCode("");
-      setToast(`配对完成：${trusted.device_name} · ${trusted.pairing_code}`);
+      setToast(t("配对完成：{name}", { name: `${trusted.device_name} · ${trusted.pairing_code}` }));
       await refreshReceiveState({ includeDirectoryState: true });
     } catch (nextError) {
       setError(errorMessage(nextError));

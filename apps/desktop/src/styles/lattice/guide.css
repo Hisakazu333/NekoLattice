@@ -21,7 +21,7 @@
 .gd-skip { position: absolute; top: 14px; right: 14px; }
 .gd-skip:not(:hover) { background: var(--card); }
 /* --gd-y 是线的高度，由像素场量好写在连线台上 */
-.gd-pct { position: absolute; left: 50%; top: calc(var(--gd-y, 50%) + 26px); transform: translateX(-50%); font-size: 28px; font-weight: 400; line-height: 1; color: var(--accent-text); }
+.gd-pct { position: absolute; left: 50%; top: calc(var(--gd-y, 50%) + 26px); transform: translateX(-50%); font-size: 28px; font-weight: 400; line-height: 1; color: var(--text); }
 .has-hub .gd-pct { top: calc(var(--gd-y, 50%) + 58px); }
 /* 中继节点的名字：节点从线上长出来，名字跟着浮现 */
 .gd-hub { position: absolute; left: 50%; top: calc(var(--gd-y, 50%) - 78px); transform: translateX(-50%); padding: 0 8px; border-radius: 99px; background: var(--card); font-size: 12px; font-weight: 600; line-height: 22px; white-space: nowrap; color: var(--c-violet); animation: rise var(--d3) var(--ease) 320ms backwards; }
@@ -42,7 +42,7 @@
 @keyframes gd-hop { 0%, 100% { transform: none; } 30% { transform: translateY(-20px); } 58% { transform: none; } 76% { transform: translateY(-6px); } }
 
 /* 配对码：像素大字，沿对角线亮起来（配对页和来件卡用；引导页里由像素场拼） */
-.pxcode { display: block; max-width: 100%; height: auto; color: var(--accent-text); }
+.pxcode { display: block; max-width: 100%; height: auto; color: var(--text); }
 .pxcode rect { animation: px-in 240ms steps(2, end) both; animation-delay: calc(var(--d, 0) * 14ms); }
 
 /* 四格进度：每格四个像素，走完的填满，正在走的一颗颗点亮 */

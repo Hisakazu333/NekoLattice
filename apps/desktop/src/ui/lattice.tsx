@@ -1,6 +1,7 @@
 /* 原型里反复用到的小部件：sw()、seg()、group()、prow()、pselect()、emptyBlock()、tier()、just()。
    标记和类名与原型一致，样式在 styles/lattice/*.css。 */
 import { useEffect, useRef, type ReactNode } from "react";
+import { useAppContext } from "../context/AppContext";
 import { Ic, Pix } from "./icons";
 
 export function cx(...parts: Array<string | false | null | undefined>): string {
@@ -65,12 +66,20 @@ export function Select<T extends string>({ label, value, options, onChange, mini
   );
 }
 
-export const PlannedTag = () => <span className="tag tag--plan">规划中</span>;
-export const AlwaysTag = () => <span className="tag">始终开启</span>;
+export function PlannedTag() {
+  const { t } = useAppContext();
+  return <span className="tag tag--plan">{t("规划中")}</span>;
+}
+
+export function AlwaysTag() {
+  const { t } = useAppContext();
+  return <span className="tag">{t("始终开启")}</span>;
+}
 
 const TIER = { read: "只读", write: "会改动", high: "高危" } as const;
 export function Tier({ k }: { k: keyof typeof TIER }) {
-  return <span className={`tier tier--${k}`}>{TIER[k]}</span>;
+  const { t } = useAppContext();
+  return <span className={`tier tier--${k}`}>{t(TIER[k])}</span>;
 }
 
 export function Row({ title, sub, children, className }: {

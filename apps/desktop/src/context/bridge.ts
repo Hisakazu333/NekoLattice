@@ -2,6 +2,7 @@ import { useState } from "react";
 import { invokeCommand } from "../tauri";
 import { keepIfEqual, errorMessage, type BusyMode } from "./helpers";
 import { localBridgeStatusLabel } from "../localBridgeState";
+import type { Translate } from "../i18n";
 import type {
   LocalBridgeRuntimeStatusDto,
   LocalBridgeAuthorizationDto,
@@ -18,10 +19,11 @@ interface BridgeDeps {
   setError: (message: string | null) => void;
   setToast: (message: string | null) => void;
   refreshDirectoryState: () => Promise<void>;
+  t: Translate;
 }
 
 export function useBridgeDomain(deps: BridgeDeps) {
-  const { setBusy, setError, setToast, refreshDirectoryState } = deps;
+  const { setBusy, setError, setToast, refreshDirectoryState, t } = deps;
   const [localBridgeAuthorizationCode, setLocalBridgeAuthorizationCode] = useState("");
 
   const [localBridgeCheck, setLocalBridgeCheck] = useState<string | null>(null);
@@ -73,8 +75,12 @@ export function useBridgeDomain(deps: BridgeDeps) {
       });
       setLocalBridgeCheck(
         response.authorization_code
-          ? `${localBridgeStatusLabel(response.status)} · 授权码 ${response.authorization_code}`
-          : `${localBridgeStatusLabel(response.status)} · ${response.devices.length} 台可信设备 · ${response.staged_bundles.length} 个暂存资料包`
+          ? `${t(localBridgeStatusLabel(response.status))} · ${t("授权码 {code}", { code: response.authorization_code })}`
+          : [
+            t(localBridgeStatusLabel(response.status)),
+            t("{n} 台可信设备", { n: response.devices.length }),
+            t("{n} 个暂存资料包", { n: response.staged_bundles.length })
+          ].join(" · ")
       );
       await refreshLocalBridgeStatus();
     } catch (nextError) {
@@ -98,7 +104,7 @@ export function useBridgeDomain(deps: BridgeDeps) {
         authorizationCode: code
       });
       setLocalBridgeAuthorizationCode("");
-      setLocalBridgeCheck(`已授权 ${authorization.display_name}`);
+      setLocalBridgeCheck(t("已授权 {name}", { name: authorization.display_name }));
       await refreshLocalBridgeStatus();
       await refreshLocalBridgeAuthorizations();
     } catch (nextError) {
@@ -174,7 +180,7 @@ export function useBridgeDomain(deps: BridgeDeps) {
     try {
       const response = await invokeCommand<LocalBridgeAuthorizationListDto>("prune_local_bridge_authorizations");
       setLocalBridgeAuthorizations((current) => keepIfEqual(current, response.authorizations));
-      setLocalBridgeCheck(response.pruned_count > 0 ? `已清理 ${response.pruned_count} 条过期授权` : "没有过期授权");
+      setLocalBridgeCheck(response.pruned_count > 0 ? t("已清理 {n} 条过期授权", { n: response.pruned_count }) : "没有过期授权");
       setToast("已清理过期授权");
       await refreshLocalBridgeStatus();
       await refreshLocalBridgeActionResults();

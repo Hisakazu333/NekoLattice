@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { invokeCommand } from "../tauri";
 import { errorMessage, normalizeReceivePolicy, type BusyMode, type ReceivePolicyMode } from "./helpers";
+import type { Translate } from "../i18n";
 import type { AppSnapshot } from "../types";
 
 interface SettingsDeps {
@@ -12,10 +13,11 @@ interface SettingsDeps {
   reopenReceive: (next?: { receiveDir?: string; receivePort?: number }) => Promise<void>;
   /** 正在收东西：这时不改收件设置，避免打断 */
   receiveInFlight: () => boolean;
+  t: Translate;
 }
 
 export function useSettingsDomain(deps: SettingsDeps) {
-  const { setBusy, setError, setToast, parseReceivePortValue, reopenReceive, receiveInFlight } = deps;
+  const { setBusy, setError, setToast, parseReceivePortValue, reopenReceive, receiveInFlight, t } = deps;
   const [deviceNameInput, setDeviceNameInput] = useState("这台电脑");
 
   const [receivePolicy, setReceivePolicy] = useState<ReceivePolicyMode>("always_ask");
@@ -43,7 +45,7 @@ export function useSettingsDomain(deps: SettingsDeps) {
     setBusy("pick-receive");
     setError(null);
     try {
-      const pickedDir = await invokeCommand<string | null>("select_receive_dir");
+      const pickedDir = await invokeCommand<string | null>("select_receive_dir", { title: t("选择收到的文件存到哪里") });
       if (pickedDir) {
         await invokeCommand<void>("set_receive_dir", { receiveDir: pickedDir });
         setReceiveDir(pickedDir);

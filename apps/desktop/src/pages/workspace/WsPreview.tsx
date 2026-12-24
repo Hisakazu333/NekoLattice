@@ -66,12 +66,12 @@ export function WsPreview({ ws, deviceName, rootLabel, t }: Props) {
         </div>
       </div>
       {ws.fileLoading && <p className="pv-note"><Spinner /> {t("正在读取…")}</p>}
-      {ws.fileError && <p className="note">{ws.fileError}</p>}
+      {ws.fileError && <p className="note">{t(ws.fileError)}</p>}
       {ws.missing && ws.dirty && (
         <p className="note note--warn">{t("{device} 上已经没有这个文件了。保存会按原来的位置重新建一个。", { device: deviceName })}</p>
       )}
       {ws.saveError && (
-        <p className="note note--warn" role="alert"><b>{t("没能保存")}</b>{" · "}{ws.saveError}{" · "}{t("修改还在，可以再保存一次")}</p>
+        <p className="note note--warn" role="alert"><b>{t("没能保存")}</b>{" · "}{t(ws.saveError)}{" · "}{t("修改还在，可以再保存一次")}</p>
       )}
       <dl className="kv">
         <dt>{t("位置")}</dt><dd>{where}</dd>

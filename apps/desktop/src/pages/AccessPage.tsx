@@ -25,7 +25,7 @@ export function AccessPage() {
           <span className={cx("icon-tile", active && "ctile")}><Pix name="bot" /></span>
           <div className="row-main">
             <strong>{t("本机接入")}</strong>
-            <span>{active ? <span className="mono">{status?.bind_host}:{status?.port}</span> : status?.last_error ?? t("没有运行")}</span>
+            <span>{active ? <span className="mono">{status?.bind_host}:{status?.port}</span> : t(status?.last_error ?? "没有运行")}</span>
           </div>
           <AlwaysTag />
         </div>
@@ -140,7 +140,7 @@ function AddPanel({ address, onCancel }: { address: string; onCancel: () => void
       </div>
       <div className="perm">
         <span>{t("自检")}</span>
-        <span className="mono" style={{ color: "var(--text-2)" }}>{ctx.localBridgeCheck ?? ""}</span>
+        <span className="mono" style={{ color: "var(--text-2)" }}>{t(ctx.localBridgeCheck ?? "")}</span>
         <button type="button" className="btn btn--plain" disabled={ctx.busy === "open"} onClick={() => void ctx.runLocalBridgeSelfCheck()}>{t("运行")}</button>
       </div>
     </article>

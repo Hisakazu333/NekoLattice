@@ -69,7 +69,7 @@ export function createPixelField(canvas: HTMLCanvasElement, motionOn: () => bool
   const readInk = () => {
     const css = getComputedStyle(canvas);
     const pick = (name: string) => css.getPropertyValue(name).trim();
-    ink = { a: pick("--px-1"), b: pick("--px-2"), c: pick("--px-3"), line: pick("--accent"), track: pick("--px-1"), text: pick("--accent-text"), violet: pick("--c-violet"), amber: pick("--c-amber") };
+    ink = { a: pick("--px-1"), b: pick("--px-2"), c: pick("--px-3"), line: pick("--accent"), track: pick("--px-1"), text: pick("--text"), violet: pick("--c-violet"), amber: pick("--c-amber") };
   };
 
   const measure = () => {

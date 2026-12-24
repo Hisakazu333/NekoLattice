@@ -46,16 +46,16 @@
   --fill: rgba(31, 30, 28, .06);
   --fill-2: rgba(31, 30, 28, .11);
   --track: rgba(31, 30, 28, .12);
-  /* 颜色分工：蓝 = 正在发生（进度、连通、徽标）和链接；墨色 = 开着、选中、主要按钮；
+  /* 颜色分工：蓝 = 正在发生（进度、连通、徽标）和链接；墨色 = 选中、主要按钮；开着的开关是最淡的一档天蓝；
      琥珀 = 等你处理；红 = 危险；绿只用在小圆点和短状态上 */
   --accent: #2A7DF0;
   --accent-top: #5B9DF5;
   --accent-text: #0B57D0;
   --accent-bg: rgba(88, 172, 250, .16);
   --accent-strong: #0B57D0;
-  --on: #1F1F1F;
-  --on-top: #3A3938;
-  --on-knob: #FFFFFF;
+  --on: #A8D4FE;
+  --on-top: #93C9FD;
+  --on-knob: #0A305C;
   --c-violet: #8466B8;
   --c-amber: #AD7F4B;
   --ga: #4B62B6;
@@ -118,9 +118,9 @@
   --accent-text: #A8CFFC;
   --accent-bg: rgba(111, 176, 251, .14);
   --accent-strong: #1F66C7;
-  --on: #EDEDEC;
-  --on-top: #FFFFFF;
-  --on-knob: #1F1F1F;
+  --on: #8CC4FC;
+  --on-top: #A3D0FD;
+  --on-knob: #06264A;
   --c-violet: #B9A2E6;
   --c-amber: #DDB381;
   --ga: #9DB0F2;

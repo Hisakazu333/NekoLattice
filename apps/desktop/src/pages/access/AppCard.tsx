@@ -53,7 +53,7 @@ export function AppCard({ auth }: { auth: LocalBridgeAuthorizationDto }) {
               <span>{t(label)}</span>
               <span className={`risk risk--${risk}`} title={t(tip)}>{t(effect)}</span>
               <Seg
-                label={`${auth.display_name}：${t(label)}`}
+                label={`${auth.display_name} · ${t(label)}`}
                 items={[["no", t("不允许")], ["yes", t("允许")]] as const}
                 value={granted ? "yes" : "no"}
                 disabled={(value) => busy || (value === "yes" && !granted)}

@@ -4,7 +4,8 @@
 .hero-art { position: relative; width: 236px; height: 158px; }
 .hero-art svg { width: 100%; height: 100%; overflow: visible; }
 .hero { --art: 236px; position: relative; isolation: isolate; }
-.hero::before { left: calc(var(--art) / 2 - 240px); top: calc(50% - 132px); }
+/* 光晕在文字前淡完，不垫在设备名底下 */
+.hero::before { left: calc(var(--art) / 2 - 240px); top: calc(50% - 132px); background: linear-gradient(90deg, var(--px-2) 50%, transparent 73%); }
 .hero.is-off .hero-art { filter: grayscale(.9); opacity: .6; }
 .hero.is-off::before { display: none; }
 .hero.is-ghost .hero-art { opacity: .55; }

@@ -87,7 +87,7 @@ export function BridgeActionCard({ action }: { action: LocalBridgePendingActionD
 export function BundleCard({ bundle }: { bundle: ReceivedBundleDto }) {
   const ctx = useAppContext();
   const { t } = ctx;
-  const view = bundleImportStatusView(bundle);
+  const view = bundleImportStatusView(bundle, t);
   const busy = ctx.busy === "bundle-import";
   const strategy = bundle.can_import_now
     ? "reject"

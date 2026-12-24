@@ -167,7 +167,7 @@ function ShareTile() {
           onChange={(next) => void run("set_remote_access_enabled", { enabled: next }, next ? "共享文件夹已开启" : "共享文件夹已关闭")}
         />
       </header>
-      <div className="stile-big">{on ? (label ? `「${label}」` : t("还没选文件夹")) : t("没有共享")}</div>
+      <div className="stile-big">{on ? (label ? t("「{name}」", { name: label }) : t("还没选文件夹")) : t("没有共享")}</div>
       <div className="stile-sub">
         {on
           ? (label ? t(host?.terminal_enabled ? "可信设备能打开和修改 · 远程终端已开放" : "可信设备能打开和修改") : t("选一个文件夹后，可信设备才能打开"))
@@ -175,7 +175,7 @@ function ShareTile() {
       </div>
       <footer className="stile-foot">
         {on && (
-          <button type="button" className={cx("btn", !label && "btn--primary")} onClick={() => void run("select_remote_access_shared_root", undefined, null)}>
+          <button type="button" className={cx("btn", !label && "btn--primary")} onClick={() => void run("select_remote_access_shared_root", { title: t("选择要共享给可信设备的文件夹") }, null)}>
             {t(label ? "换一个文件夹…" : "选择文件夹…")}
           </button>
         )}
@@ -209,7 +209,7 @@ function BridgeTile() {
         <h2>{t("AI 与应用")}</h2>
       </header>
       <div className={cx("stile-big", active && attn && "is-attn")}>{big}</div>
-      <div className="stile-sub">{active ? t("只接受这台电脑上的应用") : status?.last_error ?? null}</div>
+      <div className="stile-sub">{active ? t("只接受这台电脑上的应用") : status?.last_error ? t(status.last_error) : null}</div>
       <footer className="stile-foot">
         <button type="button" className={cx("btn", attn && "btn--accent")} onClick={() => nav.go(attn ? "activity" : "access")}>
           {t(attn ? "去决定" : "管理")}

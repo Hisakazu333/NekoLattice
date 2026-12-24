@@ -98,7 +98,7 @@
 .ch { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: var(--card); box-shadow: var(--card-shadow); }
 .ch .row-main > strong { display: flex; align-items: center; gap: 6px; font-weight: 600; }
 .ch.is-plan { background: transparent; box-shadow: none; border: 1px dashed var(--ctl-edge); }
-.ch.is-plan .row-main > span { color: var(--text-3); }
+.ch.is-plan .row-main > span, .ch.is-plan .icon-tile { color: var(--text-3); }
 .access-h { margin-top: 26px; }
 .app-cards { display: grid; gap: 14px; }
 .app-cards.is-paused .app-card { color: var(--text-2); }

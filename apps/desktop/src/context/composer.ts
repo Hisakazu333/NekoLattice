@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { invokeCommand } from "../tauri";
 import { buildPathPayload, errorMessage, lastPathSegment, uniquePaths, type BusyMode, type ComposerMode } from "./helpers";
+import type { Translate } from "../i18n";
 import type { TransferPlanDto, TransferScanProgressDto, ManualBundleCreateDto } from "../types";
 
 interface ComposerDeps {
@@ -9,10 +10,11 @@ interface ComposerDeps {
   setToast: (message: string | null) => void;
   setMode: (mode: ComposerMode) => void;
   setSendReport: (report: import("../types").SendReportDto | null) => void;
+  t: Translate;
 }
 
 export function useComposerDomain(deps: ComposerDeps) {
-  const { setBusy, setError, setToast, setMode, setSendReport } = deps;
+  const { setBusy, setError, setToast, setMode, setSendReport, t } = deps;
   const [createdManualBundle, setCreatedManualBundle] = useState<ManualBundleCreateDto | null>(null);
   const scanSeq = useRef(0);
   const [scanStatus, setScanStatus] = useState<TransferScanProgressDto | null>(null);
@@ -35,7 +37,7 @@ export function useComposerDomain(deps: ComposerDeps) {
     setBusy("pick-files");
     setError(null);
     try {
-      const paths = await invokeCommand<string[]>("select_send_files");
+      const paths = await invokeCommand<string[]>("select_send_files", { title: t("选择要发送的文件") });
       await applyPickedPaths(paths);
     } catch (nextError) {
       setError(errorMessage(nextError));
@@ -48,7 +50,7 @@ export function useComposerDomain(deps: ComposerDeps) {
     setBusy("pick-folders");
     setError(null);
     try {
-      const paths = await invokeCommand<string[]>("select_send_folders");
+      const paths = await invokeCommand<string[]>("select_send_folders", { title: t("选择要发送的文件夹") });
       await applyPickedPaths(paths);
     } catch (nextError) {
       setError(errorMessage(nextError));
@@ -61,7 +63,7 @@ export function useComposerDomain(deps: ComposerDeps) {
     setBusy("pick-folders");
     setError(null);
     try {
-      const picked = await invokeCommand<string | null>("select_manual_bundle_source_dir");
+      const picked = await invokeCommand<string | null>("select_manual_bundle_source_dir", { title: t("选择资料包来源目录") });
       if (!picked) return;
       setManualBundleSourcePath(picked);
       if (!manualBundleDisplayName.trim()) {
@@ -94,7 +96,7 @@ export function useComposerDomain(deps: ComposerDeps) {
         }
       });
       setCreatedManualBundle(bundle);
-      setToast(`已创建资料包：${bundle.display_name}`);
+      setToast(t("已创建资料包：{name}", { name: bundle.display_name }));
       return bundle;
     } catch (nextError) {
       setError(errorMessage(nextError));
@@ -110,7 +112,7 @@ export function useComposerDomain(deps: ComposerDeps) {
     setSelectedPaths(mergedPaths);
     setSendReport(null);
     setMode("send");
-    setToast(`已加入 ${paths.length} 个路径`);
+    setToast(t("已加入 {n} 个路径", { n: paths.length }));
     await scanPaths(mergedPaths, manualPaths);
   }
 

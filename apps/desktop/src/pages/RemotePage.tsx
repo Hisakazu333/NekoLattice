@@ -45,7 +45,7 @@ function gapText(share: ShareState, name: string, t: Tr): string {
   if (share.gap === "folder") return t("还没选要共享的文件夹");
   if (share.gap === "off") return t("还没打开共享");
   if (share.gap === "unreachable") return t("还没打开共享，或者被防火墙挡住了");
-  return share.reason;
+  return t(share.reason);
 }
 
 /** 五格像素：亮着是能打开，来回闪是在等对方，只剩底格是不通 */

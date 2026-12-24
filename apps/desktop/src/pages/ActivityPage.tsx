@@ -20,7 +20,7 @@ function senderView(devices: DeviceView[], offer: PendingReceiveOfferDto): Devic
   if (known) return known;
   return {
     id: offer.sender_device_id ?? `offer:${offer.transfer_id}`,
-    name: offer.sender_device_name || "未知设备",
+    name: offer.sender_device_name || t("未知设备"),
     art: artFor(""),
     os: osLabel(""),
     online: true,

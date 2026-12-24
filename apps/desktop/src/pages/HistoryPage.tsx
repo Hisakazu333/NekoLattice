@@ -153,5 +153,5 @@ function ResultState({ result }: { result: LocalBridgePendingActionResultDto }) 
   const why = status === "cancelled" ? t("已取消")
     : status === "declined" || result.reason === "declined" ? t("你拒绝了")
       : status === "conflict" ? t("有冲突") : t("失败");
-  return <span className="state-bad" title={result.message}><Ic name="x" size="xs" />{why}</span>;
+  return <span className="state-bad" title={t(result.message)}><Ic name="x" size="xs" />{why}</span>;
 }

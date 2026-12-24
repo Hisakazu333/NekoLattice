@@ -12,7 +12,7 @@ function BundleRow({ bundle }: { bundle: ReceivedBundleDto }) {
   const ctx = useAppContext();
   const nav = useNav();
   const { t } = ctx;
-  const view = bundleImportStatusView(bundle);
+  const view = bundleImportStatusView(bundle, t);
   const sub = `${bundleTypeLabel(bundle.bundle_type)} · ${fmt(bundle.total_bytes)} · ${t(view.detail || view.label)}`;
 
   return (

@@ -77,7 +77,7 @@ export function useTerminal({ deviceId, deviceName, t, onExit, onDisabled }: Opt
       if (!alive.current) return;
       const message = errText(cause);
       if (message.includes(TERMINAL_DISABLED)) { latest.current.onDisabled(); return; }
-      push("err", message);
+      push("err", latest.current.t(message));
     } finally {
       startingRef.current = false;
       if (alive.current) setStarting(false);
@@ -129,7 +129,7 @@ export function useTerminal({ deviceId, deviceName, t, onExit, onDisabled }: Opt
         if (!active) return;
         failures += 1;
         const message = errText(cause);
-        if (message !== lastError) push("err", message);
+        if (message !== lastError) push("err", latest.current.t(message));
         lastError = message;
         if (failures >= MAX_POLL_FAILURES) {
           push("sys", latest.current.t("和 {name} 的终端连接断了", { name: deviceName }));
@@ -160,7 +160,7 @@ export function useTerminal({ deviceId, deviceName, t, onExit, onDisabled }: Opt
           input: `${raw}\n`
         });
       } catch (cause) {
-        if (alive.current) push("err", errText(cause));
+        if (alive.current) push("err", latest.current.t(errText(cause)));
       }
     });
   }, [deviceId, push]);

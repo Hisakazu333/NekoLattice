@@ -69,7 +69,7 @@ export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceV
       <WsUnavailable
         icon="folderOpen"
         title={t("打不开 {name} 的共享文件夹", { name: device.name })}
-        sub={ws.fatal}
+        sub={t(ws.fatal)}
         t={t}
         onRetry={ws.retry}
         onBack={backToDevice}

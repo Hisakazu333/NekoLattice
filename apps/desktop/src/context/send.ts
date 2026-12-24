@@ -5,6 +5,7 @@ import {
   type ComposerMode, type QueuedSend, type QueuedSendKind
 } from "./helpers";
 import { invokeCommand } from "../tauri";
+import type { Translate } from "../i18n";
 import type { DeviceDto, SendReportDto } from "../types";
 
 export type SendOutcome = "succeeded" | "cancelled" | "failed" | "queued";
@@ -24,11 +25,12 @@ interface SendDeps {
   setSendReport: (report: SendReportDto | null) => void;
   refreshTransfers: () => Promise<void>;
   cancelSend: () => Promise<boolean>;
+  t: Translate;
 }
 
 export function useSendDomain({
   busy, transferPaths, selectedDevice, connectionCode, setSelectedDeviceId, setConnectionCodeOpen,
-  setConnectionCode, setBusy, setMode, setError, setToast, setSendReport, refreshTransfers, cancelSend
+  setConnectionCode, setBusy, setMode, setError, setToast, setSendReport, refreshTransfers, cancelSend, t
 }: SendDeps) {
   const [sendQueue, setSendQueue] = useState(loadSendQueue);
   const queueRef = useRef(sendQueue);
@@ -58,7 +60,7 @@ export function useSendDomain({
           : { connectionCode: target, pathsText };
       const report = await invokeCommand<SendReportDto>(command, args);
       setSendReport(report);
-      setToast(`${successToast}：${report.file_count} 个文件`);
+      setToast(t("{what}：{n} 个文件", { what: successToast, n: report.file_count }));
       await refreshTransfers().catch(() => undefined);
       return "succeeded";
     } catch (nextError) {
@@ -80,7 +82,7 @@ export function useSendDomain({
   }
 
   async function sendFilesToDevice(device: DeviceDto) {
-    await dispatchSend("device", device.id, transferPaths.join("\n"), `已发送到 ${device.name}`);
+    await dispatchSend("device", device.id, transferPaths.join("\n"), t("已发送到 {name}", { name: device.name }));
   }
 
   async function sendCurrentTransfer(textSnippet?: string): Promise<SendOutcome> {
@@ -101,7 +103,7 @@ export function useSendDomain({
         return "failed";
       }
     }
-    const successToast = kind === "device" ? `已发送到 ${selectedDevice?.name}` : "发送完成";
+    const successToast = kind === "device" ? t("已发送到 {name}", { name: selectedDevice?.name ?? "" }) : t("发送完成");
     return dispatchSend(kind, target, payload.join("\n"), successToast);
   }
 
@@ -116,10 +118,10 @@ export function useSendDomain({
     if (busy !== null || sendInFlightRef.current || queueFlushInFlight.current) {
       const entry = queueEntry(kind, target, pathsText);
       if (!addToQueue(entry)) {
-        setError(`队列已满（最多 ${MAX_SEND_QUEUE} 项）`);
+        setError(t("队列已满（最多 {n} 项）", { n: MAX_SEND_QUEUE }));
         return "failed";
       }
-      setToast(`已加入队列：${entry.label}`);
+      setToast(t("已加入队列：{name}", { name: entry.label }));
       return "queued";
     }
     return runSend(kind, target, pathsText, successToast);
@@ -127,7 +129,7 @@ export function useSendDomain({
 
   function queueEntry(kind: QueuedSendKind, target: string, pathsText: string): QueuedSend {
     return { id: `queue-${Date.now()}-${++queueSeq.current}`, kind, target, pathsText,
-      label: queuedSendLabel(pathsText), enqueuedAtMs: Date.now() };
+      label: queuedSendLabel(pathsText, t), enqueuedAtMs: Date.now() };
   }
 
   function updateQueue(update: (current: QueuedSend[]) => QueuedSend[]) {
@@ -150,7 +152,7 @@ export function useSendDomain({
     setSelectedDeviceId(device.id);
     setConnectionCodeOpen(false);
     setConnectionCode("");
-    await dispatchSend("device", device.id, payload.join("\n"), `已发送到 ${device.name}`);
+    await dispatchSend("device", device.id, payload.join("\n"), t("已发送到 {name}", { name: device.name }));
   }
 
   // 按对方的收件码发送（对方不在附近、走跨网时）：同样走队列
@@ -158,7 +160,7 @@ export function useSendDomain({
     const target = code.trim();
     const payload = uniquePaths(paths);
     if (!target || payload.length === 0) return null;
-    return dispatchSend("code", target, payload.join("\n"), "发送完成");
+    return dispatchSend("code", target, payload.join("\n"), t("发送完成"));
   }
 
   // 空闲时自动出队发送：执行前仅标记 inFlight，完成后再移出，防止崩溃丢失任务
@@ -170,7 +172,7 @@ export function useSendDomain({
     updateQueue((current) =>
       current.map((entry) => (entry.id === head.id ? { ...entry, inFlight: true } : entry))
     );
-    void runSend(head.kind, head.target, head.pathsText, `队列发送完成（${head.label}）`)
+    void runSend(head.kind, head.target, head.pathsText, t("队列发送完成（{name}）", { name: head.label }))
       .then((outcome) => {
         updateQueue((current) => {
           const withoutHead = current.filter((entry) => entry.id !== head.id);
@@ -196,10 +198,10 @@ export function useSendDomain({
     if (!active) return;
     const entry = { ...queueEntry(active.kind, active.target, active.pathsText), paused: true };
     if (!addToQueue(entry)) {
-      setError(`队列已满（最多 ${MAX_SEND_QUEUE} 项），无法暂停回队`);
+      setError(t("队列已满（最多 {n} 项），无法暂停回队", { n: MAX_SEND_QUEUE }));
       return;
     }
-    if (await cancelSend()) setToast(`已暂停：${entry.label}`);
+    if (await cancelSend()) setToast(t("已暂停：{name}", { name: entry.label }));
     else cancelQueuedSend(entry.id);
   }
 

@@ -45,7 +45,7 @@ export function useCodeLink(): CodeLink {
 
   const send = async () => {
     try {
-      const paths = await invokeCommand<string[]>("select_send_files");
+      const paths = await invokeCommand<string[]>("select_send_files", { title: t("选择要发送的文件") });
       if (!paths.length) return;
       setOutcome("going");
       setOutcome(await ctx.sendPathsToCode(text, paths));

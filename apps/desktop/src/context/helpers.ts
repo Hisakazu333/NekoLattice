@@ -1,3 +1,5 @@
+import { sourceText, type Translate } from "../i18n/index.ts";
+
 export type BusyMode =
   | "scan" | "send" | "receive" | "pick-files" | "pick-folders" | "pick-receive"
   | "stop-receive" | "receive-policy" | "device-name" | "cancel-transfer" | "pair"
@@ -219,12 +221,12 @@ export function resumeQueuedSend(queue: QueuedSend[], id: string): QueuedSend[] 
   return queue.map((entry) => (entry.id === id ? { ...entry, paused: false } : entry));
 }
 
-/** 队列条目摘要：首个路径名或"文本片段"，多个时附计数 */
-export function queuedSendLabel(pathsText: string): string {
+/** 队列条目摘要：首个路径名，多个时附计数。入队时就按当时的界面语言写好 */
+export function queuedSendLabel(pathsText: string, t: Translate = sourceText): string {
   const paths = pathsText.split("\n").map((p) => p.trim()).filter(Boolean);
-  if (paths.length === 0) return "空传输";
+  if (paths.length === 0) return t("空传输");
   const first = lastPathSegment(paths[0]);
-  return paths.length > 1 ? `${first} 等 ${paths.length} 项` : first;
+  return paths.length > 1 ? t("{name} 等 {n} 项", { name: first, n: paths.length }) : first;
 }
 
 export async function copyTextToClipboard(text: string): Promise<void> {

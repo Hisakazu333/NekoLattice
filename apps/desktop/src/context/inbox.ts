@@ -2,6 +2,7 @@ import { useState } from "react";
 import { invokeCommand } from "../tauri";
 import { keepIfEqual, errorMessage, type BusyMode } from "./helpers";
 import { bundleImportStrategyLabel, markBundleDeleted, markBundleImportFailed } from "../bundleState";
+import type { Translate } from "../i18n";
 import type { ReceivedBundleDto, ReceiveReportDto } from "../types";
 
 interface InboxDeps {
@@ -11,10 +12,11 @@ interface InboxDeps {
   setReceiveReport: (updater: (current: ReceiveReportDto | null) => ReceiveReportDto | null) => void;
   refreshDirectoryState: () => Promise<void>;
   refreshReceiveState: (options?: { includeDiagnostics?: boolean }) => Promise<void>;
+  t: Translate;
 }
 
 export function useInboxDomain(deps: InboxDeps) {
-  const { setBusy, setError, setToast, setReceiveReport, refreshDirectoryState, refreshReceiveState } = deps;
+  const { setBusy, setError, setToast, setReceiveReport, refreshDirectoryState, refreshReceiveState, t } = deps;
   const [stagedBundles, setStagedBundles] = useState<ReceivedBundleDto[]>([]);
 
   async function importCurrentStagedBundle(bundle: ReceivedBundleDto, conflictStrategy = "reject") {
@@ -32,11 +34,11 @@ export function useInboxDomain(deps: InboxDeps) {
         if (!current?.bundle || current.bundle.bundle_id !== bundle.bundle_id) return current;
         return { ...current, bundle: imported };
       });
-      const strategyLabel = imported.imported_with_strategy
-        ? ` · ${bundleImportStrategyLabel(imported.imported_with_strategy)}`
-        : "";
-      const skipped = imported.import_skipped_file_count > 0 ? `，跳过 ${imported.import_skipped_file_count} 个` : "";
-      setToast(`已导入：${imported.display_name}${skipped}${strategyLabel}`);
+      setToast([
+        t("已导入：{name}", { name: imported.display_name }),
+        imported.import_skipped_file_count > 0 ? t("跳过 {n} 个冲突", { n: imported.import_skipped_file_count }) : "",
+        imported.imported_with_strategy ? t(bundleImportStrategyLabel(imported.imported_with_strategy)) : ""
+      ].filter(Boolean).join(" · "));
     } catch (nextError) {
       setStagedBundles((current) =>
         current.map((item) => (item.bundle_id === bundle.bundle_id ? markBundleImportFailed(item) : item))
@@ -67,7 +69,7 @@ export function useInboxDomain(deps: InboxDeps) {
         if (!current?.bundle || current.bundle.bundle_id !== bundle.bundle_id) return current;
         return { ...current, bundle: rolledBack };
       });
-      setToast(`已撤回：${rolledBack.display_name}`);
+      setToast(t("已撤回：{name}", { name: rolledBack.display_name }));
     } catch (nextError) {
       setError(errorMessage(nextError));
     } finally {
