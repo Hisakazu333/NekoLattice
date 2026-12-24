@@ -63,7 +63,7 @@ export function Palette({ shares }: { shares: RemoteShare[] }) {
     if (ctx.connectionCode || ctx.receiveSession) {
       add("操作", t("复制局域网收件码"), `${t("局域网")} :${ctx.snapshot?.receive_port ?? ctx.bindPort}`, <Ic name="copy" />, () => void ctx.copyConnectionCode(), { kw: "收件码 连接码 code" });
     }
-    add("操作", t("配对新设备"), t("核对 6 位数字"), <Ic name="plus" />, () => go("pair"), { kw: "配对 pair" });
+    add("操作", t("配对新设备"), t("核对 6 位配对码"), <Ic name="plus" />, () => go("pair"), { kw: "配对 pair" });
     const dark = ctx.appearance === "dark";
     add("操作", t(dark ? "切换到浅色外观" : "切换到深色外观"), "", <Ic name={dark ? "sun" : "moon"} />, () => ctx.setAppearance(dark ? "light" : "dark"), { kw: "外观 主题 dark light 深色 浅色" });
     PANES.forEach(([k, label, icon]) => add("设置", t(label), t("设置"), icon === "logo" ? <LogoMark size={20} radius={5} /> : <Ic name={icon as IconName} />, () => nav.openPrefs(k), { kw: "设置 偏好" }));

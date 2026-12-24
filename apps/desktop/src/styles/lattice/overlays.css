@@ -3,7 +3,7 @@
 .palette { position: absolute; inset: 0; z-index: 50; display: flex; justify-content: center; align-items: flex-start; padding-top: 84px; background: rgba(16, 12, 40, .16); animation: fade .12s ease-out; }
 :root[data-theme="dark"] .palette { background: rgba(0, 0, 0, .42); }
 @keyframes fade { from { opacity: 0; } }
-.pal-box { display: flex; flex-direction: column; width: min(600px, calc(100% - 48px)); max-height: min(470px, calc(100% - 120px)); border-radius: 12px; overflow: hidden; background: var(--card); box-shadow: 0 0 0 1px var(--card-edge), 0 28px 70px -16px rgba(20, 14, 60, .38), 0 4px 12px rgba(20, 14, 60, .08); animation: pal-in .16s cubic-bezier(.2, .8, .3, 1); }
+.pal-box { display: flex; flex-direction: column; width: min(600px, calc(100% - 48px)); max-height: min(470px, calc(100% - 120px)); border-radius: 20px; overflow: hidden; background: var(--card); box-shadow: 0 0 0 1px var(--card-edge), 0 28px 70px -16px rgba(31, 42, 90, .34), 0 4px 12px rgba(31, 42, 90, .08); animation: pal-in .16s cubic-bezier(.2, .8, .3, 1); }
 @keyframes pal-in { from { opacity: 0; transform: translateY(-6px) scale(.99); } }
 .pal-in { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px; flex: none; border-bottom: 1px solid var(--sep); color: var(--text-3); }
 .pal-in .i { width: 18px; height: 18px; }
@@ -11,7 +11,7 @@
 .pal-in input::placeholder { color: var(--text-3); }
 .pal-list { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 8px 8px; scrollbar-width: thin; scrollbar-color: var(--fill-2) transparent; }
 .pal-g { padding: 10px 10px 4px; font-size: 12px; font-weight: 600; color: var(--text-3); }
-.pal-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 5px 10px; border-radius: 8px; text-align: left; }
+.pal-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 5px 12px; border-radius: 12px; text-align: left; }
 .pal-item[aria-selected="true"] { background: var(--side-active); }
 .pal-item[aria-selected="true"] .pal-t { color: var(--accent-text); }
 .pal-item[aria-selected="true"]::after { content: "↵"; flex: none; font-size: 12px; color: var(--accent-text); }
@@ -29,9 +29,9 @@
 .pal-foot span { display: inline-flex; align-items: center; gap: 4px; }
 
 /* ── 右键菜单：设备和远程文件上都有，Esc 或点别处关闭 ── */
-.ctx { position: fixed; z-index: 60; min-width: 220px; max-width: 300px; padding: 5px; border-radius: 10px; background: var(--card); box-shadow: 0 0 0 1px var(--card-edge), 0 16px 40px -10px rgba(20, 14, 60, .3), 0 2px 6px rgba(20, 14, 60, .08); animation: fade .08s ease-out; }
+.ctx { position: fixed; z-index: 60; min-width: 220px; max-width: 300px; padding: 6px; border-radius: 14px; background: var(--card); box-shadow: 0 0 0 1px var(--card-edge), 0 16px 40px -10px rgba(31, 42, 90, .28), 0 2px 6px rgba(31, 42, 90, .08); animation: fade .08s ease-out; }
 .ctx-h { padding: 6px 10px 4px; font-size: 12px; font-weight: 600; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ctx-item { display: flex; align-items: center; gap: 10px; width: 100%; height: 30px; padding: 0 10px; border-radius: 6px; font-size: 13px; }
+.ctx-item { display: flex; align-items: center; gap: 10px; width: 100%; height: 32px; padding: 0 10px; border-radius: 9px; font-size: 13px; }
 .ctx-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ctx-item .i { color: var(--text-2); }
 .ctx-item:hover:not(:disabled), .ctx-item:focus-visible { background: var(--side-active); color: var(--accent-text); outline: none; }
@@ -42,45 +42,22 @@
 .ctx-sep { height: 1px; margin: 5px 6px; background: var(--sep); }
 
 /* ── 空状态：说清楚这里会出现什么、现在能做什么 ── */
-.empty { display: grid; justify-items: center; gap: 4px; padding: 40px 24px 44px; border-radius: 10px; text-align: center; background: var(--card); box-shadow: var(--card-shadow); }
-.empty-ic { display: grid; place-items: center; width: 27px; height: 27px; margin-bottom: 14px; color: var(--text); }
+.empty { position: relative; isolation: isolate; overflow: hidden; display: grid; justify-items: center; gap: 4px; padding: 52px 24px 48px; border-radius: 16px; text-align: center; background: var(--card); box-shadow: var(--card-shadow); }
+.empty::before { left: calc(50% - 240px); top: -54px; }
+.empty-ic { display: grid; place-items: center; width: 28px; height: 28px; margin-bottom: 18px; color: var(--accent); }
 .empty-ic .i { width: 22px; height: 22px; }
 .empty strong { font-size: 15px; font-weight: 600; }
 .empty p { max-width: 380px; font-size: 12px; color: var(--text-2); }
 .empty .btn { margin-top: 12px; }
-.side-empty { margin: 2px 4px 4px; padding: 8px 10px; border-radius: 8px; border: 1px dashed var(--ctl-edge); font-size: 12px; color: var(--text-3); }
-
-/* ── 首次打开：三步，做完一步打一个勾 ── */
-.welcome { padding-top: 14px; }
-.wel-hero { position: relative; isolation: isolate; display: flex; align-items: center; gap: 20px; padding: 18px 0 8px; }
-.wel-hero::before { content: ""; position: absolute; z-index: -1; inset: -30px -32px -12px 28%; background: radial-gradient(circle, var(--dots) 1px, transparent 1.3px) 0 0 / 8px 8px; -webkit-mask-image: radial-gradient(60% 80% at 70% 40%, #000, transparent); mask-image: radial-gradient(60% 80% at 70% 40%, #000, transparent); pointer-events: none; }
-.wel-hero .logo-mark { box-shadow: 0 0 0 .5px rgba(25, 35, 36, .3), 0 12px 26px -8px rgba(16, 28, 32, .32); }
-.wel-hero h1 { font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
-.wel-hero p { max-width: 520px; margin-top: 4px; color: var(--text-2); }
-.wel-name { display: flex; align-items: center; gap: 12px; margin: 22px 2px 12px; font-size: 12px; color: var(--text-2); }
-.wel-steps { margin: 0; padding: 0; list-style: none; counter-reset: wel; border-radius: 10px; overflow: hidden; background: var(--card); box-shadow: var(--card-shadow); }
-.wel-step { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 6px 14px; align-items: center; min-height: 68px; padding: 12px 16px; }
-.wel-step + .wel-step { border-top: 1px solid var(--sep); }
-.wel-step::before { counter-increment: wel; content: counter(wel); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--fill-2); font-size: 12px; font-weight: 700; color: var(--text-2); }
-.wel-step.is-now::before { background: var(--accent-strong); color: #FFFFFF; }
-.wel-step.is-done::before { content: "✓"; background: var(--ok-bg); color: var(--ok); }
-/* 还没轮到的步骤淡一档，现在这一步正常字色 */
-.wel-step:not(.is-now):not(.is-done) .row-main { color: var(--text-2); }
-.wel-detail { grid-column: 2 / -1; display: grid; gap: 8px; animation: rise var(--d2) var(--ease) both; }
-.wel-find { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; color: var(--text-2); }
-.wel-find small { flex-basis: 100%; padding-left: 20px; font-size: 12px; color: var(--text-3); }
-.wel-block { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 12px; border-radius: 8px; background: var(--warn-bg); font-size: 12px; }
-.wel-found { display: flex; flex-wrap: wrap; gap: 8px; }
-.wel-found .btn .art { width: 22px; height: 15px; }
-.wel-skip { display: flex; justify-content: center; margin-top: 26px; }
+.side-empty { margin: 2px 4px 4px; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--ctl-edge); font-size: 12px; color: var(--text-3); }
 
 /* ── 提示与演示条 ── */
 .toasts { position: absolute; left: 50%; bottom: 22px; z-index: 30; display: grid; gap: 8px; justify-items: center; transform: translateX(-50%); pointer-events: none; }
-.toast { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 10px; font-weight: 500; white-space: nowrap; color: var(--text); background: var(--toolbar); backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 0 0 .5px var(--card-edge), 0 10px 30px -6px var(--sh2), 0 2px 6px var(--sh1); animation: toast-in var(--d2) var(--ease); }
+.toast { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 14px; font-weight: 500; white-space: nowrap; color: var(--text); background: var(--toolbar); backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 0 0 .5px var(--card-edge), 0 10px 30px -6px var(--sh2), 0 2px 6px var(--sh1); animation: toast-in var(--d2) var(--ease); }
 .toast .i { color: var(--ok); }
 .toast .i.muted { color: var(--text-2); }
 .toast.has-undo { padding-right: 6px; pointer-events: auto; }
-.toast-undo { height: 26px; margin-left: 6px; padding: 0 10px; border-radius: 6px; font-weight: 600; color: var(--accent-text); }
+.toast-undo { height: 26px; margin-left: 6px; padding: 0 10px; border-radius: 99px; font-weight: 600; color: var(--accent-text); }
 .toast-undo:hover { background: var(--accent-bg); }
 /* 真实应用多一种：宿主报错。红色图标，原型的提示条只有成功和说明两种 */
 .toast.is-error > .i { color: var(--danger); }

@@ -21,9 +21,8 @@
 .ctile.is-live rect, .content:not(.is-same) .page .ctile.is-live rect { animation: px-live 2.4s var(--ease) infinite; animation-delay: calc(var(--d, 0) * 90ms); }
 .lit .stile-big, .lit .stile-sub { animation: rise var(--d2) var(--ease) both; }
 /* 状态变化的那一下：新的勾、徽标弹一下，新内容浮上来 */
-.badge.just, .steps.just .step.is-done::before, .steps.just .step.is-now::before, .wel-step.just::before, .toast > .i { animation: pop 420ms var(--ease) both; }
+.badge.just, .toast > .i { animation: pop 420ms var(--ease) both; }
 .toast > .i { animation-delay: 60ms; }
-.steps.just .step.is-now > div > :not(strong):not(span:first-of-type) { animation: rise var(--d3) var(--ease) 80ms both; }
 .decide.just .decide-h, .decide.just .resolved, .decide.just .bar, .decide.just .nums, .decide.just .actions { animation: rise var(--d3) var(--ease) both; }
 .decide.just .bar, .decide.just .nums { animation-delay: 60ms; }
 .decide.just .actions { animation-delay: 120ms; }
@@ -40,15 +39,14 @@
 .prefs-body.is-same > * { animation: none; }
 
 @media (max-width: 1120px) {
-  .hero { grid-template-columns: 200px minmax(0, 1fr); }
+  .hero { --art: 200px; grid-template-columns: 200px minmax(0, 1fr); }
   .hero-art { width: 200px; height: 134px; }
 }
 @container main (max-width: 820px) {
   .grid2 { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
   .grid2 > .col { display: contents; }
   .grid2 .decide { order: -1; }
-  .pair { grid-template-columns: minmax(0, 1fr); }
-  .narrow .hero { grid-template-columns: 150px minmax(0, 1fr); }
+  .narrow .hero { --art: 150px; grid-template-columns: 150px minmax(0, 1fr); }
   .narrow .hero-art { width: 150px; height: 100px; }
   .tiles { grid-template-columns: minmax(0, 1fr); }
   .tiles > .stile--plan { grid-template-columns: auto minmax(0, 1fr); }

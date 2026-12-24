@@ -1,139 +1,70 @@
-/* 配对页。pair：别人发来的配对请求、附近还没配对的设备、用收件码互发；
-   near:<id>：和这一台走配对三步（PairFlow）。都是真实发现到的设备，附近没有就如实说没有。 */
+/* 配对页：和引导页同一座连线台，两条路。
+   在附近（pair，或指定一台 near:<id>）：找设备 → 核对配对码 → 连上；
+   用收件码（不在同一个网络，或不想配对）：贴上对方的码 → 认出是谁、走不走中继 → 拨过去 → 发一次。 */
 import { useState } from "react";
 import { useAppContext } from "../context/AppContext";
-import { copyTextToClipboard, errorMessage } from "../context/helpers";
-import { artFor, crossMode, osLabel, unpairedNearby } from "../shell/model";
-import { buildDiscoveryCopy } from "../networkPermissionHints";
+import { pickAndSend } from "../shell/actions";
+import { buildDevices } from "../shell/model";
 import { useNav } from "../shell/nav";
-import { invokeCommand } from "../tauri";
-import { Art, Ic } from "../ui/icons";
-import { Empty, cx } from "../ui/lattice";
-import { IncomingPairCard } from "./pair/IncomingPairCard";
-import { AfterPairing, PairFlow } from "./pair/PairFlow";
+import { Seg } from "../ui/lattice";
+import { LinkStage } from "./link/LinkStage";
+import { FindPanel, Panel, PairPanel, ReceivePanel } from "./link/panels";
+import { usePairing } from "./link/usePairing";
+import { CodePanel, useCodeLink } from "./pair/CodeLink";
+import { guideFacts } from "./welcome/facts";
+import { guideStep, linkKind } from "./welcome/guide";
+
+type Way = "near" | "code";
+/** 连线台画的是什么，用一句话说给读屏的人 */
+const STATUS = {
+  off: "收件已关", search: "正在找附近的设备…", found: "在附近 · 未配对", code: "核对两边的配对码",
+  linked: "已配对", away: "离线", send: "正在传", done: "已送达 · SHA-256 已校验",
+  key: "等你贴上收件码", dial: "正在连对方"
+} as const;
 
 export function PairPage({ nearbyId }: { nearbyId?: string }) {
   const ctx = useAppContext();
   const nav = useNav();
   const { t } = ctx;
+  const [way, setWay] = useState<Way>("near");
+  const pairing = usePairing(nearbyId ?? null);
+  const link = useCodeLink();
 
-  if (nearbyId) {
-    const device = ctx.nearbyDevices.find((item) => item.id === nearbyId) ?? null;
-    if (device) return <PairFlow device={device} />;
-    const trusted = ctx.trustedDevices.some((item) => item.device_id === nearbyId);
-    return (
-      <div className="page">
-        <Empty
-          icon="link"
-          title={trusted ? t("已经配对过了") : t("它已经不在附近")}
-          sub={trusted ? undefined : t("确认两台设备在同一个网络里、对方开着 NekoLattice。")}
-          action={trusted
-            ? <button type="button" className="btn" onClick={() => nav.go(`dev:${nearbyId}`)}>{t("查看设备")}</button>
-            : <button type="button" className="btn" onClick={() => nav.go("pair")}>{t("看看附近的设备")}</button>}
-        />
-      </div>
-    );
-  }
+  // 这一页只认这次配对的那台：配好了就停在「连上了」，不会跳去别的设备
+  const friend = buildDevices(ctx.trustedDevices, ctx.nearbyDevices).find((device) => device.id === pairing.picked) ?? null;
+  const step = guideStep({ ...guideFacts(ctx), paired: friend !== null, sent: false });
+  const near = linkKind(step, { code: pairing.code !== null, online: Boolean(friend?.online), sending: false });
+  // 别的设备发来配对请求时，先把它摆到台上：那边在等人核对
+  const byCode = way === "code" && !(ctx.pendingPairingRequest && link.outcome !== "going");
 
-  const nearby = unpairedNearby(ctx.trustedDevices, ctx.nearbyDevices);
-  // 附近没人时按发现服务的真实状态给排查提示（同一局域网、系统网络权限、改用收件码）
-  const discovery = buildDiscoveryCopy(ctx.discoveryStatus, nearby.length, ctx.snapshot?.device_identity.platform);
+  const stage = byCode
+    ? { mode: link.mode, peer: link.peer, pct: link.pct, hub: link.ticket?.relay ?? false, status: t(link.ticket && link.mode === "found" ? "收件码可以用" : STATUS[link.mode]) }
+    : { mode: near, peer: friend ? { name: friend.name, art: friend.art } : pairing.peer, code: step === "pair" ? pairing.code : null, status: t(STATUS[near]), dropId: friend?.online ? friend.id : undefined };
+  const scene = byCode ? `code${link.mode}${link.outcome}` : `near${step}${near === "code"}`;
+
   return (
-    <div className="page narrow">
-      {ctx.pendingPairingRequest && <IncomingPairCard request={ctx.pendingPairingRequest} />}
-      <section className="group">
-        <div className="group-h"><h2>{t("在附近")}</h2><span className="count">{t("{n} 台", { n: nearby.length })}</span></div>
-        <div className="list">
-          {nearby.map((device) => (
-            <button type="button" className="link-row" key={device.id} onClick={() => nav.go(`near:${device.id}`)}>
-              <Art id={artFor(device.platform)} />
-              <span className="row-main"><strong>{device.name}</strong><span>{osLabel(device.platform)} · {device.host} · {t("未配对")}</span></span>
-              <span className="tag">{t("配对")}</span>
-              <Ic name="chev" size="sm" className="chev" />
-            </button>
-          ))}
-          {nearby.length === 0 && (
-            <div className="row">
-              <div className="row-main">
-                <strong>{discovery.isError ? t(discovery.emptyTitle) : t("附近还没有发现别的设备")}</strong>
-                <span>{t(discovery.emptyBody || "两台设备要在同一个网络里，并且都开着 NekoLattice。")}</span>
-              </div>
-            </div>
-          )}
+    <div className="page guide">
+      <LinkStage {...stage}>
+        <div className="gd-ways">
+          <Seg<Way> label={t("怎么连")} items={[["near", t("在附近")], ["code", t("用收件码")]]} value={byCode ? "code" : "near"} disabled={link.outcome === "going" || pairing.asking} onChange={setWay} />
         </div>
-      </section>
-      <CodeCard />
-      <div style={{ marginTop: 16 }}><AfterPairing /></div>
-    </div>
-  );
-}
-
-/** 不在同一个网络：把自己的收件码给对方，或者填对方的收件码发一次。不配对也能用。 */
-function CodeCard() {
-  const ctx = useAppContext();
-  const nav = useNav();
-  const { t } = ctx;
-  const [code, setCode] = useState("");
-  const session = ctx.receiveSession;
-  const cross = crossMode(ctx.snapshot?.iroh_receive_mode);
-
-  const copyIroh = () => {
-    if (!session?.irohConnectionCode) return;
-    copyTextToClipboard(session.irohConnectionCode)
-      .then(() => nav.toast(t("已复制跨网收件码")))
-      .catch((error) => ctx.setError(errorMessage(error)));
-  };
-
-  const sendByCode = async () => {
-    try {
-      const paths = await invokeCommand<string[]>("select_send_files");
-      if (!paths.length) return;
-      await ctx.sendPathsToCode(code, paths);
-    } catch (error) {
-      ctx.setError(errorMessage(error));
-    }
-  };
-
-  return (
-    <section className="group">
-      <div className="group-h"><h2>{t("用收件码互发")}</h2></div>
-      <div className="list">
-        <div className="row">
-          <div className="row-main">
-            <strong>{t("我的收件码")}</strong>
-            <span>{session ? t("发给对方，对方就能把文件发到这台电脑") : t("先打开收件才有收件码")}</span>
-          </div>
-          <div className="confirm-actions">
-            <button type="button" className="btn" disabled={!session?.connection_code} onClick={() => void ctx.copyConnectionCode()}>
-              <Ic name="copy" size="sm" />{t("局域网")}
-            </button>
-            {cross !== "off" && (
-              <button type="button" className="btn" disabled={!session?.irohConnectionCode} onClick={copyIroh}>
-                <Ic name="copy" size="sm" />{t("跨网")}
-              </button>
+      </LinkStage>
+      <section className="gd-panel" key={scene} tabIndex={-1}>
+        {byCode ? <CodePanel link={link} /> : (
+          <>
+            {step === "receive" && <ReceivePanel />}
+            {step === "find" && <FindPanel onCode={() => setWay("code")} />}
+            {step === "pair" && <PairPanel devices={pairing.nearby} target={pairing.target} asking={pairing.asking} onPick={pairing.setPicked} onAsk={(device) => void pairing.ask(device)} />}
+            {friend && (
+              <Panel title={friend.online ? t("和 {name} 配对好了", { name: friend.name }) : t("{name} 离线了", { name: friend.name })}>
+                <button type="button" className="btn btn--primary lg" disabled={!friend.nearby} onClick={() => { if (friend.nearby) void pickAndSend(ctx, friend.nearby); }}>{t("选择文件…")}</button>
+                <button type="button" className="btn lg" onClick={() => nav.go(`dev:${friend.id}`)}>{t("打开 {name}", { name: friend.name })}</button>
+                <button type="button" className="btn btn--plain lg" onClick={() => pairing.setPicked(null)}>{t("再配一台")}</button>
+              </Panel>
             )}
-          </div>
-        </div>
-        <div className="row">
-          <div className="row-main">
-            <strong>{t("发到对方的收件码")}</strong>
-            <input
-              className="input input--text"
-              aria-label={t("对方的收件码")}
-              placeholder={t("粘贴对方的收件码")}
-              value={code}
-              onChange={(event) => setCode(event.currentTarget.value)}
-              style={{ marginTop: 6, width: "100%" }}
-            />
-          </div>
-          <button type="button" className={cx("btn", code.trim() && "btn--primary")} disabled={!code.trim()} onClick={() => void sendByCode()}>
-            {t("选择文件…")}
-          </button>
-        </div>
-      </div>
-      {cross === "relay" && (
-        <p className="group-foot">{t("跨网经中继：内容端到端加密，n0 公共中继只转发密文；IP 和连接时间等元数据对中继可见。")}</p>
-      )}
-    </section>
+          </>
+        )}
+      </section>
+    </div>
   );
 }

@@ -18,7 +18,7 @@ import { isOk } from "./device/deviceData";
 const RECENT = 5;
 
 function TileIc({ icon, color, live = false }: { icon: string; color: string; live?: boolean }) {
-  return <span className={cx("tile ctile", `c-${color}`, live && "is-live")}><Pix name={icon} p={2} /></span>;
+  return <span className={cx("tile ctile", `c-${color}`, live && "is-live")}><Pix name={icon} /></span>;
 }
 
 function More({ pane }: { pane: PaneId }) {

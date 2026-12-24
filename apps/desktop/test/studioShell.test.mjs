@@ -46,12 +46,12 @@ test("window follows prototype A: sidebar by place, toolbar, page, settings over
 });
 
 test("theme tokens come from the prototype in light and dark", () => {
-  assert.match(tokensSource, /--accent: #2D64C8/);
-  assert.match(tokensSource, /--accent: #7FA7F0/);
-  assert.match(tokensSource, /--danger: #A8332B/);
-  assert.match(tokensSource, /--danger: #FF8A80/);
-  assert.match(tokensSource, /--main: #FBFBFA/);
-  assert.match(tokensSource, /--main: #0F1217/);
+  assert.match(tokensSource, /--accent: #4B62B6/);
+  assert.match(tokensSource, /--accent: #9DB0F2/);
+  assert.match(tokensSource, /--danger: #B3261E/);
+  assert.match(tokensSource, /--danger: #FF9A90/);
+  assert.match(tokensSource, /--main: #FAFBFD/);
+  assert.match(tokensSource, /--main: #0E1116/);
   // 原型 CSS 自带重置，不再叠 Tailwind preflight
   assert.doesNotMatch(appCss, /@import "tailwindcss"|@tailwind base/);
 });

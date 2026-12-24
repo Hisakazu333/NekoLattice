@@ -154,11 +154,11 @@ export function useSendDomain({
   }
 
   // 按对方的收件码发送（对方不在附近、走跨网时）：同样走队列
-  async function sendPathsToCode(code: string, paths: string[]) {
+  async function sendPathsToCode(code: string, paths: string[]): Promise<SendOutcome | null> {
     const target = code.trim();
     const payload = uniquePaths(paths);
-    if (!target || payload.length === 0) return;
-    await dispatchSend("code", target, payload.join("\n"), "发送完成");
+    if (!target || payload.length === 0) return null;
+    return dispatchSend("code", target, payload.join("\n"), "发送完成");
   }
 
   // 空闲时自动出队发送：执行前仅标记 inFlight，完成后再移出，防止崩溃丢失任务

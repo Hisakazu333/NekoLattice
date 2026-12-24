@@ -11,6 +11,8 @@ import {
   buildDevices, crossMode, isActiveTransfer, osLabel, pendingCount, runningCount, selfArt, unpairedNearby
 } from "./model";
 import type { RemoteShare } from "./remoteShares";
+import { guideFacts } from "../pages/welcome/facts";
+import { GUIDE_STEPS, guideStep, stepsDone } from "../pages/welcome/guide";
 import { progressPercent } from "../transferProgress";
 
 const glyphStyle: CSSProperties = { width: 30, height: 20, borderRadius: 6, background: "none" };
@@ -30,7 +32,9 @@ export function Sidebar({ shares }: { shares: RemoteShare[] }) {
 
   const devices = buildDevices(ctx.trustedDevices, ctx.nearbyDevices);
   const nearby = unpairedNearby(ctx.trustedDevices, ctx.nearbyDevices);
-  const firstRun = ctx.trustedDevices.length === 0;
+  // 配对成功后引导还差「发文件」一步：人还在引导页就不收走入口
+  const showGuide = ctx.trustedDevices.length === 0 || nav.page === "welcome";
+  const guideDone = stepsDone(guideStep(guideFacts(ctx)));
   const pending = pendingCount(ctx);
   const running = runningCount(ctx);
   const badgeJust = useJust(pending);
@@ -89,7 +93,7 @@ export function Sidebar({ shares }: { shares: RemoteShare[] }) {
         <span className="brand"><span className="logo-mark" style={{ "--s": "20px", borderRadius: 5 } as CSSProperties} /><span className="wordmark">Neko<b>Lattice</b></span></span>
       </div>
       <nav className="side-scroll" id="side" ref={navRef}>
-        {firstRun && item("welcome", <><Glyph name="spark" /><span className="label">{t("开始使用")}</span></>)}
+        {showGuide && item("welcome", <><Glyph name="spark" /><span className="label">{t("开始使用")}</span><span className="trail num">{guideDone} / {GUIDE_STEPS.length}</span></>)}
         <div className="side-h">{t("这台电脑")}</div>
         {item("self", <><Art id={selfArt(ctx.snapshot?.device_identity.platform)} /><span className="label">{ctx.snapshot?.device_name || t("这台电脑")}<small>{t(receiving ? "收件已开" : "收件已关")}</small></span></>)}
         <div className="side-h">{t("传输")}</div>

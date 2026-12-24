@@ -24,6 +24,8 @@ export interface AppContextType {
   receiveDir: string;
   receivePolicy: ReceivePolicyMode;
   bindPort: string;
+  /** 设备名单、可信设备和记录至少读过一次（读失败也算），启动时靠它决定停在哪一页 */
+  directoryReady: boolean;
   deviceNameInput: string;
   plan: TransferPlanDto | null;
   scanStatus: TransferScanProgressDto | null;
@@ -114,7 +116,7 @@ export interface AppContextType {
   sendFilesToDevice: (device: DeviceDto) => Promise<void>;
   sendCurrentTransfer: (textSnippet?: string) => Promise<SendOutcome>;
   sendDroppedPathsTo: (device: DeviceDto, paths: string[]) => Promise<void>;
-  sendPathsToCode: (code: string, paths: string[]) => Promise<void>;
+  sendPathsToCode: (code: string, paths: string[]) => Promise<SendOutcome | null>;
   sendQueue: QueuedSend[];
   pauseCurrentTransfer: () => Promise<void>;
   resumeQueuedSendById: (id: string) => void;

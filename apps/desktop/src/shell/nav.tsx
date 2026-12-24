@@ -50,6 +50,8 @@ interface NavState {
   paletteSeed: string;
   toasts: ToastItem[];
   go: (page: PageId) => void;
+  /** 换掉当前页面，不留后退记录（启动时才知道该停在哪一页） */
+  replace: (page: PageId) => void;
   back: () => void;
   forward: () => void;
   openPrefs: (pane?: PaneId) => void;
@@ -107,6 +109,8 @@ export function NavProvider({ initialPage, children }: { initialPage: PageId; ch
     });
   }, [leave]);
 
+  const replace = useCallback((target: PageId) => setPage(target), []);
+
   const back = useCallback(() => {
     if (prefsOpen) { setPrefsOpen(false); return; }
     const last = prevRef.current[prevRef.current.length - 1];
@@ -144,13 +148,13 @@ export function NavProvider({ initialPage, children }: { initialPage: PageId; ch
   const value = useMemo<NavState>(() => ({
     page, canBack: prefsOpen || prev.length > 0, canForward: !prefsOpen && next.length > 0,
     prefsOpen, pane, paletteOpen, paletteSeed: palette.seed, toasts,
-    go, back, forward,
+    go, replace, back, forward,
     openPrefs: (next) => { if (next) setPaneState(next); setPrefsOpen(true); setPaletteOpen(false); },
     closePrefs: () => setPrefsOpen(false),
     setPane: setPaneState,
     setPaletteOpen,
     toast, dismissToast, setLeaveGuard
-  }), [page, prev.length, next.length, prefsOpen, pane, paletteOpen, palette.seed, setPaletteOpen, toasts, go, back, forward, toast, dismissToast, setLeaveGuard]);
+  }), [page, prev.length, next.length, prefsOpen, pane, paletteOpen, palette.seed, setPaletteOpen, toasts, go, replace, back, forward, toast, dismissToast, setLeaveGuard]);
 
   return <NavContext.Provider value={value}>{children}</NavContext.Provider>;
 }

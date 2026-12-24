@@ -109,6 +109,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [receiveTransferStatus, setReceiveTransferStatus] = useState<TransferStatusDto | null>(null);
   const [transfers, setTransfers] = useState<TransferDto[]>([]);
   const [trustedDevices, setTrustedDevices] = useState<TrustedDeviceDto[]>([]);
+  const [directoryReady, setDirectoryReady] = useState(false);
   const [selectedTransferId, setSelectedTransferId] = useState<string | null>(null);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string | null>(null);
   const [selectedDeviceSnapshot, setSelectedDeviceSnapshot] = useState<DeviceDto | null>(null);
@@ -498,6 +499,7 @@ const {
       setStagedBundles((current) => keepIfEqual(current, nextStagedBundles));
       lastDirectoryRefreshAt.current = Date.now();
     } finally {
+      setDirectoryReady(true);
       directoryRefreshInFlight.current = false;
     }
   }
@@ -801,6 +803,7 @@ const {
     receiveDir,
     receivePolicy,
     bindPort,
+    directoryReady,
     deviceNameInput,
     plan,
     scanStatus,

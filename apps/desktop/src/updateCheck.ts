@@ -10,7 +10,7 @@ export interface UpdateInfo {
 }
 
 const RELEASES_API = "https://api.github.com/repos/Hisakazu333/NekoLattice/releases/latest";
-const RELEASES_PAGE = "https://github.com/Hisakazu333/NekoLattice/releases/latest";
+export const RELEASES_PAGE = "https://github.com/Hisakazu333/NekoLattice/releases/latest";
 export const PROJECT_URL = "https://github.com/Hisakazu333/NekoLattice";
 const AUTO_CHECK_KEY = "nekolattice.autoUpdateCheck";
 

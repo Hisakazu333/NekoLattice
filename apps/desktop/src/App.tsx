@@ -1,6 +1,6 @@
 /* 桌面主窗口：照 docs/prototypes/desktop-panel-a.html（方向 A）。
    左边侧栏负责位置导航，右边是工具栏 + 当前页面；设置是盖在主区上的一页，不另开窗口。 */
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { isTauriRuntime } from "./tauri";
 import { AppProvider, useAppContext } from "./context/AppContext";
 import type { ComposerMode } from "./context/helpers";
@@ -12,6 +12,7 @@ import { Palette } from "./shell/Palette";
 import { Toasts } from "./shell/Toasts";
 import { useRemoteShares, type RemoteShare } from "./shell/remoteShares";
 import { WelcomePage } from "./pages/WelcomePage";
+import { guideSettled, settleGuide } from "./pages/welcome/guide";
 import { SelfPage } from "./pages/SelfPage";
 import { DevicePage } from "./pages/DevicePage";
 import { PairPage } from "./pages/PairPage";
@@ -69,6 +70,19 @@ function Shell() {
     document.documentElement.dataset.runtime = isTauriRuntime() ? "tauri" : "web";
   }, []);
 
+  // 设备名单第一次读到时：早就配对过的人（比如从旧版升级）不该看到引导，直接换到这台电脑
+  const { directoryReady } = ctx;
+  const hadDevices = ctx.trustedDevices.length > 0;
+  const { page, replace } = nav;
+  const checked = useRef(false);
+  useEffect(() => {
+    if (!directoryReady || checked.current) return;
+    checked.current = true;
+    if (!hadDevices) return;
+    settleGuide();
+    if (page === "welcome") replace("self");
+  }, [directoryReady, hadDevices, page, replace]);
+
   useEffect(() => {
     setMode(modeFor(nav.page, nav.prefsOpen));
   }, [nav.page, nav.prefsOpen, setMode]);
@@ -95,7 +109,8 @@ function Shell() {
       <section className="main">
         <Toolbar shares={shares} onSend={send} />
         <div className={flush ? "content is-flush" : "content"} id="content">
-          <PageView page={nav.page} shares={shares} />
+          {/* 桌面端读到设备名单之前先空着引导，免得配对过的人一闪而过 */}
+          {nav.page === "welcome" && isTauriRuntime() && !directoryReady ? null : <PageView page={nav.page} shares={shares} />}
         </div>
         {nav.prefsOpen && <Prefs />}
         <Toasts />
@@ -107,6 +122,6 @@ function Shell() {
 }
 
 export function App() {
-  // 启动先停在这台电脑；还没有可信设备时侧栏最上面会多一项「开始使用」
-  return <AppProvider><NavProvider initialPage="self"><Shell /></NavProvider></AppProvider>;
+  // 第一次打开停在引导；跳过或配对过以后，启动停在这台电脑。没有可信设备时侧栏最上面一直有「开始使用」
+  return <AppProvider><NavProvider initialPage={guideSettled() ? "self" : "welcome"}><Shell /></NavProvider></AppProvider>;
 }
