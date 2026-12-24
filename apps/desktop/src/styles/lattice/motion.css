@@ -58,7 +58,7 @@
   .stile-h { margin-bottom: 8px; }
   .stile-foot { padding-top: 10px; }
   .ws-body { grid-template-columns: minmax(0, 1fr) 232px; }
-  .ws-head, .ws-row { grid-template-columns: minmax(0, 1fr) 96px 68px; }
+  .ws-head, .ws-row { grid-template-columns: minmax(0, 1fr) 116px 68px; }
   .ws-head > :nth-child(4), .ws-row > :nth-child(4) { display: none; }
   .ws-who span, .ws-bar > .cap { display: none; }
 }

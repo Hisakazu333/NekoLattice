@@ -44,6 +44,7 @@
 .about .logo-mark { margin-bottom: 8px; box-shadow: 0 0 0 .5px rgba(25, 35, 36, .3), 0 14px 30px -8px rgba(16, 28, 32, .32); }
 .about .wordmark { font-size: 26px; }
 .about p { color: var(--text-2); }
+.about .confirm-actions { flex-wrap: wrap; justify-content: center; }
 
 /* ── 远程工作区 ── */
 .content.is-flush { display: flex; padding: 0; overflow: hidden; }

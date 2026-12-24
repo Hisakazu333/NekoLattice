@@ -307,7 +307,7 @@ export const pages: Record<string, string> = {
   "已断开 {name} 的「{root}」": "Von „{root}“ auf {name} getrennt",
   "已复制 {path}": "{path} kopiert",
   "复制失败": "Kopieren fehlgeschlagen",
-  "下载到这台电脑": "Auf diesen Computer laden",
+  "下载到这台电脑": "Herunterladen",
   "复制路径": "Pfad kopieren",
   "从 {name} 上删除…": "Von {name} löschen…",
   "可读写": "Bearbeitbar",
