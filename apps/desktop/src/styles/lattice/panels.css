@@ -86,12 +86,13 @@
 .pv-art .thumb { zoom: 2; }
 .pv-name { font-size: 15px; font-weight: 600; letter-spacing: -.01em; word-break: break-all; }
 .pv-meta { margin-top: 2px; font-size: 12px; color: var(--text-2); }
-.kv { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 6px 10px; font-size: 12px; }
+.kv { display: grid; grid-template-columns: fit-content(96px) minmax(0, 1fr); gap: 6px 10px; font-size: 12px; }
 .kv dt { color: var(--text-3); }
 .kv dd { margin: 0; min-width: 0; }
-.pv-actions { display: grid; gap: 8px; }
+.pv-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .pv-actions > .btn { width: 100%; }
-.pv-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pv-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.pv-row > .btn { flex: 1 0 auto; }
 .pv-note { font-size: 12px; line-height: 1.55; color: var(--text-2); }
 .ws-preview .note { margin: 0; }
 

@@ -24,15 +24,19 @@ pub fn set_remote_access_enabled(
 #[tauri::command(async)]
 pub fn select_remote_access_shared_root(
     state: State<'_, AppState>,
+    title: Option<String>,
 ) -> Result<RemoteAccessHostStatus, String> {
     // 选择窗口从现在共享的文件夹打开；还没选过就用系统默认位置
     let current = current_remote_access_host_status(&state)?
         .shared_root
         .map(std::path::PathBuf::from);
-    let Some(picked) = choose_paths_from(PathDialogKind::SharedFolder, current.as_deref())?
-        .into_iter()
-        .next()
-    else {
+    let Some(picked) = choose_paths_from(
+        PathDialogKind::SharedFolder,
+        title.as_deref(),
+        current.as_deref(),
+    )?
+    .into_iter()
+    .next() else {
         return current_remote_access_host_status(&state);
     };
     let shared_root = RemoteFileSystem::open(&picked)?.root_path();

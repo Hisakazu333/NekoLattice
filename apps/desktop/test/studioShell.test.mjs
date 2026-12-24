@@ -46,14 +46,27 @@ test("window follows prototype A: sidebar by place, toolbar, page, settings over
 });
 
 test("theme tokens come from the prototype in light and dark", () => {
-  assert.match(tokensSource, /--accent: #4B62B6/);
-  assert.match(tokensSource, /--accent: #9DB0F2/);
+  assert.match(tokensSource, /--accent: #2A7DF0/);
+  assert.match(tokensSource, /--accent: #6FB0FB/);
   assert.match(tokensSource, /--danger: #B3261E/);
   assert.match(tokensSource, /--danger: #FF9A90/);
-  assert.match(tokensSource, /--main: #FAFBFD/);
-  assert.match(tokensSource, /--main: #0E1116/);
+  assert.match(tokensSource, /--main: #F9F9F9/);
+  assert.match(tokensSource, /--main: #131313/);
   // 原型 CSS 自带重置，不再叠 Tailwind preflight
   assert.doesNotMatch(appCss, /@import "tailwindcss"|@tailwind base/);
+});
+
+test("surfaces and text stay neutral; blue is left to signals", () => {
+  const prototype = read("../../../docs/prototypes/desktop-panel-a.html");
+  for (const name of ["sidebar", "main", "toolbar", "card", "text", "text-2", "text-3"]) {
+    const values = [...tokensSource.matchAll(new RegExp(`--${name}: #([0-9A-F]{6})\\b`, "g"))].map((match) => match[1]);
+    for (const value of values) {
+      const [red, green, blue] = [0, 2, 4].map((at) => Number.parseInt(value.slice(at, at + 2), 16));
+      assert.ok(Math.max(red, green, blue) - Math.min(red, green, blue) <= 6, `--${name}: #${value} is tinted`);
+      assert.ok(prototype.includes(`--${name}: #${value}`), `the prototype should use --${name}: #${value} too`);
+    }
+  }
+  assert.ok([...tokensSource.matchAll(/--main: #/g)].length >= 2, "light and dark each set their own surface");
 });
 
 test("device page puts the drop area first, then incoming, route and grants", () => {

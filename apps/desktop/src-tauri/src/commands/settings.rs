@@ -1,35 +1,42 @@
 use super::*;
 
 #[tauri::command(async)]
-pub fn select_send_files() -> Result<Vec<String>, String> {
-    choose_paths(PathDialogKind::Files)
+pub fn select_send_files(title: Option<String>) -> Result<Vec<String>, String> {
+    choose_paths(PathDialogKind::Files, title.as_deref())
 }
 
 #[tauri::command(async)]
-pub fn select_send_folders() -> Result<Vec<String>, String> {
-    choose_paths(PathDialogKind::Folders)
+pub fn select_send_folders(title: Option<String>) -> Result<Vec<String>, String> {
+    choose_paths(PathDialogKind::Folders, title.as_deref())
 }
 
 #[tauri::command(async)]
-pub fn select_manual_bundle_source_dir() -> Result<Option<String>, String> {
-    Ok(choose_paths(PathDialogKind::BundleSourceFolder)?
-        .into_iter()
-        .next())
+pub fn select_manual_bundle_source_dir(title: Option<String>) -> Result<Option<String>, String> {
+    Ok(
+        choose_paths(PathDialogKind::BundleSourceFolder, title.as_deref())?
+            .into_iter()
+            .next(),
+    )
 }
 
 /// 选择窗口从现在的保存位置打开（还没建出来就从它上一级打开）。
 #[tauri::command(async)]
-pub fn select_receive_dir(state: State<'_, AppState>) -> Result<Option<String>, String> {
+pub fn select_receive_dir(
+    state: State<'_, AppState>,
+    title: Option<String>,
+) -> Result<Option<String>, String> {
     let current = state
         .config
         .lock()
         .map(|config| expand_home_dir(&config.receive_dir))
         .unwrap_or_else(|_| default_receive_dir());
-    Ok(
-        choose_paths_from(PathDialogKind::ReceiveFolder, Some(&current))?
-            .into_iter()
-            .next(),
-    )
+    Ok(choose_paths_from(
+        PathDialogKind::ReceiveFolder,
+        title.as_deref(),
+        Some(&current),
+    )?
+    .into_iter()
+    .next())
 }
 
 /// 改回 NekoLattice 自己的收件文件夹，不存在就建好；返回展开后的路径。

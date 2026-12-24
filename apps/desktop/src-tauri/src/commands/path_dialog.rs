@@ -79,9 +79,20 @@ impl PathDialogKind {
     }
 }
 
+/// 窗口上的提示：界面按当前语言给一句，没给就用简体原文。
+fn dialog_title(kind: PathDialogKind, title: Option<&str>) -> &str {
+    title
+        .map(str::trim)
+        .filter(|title| !title.is_empty())
+        .unwrap_or_else(|| kind.prompt())
+}
+
 /// 打开系统选择窗口，从系统默认的位置开始；要指定起始目录用 choose_paths_from。
-pub(crate) fn choose_paths(kind: PathDialogKind) -> Result<Vec<String>, String> {
-    choose_paths_from(kind, None)
+pub(crate) fn choose_paths(
+    kind: PathDialogKind,
+    title: Option<&str>,
+) -> Result<Vec<String>, String> {
+    choose_paths_from(kind, title, None)
 }
 
 pub(crate) fn parse_dialog_output(output: &[u8]) -> Vec<String> {
@@ -97,16 +108,18 @@ pub(crate) fn parse_dialog_output(output: &[u8]) -> Vec<String> {
 const WINDOWS_START_ENV: &str = "NEKOLATTICE_DIALOG_START";
 
 #[cfg(any(target_os = "windows", test))]
+const WINDOWS_TITLE_ENV: &str = "NEKOLATTICE_DIALOG_TITLE";
+
+#[cfg(any(target_os = "windows", test))]
 pub(crate) fn windows_dialog_script(kind: PathDialogKind) -> String {
-    let prompt = kind.prompt();
-    // 起始目录走环境变量传进来，路径里的引号和空格不用再转义
+    // 提示和起始目录走环境变量传进来，里面的引号和空格不用再转义
     let picker_script = match kind {
         PathDialogKind::Files => format!(
             r#"
 Add-Type -AssemblyName System.Windows.Forms
 $dialog = New-Object System.Windows.Forms.OpenFileDialog
 $dialog.Multiselect = $true
-$dialog.Title = '{prompt}'
+$dialog.Title = $env:{WINDOWS_TITLE_ENV}
 if ($env:{WINDOWS_START_ENV}) {{ $dialog.InitialDirectory = $env:{WINDOWS_START_ENV} }}
 if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {{
   $dialog.FileNames -join "`n"
@@ -120,7 +133,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {{
             r#"
 Add-Type -AssemblyName System.Windows.Forms
 $dialog = New-Object System.Windows.Forms.FolderBrowserDialog
-$dialog.Description = '{prompt}'
+$dialog.Description = $env:{WINDOWS_TITLE_ENV}
 if ($env:{WINDOWS_START_ENV}) {{ $dialog.SelectedPath = $env:{WINDOWS_START_ENV} }}
 if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {{
   $dialog.SelectedPath
@@ -139,18 +152,17 @@ $OutputEncoding = $utf8NoBom
     )
 }
 
-/// macOS 的选择窗口脚本。起始目录作为 osascript 的参数传进 run 处理器，不拼进脚本文本。
+/// macOS 的选择窗口脚本。提示（第 1 个）和起始目录（第 2 个）作为 osascript 的参数传进 run 处理器，不拼进脚本文本。
 #[cfg(any(target_os = "macos", test))]
 pub(crate) fn macos_dialog_script(kind: PathDialogKind, has_start: bool) -> String {
-    let prompt = kind.prompt();
     let start = if has_start {
-        " default location (POSIX file (item 1 of argv))"
+        " default location (POSIX file (item 2 of argv))"
     } else {
         ""
     };
     let body = match kind {
         PathDialogKind::Files => format!(
-            r#"set pickedItems to choose file with prompt "{prompt}"{start} with multiple selections allowed
+            r#"set pickedItems to choose file with prompt (item 1 of argv){start} with multiple selections allowed
 set outputText to ""
 repeat with pickedItem in pickedItems
   set outputText to outputText & POSIX path of pickedItem & linefeed
@@ -158,7 +170,7 @@ end repeat
 return outputText"#
         ),
         PathDialogKind::Folders => format!(
-            r#"set pickedItems to choose folder with prompt "{prompt}"{start} with multiple selections allowed
+            r#"set pickedItems to choose folder with prompt (item 1 of argv){start} with multiple selections allowed
 set outputText to ""
 repeat with pickedItem in pickedItems
   set outputText to outputText & POSIX path of pickedItem & linefeed
@@ -168,7 +180,7 @@ return outputText"#
         PathDialogKind::ReceiveFolder
         | PathDialogKind::SharedFolder
         | PathDialogKind::BundleSourceFolder => format!(
-            r#"set pickedItem to choose folder with prompt "{prompt}"{start}
+            r#"set pickedItem to choose folder with prompt (item 1 of argv){start}
 return POSIX path of pickedItem"#
         ),
     };
@@ -178,13 +190,15 @@ return POSIX path of pickedItem"#
 #[cfg(target_os = "macos")]
 pub(crate) fn choose_paths_from(
     kind: PathDialogKind,
+    title: Option<&str>,
     start: Option<&Path>,
 ) -> Result<Vec<String>, String> {
     let start = start.and_then(existing_start_dir);
     let mut command = Command::new("osascript");
     command
         .arg("-e")
-        .arg(macos_dialog_script(kind, start.is_some()));
+        .arg(macos_dialog_script(kind, start.is_some()))
+        .arg(dialog_title(kind, title));
     if let Some(start) = &start {
         command.arg(start);
     }
@@ -206,11 +220,14 @@ pub(crate) fn choose_paths_from(
 #[cfg(target_os = "windows")]
 pub(crate) fn choose_paths_from(
     kind: PathDialogKind,
+    title: Option<&str>,
     start: Option<&Path>,
 ) -> Result<Vec<String>, String> {
     let script = windows_dialog_script(kind);
     let mut command = Command::new("powershell");
-    command.args(["-NoProfile", "-STA", "-Command", &script]);
+    command
+        .args(["-NoProfile", "-STA", "-Command", &script])
+        .env(WINDOWS_TITLE_ENV, dialog_title(kind, title));
     if let Some(start) = start.and_then(existing_start_dir) {
         command.env(WINDOWS_START_ENV, start);
     }
@@ -229,6 +246,7 @@ pub(crate) fn choose_paths_from(
 #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
 pub(crate) fn choose_paths_from(
     kind: PathDialogKind,
+    title: Option<&str>,
     start: Option<&Path>,
 ) -> Result<Vec<String>, String> {
     let mut args = vec!["--file-selection".to_string()];
@@ -248,7 +266,7 @@ pub(crate) fn choose_paths_from(
             args.push("--directory".to_string());
         }
     }
-    args.push(format!("--title={}", kind.prompt()));
+    args.push(format!("--title={}", dialog_title(kind, title)));
     if let Some(start) = start.and_then(existing_start_dir) {
         // zenity 要目录末尾带分隔符才会进到目录里面
         args.push(format!("--filename={}/", start.display()));
@@ -317,21 +335,45 @@ mod tests {
     }
 
     #[test]
-    fn windows_dialog_script_uses_bundle_source_prompt() {
-        let script = windows_dialog_script(PathDialogKind::BundleSourceFolder);
-
-        assert!(script.contains("选择资料包来源目录"));
-        assert!(!script.contains("选择收到的文件存到哪里"));
+    fn each_picker_asks_for_its_own_folder_unless_the_ui_gives_a_title() {
+        assert_eq!(
+            dialog_title(PathDialogKind::BundleSourceFolder, None),
+            "选择资料包来源目录"
+        );
+        assert_eq!(
+            dialog_title(PathDialogKind::ReceiveFolder, Some("  ")),
+            "选择收到的文件存到哪里"
+        );
+        assert_eq!(
+            dialog_title(PathDialogKind::Files, Some("Choose files to send")),
+            "Choose files to send"
+        );
     }
 
     #[test]
     fn shared_folder_picker_does_not_ask_for_the_receive_folder() {
-        let windows = windows_dialog_script(PathDialogKind::SharedFolder);
-        let mac = macos_dialog_script(PathDialogKind::SharedFolder, false);
+        let title = dialog_title(PathDialogKind::SharedFolder, None);
 
-        assert!(windows.contains("选择要共享给可信设备的文件夹"));
-        assert!(mac.contains("选择要共享给可信设备的文件夹"));
-        assert!(!mac.contains("选择收到的文件存到哪里"));
+        assert_eq!(title, "选择要共享给可信设备的文件夹");
+        assert_ne!(title, dialog_title(PathDialogKind::ReceiveFolder, None));
+    }
+
+    #[test]
+    fn titles_reach_the_picker_without_being_spliced_into_scripts() {
+        for kind in [
+            PathDialogKind::Files,
+            PathDialogKind::Folders,
+            PathDialogKind::ReceiveFolder,
+            PathDialogKind::SharedFolder,
+            PathDialogKind::BundleSourceFolder,
+        ] {
+            let mac = macos_dialog_script(kind, false);
+            let windows = windows_dialog_script(kind);
+
+            assert!(mac.contains("with prompt (item 1 of argv)"));
+            assert!(windows.contains("= $env:NEKOLATTICE_DIALOG_TITLE"));
+            assert!(!mac.contains(kind.prompt()) && !windows.contains(kind.prompt()));
+        }
     }
 
     #[test]
@@ -340,7 +382,7 @@ mod tests {
         let windows = windows_dialog_script(PathDialogKind::ReceiveFolder);
 
         assert!(mac.starts_with("on run argv"));
-        assert!(mac.contains("default location (POSIX file (item 1 of argv))"));
+        assert!(mac.contains("default location (POSIX file (item 2 of argv))"));
         assert!(
             !macos_dialog_script(PathDialogKind::ReceiveFolder, false).contains("default location")
         );

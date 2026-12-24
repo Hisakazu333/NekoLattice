@@ -4,6 +4,7 @@
 import { useRef } from "react";
 import { isPendingInboxBundle } from "../bundleState";
 import { useAppContext } from "../context/AppContext";
+import type { Translate } from "../i18n";
 import { artFor, isActiveTransfer, osLabel, useDeviceViews, type DeviceView } from "../shell/model";
 import { useNav } from "../shell/nav";
 import type { PendingReceiveOfferDto } from "../types";
@@ -15,7 +16,7 @@ import { BridgeActionCard, BridgeAuthCard, BundleCard } from "./tasks/DecideCard
 import { QueueRunCard, ReceiveRunCard, SendRunCard } from "./tasks/RunCards";
 
 /** 发来东西的设备：可信设备用它的页面数据，没配对的就用来件里自报的名字和指纹 */
-function senderView(devices: DeviceView[], offer: PendingReceiveOfferDto): DeviceView {
+function senderView(devices: DeviceView[], offer: PendingReceiveOfferDto, t: Translate): DeviceView {
   const known = devices.find((item) => item.id === offer.sender_device_id);
   if (known) return known;
   return {
@@ -42,7 +43,7 @@ export function ActivityPage() {
   const offerDevice = useRef<DeviceView | null>(null);
   const offered = useRef(new Set<string>());
   if (offer) {
-    offerDevice.current = senderView(devices, offer);
+    offerDevice.current = senderView(devices, offer, t);
     offered.current.add(offer.root_name);
   }
   // 接收后卡片留在这里显示进度和结果，直到它离开「正在接收 / 刚收完」
