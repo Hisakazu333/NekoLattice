@@ -250,6 +250,14 @@ The script checks:
   - `x86_64-pc-windows-msvc`
 - OSV advisories for crates that are present in those target graphs
 
+How crate advisories are rated:
+
+- The OSV batch query only returns advisory ids, so the script fetches each full record. A failed request fails the audit.
+- Records that are aliases of each other, such as a GHSA and a RUSTSEC entry, are reported as one finding.
+- The severity comes from the advisory database or its CVSS 3.x vector. If neither exists, it comes from the advisory's aliases, and the output names the source.
+- `MODERATE` and above block. An advisory whose only score is a vector the script cannot calculate, such as CVSS 4.0, is shown as `UNSCORED` and also blocks.
+- Advisories without any published severity, including most unmaintained-crate notices, are listed under "Unrated findings" and do not block. Review that list by hand.
+
 GitHub Dependabot also scans the full `Cargo.lock`. That can include crates for targets we do not ship yet.
 
 Current known alert:

@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 
 import { spawnSync } from "node:child_process";
-import { request } from "node:https";
 import { pathToFileURL } from "node:url";
+
+import { normalizeSeverity, severityRank } from "./advisory-severity.mjs";
+import { fetchCrateAdvisories, requestOsv } from "./osv-advisories.mjs";
 
 export const DEFAULT_SUPPORTED_TARGETS = [
   "aarch64-apple-darwin",
@@ -11,15 +13,6 @@ export const DEFAULT_SUPPORTED_TARGETS = [
 ];
 
 const DEFAULT_BLOCKING_SEVERITY = "MODERATE";
-const OSV_QUERY_BATCH_URL = "https://api.osv.dev/v1/querybatch";
-const SEVERITY_RANK = {
-  UNKNOWN: 0,
-  LOW: 1,
-  MODERATE: 2,
-  MEDIUM: 2,
-  HIGH: 3,
-  CRITICAL: 4,
-};
 
 export function parseAuditTargets(value) {
   if (!value || !value.trim()) {
@@ -30,23 +23,6 @@ export function parseAuditTargets(value) {
     .split(",")
     .map((target) => target.trim())
     .filter(Boolean);
-}
-
-export function normalizeSeverity(value) {
-  if (!value || typeof value !== "string") {
-    return "UNKNOWN";
-  }
-
-  const normalized = value.trim().toUpperCase();
-  if (normalized === "MEDIUM") {
-    return "MODERATE";
-  }
-
-  return SEVERITY_RANK[normalized] === undefined ? "UNKNOWN" : normalized;
-}
-
-export function severityRank(severity) {
-  return SEVERITY_RANK[normalizeSeverity(severity)] ?? SEVERITY_RANK.UNKNOWN;
 }
 
 export function selectBlockingFindings(findings, threshold = DEFAULT_BLOCKING_SEVERITY) {
@@ -121,47 +97,37 @@ export function collectNpmAuditFindings(auditJson) {
   });
 }
 
-function vulnerabilitySeverity(vulnerability) {
-  const databaseSeverity = normalizeSeverity(vulnerability?.database_specific?.severity);
-  if (databaseSeverity !== "UNKNOWN") {
-    return databaseSeverity;
-  }
+function cargoFinding(pkg, advisory, target) {
+  const notes = [
+    advisory.severitySource && `severity from ${advisory.severitySource}`,
+    advisory.missingAliases?.length > 0 &&
+      `no OSV record for alias ${advisory.missingAliases.join(", ")}`,
+  ].filter(Boolean);
 
-  const severity = vulnerability?.severity;
-  if (Array.isArray(severity)) {
-    for (const entry of severity) {
-      const parsed = normalizeSeverity(entry?.score);
-      if (parsed !== "UNKNOWN") {
-        return parsed;
-      }
-    }
-  }
-
-  return "UNKNOWN";
-}
-
-function cargoFinding(pkg, vulnerability, target) {
   return {
     ecosystem: "crates.io",
     packageName: pkg.name,
     packageVersion: pkg.version,
-    id: vulnerability.id,
-    severity: vulnerabilitySeverity(vulnerability),
-    summary: vulnerability.summary ?? vulnerability.details ?? "",
+    id: advisory.ids.join(" / "),
+    severity: advisory.severity,
+    summary: [advisory.summary, ...notes.map((note) => `[${note}]`)].join(" ").trim(),
     target,
   };
 }
 
-export function buildOsvQueryBatch(crates) {
-  return {
-    queries: crates.map((pkg) => ({
-      package: {
-        ecosystem: "crates.io",
-        name: pkg.name,
-      },
-      version: pkg.version,
-    })),
-  };
+// Crates shared by several targets are looked up once and reported for each target.
+export async function collectCargoFindings(resolvedTargets, request = requestOsv) {
+  const crates = [
+    ...new Map(resolvedTargets.flatMap((entry) => entry.crates.map((pkg) => [pkg.purl, pkg]))).values(),
+  ];
+  const advisories = await fetchCrateAdvisories(crates, request);
+  const advisoriesByPurl = new Map(crates.map((pkg, index) => [pkg.purl, advisories[index]]));
+
+  return resolvedTargets.flatMap(({ target, crates: targetCrates }) =>
+    targetCrates.flatMap((pkg) =>
+      advisoriesByPurl.get(pkg.purl).map((advisory) => cargoFinding(pkg, advisory, target)),
+    ),
+  );
 }
 
 export function groupFindingsByIdentity(findings) {
@@ -242,53 +208,7 @@ function parseJsonOutput(output, label) {
   }
 }
 
-async function postJson(url, body) {
-  return new Promise((resolve, reject) => {
-    const payload = JSON.stringify(body);
-    const req = request(
-      url,
-      {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "content-length": Buffer.byteLength(payload),
-          "user-agent": "NekoDrop security audit",
-        },
-      },
-      (res) => {
-        let data = "";
-        res.setEncoding("utf8");
-        res.on("data", (chunk) => {
-          data += chunk;
-        });
-        res.on("end", () => {
-          if (!res.statusCode || res.statusCode < 200 || res.statusCode >= 300) {
-            reject(new Error(`OSV query failed with HTTP ${res.statusCode}: ${data}`));
-            return;
-          }
-
-          resolve(parseJsonOutput(data || "{}", "OSV response"));
-        });
-      },
-    );
-
-    req.on("error", reject);
-    req.write(payload);
-    req.end();
-  });
-}
-
-async function queryOsvForCrates(crates) {
-  if (crates.length === 0) {
-    return [];
-  }
-
-  const response = await postJson(OSV_QUERY_BATCH_URL, buildOsvQueryBatch(crates));
-
-  return response.results ?? [];
-}
-
-async function auditCargoTarget(target) {
+function resolveCargoTarget(target) {
   const metadataResult = runCommand("cargo", [
     "metadata",
     "--locked",
@@ -298,17 +218,7 @@ async function auditCargoTarget(target) {
     "1",
   ]);
   const metadata = parseJsonOutput(metadataResult.stdout, `cargo metadata for ${target}`);
-  const crates = collectResolvedCrates(metadata);
-  const osvResults = await queryOsvForCrates(crates);
-  const findings = [];
-
-  osvResults.forEach((result, index) => {
-    for (const vulnerability of result.vulns ?? []) {
-      findings.push(cargoFinding(crates[index], vulnerability, target));
-    }
-  });
-
-  return { target, crates, findings };
+  return { target, crates: collectResolvedCrates(metadata) };
 }
 
 function auditNpm() {
@@ -348,23 +258,23 @@ async function main() {
   console.log(`Blocking severity: ${threshold}`);
 
   const npmFindings = auditNpm();
-  const cargoResults = [];
-  for (const target of targets) {
-    const result = await auditCargoTarget(target);
-    cargoResults.push(result);
-    console.log(`Cargo ${target}: ${result.crates.length} resolved crates`);
+  const resolvedTargets = targets.map(resolveCargoTarget);
+  for (const { target, crates } of resolvedTargets) {
+    console.log(`Cargo ${target}: ${crates.length} resolved crates`);
   }
 
-  const cargoFindings = cargoResults.flatMap((result) => result.findings);
-  const allFindings = [...npmFindings, ...cargoFindings];
+  const allFindings = [...npmFindings, ...(await collectCargoFindings(resolvedTargets))];
   const blockingFindings = selectBlockingFindings(allFindings, threshold);
-  const informationalFindings = allFindings.filter((finding) => !blockingFindings.includes(finding));
+  const otherFindings = allFindings.filter((finding) => !blockingFindings.includes(finding));
+  const isUnrated = (finding) => finding.severity === "UNKNOWN";
 
   printFindings("Blocking findings", blockingFindings);
-  printFindings("Informational findings", informationalFindings);
+  printFindings("Findings below the blocking severity", otherFindings.filter((finding) => !isUnrated(finding)));
+  printFindings("Unrated findings (no published severity, not blocking)", otherFindings.filter(isUnrated));
 
   if (blockingFindings.length > 0) {
-    throw new Error(`${blockingFindings.length} blocking security finding(s) in supported dependency graph`);
+    const blockingCount = groupFindingsByIdentity(blockingFindings).length;
+    throw new Error(`${blockingCount} blocking security finding(s) in supported dependency graph`);
   }
 
   console.log("No blocking vulnerabilities found in the supported dependency graph.");
