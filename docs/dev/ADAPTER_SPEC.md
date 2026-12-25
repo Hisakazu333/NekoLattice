@@ -55,7 +55,7 @@
 | `bundle.send` | `bundle.send` | `bundle_root`、`bundle_type`、`target_device_id`、`require_trusted_device`。目标是本机已配对的设备。 |
 | `bundle.import` | `bundle.import.request` | `staged_bundle_id`，可指定 `expected_bundle_type` 和 `conflict_strategy`。 |
 | `bundle.rollback` | `bundle.import.request` | `bundle_id`。查询最近一次导入凭据，撤回其中列出的文件。 |
-| `events.poll` | 对应事件的读取或操作权限 | `after_event_id`、`action_request_id`、`limit`、`timeout_ms` 均可省略。 |
+| `events.poll` | 对应事件的读取或操作权限 | `after_event_id`、`action_request_id`、`limit`、`timeout_ms` 均可省略。[工作区通知](#监听远程修改)需要显式开启。 |
 | `actions.results` | 对应操作权限 | 可按 `action_request_id` 查询，或指定 `after_claimed_at_ms` 和 `limit`。 |
 
 ## 发送与查询结果
@@ -132,7 +132,50 @@
 - `events.poll` 和 `actions.results` 的 `limit` 均为 1 至 100，宿主默认 50。轮询的 `timeout_ms` 为 0 至 30000。客户端请求超时应长于等待时间。
 - [事件](../../crates/nekolattice-protocol/src/bridge_event.rs)包括 `transfer.updated`、`bundle.received`、`bundle.send.preflight` 和 `action.updated`。用户授予的权限决定可见范围。指定 `action_request_id` 可跟踪一个动作。收到终态后查询 `actions.results`。
 - 下一次把 `events_next_after_id` 传作 `after_event_id`。若 `events_has_more` 为真，先读完已有页面。`events_cursor_state` 为 `empty`、`ok` 或 `missing`。游标已失效或不在当前可见范围时，从无游标的快照重读，再按动作 ID 对账。
-- 宿主最多保留 256 个内存事件。`events_visible_first_id`、`events_visible_last_id` 和 `events_visible_count` 只描述当前调用方可见的记录。没有永久订阅、完整历史或工作区变更通知。
+- 宿主最多保留 256 个内存事件。`events_visible_first_id`、`events_visible_last_id` 和 `events_visible_count` 只描述当前调用方可见的记录。重启后清空。
+
+### 监听远程修改
+
+编辑器可以在本机共享的文件被远程修改后，提示用户重新载入。先按[申请权限](#申请权限)发送 `authorization.request`，把 `requested_scopes` 设为 `["workspace.changes.read"]`。用户在 **AI 与应用** 确认「工作区变更通知」后，用同一组应用标识轮询。
+
+```json
+{
+  "kind": "events.poll",
+  "payload": {
+    "request_id": "watch-workspace-1",
+    "client": {
+      "client_id": "generic.adapter.sample",
+      "display_name": "Generic Adapter Sample",
+      "app_kind": "generic"
+    },
+    "include_workspace_changes": true,
+    "timeout_ms": 15000
+  }
+}
+```
+
+假设共享目录下的 `notes/draft.md` 被远程改名，响应的 `events` 数组中会有这样一项。
+
+```json
+{
+  "kind": "workspace.changed",
+  "payload": {
+    "event_id": "workspace:1798246800123:7",
+    "operation": "rename",
+    "previous_path": "notes/draft.md",
+    "path": "notes/review.md",
+    "changed_at_ms": 1798246800123
+  }
+}
+```
+
+- `path` 相对于共享方选定的根目录，分隔符为 `/`。只给对端开放了 `notes` 子目录时，路径仍包含 `notes/`。只有 `rename` 带 `previous_path`。其他操作为 `save`、`upload`、`create_directory`、`delete`。
+- 只有通过远程工作区完成的修改才会通知。上传在文件保存成功后通知一次。读取、写入临时分块、版本冲突、拒绝请求和本地编辑不产生事件。
+- 每次轮询都要传 `include_workspace_changes: true`，省略时保留旧客户端的事件集合。不要指定 `action_request_id`。已有的传输权限不会自动获得工作区通知。
+- 权限覆盖本机工作区，不限某台对端设备。事件含文件名，不含文件正文、绝对路径或设备标识。它不授予文件读写权。授权前的访问记录不会补发，撤销或到期后需重新申请。
+- 按[轮询事件](#轮询事件)保存游标。宿主重启或游标失效时，请用应用自身已有的文件权限重新检查文件。用户有未保存的编辑时先提示比较差异。
+
+[变更来源](../../crates/nekolattice-service/src/workspace/changes.rs) · [事件权限和撤销测试](../../apps/desktop/src-tauri/src/commands/tests/bridge_workspace_changes.rs)
 
 ## 导入与撤回
 

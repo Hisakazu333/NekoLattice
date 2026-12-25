@@ -4,14 +4,16 @@
 
 ## 在本地运行
 
-从仓库根目录运行。前四条无需容器。
+从仓库根目录运行。以下测试无需容器。
 
 ```sh
-cargo test --locked -p nekolattice-desktop -- remote_access workspace_copy path_dialog
+cargo test --locked -p nekolattice-desktop -- remote_access workspace_copy bridge_workspace_changes path_dialog
 cargo test --locked -p nekolattice-service --features remote-workspace workspace::policy_tests
 cargo test --locked -p nekolattice-service --features remote-workspace workspace::copy
 node --test "apps/desktop/test/workspace*.test.*" "apps/desktop/test/remoteOverview.test.mjs"
 ```
+
+[上传回环测试](../../apps/desktop/src-tauri/src/commands/tests/workspace_copy.rs)通过 TCP 传文件，并在共享端通过本机 HTTP 请求授权、取回通知。断线重试时，分块和临时文件都不应出现在通知里。恢复后只收到一条最终文件的 `upload`，下载副本与原件的 SHA-256 相同。
 
 下面的命令会额外运行两个需要 Docker 的测试。先按[隔离终端说明](../dev/REMOTE_WORKSPACE.md#使用隔离终端)准备指定镜像。使用专用测试环境，不更改正在使用的容器。
 
@@ -33,6 +35,7 @@ cargo test --locked -p nekolattice-service --features remote-workspace workspace
 | 上传和下载分别中途断开测试网络，恢复后继续 | 「进行中」保留任务。比较源、目标和回传副本的 SHA-256，历史中每笔任务只有一条。 |
 | 暂停、切页、继续、取消、等待 10 分钟，分别重试 | 切页不取消。取消和超时后停止，不覆盖同名文件。 |
 | 上传中改动源文件或撤权 | 停止传输。A 的访问记录能查到对应结果，B 不能用旧授权继续写。 |
+| A 的本机应用[申请通知](../dev/ADAPTER_SPEC.md#监听远程修改)。B 改名。A 在下一次轮询等待中撤销应用授权，B 再保存 | 第一次收到两条相对路径，分别代表改名前后。撤权后不再返回工作区事件。B 仍按自己的目录授权操作。 |
 | 单独开启终端申请，分别拒绝、同意一次、调整窗口、按 Ctrl+C、断开 | 只在批准后启动。再次连接需重新申请。另用无引擎或无指定镜像的环境验证拒绝启动。 |
 | 更换目录、解除配对、重启、关闭共享 | 核对旧授权和终端状态。本次运行授权随退出失效，长期授权单独检查。关闭共享后端口释放。 |
 

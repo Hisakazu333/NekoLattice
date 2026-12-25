@@ -94,6 +94,8 @@ A process supplies its own `client_id` and `app_kind`. A matching name is not pr
 
 Authorization checks cover both identity fields, scope and expiry. Only unexpired records are restored. A successful response updates the scopes actually used. Reading devices, status and bundle details uses separate scopes. Once a scope is granted, the background worker can execute queued sends, imports and rollbacks without a second prompt. A send also checks the trusted target. Action events and results are filtered by the caller’s identity and omit local import paths.
 
+A local app needs the separate `workspace.changes.read` scope and must set `include_workspace_changes` on each poll. This reveals filenames and operations across the shared workspace, including subfolders granted to different peers. The permission belongs to the local app and remains valid if you switch shared folders. Revoke it before changing folders if necessary. Events contain relative paths and timestamps. They grant no access to file contents. Pending polls check the grant again on wake and expiry.
+
 See the [API reference](ADAPTER_SPEC.md) and [authorization tests](../../apps/desktop/src-tauri/src/commands/tests/bridge_authorization_store.rs).
 
 ## Dependency audits
