@@ -182,16 +182,16 @@ export function createPixelField(canvas: HTMLCanvasElement, motionOn: () => bool
   };
 
   /** 中继节点：一颗菱形，外圈有一段亮光绕着转 */
-  const drawHub = (now: number, size: number) => {
+  const drawHub = (now: number, size: number, animated: boolean) => {
     for (let dy = -size; dy <= size; dy++) for (let dx = -size; dx <= size; dx++) {
       const far = Math.abs(dx) + Math.abs(dy);
       if (far > size || (far < size - 1 && far > 2)) continue;
       const turn = (Math.atan2(dy, dx) / (Math.PI * 2) + 2 - (now / 1600) % 1) % 1;
-      dot(m.x + dx, m.y + dy, far <= 2 || !motionOn() || turn > .55 ? ink.violet : ink.b);
+      dot(m.x + dx, m.y + dy, far <= 2 || !animated || turn > .55 ? ink.violet : ink.b);
     }
   };
 
-  const draw = (now: number) => {
+  const draw = (now: number, animated: boolean) => {
     if (!ctx || !state) return;
     ctx.clearRect(0, 0, cols * CELL, rows * CELL);
     const gx = glyph.map((g) => g.to.x);
@@ -226,13 +226,13 @@ export function createPixelField(canvas: HTMLCanvasElement, motionOn: () => bool
       dot(at.x, at.y, spark.color);
       if (spark.big) { dot(at.x + 1, at.y, spark.color); dot(at.x, at.y + 1, spark.color); dot(at.x + 1, at.y + 1, spark.color); }
     }
-    if (hub > 1) drawHub(now, hub);
+    if (hub > 1) drawHub(now, hub, animated);
     // 钥匙在等人：上下浮一格，一道亮光扫过去
-    const key = state.mode === "key" && motionOn();
+    const key = state.mode === "key" && animated;
     const bob = key ? Math.round(Math.sin(now / 520)) : 0;
     const age = now - glyphAt;
     glyph.forEach((g) => {
-      const p = motionOn() ? Math.max(0, Math.min(1, (age - g.delay) / FLY_MS)) : 1;
+      const p = animated ? Math.max(0, Math.min(1, (age - g.delay) / FLY_MS)) : 1;
       const shine = key && (now / 28 - g.to.x - g.to.y + 4000) % 90 < 9;
       dot(mix(g.from.x, g.to.x, easeOut(p)), mix(g.from.y, g.to.y, easeOut(p)) + bob, shine ? ink.c : ink.text);
     });
@@ -255,7 +255,10 @@ export function createPixelField(canvas: HTMLCanvasElement, motionOn: () => bool
       fill = full;
       rings = [];
       sparks = [];
-      draw(now);
+      nextRing = 0;
+      nextPacket = 0;
+      glyphAt = -Infinity;
+      draw(now, false);
       return;
     }
     glow = glow.map((value, i) => value + (goal[i] - value) * (1 - Math.exp(-dt / 240)));
@@ -267,7 +270,7 @@ export function createPixelField(canvas: HTMLCanvasElement, motionOn: () => bool
     if (state.mode === "send" && now >= nextPacket) { packet(now); packet(now); nextPacket = now + 70; }
     rings = rings.filter((item) => now - item.born < item.life);
     sparks = sparks.filter((item) => now - item.born < item.life);
-    draw(now);
+    draw(now, true);
     const settling = glow.some((value, i) => Math.abs(value - goal[i]) > .004) || Math.abs(fill - full) > .004 || (glyph.length > 0 && now - glyphAt < 1600);
     if (LOOPING.has(state.mode) || settling || rings.length || sparks.length) raf = requestAnimationFrame(step);
   };
@@ -275,10 +278,21 @@ export function createPixelField(canvas: HTMLCanvasElement, motionOn: () => bool
 
   const theme = new MutationObserver(() => { readInk(); wake(); });
   theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-motion"] });
+  // 减少动效时没有下一帧。系统切回正常动效并不会修改页面属性，需要主动唤醒。
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+  reducedMotion?.addEventListener("change", wake);
   const size = new ResizeObserver(measure);
   size.observe(host);
   readInk();
   measure();
 
-  return { set, measure, destroy: () => { cancelAnimationFrame(raf); theme.disconnect(); size.disconnect(); state = null; } };
+  function destroy() {
+    reducedMotion?.removeEventListener("change", wake);
+    cancelAnimationFrame(raf);
+    theme.disconnect();
+    size.disconnect();
+    state = null;
+  }
+
+  return { set, measure, destroy };
 }

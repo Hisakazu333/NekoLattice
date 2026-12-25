@@ -44,26 +44,75 @@ test("every hexadecimal pairing code can be drawn, and all characters differ", (
   assert.match(read("../src/pages/link/LinkStage.tsx"), /code && !layoutPixelText\(code\)/);
 });
 
-test("the pixel field sizes itself from its frame, never from its own canvas", async () => {
+async function withPixelField(check) {
   let resized = () => {};
   class Observer { constructor(run) { this.run = run; } observe(target) { this.target = target; if (target === host) resized = this.run; } disconnect() {} }
   const host = { style: { setProperty() {} }, getBoundingClientRect: () => ({ width: 900, height: 400 }), querySelector: () => null };
   const ctx = new Proxy({}, { get: () => () => {}, set: () => true });
   // 没有样式约束的画布：显示尺寸就是像素尺寸，量自己就会一轮轮翻倍
   const canvas = { parentElement: host, style: {}, width: 300, height: 150, getContext: () => ctx, getBoundingClientRect() { return { width: this.width, height: this.height }; } };
-  const stubs = { window: { devicePixelRatio: 2 }, document: { documentElement: {} }, getComputedStyle: () => ({ getPropertyValue: () => "#000" }), MutationObserver: Observer, ResizeObserver: Observer, requestAnimationFrame: () => 1, cancelAnimationFrame: () => {} };
+  const media = new EventTarget();
+  let reduced = false;
+  let pending = null;
+  const stubs = {
+    window: { devicePixelRatio: 2, matchMedia: (query) => {
+      assert.equal(query, "(prefers-reduced-motion: reduce)");
+      return media;
+    } },
+    document: { documentElement: {} },
+    getComputedStyle: () => ({ getPropertyValue: () => "#000" }),
+    MutationObserver: Observer, ResizeObserver: Observer,
+    requestAnimationFrame: (fn) => { pending = fn; return 1; },
+    cancelAnimationFrame: () => { pending = null; }
+  };
   const before = Object.fromEntries(Object.keys(stubs).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   for (const [key, value] of Object.entries(stubs)) Object.defineProperty(globalThis, key, { value, configurable: true, writable: true });
   try {
     const { createPixelField } = await import("../src/ui/pixelField.ts");
-    const field = createPixelField(canvas, () => true);
-    for (let i = 0; i < 5; i++) resized();
-    assert.deepEqual([canvas.width, canvas.height], [1800, 800]);
-    assert.equal(canvas.style.position, "absolute");
-    field.destroy();
+    const field = createPixelField(canvas, () => !reduced);
+    try {
+      check({
+        canvas, field, resized,
+        changeMotion(value) { reduced = value; media.dispatchEvent(new Event("change")); },
+        hasFrame: () => pending !== null,
+        frame(now) {
+          assert.ok(pending, "expected an animation frame");
+          const draw = pending;
+          pending = null;
+          draw(now);
+        }
+      });
+    } finally {
+      field.destroy();
+    }
   } finally {
     for (const [key, old] of Object.entries(before)) { if (old) Object.defineProperty(globalThis, key, old); else delete globalThis[key]; }
   }
+}
+
+test("the pixel field sizes itself from its frame, never from its own canvas", async () => {
+  await withPixelField(({ canvas, resized }) => {
+    for (let i = 0; i < 5; i++) resized();
+    assert.deepEqual([canvas.width, canvas.height], [1800, 800]);
+    assert.equal(canvas.style.position, "absolute");
+  });
+});
+
+test("live motion changes stop and restart a waiting scene without navigating", async () => {
+  await withPixelField(({ field, changeMotion, hasFrame, frame }) => {
+    field.set({ mode: "search", pct: 0, code: null, hub: false });
+    frame(100);
+    assert.ok(hasFrame());
+    changeMotion(true);
+    frame(200);
+    assert.equal(hasFrame(), false);
+    changeMotion(false);
+    frame(300);
+    assert.ok(hasFrame());
+    field.destroy();
+    changeMotion(true);
+    assert.equal(hasFrame(), false, "a removed field must not schedule another frame");
+  });
 });
 
 test("a receive code says who it is and which way it goes", () => {
