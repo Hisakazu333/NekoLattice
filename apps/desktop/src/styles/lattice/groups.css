@@ -94,11 +94,8 @@
 .icon-tile--sm .i { width: 14px; height: 14px; }
 
 /* ── AI 与应用：接入方式 → 每个应用一张卡（全部权限 + 开关）→ 规划中 → 始终不允许 ── */
-.access-ch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .ch { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: var(--card); box-shadow: var(--card-shadow); }
 .ch .row-main > strong { display: flex; align-items: center; gap: 6px; font-weight: 600; }
-.ch.is-plan { background: transparent; box-shadow: none; border: 1px dashed var(--ctl-edge); }
-.ch.is-plan .row-main > span, .ch.is-plan .icon-tile { color: var(--text-3); }
 .access-h { margin-top: 26px; }
 .app-cards { display: grid; gap: 14px; }
 .app-cards.is-paused .app-card { color: var(--text-2); }
@@ -119,7 +116,15 @@
 .app-req .code span { font-size: 12px; color: var(--text-2); }
 .app-req .code b { font-size: 20px; font-weight: 700; letter-spacing: .08em; }
 .perm { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 14px; min-height: 42px; border-top: 1px solid var(--sep); }
-.perm.is-plan > span:first-child { color: var(--text-3); }
+.app-term { padding-bottom: 10px; font-size: 12px; color: var(--text-2); }
+.perm-off { border-top: 1px solid var(--sep); color: var(--text-2); font-size: 12px; }
+.perm-off summary { cursor: pointer; padding: 11px 0; }
+.perm-off summary:hover { color: var(--text); }
+.perm-off ul { display: flex; flex-wrap: wrap; gap: 8px 18px; list-style: none; padding: 0 0 12px; margin: 0; }
+.perm > span:first-child, .app-add .mono { min-width: 0; overflow-wrap: anywhere; }
+.app-add .perm { grid-template-columns: auto minmax(0, 1fr) auto; }
+.app-h .row-main > strong { flex-wrap: wrap; overflow-wrap: anywhere; }
+.access-h, .access-h-act { flex-wrap: wrap; }
 .risk { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); white-space: nowrap; }
 .risk::before { content: ""; width: 6px; height: 6px; background: var(--c); }
 .risk--read { --c: var(--ok); }
@@ -139,12 +144,8 @@
 .select--mini select:hover { background: transparent; color: var(--text); }
 .select--mini .i { right: 1px; width: 11px; height: 11px; }
 .app-foot { display: flex; align-items: center; gap: 4px; padding: 10px 0; border-top: 1px solid var(--sep); font-size: 12px; }
-.app-later { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
-.app-later > div { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 16px; border: 1px dashed var(--ctl-edge); color: var(--text-2); }
-.app-later strong { font-weight: 500; }
-.app-later .tag { margin-left: auto; }
 .never { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 4px; }
-.never > span { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 14px; background: var(--fill); font-size: 12px; }
+.never > span { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 11px; border-radius: 14px; background: var(--fill); font-size: 12px; }
 .never .i { color: var(--danger); }
 .auth-code { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 10px; margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--fill); }
 .auth-code span { font-size: 12px; color: var(--text-2); }

@@ -174,8 +174,12 @@ export function useWorkspace({ deviceId, deviceName, fingerprint, online: connec
       .then((info) => {
         if (!active || !onlineRef.current) return;
         if (info.kind !== "granted" || !info.grant_id) throw new Error("文件夹授权已失效，请重新申请");
+        const until = grantDeadline(info);
+        if (until === null ? info.lifetime === "hour" : until <= Date.now()) {
+          throw new Error("文件夹授权已失效，请重新申请");
+        }
         permission.current = info;
-        setGrant({ ...info, end: grantDeadline(info) });
+        setGrant({ ...info, end: until });
         setRootLabel(info.root_label);
         void openDir(info.current_path);
       })

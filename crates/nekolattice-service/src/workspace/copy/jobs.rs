@@ -68,10 +68,12 @@ struct Item {
     deadline: Option<Instant>,
     remove_after: Option<Instant>,
     attempt: u32,
+    generation: u64,
 }
 
 impl Item {
     fn begin_wait(&mut self) {
+        self.generation = self.generation.wrapping_add(1);
         if self.deadline.is_none() {
             self.deadline = Some(Instant::now() + WAIT_LIMIT);
             self.status.wait_until_ms = Some(now() + WAIT_LIMIT.as_millis() as u64);
@@ -89,6 +91,7 @@ impl Item {
 pub struct CopyJob<'a> {
     jobs: &'a CopyJobs,
     id: String,
+    finished: bool,
 }
 
 impl CopyJobs {
@@ -139,11 +142,16 @@ impl CopyJobs {
                 error: None,
             },
             attempt: 0,
+            generation: 0,
             deadline: None,
             retry_after: None,
             remove_after: None,
         });
-        Ok(CopyJob { jobs: self, id })
+        Ok(CopyJob {
+            jobs: self,
+            id,
+            finished: false,
+        })
     }
 
     pub fn list(&self) -> Result<Vec<CopyStatus>, String> {
@@ -308,7 +316,26 @@ impl CopyJob<'_> {
         Ok(())
     }
 
-    pub fn finish(self, result: &Result<String, String>) {
+    pub(super) fn generation(&self) -> Result<u64, String> {
+        let mut items = self.gate()?;
+        Ok(self.item(&mut items)?.generation)
+    }
+
+    /// Keep pause and cancellation available during the final network probe.
+    /// A pause or disconnect invalidates its answer, even if already resumed.
+    pub(super) fn begin_publish(&self, generation: u64, size: u64) -> Result<bool, String> {
+        let mut items = self.gate()?;
+        let item = self.item(&mut items)?;
+        if item.generation != generation {
+            return Ok(false);
+        }
+        item.reset_wait();
+        item.status.phase = "publish";
+        item.status.bytes = size;
+        Ok(true)
+    }
+
+    pub fn finish(mut self, result: &Result<String, String>) {
         let Ok(mut items) = self.jobs.lock() else {
             return;
         };
@@ -326,13 +353,48 @@ impl CopyJob<'_> {
         };
         item.status.state = state;
         item.remove_after = Some(Instant::now() + Duration::from_secs(seconds));
+        self.finished = true;
     }
 }
 
 impl Drop for CopyJob<'_> {
     fn drop(&mut self) {
+        // A dismissed terminal row may already have been replaced under
+        // the same client ID by the time the completed handle is dropped.
+        if self.finished {
+            return;
+        }
         if let Ok(mut items) = self.jobs.lock() {
             items.retain(|i| i.status.id != self.id || i.status.state.terminal());
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn expired_backoff_cannot_be_extended_by_a_button_or_a_late_probe() {
+        let jobs = CopyJobs::default();
+        let job = jobs.start("expiry".into()).unwrap();
+        job.update("transfer", "test", 4, 16).unwrap();
+        assert!(jobs.control("expiry", CopyControl::Pause));
+        {
+            let mut items = jobs.lock().unwrap();
+            let item = job.item(&mut items).unwrap();
+            assert!(item.status.wait_until_ms.is_some());
+            item.deadline = Some(Instant::now() - Duration::from_millis(1));
+        }
+        assert!(jobs.control("expiry", CopyControl::Resume));
+        assert_eq!(job.check().unwrap_err(), EXPIRED);
+        assert_eq!(job.begin_publish(1, 16).unwrap_err(), EXPIRED);
+        job.finish(&Err(EXPIRED.to_string()));
+        assert_eq!(jobs.list().unwrap()[0].state, CopyState::Failed);
+        assert!(jobs.control("expiry", CopyControl::Dismiss));
+        let replacement = jobs.start("expiry".into()).unwrap();
+        assert!(jobs.list().unwrap()[0].wait_until_ms.is_none());
+        drop(replacement);
+        assert!(jobs.list().unwrap().is_empty());
     }
 }

@@ -1,11 +1,11 @@
 /* 原型 accessPage()：「接入」。本机接入随应用常驻（只监听 127.0.0.1），没有开关，只显示真实地址；
-   MCP 还没做，标「规划中」。应用卡片来自真实授权；申请中的应用要你输入它给出的授权码才算授权。 */
+   应用卡片来自真实授权；申请中的应用要你输入它给出的授权码才算授权。 */
 import { useEffect, useState } from "react";
 import { useAppContext } from "../context/AppContext";
 import { copyTextToClipboard, errorMessage } from "../context/helpers";
 import { useNav } from "../shell/nav";
 import { Ic, Pix, Spinner } from "../ui/icons";
-import { AlwaysTag, PlannedTag, Seg, Switch, cx } from "../ui/lattice";
+import { AlwaysTag, cx } from "../ui/lattice";
 import { BridgeAuthCard } from "./tasks/DecideCards";
 import { useExpired } from "../ui/useDeadline";
 import { activeGrants, clientKey } from "./access/grants";
@@ -18,7 +18,7 @@ export function AccessPage() {
   const [adding, setAdding] = useState(false);
   const status = ctx.localBridgeStatus;
   const active = status?.active ?? false;
-  const address = status ? `http://${status.bind_host}:${status.port}` : "";
+  const address = status?.bind_host && status.port ? `http://${status.bind_host}:${status.port}` : "";
   const asking = status?.pending_authorization ?? null;
   const grants = activeGrants(ctx.localBridgeAuthorizations);
   const ends = grants.flatMap(a => [...a.expireByScope.values()]).filter((v): v is number => v != null);
@@ -27,20 +27,14 @@ export function AccessPage() {
 
   return (
     <div className="page narrow">
-      <div className="access-ch">
-        <div className={cx("ch", active && "is-on")}>
-          <span className={cx("icon-tile", active && "ctile")}><Pix name="bot" /></span>
-          <div className="row-main">
-            <strong>{t("本机接入")}</strong>
-            <span>{active ? <span className="mono">{status?.bind_host}:{status?.port}</span> : t(status?.last_error ?? "没有运行")}</span>
-          </div>
-          <AlwaysTag />
+      <div className={cx("ch", active && "is-on")}>
+        <span className={cx("icon-tile", active && "ctile")}><Pix name="bot" /></span>
+        <div className="row-main">
+          <strong>{t("本机接入")}</strong>
+          {active && address ? <span className="mono">{status?.bind_host}:{status?.port}</span>
+            : !active && <span>{t(status?.last_error || "没有运行")}</span>}
         </div>
-        <div className="ch is-plan">
-          <span className="icon-tile"><Pix name="link" /></span>
-          <div className="row-main"><strong>{t("MCP 服务")}<PlannedTag /></strong><span>{t("未开放")}</span></div>
-          <Switch on={false} label={t("MCP 服务（规划中）")} disabled onChange={() => undefined} />
-        </div>
+        {active && <AlwaysTag />}
       </div>
 
       <div className="group-h access-h">
@@ -48,8 +42,9 @@ export function AccessPage() {
         <span className="count">{grants.length}</span>
         <div className="access-h-act">
           <button type="button" className="btn btn--plain" onClick={() => nav.go("history:ai")}>{t("调用记录")}</button>
-          <button type="button" className="btn btn--plain" disabled={ctx.busy === "open"} onClick={() => void ctx.pruneLocalBridgeAuthorizations()}>{t("清理过期")}</button>
-          <button type="button" className="btn" disabled={!active || adding} title={active ? undefined : t("本机接入没有运行")} onClick={() => setAdding(true)}>
+          <button type="button" className="btn btn--plain" disabled={ctx.busy === "open"}
+            onClick={() => void ctx.pruneLocalBridgeAuthorizations()}>{t("清理过期")}</button>
+          <button type="button" className="btn" disabled={!active || !address || adding || !!asking} title={active ? undefined : t("本机接入没有运行")} onClick={() => setAdding(true)}>
             <Ic name="plus" size="sm" />{t("添加应用")}
           </button>
         </div>
@@ -63,11 +58,6 @@ export function AccessPage() {
         )}
       </div>
 
-      <div className="app-later">
-        <div><span className="icon-tile icon-tile--sm"><Ic name="spark" /></span><strong>NekoPapa</strong><PlannedTag /></div>
-        <div><span className="icon-tile icon-tile--sm"><Ic name="link" /></span><strong>{t("MCP 客户端")}</strong><PlannedTag /></div>
-      </div>
-
       <div className="group-h access-h"><h2>{t("始终不允许")}</h2></div>
       <div className="never">
         <span><Ic name="x" size="xs" />{t("执行命令和远程终端")}</span>
@@ -78,7 +68,7 @@ export function AccessPage() {
   );
 }
 
-/** 添加应用：这里只给接入地址、等应用自己发来申请；MCP 规划中 */
+/** 添加应用：这里只给接入地址、等应用自己发来申请 */
 function AddPanel({ address, onCancel }: { address: string; onCancel: () => void }) {
   const ctx = useAppContext();
   const nav = useNav();
@@ -95,17 +85,6 @@ function AddPanel({ address, onCancel }: { address: string; onCancel: () => void
         <div className="row-main"><strong>{t("添加应用")}</strong><span className="app-wait"><Spinner />{t("等应用发来申请")}</span></div>
         <button type="button" className="btn btn--plain" onClick={onCancel}>{t("取消")}</button>
       </header>
-      <div className="perm">
-        <span>{t("接入方式")}</span>
-        <span />
-        <Seg
-          label={t("接入方式")}
-          items={[["local", t("本机接入")], ["mcp", "MCP"]] as const}
-          value="local"
-          disabled={(value) => value === "mcp"}
-          onChange={() => undefined}
-        />
-      </div>
       <div className="perm">
         <span>{t("接入地址")}</span>
         <span className="mono">{address}</span>

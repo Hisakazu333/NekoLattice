@@ -82,7 +82,7 @@ export function ActivityPage() {
       <div className="page">
         <Empty
           icon="pulse"
-          title={t("现在没有在传的东西")}
+          title={t("暂无传输")}
           sub={sub}
           action={ctx.trustedDevices.length > 0
             ? <button type="button" className="btn btn--primary" onClick={() => nav.setPaletteOpen(true, t("发送文件给"))}>{t("发送文件…")}</button>

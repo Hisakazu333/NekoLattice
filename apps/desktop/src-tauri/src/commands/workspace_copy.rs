@@ -144,7 +144,7 @@ fn history(
         Err(_) => "failed",
     };
     let mut record = new_transfer_history_record(
-        format!("workspace-{}", task.id),
+        format!("workspace-{start}-{}", task.id),
         if task.upload { "send" } else { "receive" },
         outcome,
         task.name.clone(),

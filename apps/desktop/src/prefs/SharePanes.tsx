@@ -75,7 +75,7 @@ export function WorkspacePane() {
   return (
     <>
       {host && <WorkspaceRequests host={host} busy={working} />}
-      <Group title={t("共享文件夹")} foot={t("配对本身不会授予远程访问。关闭共享或更换文件夹会撤销全部授权。")}>
+      <Group title={t("共享文件夹")} foot={t("配对不授予访问权。撤销、解除配对、关闭共享或更换文件夹后，原授权立即失效。")}>
         <Row title={t("允许访问申请")} sub={shared ? t("已授权 {n} 台设备", { n: host?.grants.length ?? 0 }) : undefined}>
           <Switch on={on} label={t("允许访问申请")} disabled={!host || working} onChange={(next) => void run("set_remote_access_enabled", { enabled: next }, next ? "已打开共享" : "已关闭共享")} />
         </Row>

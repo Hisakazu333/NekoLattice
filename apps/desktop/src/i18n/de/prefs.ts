@@ -178,7 +178,6 @@ export const prefs: Record<string, string> = {
   "已断开": "Getrennt",
   "终端输出过快，连接已关闭": "Terminalausgabe zu schnell. Verbindung getrennt.",
   "访问记录": "Zugriffsprotokoll",
-  "配对本身不会授予远程访问。关闭共享或更换文件夹会撤销全部授权。": "Koppeln allein erlaubt keinen Fernzugriff. Bei Ordnerwechsel oder Freigabestopp verfallen alle Berechtigungen.",
   "允许访问申请": "Zugriffsanfragen zulassen",
   "允许终端申请": "Terminalanfragen zulassen",
   "每次都需要你确认。仅在独立容器中运行。": "Jede Sitzung braucht deine Zustimmung und läuft nur in einem separaten Container.",
@@ -253,5 +252,7 @@ export const prefs: Record<string, string> = {
   "授权后 1 小时自动失效。": "Läuft eine Stunde nach der Freigabe ab.",
   "重启后仍有效。": "Bleibt nach einem Neustart aktiv.",
   "撤销授权、更换共享文件夹、关闭共享或解除配对后立即失效。": "Widerruf, Wechsel des freigegebenen Ordners, Ausschalten der Freigabe oder Aufheben der Kopplung beenden den Zugriff sofort.",
-  "详细信息": "Details"
+  "详细信息": "Details",
+  "暂无传输": "Keine laufenden Übertragungen",
+  "配对不授予访问权。撤销、解除配对、关闭共享或更换文件夹后，原授权立即失效。": "Die Kopplung allein gewährt keinen Zugriff. Widerruf, Entkoppeln, Beenden der Freigabe oder ein Ordnerwechsel entziehen den Zugriff sofort."
 };

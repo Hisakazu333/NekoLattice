@@ -178,7 +178,6 @@ export const prefs: Record<string, string> = {
   "已断开": "Desconectado",
   "终端输出过快，连接已关闭": "Salida demasiado rápida. Se cerró la conexión.",
   "访问记录": "Registro de acceso",
-  "配对本身不会授予远程访问。关闭共享或更换文件夹会撤销全部授权。": "Vincular no da acceso remoto. Desactivar el uso compartido o cambiar la carpeta revoca todos los permisos.",
   "允许访问申请": "Permitir solicitudes de acceso",
   "允许终端申请": "Permitir solicitudes de terminal",
   "每次都需要你确认。仅在独立容器中运行。": "Requiere aprobación cada vez. Solo se ejecuta en un contenedor independiente.",
@@ -253,5 +252,7 @@ export const prefs: Record<string, string> = {
   "授权后 1 小时自动失效。": "Caduca una hora después de conceder el acceso.",
   "重启后仍有效。": "Sigue activo tras reiniciar.",
   "撤销授权、更换共享文件夹、关闭共享或解除配对后立即失效。": "El acceso termina de inmediato si lo revocas, cambias la carpeta compartida, desactivas el uso compartido o desvinculas los dispositivos.",
-  "详细信息": "Detalles"
+  "详细信息": "Detalles",
+  "暂无传输": "No hay transferencias activas",
+  "配对不授予访问权。撤销、解除配对、关闭共享或更换文件夹后，原授权立即失效。": "Emparejar no da acceso. El permiso caduca de inmediato si lo revocas, desvinculas el dispositivo, dejas de compartir o cambias de carpeta."
 };

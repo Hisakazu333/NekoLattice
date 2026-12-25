@@ -49,7 +49,6 @@
   .narrow .hero { --art: 150px; grid-template-columns: 150px minmax(0, 1fr); }
   .narrow .hero-art { width: 150px; height: 100px; }
   .app-req { grid-template-columns: minmax(0, 1fr) auto; }
-  .access-ch, .app-later { grid-template-columns: minmax(0, 1fr); }
   .app-req > .confirm-actions { grid-column: 1 / -1; justify-content: flex-start; }
   .ws-body { grid-template-columns: minmax(0, 1fr) 232px; }
   .ws-head, .ws-row { grid-template-columns: minmax(0, 1fr) 116px 68px; }

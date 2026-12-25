@@ -48,7 +48,7 @@ export function Toolbar({ shares, onSend }: { shares: RemoteShare[]; onSend: () 
 
   // A workspace upload targets a particular grant. Don't offer a second,
   // unrelated send action next to it or to the device drop zone.
-  const showSend = !nav.prefsOpen && ["self", "history", "remote", "activity"].includes(nav.page.split(":")[0]);
+  const showSend = !nav.prefsOpen && (nav.page === "self" || nav.page === "history" || nav.page === "activity" && running > 0);
   return (
     <header className="toolbar">
       <div className="nav-btns">

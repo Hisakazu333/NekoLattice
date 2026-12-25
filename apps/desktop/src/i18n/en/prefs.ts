@@ -178,7 +178,6 @@ export const prefs: Record<string, string> = {
   "已断开": "Disconnected",
   "终端输出过快，连接已关闭": "Terminal output was too fast. Connection closed.",
   "访问记录": "Access log",
-  "配对本身不会授予远程访问。关闭共享或更换文件夹会撤销全部授权。": "Pairing alone grants no remote access. Turning sharing off or changing the folder revokes all grants.",
   "允许访问申请": "Allow access requests",
   "允许终端申请": "Allow terminal requests",
   "每次都需要你确认。仅在独立容器中运行。": "Approve each session. Runs only in a separate container.",
@@ -253,5 +252,7 @@ export const prefs: Record<string, string> = {
   "授权后 1 小时自动失效。": "Expires one hour after approval.",
   "重启后仍有效。": "Stays active after a restart.",
   "撤销授权、更换共享文件夹、关闭共享或解除配对后立即失效。": "Revoking access, changing the shared folder, turning off sharing or unpairing ends access immediately.",
-  "详细信息": "Details"
+  "详细信息": "Details",
+  "暂无传输": "No active transfers",
+  "配对不授予访问权。撤销、解除配对、关闭共享或更换文件夹后，原授权立即失效。": "Pairing alone does not grant access. Revoking access, unpairing, stopping sharing or changing folders ends the grant immediately."
 };

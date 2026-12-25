@@ -178,6 +178,22 @@ where
         }
     }
 
+    fn confirm_destination(
+        &mut self,
+        dir: &str,
+        name: &str,
+        expected: Option<(u64, Option<u64>)>,
+        size: u64,
+    ) -> Result<(), String> {
+        loop {
+            let generation = self.job.generation()?;
+            self.check_entry(dir, name, expected)?;
+            if self.job.begin_publish(generation, size)? {
+                return Ok(());
+            }
+        }
+    }
+
     fn read(
         &mut self,
         path: &str,
@@ -260,8 +276,7 @@ where
         {
             return Err(CHANGED.into());
         }
-        self.job.update("publish", name, size, size)?;
-        self.check_entry(dir, name, expected)?;
+        self.confirm_destination(dir, name, expected, size)?;
         temp.publish()?;
         Ok(name.into())
     }

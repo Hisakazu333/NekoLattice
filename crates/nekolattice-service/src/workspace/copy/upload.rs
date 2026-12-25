@@ -179,8 +179,7 @@ where
             {
                 return Err(CHANGED.into());
             }
-            self.check_entry(dir, name, None)?;
-            self.job.update("publish", name, size, size)?;
+            self.confirm_destination(dir, name, None, size)?;
             self.write_confirmed(
                 &Stage {
                     payload: &payload,

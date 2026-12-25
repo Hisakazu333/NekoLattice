@@ -178,7 +178,6 @@ export const prefs: Record<string, string> = {
   "已断开": "Déconnecté",
   "终端输出过快，连接已关闭": "Débit du terminal trop élevé. Connexion fermée.",
   "访问记录": "Journal des accès",
-  "配对本身不会授予远程访问。关闭共享或更换文件夹会撤销全部授权。": "Le jumelage seul ne donne aucun accès distant. Arrêter le partage ou changer de dossier révoque tous les accès.",
   "允许访问申请": "Autoriser les demandes d’accès",
   "允许终端申请": "Autoriser les demandes de terminal",
   "每次都需要你确认。仅在独立容器中运行。": "Chaque session requiert votre accord et s’exécute dans un conteneur isolé.",
@@ -253,5 +252,7 @@ export const prefs: Record<string, string> = {
   "授权后 1 小时自动失效。": "Expire une heure après l’autorisation.",
   "重启后仍有效。": "Reste actif après le redémarrage.",
   "撤销授权、更换共享文件夹、关闭共享或解除配对后立即失效。": "L’accès cesse immédiatement en cas de révocation, de changement de dossier partagé, d’arrêt du partage ou de dissociation.",
-  "详细信息": "Détails"
+  "详细信息": "Détails",
+  "暂无传输": "Aucun transfert en cours",
+  "配对不授予访问权。撤销、解除配对、关闭共享或更换文件夹后，原授权立即失效。": "L’association seule ne donne aucun accès. La révocation, la dissociation, l’arrêt du partage ou le changement de dossier annule immédiatement l’autorisation."
 };

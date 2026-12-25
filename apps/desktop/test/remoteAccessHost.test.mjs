@@ -56,7 +56,8 @@ test("controller can no longer choose or see the target's root path", () => {
 
 test("settings explain the remote access boundary and confirm terminal access", () => {
   assert.match(prefsSource, /workspace: \(\) => <WorkspacePane \/>/);
-  assert.match(hostSettings, /配对本身不会授予远程访问/);
+  assert.match(hostSettings, /配对不授予访问权/);
+  assert.match(hostSettings, /撤销、解除配对、关闭共享或更换文件夹后，原授权立即失效/);
   assert.match(hostSettings, /未选择：远程设备无法访问任何文件/);
   assert.match(hostSettings, /独立容器，无外网、无本机文件/);
   assert.match(hostSettings, /每次都需要你确认/);

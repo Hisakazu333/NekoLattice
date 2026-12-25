@@ -259,3 +259,133 @@ fn a_rejection_is_final_even_if_its_text_looks_like_a_connection_failure() {
         assert_eq!(calls, 1);
     }
 }
+
+#[test]
+fn pause_during_final_probe_requires_a_fresh_grant_and_destination_check_both_ways() {
+    for upload in [false, true] {
+        for revoke in [false, true] {
+            let mut f = Fixture::new();
+            let data = b"last directory response";
+            let local = f.local.clone();
+            let src = if upload { &local } else { &f.remote };
+            fs::write(src.join("file"), data).unwrap();
+            let modified = (!upload).then(|| f.modified()).flatten();
+            let jobs = CopyJobs::default();
+            let job = jobs.start("resume".into()).unwrap();
+            let mut probes = 0;
+            let mut copy = WorkspaceCopy {
+                job: &job,
+                root_label: "remote",
+                request: |op| {
+                    if matches!(&op, Request::ListDirectory { .. }) {
+                        probes += 1;
+                        if probes == 2 {
+                            let answer = f.request(op);
+                            assert!(jobs.control("resume", CopyControl::Pause));
+                            assert_eq!(jobs.status("resume").unwrap().state, CopyState::Paused);
+                            if revoke {
+                                f.grant_id = "expired".into();
+                            }
+                            assert!(jobs.control("resume", CopyControl::Resume));
+                            return answer;
+                        }
+                    }
+                    f.request(op)
+                },
+            };
+            let result = if upload {
+                copy.upload(".", &local.join("file"))
+            } else {
+                copy.download("file", data.len() as u64, modified, &local)
+            };
+            job.finish(&result);
+            let dest = if upload { &f.remote } else { &local };
+            if revoke {
+                assert!(result.is_err());
+                assert!(!dest.join("file").exists());
+                assert_eq!(jobs.status("resume").unwrap().state, CopyState::Failed);
+            } else {
+                assert_eq!(result.unwrap(), "file");
+                assert_eq!(probes, 3);
+                assert_eq!(fs::read(dest.join("file")).unwrap(), data);
+            }
+        }
+    }
+}
+
+#[test]
+fn cancelling_a_disconnected_final_download_probe_never_publishes_or_leaves_a_partial() {
+    let mut f = Fixture::new();
+    fs::write(f.remote.join("file"), b"ok").unwrap();
+    let local = f.local.clone();
+    let modified = f.modified();
+    let jobs = CopyJobs::default();
+    let job = jobs.start("last".into()).unwrap();
+    let mut copy = WorkspaceCopy {
+        job: &job,
+        root_label: "remote",
+        request: |op| {
+            if matches!(&op, Request::ListDirectory { .. })
+                && job.status().unwrap().phase == "verify"
+            {
+                return Err(disconnect());
+            }
+            f.request(op)
+        },
+    };
+    let result = std::thread::scope(|s| {
+        s.spawn(|| {
+            wait_for(&jobs, "last", CopyState::Reconnecting);
+            assert!(jobs.cancel("last"));
+        });
+        copy.download("file", 2, modified, &local)
+    });
+    assert_eq!(result.as_ref().unwrap_err(), jobs::CANCELLED);
+    job.finish(&result);
+    assert_eq!(jobs.status("last").unwrap().state, CopyState::Cancelled);
+    assert_eq!(fs::read_dir(local).unwrap().count(), 0);
+}
+
+#[test]
+fn an_interrupted_download_never_overwrites_or_deletes_a_replacement_partial() {
+    let mut f = Fixture::new();
+    fs::write(f.remote.join("file"), b"ok").unwrap();
+    let local = f.local.clone();
+    let modified = f.modified();
+    let jobs = CopyJobs::default();
+    let job = jobs.start("pin".into()).unwrap();
+    let mut copy = WorkspaceCopy {
+        job: &job,
+        root_label: "remote",
+        request: |op| {
+            if matches!(&op, Request::ReadFile { .. }) {
+                let partial = fs::read_dir(&local)
+                    .unwrap()
+                    .next()
+                    .unwrap()
+                    .unwrap()
+                    .path();
+                assert!(partial
+                    .file_name()
+                    .unwrap()
+                    .to_str()
+                    .unwrap()
+                    .starts_with(".nekolattice-download-"));
+                fs::rename(&partial, f.base.join("old")).unwrap();
+                fs::write(&partial, b"another program").unwrap();
+            }
+            f.request(op)
+        },
+    };
+    let result = copy.download("file", 2, modified, &local);
+    assert!(result.is_err());
+    assert!(!local.join("file").exists());
+    let other = fs::read_dir(&local)
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    assert_eq!(fs::read(other).unwrap(), b"another program");
+    assert!(fs::read(f.base.join("old")).unwrap().is_empty());
+}

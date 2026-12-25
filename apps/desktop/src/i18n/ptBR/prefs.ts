@@ -178,7 +178,6 @@ export const prefs: Record<string, string> = {
   "已断开": "Desconectado",
   "终端输出过快，连接已关闭": "Saída muito rápida. Conexão encerrada.",
   "访问记录": "Registro de acesso",
-  "配对本身不会授予远程访问。关闭共享或更换文件夹会撤销全部授权。": "Parear não libera acesso remoto. Desativar o compartilhamento ou mudar a pasta revoga todas as permissões.",
   "允许访问申请": "Permitir pedidos de acesso",
   "允许终端申请": "Permitir pedidos de terminal",
   "每次都需要你确认。仅在独立容器中运行。": "Aprove cada sessão. A execução ocorre apenas em um contêiner isolado.",
@@ -253,5 +252,7 @@ export const prefs: Record<string, string> = {
   "授权后 1 小时自动失效。": "Expira uma hora após a autorização.",
   "重启后仍有效。": "Continua válido após reiniciar.",
   "撤销授权、更换共享文件夹、关闭共享或解除配对后立即失效。": "Revogar o acesso, trocar a pasta compartilhada, desativar o compartilhamento ou desfazer o pareamento encerra o acesso na hora.",
-  "详细信息": "Detalhes"
+  "详细信息": "Detalhes",
+  "暂无传输": "Nenhuma transferência ativa",
+  "配对不授予访问权。撤销、解除配对、关闭共享或更换文件夹后，原授权立即失效。": "O pareamento por si só não dá acesso. Revogar a permissão, desemparelhar, parar de compartilhar ou mudar de pasta encerra o acesso imediatamente."
 };
