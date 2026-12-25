@@ -150,6 +150,8 @@
 .auth-code { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 10px; margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--fill); }
 .auth-code span { font-size: 12px; color: var(--text-2); }
 .auth-code .input { width: min(100%, 368px); min-width: 0; }
+.auth-code .input[aria-invalid="true"] { outline: 2px solid var(--danger); }
+.auth-code .code-error { grid-column: 2; color: var(--danger); margin-top: 4px; overflow-wrap: anywhere; }
 .auth-code .pxcode { justify-self: end; }
 .requested-scopes { display: grid; margin-top: 10px; }
 .requested-scopes > div { display: flex; gap: 12px; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid var(--sep); }
