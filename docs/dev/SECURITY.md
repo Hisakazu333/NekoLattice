@@ -102,6 +102,8 @@ See the [API reference](ADAPTER_SPEC.md) and [authorization tests](../../apps/de
 npm run security:audit
 ```
 
-The [audit script](../../scripts/audit-supported-platforms.mjs) runs npm’s audit and queries OSV for crates in the dependency graphs of `aarch64-apple-darwin`, `x86_64-apple-darwin` and `x86_64-pc-windows-msvc`. The default threshold is moderate. Findings without a usable severity require manual review. A passing check does not imply an empty advisory list.
+The [audit script](../../scripts/audit-supported-platforms.mjs) runs npm’s audit and queries OSV for crates in the dependency graphs of `aarch64-apple-darwin`, `x86_64-apple-darwin` and `x86_64-pc-windows-msvc`. The audit fetches the full OSV records and groups aliases. A failed primary lookup fails the audit. It looks for a published severity or a CVSS 3.x score, including on aliases.
+
+Moderate or higher findings block CI. When the only score is a vector the checker cannot evaluate, such as CVSS 4.0, it also blocks CI as `UNSCORED`. Advisories with no published rating appear in `Unrated findings` for manual review.
 
 Dependabot can flag a package anywhere in `Cargo.lock`. For example, [RUSTSEC-2024-0429](https://rustsec.org/advisories/RUSTSEC-2024-0429.html) affects the locked `glib` 0.18.5 in the Linux GTK/WebKit dependency chain. The advisory lists 0.20.0 as the first patched release. Check the affected target when updating Tauri, wry or webkit2gtk. Keep the lockfile consistent with the resolved dependencies.
