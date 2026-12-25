@@ -96,7 +96,7 @@ export function PairPanel({ devices, target, asking, onPick, onAsk }: {
         </div>
       )}
       <div className="gd-actions">
-        <button type="button" className="btn btn--primary lg" disabled={ctx.busy === "pair" || !target.public_key_fingerprint || !target.pairing_code} onClick={() => onAsk(target)}>{t("配对")}</button>
+        <button type="button" className="btn btn--primary lg" disabled={ctx.busy === "pair" || !target.public_key || !target.public_key_fingerprint || !target.pairing_code} onClick={() => onAsk(target)}>{t("配对")}</button>
       </div>
     </>
   );

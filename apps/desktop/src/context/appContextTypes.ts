@@ -51,7 +51,6 @@ export interface AppContextType {
   stagedBundles: ReceivedBundleDto[];
   selectedTransferId: string | null;
   selectedDeviceId: string | null;
-  selectedDeviceSnapshot: DeviceDto | null;
   selectedDevice: DeviceDto | null;
   connectionCodeOpen: boolean;
   localBridgeStatus: LocalBridgeRuntimeStatusDto | null;
@@ -87,6 +86,7 @@ export interface AppContextType {
   setToast: (val: string | null) => void;
 
   refreshSnapshot: () => Promise<void>;
+  refreshTransfers: () => Promise<void>;
   refreshReceiveState: (options?: { includeDiagnostics?: boolean; includeDirectoryState?: boolean }) => Promise<void>;
   pickFiles: () => Promise<void>;
   pickFolders: () => Promise<void>;

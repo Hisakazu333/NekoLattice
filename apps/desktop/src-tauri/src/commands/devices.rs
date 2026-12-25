@@ -3,27 +3,6 @@ use super::*;
 pub(crate) const TRANSFER_SCAN_PROGRESS_EVENT: &str = "transfer_scan_progress";
 
 #[tauri::command(async)]
-pub fn get_app_snapshot(state: State<'_, AppState>) -> Result<AppSnapshot, String> {
-    let config = state.config.lock().map_err(|error| error.to_string())?;
-    let identity = state.device_identity.public_identity();
-    let default_dir = default_receive_dir();
-    Ok(AppSnapshot {
-        device_name: config.device_name.clone(),
-        receive_dir: config.receive_dir.clone(),
-        receive_dir_is_default: expand_home_dir(&config.receive_dir) == default_dir,
-        default_receive_dir: default_dir.display().to_string(),
-        receive_port: config.receive_port,
-        receive_policy: receive_policy_label(config.receive_policy).to_string(),
-        send_limit_kbps: config.send_limit_kbps,
-        organize_receive_by_device: config.organize_receive_by_device,
-        iroh_receive_mode: config.iroh_receive_mode.as_str().to_string(),
-        discovery_enabled: config.discovery_enabled,
-        tray_enabled: config.tray_enabled,
-        device_identity: device_identity_to_dto(&identity),
-    })
-}
-
-#[tauri::command(async)]
 pub fn list_nearby_devices(state: State<'_, AppState>) -> Result<Vec<DeviceDto>, String> {
     let devices = state
         .nearby_devices
@@ -61,56 +40,11 @@ pub fn list_trusted_devices(state: State<'_, AppState>) -> Result<Vec<TrustedDev
 }
 
 #[tauri::command(async)]
-pub fn trust_nearby_device(
-    state: State<'_, AppState>,
-    device_id: String,
-) -> Result<TrustedDeviceDto, String> {
-    let device = {
-        let devices = state
-            .nearby_devices
-            .lock()
-            .map_err(|error| error.to_string())?;
-        devices
-            .iter()
-            .find(|device| device.id.as_str() == device_id)
-            .cloned()
-            .ok_or_else(|| "设备不在线或尚未被自动扫描到".to_string())?
-    };
-
-    let local_identity = state.device_identity.public_identity();
-    let record = trust_device_record(&local_identity, &device)?;
-    {
-        let mut trusted_devices = state
-            .trusted_devices
-            .lock()
-            .map_err(|error| error.to_string())?;
-        let mut next_trusted_devices = trusted_devices.clone();
-        upsert_trusted_device(&mut next_trusted_devices, record.clone());
-        save_trusted_devices(&next_trusted_devices)?;
-        *trusted_devices = next_trusted_devices;
-    }
-    {
-        // 锁中毒时恢复数据继续执行，而非静默跳过（跳过会让状态永久卡住）
-        let mut devices = state
-            .nearby_devices
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if let Some(device) = devices
-            .iter_mut()
-            .find(|device| device.id.as_str() == device_id)
-        {
-            device.trust_state = DeviceTrustState::Trusted;
-        }
-    }
-
-    Ok(trusted_device_to_dto(&record))
-}
-
-#[tauri::command(async)]
 pub fn request_device_pairing(
     state: State<'_, AppState>,
     device_id: String,
     expected_pairing_code: String,
+    expected_public_key: String,
 ) -> Result<TrustedDeviceDto, String> {
     let device = {
         let devices = state
@@ -129,7 +63,9 @@ pub fn request_device_pairing(
     let local_public_key = state.device_identity.public_key()?;
     let pairing_code = pairing_code_for_device(&local_identity, &device)
         .ok_or_else(|| "这个设备缺少公开指纹，当前不能发起配对。".to_string())?;
-    if pairing_code != expected_pairing_code {
+    if pairing_code != expected_pairing_code
+        || device.public_key.as_deref() != Some(expected_public_key.as_str())
+    {
         return Err("配对请求已变更或过期，请重新核对".to_string());
     }
     let request = PairingRequestPayload {
@@ -155,19 +91,6 @@ pub fn request_device_pairing(
 
     let record = trust_device_record(&local_identity, &device)?;
     persist_trusted_device(&state, record.clone())?;
-    {
-        // 锁中毒时恢复数据继续执行，而非静默跳过（跳过会让状态永久卡住）
-        let mut devices = state
-            .nearby_devices
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if let Some(device) = devices
-            .iter_mut()
-            .find(|device| device.id.as_str() == device_id)
-        {
-            device.trust_state = DeviceTrustState::Trusted;
-        }
-    }
     Ok(trusted_device_to_dto(&record))
 }
 
@@ -407,7 +330,7 @@ pub(crate) fn persist_trusted_device_records(
 ) -> Result<(), String> {
     let mut trusted_devices = trusted_devices.lock().map_err(|error| error.to_string())?;
     let mut next_trusted_devices = trusted_devices.clone();
-    upsert_trusted_device(&mut next_trusted_devices, record);
+    upsert_trusted_device(&mut next_trusted_devices, record)?;
     save_trusted_devices(&next_trusted_devices)?;
     *trusted_devices = next_trusted_devices;
     Ok(())

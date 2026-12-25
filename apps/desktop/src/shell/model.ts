@@ -1,5 +1,6 @@
 /* 界面要的派生数据：把 AppContext 里的可信设备、附近设备、传输状态整理成原型页面用的样子。
-   这里只做整理，不发命令；在线与否只看本机是否在局域网里发现了它。 */
+   这里只做整理，不发命令；可信设备上线需要发现记录与已保存的身份一致。 */
+import { matchesTrustedDevice } from "./peerIdentity";
 import type { AppContextType } from "../context/appContextTypes";
 import type { DeviceDto, TransferStatusDto, TrustedDeviceDto } from "../types";
 import type { ArtId } from "../ui/icons";
@@ -52,7 +53,7 @@ export function trustedName(device: TrustedDeviceDto): string {
 
 export function buildDevices(trusted: TrustedDeviceDto[], nearby: DeviceDto[]): DeviceView[] {
   return trusted.map((device) => {
-    const seen = nearby.find((item) => item.id === device.device_id) ?? null;
+    const seen = nearby.find((item) => matchesTrustedDevice(item, device)) ?? null;
     return {
       id: device.device_id,
       name: trustedName(device),

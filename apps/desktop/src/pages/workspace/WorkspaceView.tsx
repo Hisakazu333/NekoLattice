@@ -23,7 +23,7 @@ import { WsUnavailable } from "./WsUnavailable";
 
 export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceView; rootLabel: string }) {
   const { t } = useAppContext();
-  const { go, toast, setLeaveGuard } = useNav();
+  const { go, toast, setLeaveGuard, closePrefs, setPaletteOpen } = useNav();
   const ws = useWorkspace({ deviceId: device.id, deviceName: device.name, online: device.online, t, toast });
   const { guard, hasUnsaved } = ws;
   // 侧栏、命令面板、后退换页面时，有没保存的修改就先在预览栏问一下
@@ -31,6 +31,12 @@ export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceV
     setLeaveGuard(guard);
     return () => setLeaveGuard(null);
   }, [guard, setLeaveGuard]);
+  // A close request can arrive while a settings sheet or search covers the editor.
+  useEffect(() => {
+    if (ws.confirm?.kind !== "discard") return;
+    closePrefs();
+    setPaletteOpen(false);
+  }, [ws.confirm, closePrefs, setPaletteOpen]);
   // 关窗口也一样：拦下关闭，选「放弃修改」后才真的关
   useEffect(() => {
     if (!isTauriRuntime()) return;
@@ -61,7 +67,7 @@ export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceV
     setTermOpen(false);
     toast(t("{name} 没有开放远程终端", { name: device.name }), { icon: "info" });
   }, [device.name, t, toast]);
-  const term = useTerminal({ deviceId: device.id, deviceName: device.name, t, onExit, onDisabled });
+  const term = useTerminal({ deviceId: device.id, deviceName: device.name, online: device.online, t, onExit, onDisabled });
 
   const backToDevice = () => go(`dev:${device.id}`);
 
@@ -72,7 +78,7 @@ export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceV
         title={t("打不开 {name} 的共享文件夹", { name: device.name })}
         sub={t(ws.fatal)}
         t={t}
-        onRetry={ws.retry}
+        onRetry={device.online ? ws.retry : undefined}
         onBack={backToDevice}
       />
     );

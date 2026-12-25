@@ -6,6 +6,7 @@ import { AppProvider, useAppContext } from "./context/AppContext";
 import type { ComposerMode } from "./context/helpers";
 import { ArtSprite } from "./ui/icons";
 import { NavProvider, useNav, type PageId } from "./shell/nav";
+import { useDeviceViews } from "./shell/model";
 import { Sidebar } from "./shell/Sidebar";
 import { Toolbar, useSendAction } from "./shell/Toolbar";
 import { Palette } from "./shell/Palette";
@@ -59,9 +60,7 @@ function PageView({ page, shares }: { page: PageId; shares: RemoteShare[] }) {
 function Shell() {
   const ctx = useAppContext();
   const nav = useNav();
-  const onlineTrusted = ctx.trustedDevices
-    .filter((device) => ctx.nearbyDevices.some((seen) => seen.id === device.device_id))
-    .map((device) => device.device_id);
+  const onlineTrusted = useDeviceViews(ctx).filter(device => device.online).map(device => device.id);
   const shares = useRemoteShares(onlineTrusted, nav.page === "remote" && !nav.prefsOpen);
   const send = useSendAction(() => nav.setPaletteOpen(true, ctx.t("发送文件给")));
   const { setMode } = ctx;

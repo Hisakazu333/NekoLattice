@@ -47,6 +47,8 @@ pub(super) fn device_to_dto(
         port: device.port,
         trust_state: if is_trusted {
             "Trusted".to_string()
+        } else if device.trust_state == nekolattice_core::DeviceTrustState::Trusted {
+            "Untrusted".to_string()
         } else {
             format!("{:?}", device.trust_state)
         },

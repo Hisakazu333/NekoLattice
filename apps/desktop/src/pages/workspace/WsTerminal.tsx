@@ -43,7 +43,7 @@ export function WsTerminal({ term, deviceName, rootLabel, cwd, t, onHide }: {
         <span className="term-warn"><Ic name="alert" size="xs" />{t("命令在 {name} 上以对方登录账户的身份执行", { name: deviceName })}</span>
         <span className="term-sp" />
         {!term.session && !term.starting && (
-          <button type="button" className="btn btn--plain" onClick={() => void term.start(cwd)}>{t("重新连接")}</button>
+          <button type="button" className="btn btn--plain" disabled={!term.online} onClick={() => void term.start(cwd)}>{t("重新连接")}</button>
         )}
         <button type="button" className="btn btn--plain" onClick={() => { term.clear(); inputRef.current?.focus(); }}>{t("清屏")}</button>
         <button type="button" className="btn btn--plain btn--icon" aria-label={t("收起终端")} onClick={onHide}><Ic name="x" size="sm" /></button>

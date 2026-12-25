@@ -46,6 +46,11 @@
 .usage-top span { font-size: 12px; color: var(--text-2); }
 .usage { display: flex; height: 10px; margin: 12px 0 10px; overflow: hidden; background: var(--track); }
 .usage i { display: block; height: 100%; min-width: 6px; }
+.usage-samples { width: 100%; min-width: 0; font-size: 13px; color: var(--text-2); }
+.usage-samples summary { cursor: pointer; color: var(--text); }
+.usage-samples .mono { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.usage-samples bdi { overflow-wrap: anywhere; white-space: pre-wrap; }
+.usage-samples .mono span { flex: none; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; color: var(--text-2); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { width: 8px; height: 8px; }

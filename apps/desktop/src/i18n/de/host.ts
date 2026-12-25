@@ -1,5 +1,9 @@
 /* Deutsch · 宿主（Rust）报的错和说明；带 {占位} 的会反过来匹配拼好的句子 */
 export const host: Record<string, string> = {
+  "设备身份已变更，请核对后先解除原配对": "Die Geräteidentität hat sich geändert. Vor dem Entkoppeln die neue Identität prüfen.",
+  "不支持的记录保留期": "Ungültige Aufbewahrungsdauer",
+  "正在统计收件目录": "Größe des Empfangsordners wird berechnet…",
+  "无法统计收件目录，请检查路径和权限": "Ordner kann nicht gelesen werden. Pfad und Zugriffsrechte prüfen.",
   "授权请求已变更或过期，请重新核对": "Die Anfrage hat sich geändert oder ist abgelaufen. Bitte erneut prüfen.",
   "授权码不匹配": "Autorisierungscode stimmt nicht überein",
   "版本标签无效": "Ungültiges Versions-Tag",

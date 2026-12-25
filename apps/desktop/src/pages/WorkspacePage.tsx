@@ -1,9 +1,9 @@
 /* 远程工作区（ws:<设备 id>）：对方共享的文件夹和远程终端，照原型 wsPage()。
    先确认这台可信设备在线才去连；进来以后设备列表短暂掉线也不卸载，免得丢掉没保存的修改和终端。 */
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { useAppContext } from "../context/AppContext";
 import { useNav } from "../shell/nav";
-import { buildDevices } from "../shell/model";
+import { buildDevices, type DeviceView } from "../shell/model";
 import { WorkspaceView } from "./workspace/WorkspaceView";
 import { WsUnavailable } from "./workspace/WsUnavailable";
 
@@ -11,13 +11,19 @@ export function WorkspacePage({ deviceId, rootLabel }: { deviceId: string; rootL
   const { t, trustedDevices, nearbyDevices } = useAppContext();
   const { go } = useNav();
   const device = buildDevices(trustedDevices, nearbyDevices).find((item) => item.id === deviceId) ?? null;
-  const online = device?.online ?? false;
-  const [entered, setEntered] = useState(online);
-  useEffect(() => {
-    if (online) setEntered(true);
-  }, [online]);
+  // This page is keyed by device ID. Keep the original identity and mounted editor
+  // if the directory temporarily disappears or the same ID is paired with a new key.
+  const [entered, setEntered] = useState<DeviceView | null>(device?.online ? device : null);
+  useLayoutEffect(() => {
+    if (!entered && device?.online) setEntered(device);
+  }, [entered, device]);
 
-  if (device && (entered || online)) return <WorkspaceView device={device} rootLabel={rootLabel} />;
+  if (entered) {
+    const samePeer = device?.trusted && device.trusted.public_key === entered.trusted?.public_key
+      && device.fingerprint === entered.fingerprint;
+    const peer = samePeer ? device : { ...entered, online: false, nearby: null };
+    return <WorkspaceView device={peer} rootLabel={rootLabel} />;
+  }
 
   const back = () => go(`dev:${deviceId}`);
   if (!device) {

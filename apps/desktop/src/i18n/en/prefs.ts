@@ -1,5 +1,15 @@
 /* English · 设置页 */
 export const prefs: Record<string, string> = {
+  "最多保留 {n} 条记录": "Up to {n} entry|Up to {n} entries",
+  "不按天清理": "No time limit",
+  "30 天": "30 days",
+  "90 天": "90 days",
+  "自动清理超过 {days} 天的记录？": "Automatically delete history older than {days} days?",
+  "统计目录内的文件大小，不跟随链接": "Counts file sizes in this folder, skipping links",
+  "统计": "Calculate",
+  "重新统计": "Recalculate",
+  "只统计了部分文件": "Only some files were counted",
+  "按后缀识别，最多显示 10 项": "Matched by suffix, showing up to 10 files",
   "关": "Off",
   "隐私与安全": "Privacy & security",
   "自定义": "Custom",

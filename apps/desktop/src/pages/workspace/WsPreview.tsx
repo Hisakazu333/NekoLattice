@@ -47,7 +47,7 @@ export function WsPreview({ ws, deviceName, rootLabel, t }: Props) {
           className="input"
           style={EDITOR}
           value={ws.draft}
-          readOnly={!ws.online || !!ws.confirm}
+          readOnly={!ws.online || !!ws.confirm || (ws.busy && !ws.saving)}
           spellCheck={false}
           aria-label={t("编辑「{name}」", { name: sel.name })}
           onChange={(event) => ws.setDraft(event.target.value)}

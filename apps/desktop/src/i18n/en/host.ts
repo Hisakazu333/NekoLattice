@@ -1,5 +1,9 @@
 /* English · 宿主（Rust）报的错和说明；带 {占位} 的会反过来匹配拼好的句子 */
 export const host: Record<string, string> = {
+  "设备身份已变更，请核对后先解除原配对": "The device identity has changed. Verify it before removing the old pairing.",
+  "不支持的记录保留期": "Unsupported history retention period",
+  "正在统计收件目录": "Scanning the receive folder…",
+  "无法统计收件目录，请检查路径和权限": "Can’t scan the receive folder. Check its path and permissions.",
   "授权请求已变更或过期，请重新核对": "This access request changed or expired. Review it again.",
   "授权码不匹配": "The authorization code doesn't match",
   "版本标签无效": "Invalid version tag",

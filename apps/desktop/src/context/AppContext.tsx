@@ -64,30 +64,7 @@ import type {
   LocalBridgeResponseDto
 } from "../types";
 
-// ---------------------------------------------------------
-// 声明和工具函数 / Helper Declarations and Utility Functions
-// ---------------------------------------------------------
-
-function isTrustedDeviceState(state: string): boolean {
-  return state === "Trusted";
-}
-
-function trustedDeviceToDeviceDto(device: TrustedDeviceDto): DeviceDto {
-  return {
-    id: device.device_id,
-    name: device.device_name,
-    platform: device.platform,
-    trust_state: "Trusted",
-    pairing_code: device.pairing_code,
-    host: device.host,
-    port: device.port,
-    public_key_fingerprint: device.public_key_fingerprint
-  };
-}
-
-// ---------------------------------------------------------
-// Context 接口定义 / Context Interface Definition
-// ---------------------------------------------------------
+import { matchesTrustedDevice, sameIdentity } from "../shell/peerIdentity";
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
@@ -121,7 +98,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [directoryReady, setDirectoryReady] = useState(false);
   const [selectedTransferId, setSelectedTransferId] = useState<string | null>(null);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string | null>(null);
-  const [selectedDeviceSnapshot, setSelectedDeviceSnapshot] = useState<DeviceDto | null>(null);
   const [connectionCodeOpen, setConnectionCodeOpen] = useState(false);
   const [mode, setMode] = useState<ComposerMode>("send");
   const [appearance, setAppearance] = useState<AppearanceMode>(() => readInitialAppearance());
@@ -148,6 +124,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const autoReceiveStarted = useRef(false);
   const realtimeRefreshInFlight = useRef(false);
   const directoryRefreshInFlight = useRef(false);
+  const directoryRevision = useRef(0);
   const transfersRefreshSeq = useRef(0);
   const diagnosticsRefreshInFlight = useRef(false);
   const lastDirectoryRefreshAt = useRef(0);
@@ -198,17 +175,11 @@ const {
   );
 
   const trustedNearbyDevices = useMemo(
-    () => nearbyDevices.filter((device) => device.trust_state === "Trusted"),
-    [nearbyDevices]
+    () => nearbyDevices.filter(seen => trustedDevices.some(trusted => matchesTrustedDevice(seen, trusted))),
+    [nearbyDevices, trustedDevices]
   );
 
-  const selectedDevice = useMemo(
-    () =>
-      trustedNearbyDevices.find((device) => device.id === selectedDeviceId) ??
-      (selectedDeviceSnapshot?.id === selectedDeviceId ? selectedDeviceSnapshot : null) ??
-      null,
-    [selectedDeviceId, selectedDeviceSnapshot, trustedNearbyDevices]
-  );
+  const selectedDevice = trustedNearbyDevices.find(device => device.id === selectedDeviceId) ?? null;
 
   const trimmedConnectionCode = connectionCode.trim();
 
@@ -316,23 +287,10 @@ const {
   }, [toast]);
 
   useEffect(() => {
-    if (!selectedDeviceId) return;
-    const latestDevice = nearbyDevices.find((device) => device.id === selectedDeviceId);
-    if (!latestDevice || latestDevice.trust_state !== "Trusted") {
-      // The device went offline or lost trust: drop the stale snapshot so the
-      // composer stops offering it as a valid send target.
-      setSelectedDeviceSnapshot(null);
-      return;
-    }
-    setSelectedDeviceSnapshot(latestDevice);
-  }, [nearbyDevices, selectedDeviceId]);
-
-  useEffect(() => {
     if (mode !== "send") return;
     if (selectedDeviceId || connectionCodeOpen || trimmedConnectionCode.length > 0) return;
     if (trustedNearbyDevices.length !== 1) return;
     setSelectedDeviceId(trustedNearbyDevices[0].id);
-    setSelectedDeviceSnapshot(trustedNearbyDevices[0]);
   }, [connectionCodeOpen, mode, selectedDeviceId, trimmedConnectionCode.length, trustedNearbyDevices]);
 
   useEffect(() => {
@@ -503,6 +461,7 @@ const {
   async function refreshDirectoryState() {
     if (directoryRefreshInFlight.current) return;
     directoryRefreshInFlight.current = true;
+    const revision = directoryRevision.current;
     try {
       const results = await Promise.allSettled([
         invokeCommand<DeviceDto[]>("list_nearby_devices"),
@@ -512,11 +471,18 @@ const {
           .then(() => invokeCommand<ReceivedBundleDto[]>("list_staged_bundles"))
       ]);
       const [devices, trusted, , bundles] = results;
-      if (devices.status === "fulfilled") setNearbyDevices(current => keepIfEqual(current, devices.value));
-      if (trusted.status === "fulfilled") setTrustedDevices(current => keepIfEqual(current, trusted.value));
+      // A slow refresh must never resurrect forgotten devices or undo a rename/pairing.
+      if (revision === directoryRevision.current) {
+        if (devices.status === "fulfilled" && trusted.status === "fulfilled") {
+          setNearbyDevices(current => keepIfEqual(current, devices.value));
+        } else {
+          setNearbyDevices([]);
+        }
+        if (trusted.status === "fulfilled") setTrustedDevices(current => keepIfEqual(current, trusted.value));
+      }
       if (bundles.status === "fulfilled") setStagedBundles(current => keepIfEqual(current, bundles.value));
       setDirectoryReady(true);
-      lastDirectoryRefreshAt.current = Date.now();
+      lastDirectoryRefreshAt.current = revision === directoryRevision.current ? Date.now() : 0;
       const failure = results.find(result => result.status === "rejected");
       if (failure) throw failure.reason;
     } finally {
@@ -669,21 +635,19 @@ const {
   }
 
   async function requestPairing(device: DeviceDto) {
-    if (pairingTarget || !device.pairing_code) return;
+    if (pairingTarget || !device.pairing_code || !device.public_key) return;
     setPairingTarget(device);
     setBusy("pair");
     setError(null);
     try {
       const trusted = await invokeCommand<TrustedDeviceDto>("request_device_pairing", {
-        deviceId: device.id, expectedPairingCode: device.pairing_code
+        deviceId: device.id, expectedPairingCode: device.pairing_code, expectedPublicKey: device.public_key
       });
+      directoryRevision.current++;
+      setNearbyDevices(items => items.map(seen =>
+        sameIdentity(seen, trusted) ? { ...seen, trust_state: "Trusted" } : seen));
       setTrustedDevices(items => [trusted, ...items.filter(row => row.device_id !== trusted.device_id)]);
       setSelectedDeviceId(trusted.device_id);
-      setSelectedDeviceSnapshot({
-        ...device,
-        trust_state: "Trusted",
-        pairing_code: trusted.pairing_code
-      });
       setConnectionCodeOpen(false);
       setConnectionCode("");
       setToast(t("配对完成：{name}", { name: trusted.device_name }));
@@ -724,11 +688,12 @@ const {
     setError(null);
     try {
       await invokeCommand<void>("forget_trusted_device", { deviceId: device.device_id });
-      if (selectedDeviceId === device.device_id) {
-        setSelectedDeviceId(null);
-        setSelectedDeviceSnapshot(null);
-      }
-      await refreshReceiveState({ includeDirectoryState: true });
+      directoryRevision.current++;
+      setTrustedDevices(items => items.filter(item => item.device_id !== device.device_id));
+      setNearbyDevices(items => items.map(seen =>
+        sameIdentity(seen, device) ? { ...seen, trust_state: "Untrusted" } : seen));
+      if (selectedDeviceId === device.device_id) setSelectedDeviceId(null);
+      await refreshReceiveState({ includeDirectoryState: true }).catch(() => undefined);
       return true;
     } catch (nextError) {
       setError(errorMessage(nextError));
@@ -743,8 +708,10 @@ const {
     setBusy("forget");
     setError(null);
     try {
-      await invokeCommand<TrustedDeviceDto>("set_trusted_device_alias", { deviceId, alias });
-      await refreshReceiveState({ includeDirectoryState: true });
+      const updated = await invokeCommand<TrustedDeviceDto>("set_trusted_device_alias", { deviceId, alias });
+      directoryRevision.current++;
+      setTrustedDevices(items => items.map(item => item.device_id === deviceId ? updated : item));
+      await refreshReceiveState({ includeDirectoryState: true }).catch(() => undefined);
       return true;
     } catch (nextError) {
       setError(errorMessage(nextError));
@@ -840,7 +807,6 @@ const {
     stagedBundles,
     selectedTransferId,
     selectedDeviceId,
-    selectedDeviceSnapshot,
     selectedDevice,
     connectionCodeOpen,
     localBridgeStatus,
@@ -876,6 +842,7 @@ const {
     setToast,
 
     refreshSnapshot,
+    refreshTransfers,
     refreshReceiveState,
     pickFiles,
     pickFolders,

@@ -1,19 +1,38 @@
-/* 设置 · 隐私与安全、存储：照原型 PANE_BODY.privacy / storage。
-   清空记录走宿主 clear_transfer_history（先确认）；收件目录可以直接打开，导入区的资料包见 BundlesGroup。
-   宿主还没有占用统计、续传临时文件清理和记录保留期，这几项标「规划中」，不显示示例数字。 */
+/* 隐私设置与存储。清理仅针对传输记录，不凭临时文件后缀判断能否删除。 */
 import { useState } from "react";
 import { useAppContext } from "../context/AppContext";
 import { isActiveTransfer } from "../shell/model";
 import { FolderTile } from "../ui/icons";
-import { Group, PlannedTag, Row } from "../ui/lattice";
+import { Group, PlannedTag, Row, Seg } from "../ui/lattice";
 import { ConfirmRow, OkRow } from "./parts";
 import { BundlesGroup } from "./BundlesGroup";
+import { invokeCommand } from "../tauri";
+import { errorMessage } from "../context/helpers";
+import { formatBytes } from "../transferProgress";
 
 export function PrivacyPane() {
   const ctx = useAppContext();
   const { t } = ctx;
   const [confirmedIds, setConfirmedIds] = useState<string[] | null>(null);
-  const busy = !!ctx.busy || isActiveTransfer(ctx.sendTransferStatus) || isActiveTransfer(ctx.receiveTransferStatus);
+  const [retention, setRetention] = useState<30 | 90 | null>(null);
+  const [saving, setSaving] = useState(false);
+  const policy = ctx.snapshot?.history_retention_days ?? 0;
+  const busy = saving || !!ctx.busy || isActiveTransfer(ctx.sendTransferStatus) || isActiveTransfer(ctx.receiveTransferStatus);
+
+  const saveRetention = async (days: 0 | 30 | 90) => {
+    if (busy) return;
+    setSaving(true);
+    ctx.setError(null);
+    try {
+      await invokeCommand("set_history_retention", { days });
+      setRetention(null);
+      await Promise.all([ctx.refreshSnapshot(), ctx.refreshTransfers()]);
+    } catch (cause) {
+      ctx.setError(errorMessage(cause));
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const clear = async () => {
     if (confirmedIds && !busy && await ctx.clearTransferHistory(confirmedIds)) setConfirmedIds(null);
@@ -22,7 +41,28 @@ export function PrivacyPane() {
   return (
     <>
       <Group title={t("记录")}>
-        <Row title={t("保留多久")}><PlannedTag /></Row>
+        <Row title={t("保留多久")} sub={ctx.snapshot && t("最多保留 {n} 条记录", { n: ctx.snapshot.history_limit })}>
+          <Seg
+            label={t("保留多久")}
+            items={[["0", t("不按天清理")], ["30", t("30 天")], ["90", t("90 天")]]}
+            value={String(policy)}
+            disabled={!ctx.snapshot || busy || !!confirmedIds || !!retention}
+            onChange={next => {
+              if (next === "0") void saveRetention(0);
+              else setRetention(next === "30" ? 30 : 90);
+            }}
+          />
+        </Row>
+        {retention && (
+          <ConfirmRow
+            title={t("自动清理超过 {days} 天的记录？", { days: retention })}
+            sub={t("已经收到的文件不受影响，清空后不能恢复")}
+            yes={t("保存")}
+            busy={busy}
+            onNo={() => { if (!saving) setRetention(null); }}
+            onYes={() => void saveRetention(retention)}
+          />
+        )}
         {confirmedIds
           ? (
             <ConfirmRow
@@ -36,7 +76,7 @@ export function PrivacyPane() {
           )
           : (
             <Row title={t("清空记录")} sub={t("已经收到的文件不受影响")}>
-              <button type="button" className="btn" disabled={!ctx.transfers.length || busy} onClick={() => setConfirmedIds(ctx.transfers.map(item => item.id))}>{t("清空…")}</button>
+              <button type="button" className="btn" disabled={!ctx.transfers.length || busy || !!retention} onClick={() => setConfirmedIds(ctx.transfers.map(item => item.id))}>{t("清空…")}</button>
             </Row>
           )}
       </Group>
@@ -64,13 +104,72 @@ export function StoragePane() {
           </div>
           <button type="button" className="btn" disabled={!ctx.receiveDir} onClick={() => void ctx.openPath(ctx.receiveDir)}>{t("打开所在文件夹")}</button>
         </div>
-        <Row title={t("续传临时文件")}><PlannedTag /></Row>
+        <UsageRows key={ctx.receiveDir} />
       </Group>
       <BundlesGroup />
       <Group title={t("以后")}>
-        <Row title={t("占用统计")}><PlannedTag /></Row>
         <Row title={t("自动清理续传临时文件")}><PlannedTag /></Row>
       </Group>
+    </>
+  );
+}
+
+interface FolderUsage {
+  files: number;
+  bytes: number;
+  partial_files: number;
+  partial_bytes: number;
+  samples: { relative_path: string; bytes: number }[];
+  incomplete: boolean;
+}
+
+function UsageRows() {
+  const { t, snapshot } = useAppContext();
+  const [usage, setUsage] = useState<FolderUsage | null>(null);
+  const [error, setError] = useState("");
+  const [scanning, setScanning] = useState(false);
+  const scan = async () => {
+    if (scanning) return;
+    setScanning(true);
+    setError("");
+    setUsage(null);
+    try {
+      setUsage(await invokeCommand<FolderUsage>("receive_folder_usage"));
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setScanning(false);
+    }
+  };
+  const size = (n: number, bytes: number) => `${t("{n} 个文件", { n })} · ${formatBytes(bytes)}`;
+  return (
+    <>
+      <Row title={t("占用统计")} sub={
+        <span role="status">
+          {error ? t(error) : scanning ? t("正在统计收件目录") : usage
+            ? size(usage.files, usage.bytes)
+            : t("统计目录内的文件大小，不跟随链接")}
+        </span>
+      }>
+        <button className="btn" type="button" disabled={!snapshot || scanning} onClick={() => void scan()}>
+          {error ? t("重试") : usage ? t("重新统计") : t("统计")}
+        </button>
+      </Row>
+      {usage?.incomplete && <Row title={t("只统计了部分文件")} />}
+      {usage && <Row title={t("续传临时文件")} sub={size(usage.partial_files, usage.partial_bytes)} />}
+      {!!usage?.partial_files && (
+        <div className="row stack">
+          <details className="usage-samples">
+            <summary>{t("按后缀识别，最多显示 10 项")}</summary>
+            {usage.samples.map((file, index) => (
+              <div key={index} className="mono">
+                <bdi>{file.relative_path}</bdi>
+                <span>{formatBytes(file.bytes)}</span>
+              </div>
+            ))}
+          </details>
+        </div>
+      )}
     </>
   );
 }

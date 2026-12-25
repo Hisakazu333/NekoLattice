@@ -20,6 +20,7 @@ struct PersistedAppConfig {
     discovery_enabled: bool,
     receive_policy: String,
     send_limit_kbps: Option<u32>,
+    history_retention_days: Option<u16>,
     organize_receive_by_device: Option<bool>,
     iroh_receive_mode: Option<String>,
     remote_access_enabled: Option<bool>,
@@ -73,6 +74,9 @@ fn app_config_from_json(device_name: &str, content: &str) -> Result<AppConfig, S
     config.tray_enabled = persisted.tray_enabled;
     config.discovery_enabled = persisted.discovery_enabled;
     config.receive_policy = parse_receive_policy(&persisted.receive_policy);
+    config.history_retention_days = persisted
+        .history_retention_days
+        .filter(|days| matches!(days, 30 | 90));
     config.send_limit_kbps = persisted.send_limit_kbps.unwrap_or(0).min(1_000_000);
     config.organize_receive_by_device = persisted.organize_receive_by_device.unwrap_or(false);
     config.iroh_receive_mode = persisted
@@ -101,7 +105,7 @@ pub fn save_app_config(config: &AppConfig) -> Result<(), String> {
     }
 
     let json = app_config_to_json(config)?;
-    fs::write(&path, json)
+    crate::atomic_file::replace_private_file(&path, json.as_bytes())
         .map_err(|error| format!("无法写入应用配置文件 {}: {error}", path.display()))
 }
 
@@ -115,6 +119,7 @@ fn app_config_to_json(config: &AppConfig) -> Result<String, String> {
         discovery_enabled: config.discovery_enabled,
         receive_policy: receive_policy_label(config.receive_policy).to_string(),
         send_limit_kbps: Some(config.send_limit_kbps),
+        history_retention_days: config.history_retention_days,
         organize_receive_by_device: Some(config.organize_receive_by_device),
         iroh_receive_mode: Some(config.iroh_receive_mode.as_str().to_string()),
         remote_access_enabled: Some(config.remote_access.enabled),
@@ -156,6 +161,37 @@ mod tests {
             "auto_accept_trusted"
         );
         assert_eq!(receive_policy_label(ReceivePolicy::BlockAll), "block_all");
+    }
+
+    #[test]
+    fn retention_defaults_to_off_and_round_trips_supported_values() {
+        let mut config = AppConfig::default();
+        let mut old: serde_json::Value =
+            serde_json::from_str(&app_config_to_json(&config).unwrap()).unwrap();
+        old.as_object_mut()
+            .unwrap()
+            .remove("history_retention_days");
+        assert_eq!(
+            app_config_from_json("Mac", &old.to_string())
+                .unwrap()
+                .history_retention_days,
+            None
+        );
+        for (days, expected) in [
+            (None, None),
+            (Some(1), None),
+            (Some(30), Some(30)),
+            (Some(90), Some(90)),
+        ] {
+            config.history_retention_days = days;
+            let saved = app_config_to_json(&config).unwrap();
+            assert_eq!(
+                app_config_from_json("Mac", &saved)
+                    .unwrap()
+                    .history_retention_days,
+                expected
+            );
+        }
     }
 
     #[test]

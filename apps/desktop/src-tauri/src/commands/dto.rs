@@ -11,6 +11,8 @@ pub struct AppSnapshot {
     pub receive_port: u16,
     pub receive_policy: String,
     pub send_limit_kbps: u32,
+    pub history_retention_days: Option<u16>,
+    pub history_limit: usize,
     pub organize_receive_by_device: bool,
     pub iroh_receive_mode: String,
     pub discovery_enabled: bool,

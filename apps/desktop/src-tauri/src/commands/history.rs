@@ -1,11 +1,38 @@
 use super::*;
 
 #[tauri::command(async)]
+pub fn receive_folder_usage(
+    state: State<'_, AppState>,
+) -> Result<nekolattice_storage::usage::FolderUsage, String> {
+    // The webview cannot supply a path or overlap several potentially slow directory scans.
+    static SCAN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _guard = SCAN
+        .try_lock()
+        .map_err(|_| "正在统计收件目录".to_string())?;
+    let dir = state
+        .config
+        .lock()
+        .map_err(|error| error.to_string())?
+        .receive_dir
+        .clone();
+    nekolattice_storage::usage::folder_usage(&expand_home_dir(&dir))
+        .map_err(|_| "无法统计收件目录，请检查路径和权限".to_string())
+}
+
+#[tauri::command(async)]
 pub fn list_transfers(state: State<'_, AppState>) -> Result<Vec<TransferDto>, String> {
-    let transfers = state
+    // A poll must not apply a stale policy after the user has disabled pruning.
+    let config = state.config.lock().map_err(|error| error.to_string())?;
+    let mut transfers = state
         .transfer_history
         .lock()
         .map_err(|error| error.to_string())?;
+    crate::transfer_history::expire_records(
+        &mut transfers,
+        config.history_retention_days,
+        now_ms(),
+    )?;
+    drop(config);
     Ok(transfers.iter().map(transfer_to_dto).collect())
 }
 

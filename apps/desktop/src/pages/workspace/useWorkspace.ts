@@ -4,7 +4,7 @@
    - 保存失败不动编辑器，失败原因留在保存按钮上方，修改还在；
    - 对方离线时编辑器只读、不能保存和改动文件，修改留着，重新上线后列一遍目录就能接着保存；
    - 对方那边把正在改的文件删了或改了名，刷新目录时也保留这份修改（保存会按原路径重新建）。 */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { checkRemoteCopy } from "./saveCheck";
 import { invokeCommand } from "../../tauri";
 import type { ToastOptions } from "../../shell/nav";
@@ -77,6 +77,7 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
   }, [putDraft, putFile, putSel]);
 
   const selectFile = useCallback(async (entry: RemoteEntry) => {
+    if (!onlineRef.current) return;
     const id = ++fileReq.current;
     putSel(entry.path);
     putFile(null);
@@ -104,6 +105,7 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
   }, [deviceId, putDraft, putFile, putSel]);
 
   const openDir = useCallback(async (path: string) => {
+    if (!onlineRef.current) return;
     const id = ++dirReq.current;
     setListing(true);
     try {
@@ -148,12 +150,12 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
     resetFile();
     invokeCommand<RemoteWorkspaceInfo>("remote_access_get_workspace", { deviceId })
       .then((info) => {
-        if (!active) return;
+        if (!active || !onlineRef.current) return;
         setRootLabel(info.root_label);
         void openDir(info.current_path);
       })
       .catch((cause) => {
-        if (!active) return;
+        if (!active || !onlineRef.current) return;
         setListing(false);
         setFatal(errText(cause));
       });
@@ -165,10 +167,22 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
   }, [attempt, deviceId, openDir, resetFile]);
 
   // 对方重新上线：把当前目录再列一遍，选中的文件和没保存的修改都留着
-  useEffect(() => {
+  useLayoutEffect(() => {
     const was = onlineRef.current;
     onlineRef.current = online;
-    if (!was && online && pathRef.current !== null) void openDir(pathRef.current);
+    if (!online) {
+      // Invalidate outstanding responses without resetting the local draft.
+      dirReq.current++;
+      fileReq.current++;
+      setListing(false);
+      setFileLoading(false);
+      setSaving(false);
+      setEdit(null);
+      setConfirm(current => current?.kind === "discard" ? current : null);
+    } else if (!was) {
+      if (pathRef.current === null) setAttempt(n => n + 1);
+      else void openDir(pathRef.current);
+    }
   }, [online, openDir]);
 
   // 对方的文件随时会变：窗口重新拿到焦点时把当前目录再列一遍（离线时不去问，免得反复报错）
@@ -229,7 +243,10 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
       const conflict = await checkRemoteCopy(
         current, wasMissing,
         () => invokeCommand<RemoteDirectory>("remote_access_list_directory", { deviceId, path: pathRef.current }),
-        () => invokeCommand<RemoteTextFile>("remote_access_read_file", { deviceId, path: current.path }),
+        () => {
+          if (id !== fileReq.current || !onlineRef.current) throw new Error("离线");
+          return invokeCommand<RemoteTextFile>("remote_access_read_file", { deviceId, path: current.path });
+        },
         reviewed
       );
       if (id !== fileReq.current || !onlineRef.current) return;
@@ -334,7 +351,7 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
   return {
     rootLabel,
     fatal,
-    retry: () => setAttempt((n) => n + 1),
+    retry: () => { if (onlineRef.current) setAttempt(n => n + 1); },
     dir,
     entries,
     path: dir?.path ?? ".",

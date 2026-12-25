@@ -10,6 +10,8 @@ export interface AppSnapshot {
   receive_port: number;
   receive_policy: string;
   send_limit_kbps: number;
+  history_limit: number;
+  history_retention_days: 30 | 90 | null;
   organize_receive_by_device: boolean;
   iroh_receive_mode: string;
   discovery_enabled: boolean;
@@ -33,6 +35,7 @@ export interface DeviceDto {
   host: string;
   port: number;
   trust_state: string;
+  public_key: string | null;
   public_key_fingerprint: string | null;
   pairing_code: string | null;
 }
@@ -44,6 +47,7 @@ export interface TrustedDeviceDto {
   platform: string;
   host: string;
   port: number;
+  public_key: string;
   public_key_fingerprint: string;
   pairing_code: string;
   paired_at_ms: number;

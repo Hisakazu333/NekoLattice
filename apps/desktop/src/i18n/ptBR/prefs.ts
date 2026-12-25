@@ -1,5 +1,15 @@
 /* Português (Brasil) · 设置页 */
 export const prefs: Record<string, string> = {
+  "最多保留 {n} 条记录": "Até {n} registro|Até {n} registros",
+  "不按天清理": "Sem limite de tempo",
+  "30 天": "30 dias",
+  "90 天": "90 dias",
+  "自动清理超过 {days} 天的记录？": "Excluir automaticamente os registros com mais de {days} dias?",
+  "统计目录内的文件大小，不跟随链接": "Soma os tamanhos dos arquivos na pasta sem seguir links",
+  "统计": "Calcular",
+  "重新统计": "Recalcular",
+  "只统计了部分文件": "Apenas parte dos arquivos foi contabilizada",
+  "按后缀识别，最多显示 10 项": "Identificados pelo sufixo, até 10 arquivos",
   "关": "Desativado",
   "隐私与安全": "Privacidade e segurança",
   "自定义": "Personalizar",

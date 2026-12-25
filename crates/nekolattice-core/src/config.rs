@@ -72,6 +72,8 @@ pub struct AppConfig {
     pub receive_policy: ReceivePolicy,
     /// 发送限速（KB/s），0 = 不限
     pub send_limit_kbps: u32,
+    /// 仅按用户明确选择的天数清理传输记录。None 只保留条数限制。
+    pub history_retention_days: Option<u16>,
     /// 接收后按发送设备名归档到子目录
     pub organize_receive_by_device: bool,
     /// 跨网收件（iroh）：off / direct / relay
@@ -96,6 +98,7 @@ impl Default for AppConfig {
             discovery_enabled: true,
             receive_policy: ReceivePolicy::AlwaysAsk,
             send_limit_kbps: 0,
+            history_retention_days: None,
             organize_receive_by_device: false,
             iroh_receive_mode: IrohReceiveMode::Off,
             remote_access: RemoteAccessHostConfig::default(),

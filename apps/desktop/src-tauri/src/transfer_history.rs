@@ -9,7 +9,7 @@ use crate::atomic_file::replace_private_file;
 use crate::device_identity::app_config_dir;
 
 const TRANSFER_HISTORY_SCHEMA_VERSION: u16 = 1;
-const TRANSFER_HISTORY_LIMIT: usize = 80;
+pub(crate) const TRANSFER_HISTORY_LIMIT: usize = 80;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TransferHistoryRecord {
@@ -109,15 +109,51 @@ pub fn clear_transfer_history_records(
     remove_confirmed(&mut records, &ids, save_transfer_history)
 }
 
+pub(crate) fn expire_records(
+    records: &mut Vec<TransferHistoryRecord>,
+    days: Option<u16>,
+    now: u128,
+) -> Result<(), String> {
+    expire_with(records, days, now, save_transfer_history)
+}
+
+fn expire_with(
+    records: &mut Vec<TransferHistoryRecord>,
+    days: Option<u16>,
+    now: u128,
+    persist: impl FnOnce(&[TransferHistoryRecord]) -> Result<(), String>,
+) -> Result<(), String> {
+    let Some(days @ (30 | 90)) = days else {
+        return Ok(());
+    };
+    let cutoff = now.saturating_sub(u128::from(days) * 86_400_000);
+    if records.iter().all(|record| record.updated_at_ms >= cutoff) {
+        return Ok(());
+    }
+    retain_records(records, |record| record.updated_at_ms >= cutoff, persist)
+}
+
 // 仅删除用户确认时看到的记录。持久化失败时继续保留旧列表，以便重试。
 fn remove_confirmed(
     records: &mut Vec<TransferHistoryRecord>,
     confirmed: &HashSet<&str>,
     persist: impl FnOnce(&[TransferHistoryRecord]) -> Result<(), String>,
 ) -> Result<(), String> {
+    retain_records(
+        records,
+        |record| !confirmed.contains(record.id.as_str()),
+        persist,
+    )
+}
+
+fn retain_records(
+    records: &mut Vec<TransferHistoryRecord>,
+    keep: impl Fn(&TransferHistoryRecord) -> bool,
+    persist: impl FnOnce(&[TransferHistoryRecord]) -> Result<(), String>,
+) -> Result<(), String> {
     let remaining: Vec<_> = records
         .iter()
-        .filter(|record| !confirmed.contains(record.id.as_str()))
+        .filter(|record| keep(record))
         .cloned()
         .collect();
     if remaining.len() != records.len() {
@@ -198,6 +234,48 @@ pub fn new_transfer_history_record(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn retention_requires_opt_in_and_commits_only_after_a_successful_save() {
+        const DAY: u128 = 86_400_000;
+        let mut records: Vec<_> = [1, 11, 70, 101]
+            .into_iter()
+            .map(|d: u128| {
+                let mut r = new_transfer_history_record(
+                    d.to_string(),
+                    "receive",
+                    "completed",
+                    "file",
+                    1,
+                    1,
+                    1,
+                    1,
+                );
+                r.updated_at_ms = d * DAY;
+                r
+            })
+            .collect();
+        for days in [None, Some(0), Some(1), Some(365)] {
+            expire_with(&mut records, days, 100 * DAY, |_| {
+                panic!("unsolicited write")
+            })
+            .unwrap();
+        }
+        expire_with(&mut records, Some(30), 1, |_| panic!("clock rollback")).unwrap();
+        assert!(expire_with(&mut records, Some(30), 100 * DAY, |_| Err(
+            "disk full".into()
+        ))
+        .is_err());
+        assert_eq!(records.len(), 4);
+        expire_with(&mut records, Some(90), 100 * DAY, |_| Ok(())).unwrap();
+        assert_eq!(records.len(), 3);
+        expire_with(&mut records, Some(30), 100 * DAY, |_| Ok(())).unwrap();
+        assert_eq!(
+            records.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(),
+            ["70", "101"]
+        );
+        expire_with(&mut records, Some(30), 100 * DAY, |_| panic!("no changes")).unwrap();
+    }
 
     #[test]
     fn clear_keeps_unseen_records_and_preserves_the_list_on_write_failure() {

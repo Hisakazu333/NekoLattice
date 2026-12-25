@@ -78,6 +78,7 @@ export function NavProvider({ initialPage, children }: { initialPage: PageId; ch
   const [prev, setPrev] = useState<PageId[]>([]);
   const [next, setNext] = useState<PageId[]>([]);
   const [prefsOpen, setPrefsOpen] = useState(false);
+  const closePrefs = useCallback(() => setPrefsOpen(false), []);
   const [pane, setPaneState] = useState<PaneId>("general");
   const [palette, setPalette] = useState({ open: false, seed: "" });
   const paletteOpen = palette.open;
@@ -162,11 +163,11 @@ export function NavProvider({ initialPage, children }: { initialPage: PageId; ch
     prefsOpen, pane, paletteOpen, paletteSeed: palette.seed, toasts,
     go, replace, back, forward,
     openPrefs: (next) => { if (next) setPaneState(next); setPrefsOpen(true); setPaletteOpen(false); },
-    closePrefs: () => setPrefsOpen(false),
+    closePrefs,
     setPane: setPaneState,
     setPaletteOpen,
     toast, dismissToast, setLeaveGuard
-  }), [page, prev.length, next.length, prefsOpen, pane, paletteOpen, palette.seed, setPaletteOpen, toasts, go, replace, back, forward, toast, dismissToast, setLeaveGuard]);
+  }), [page, prev.length, next.length, prefsOpen, pane, paletteOpen, palette.seed, setPaletteOpen, closePrefs, toasts, go, replace, back, forward, toast, dismissToast, setLeaveGuard]);
 
   return <NavContext.Provider value={value}>{children}</NavContext.Provider>;
 }

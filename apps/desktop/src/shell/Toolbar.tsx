@@ -76,7 +76,7 @@ export function useSendAction(openPaletteForSend: () => void) {
   const nav = useNav();
   return () => {
     if (nav.page.startsWith("dev:")) {
-      const device = ctx.nearbyDevices.find((d) => `dev:${d.id}` === nav.page);
+      const device = buildDevices(ctx.trustedDevices, ctx.nearbyDevices).find((d) => `dev:${d.id}` === nav.page)?.nearby;
       if (device) { void pickAndSend(ctx, device); return; }
       nav.toast(ctx.t("这台设备不在线，等它上线再发"), { icon: "info" });
       return;

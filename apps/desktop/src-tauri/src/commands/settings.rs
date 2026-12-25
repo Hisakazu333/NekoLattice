@@ -1,6 +1,44 @@
 use super::*;
 
 #[tauri::command(async)]
+pub fn get_app_snapshot(state: State<'_, AppState>) -> Result<AppSnapshot, String> {
+    let config = state.config.lock().map_err(|error| error.to_string())?;
+    let identity = state.device_identity.public_identity();
+    let default_dir = default_receive_dir();
+    Ok(AppSnapshot {
+        device_name: config.device_name.clone(),
+        receive_dir: config.receive_dir.clone(),
+        receive_dir_is_default: expand_home_dir(&config.receive_dir) == default_dir,
+        default_receive_dir: default_dir.display().to_string(),
+        receive_port: config.receive_port,
+        receive_policy: receive_policy_label(config.receive_policy).to_string(),
+        send_limit_kbps: config.send_limit_kbps,
+        history_retention_days: config.history_retention_days,
+        history_limit: crate::transfer_history::TRANSFER_HISTORY_LIMIT,
+        organize_receive_by_device: config.organize_receive_by_device,
+        iroh_receive_mode: config.iroh_receive_mode.as_str().to_string(),
+        discovery_enabled: config.discovery_enabled,
+        tray_enabled: config.tray_enabled,
+        device_identity: device_identity_to_dto(&identity),
+    })
+}
+
+#[tauri::command(async)]
+pub fn set_history_retention(state: State<'_, AppState>, days: u16) -> Result<(), String> {
+    let days = match days {
+        0 => None,
+        30 | 90 => Some(days),
+        _ => return Err("不支持的记录保留期".into()),
+    };
+    let mut config = state.config.lock().map_err(|error| error.to_string())?;
+    let mut next = config.clone();
+    next.history_retention_days = days;
+    save_app_config(&next)?;
+    *config = next;
+    Ok(())
+}
+
+#[tauri::command(async)]
 pub fn select_send_files(title: Option<String>) -> Result<Vec<String>, String> {
     choose_paths(PathDialogKind::Files, title.as_deref())
 }

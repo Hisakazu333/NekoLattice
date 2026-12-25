@@ -4,6 +4,43 @@ use super::fixtures::*;
 use super::*;
 
 #[test]
+fn re_pairing_preserves_the_alias_and_requires_removal_before_a_key_change() {
+    let mut pin = trusted_record("mac", "Office", "known");
+    pin.alias = Some("Desk".into());
+    let mut records = vec![pin.clone()];
+    upsert_trusted_device(&mut records, trusted_record("mac", "New Name", "known")).unwrap();
+    assert_eq!(records[0].alias.as_deref(), Some("Desk"));
+    assert_eq!(records[0].device_name, "New Name");
+    for altered in [
+        trusted_record("mac", "Other", "other"),
+        trusted_record_with_public_key("mac", "Other", "different", "known"),
+    ] {
+        assert!(upsert_trusted_device(&mut records, altered).is_err());
+        assert_eq!(records.len(), 1);
+        assert_eq!(records[0].public_key, pin.public_key);
+        assert_eq!(records[0].public_key_fingerprint, "known");
+    }
+}
+
+#[test]
+fn discovered_trust_flag_never_overrides_the_saved_identity() {
+    let mut peer = nearby_device("mac", "known");
+    peer.trust_state = DeviceTrustState::Trusted;
+    let pin = trusted_record("mac", "Office", "known");
+    let local = test_identity("self");
+    assert_eq!(device_to_dto(&peer, &local, &[]).trust_state, "Untrusted");
+    assert_eq!(
+        device_to_dto(&peer, &local, std::slice::from_ref(&pin)).trust_state,
+        "Trusted"
+    );
+    peer.public_key = None;
+    assert_eq!(
+        device_to_dto(&peer, &local, &[pin]).trust_state,
+        "Untrusted"
+    );
+}
+
+#[test]
 fn desktop_endpoint_preflight_rejects_unusable_addresses() {
     assert!(validate_endpoint_for_desktop_send(&Endpoint::tcp("192.168.1.20", 45821)).is_ok());
 
