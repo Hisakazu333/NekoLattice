@@ -147,6 +147,7 @@ fn authorization_from_persisted(
         app_kind: record.app_kind,
         scopes,
         granted_at_ms: record.granted_at_ms,
+        workspace_after_id: None,
         last_used_at_ms: record.last_used_at_ms.unwrap_or(record.granted_at_ms),
         expires_at_ms: record.expires_at_ms,
     })
@@ -332,6 +333,7 @@ mod tests {
             app_kind: Some("generic".to_string()),
             scopes: scopes.to_vec(),
             granted_at_ms,
+            workspace_after_id: None,
             last_used_at_ms: granted_at_ms,
             expires_at_ms,
         }

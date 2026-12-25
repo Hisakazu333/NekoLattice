@@ -65,6 +65,7 @@ pub(super) fn local_bridge_authorization(
         app_kind: Some("agent".to_string()),
         scopes: scopes.to_vec(),
         granted_at_ms,
+        workspace_after_id: None,
         last_used_at_ms: granted_at_ms,
         expires_at_ms: Some(expires_at_ms),
     }

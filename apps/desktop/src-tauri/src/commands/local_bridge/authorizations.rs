@@ -278,6 +278,7 @@ pub(crate) fn confirm_pending_local_bridge_authorization(
         app_kind: pending.client.app_kind.clone(),
         scopes: dedupe_local_bridge_permission_scopes(&pending.requested_scopes),
         granted_at_ms: now_ms,
+        workspace_after_id: None,
         last_used_at_ms: now_ms,
         expires_at_ms: Some(pending.expires_at_ms),
     })

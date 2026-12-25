@@ -12,19 +12,30 @@ use super::{
     LocalBridgeAuthorizationRecord, LocalBridgeResponseDto,
 };
 
+// A missing marker has already fallen out of the FIFO, along with all
+// earlier events. The event ID is opaque and does not encode our ordering.
+fn first_new_event(events: &[LocalBridgeEvent], after: Option<&str>) -> usize {
+    let Some(id) = after else { return 0 };
+    events
+        .iter()
+        .rposition(|e| local_bridge_event_id(e) == id)
+        .map_or(0, |index| index + 1)
+}
+
 #[derive(Default)]
 struct EventAccess {
     bundles: bool,
     transfers: bool,
     send: bool,
     import: bool,
-    workspace_since: Option<u128>,
+    workspace_windows: Vec<(usize, u128)>,
 }
 
 impl EventAccess {
     fn for_poll(
         request: &LocalBridgePollEventsRequest,
         records: &[LocalBridgeAuthorizationRecord],
+        events: &[LocalBridgeEvent],
         now_ms: u128,
     ) -> Option<Self> {
         let client = request.client.as_ref()?;
@@ -40,8 +51,8 @@ impl EventAccess {
                     Scope::BundleSend => access.send = true,
                     Scope::BundleImportRequest => access.import = true,
                     Scope::WorkspaceChangesRead if request.include_workspace_changes => {
-                        let first = access.workspace_since.get_or_insert(record.granted_at_ms);
-                        *first = (*first).min(record.granted_at_ms);
+                        let first = first_new_event(events, record.workspace_after_id.as_deref());
+                        access.workspace_windows.push((first, record.granted_at_ms));
                     }
                     Scope::DeviceRead | Scope::WorkspaceChangesRead => {}
                 }
@@ -51,12 +62,13 @@ impl EventAccess {
             || access.transfers
             || access.send
             || access.import
-            || access.workspace_since.is_some())
+            || !access.workspace_windows.is_empty())
         .then_some(access)
     }
 
     fn allows(
         &self,
+        index: usize,
         event: &LocalBridgeEvent,
         client: &LocalBridgeClientIdentity,
         action_request_id: Option<&str>,
@@ -70,9 +82,11 @@ impl EventAccess {
         match event {
             LocalBridgeEvent::BundleReceived(_) => self.bundles,
             LocalBridgeEvent::TransferUpdated(_) => self.transfers,
-            LocalBridgeEvent::WorkspaceChanged(event) => self
-                .workspace_since
-                .is_some_and(|start| u128::from(event.change.changed_at_ms) >= start),
+            LocalBridgeEvent::WorkspaceChanged(event) => {
+                self.workspace_windows.iter().any(|&(first, since)| {
+                    index >= first && u128::from(event.change.changed_at_ms) >= since
+                })
+            }
             LocalBridgeEvent::BundleSendPreflight(event) => {
                 self.send
                     && event.client_id == client.client_id
@@ -99,7 +113,7 @@ pub(super) fn local_bridge_event_snapshot(
     now_ms: u128,
 ) -> Result<LocalBridgeResponseDto, String> {
     let (Some(access), Some(client)) = (
-        EventAccess::for_poll(request, records, now_ms),
+        EventAccess::for_poll(request, records, events, now_ms),
         request.client.as_ref(),
     ) else {
         return Ok(local_bridge_pending_confirmation_response(
@@ -118,8 +132,8 @@ pub(super) fn local_bridge_event_snapshot(
     let mut visible_first_event_id = None;
     let mut visible_last_event_id = None;
     let mut visible_event_count = 0;
-    for event in events {
-        let is_allowed = access.allows(event, client, request.action_request_id.as_deref());
+    for (index, event) in events.iter().enumerate() {
+        let is_allowed = access.allows(index, event, client, request.action_request_id.as_deref());
         if is_allowed {
             let event_id = local_bridge_event_id(event).to_string();
             visible_first_event_id.get_or_insert_with(|| event_id.clone());

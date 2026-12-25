@@ -116,6 +116,83 @@ fn new_scope_only_exposes_changes_after_consent_and_explicit_opt_in() {
 }
 
 #[test]
+fn consent_separates_changes_even_when_the_clock_has_not_ticked() {
+    let runtime = LocalBridgeRuntimeState::default();
+    runtime
+        .authorizations
+        .lock()
+        .unwrap()
+        .push(local_bridge_authorization(
+            "other",
+            &[Scope::WorkspaceChangesRead],
+            300,
+            5000,
+        ));
+    let request = json!({
+        "kind": "authorization.request",
+        "payload": {
+            "request_id": "authorize-editor",
+            "client": ask()["client"],
+            "requested_scopes": ["workspace.changes.read"],
+            "reason": "Reload edited files",
+            "ttl_seconds": 900
+        }
+    });
+    let result = handle_local_bridge_request_with_runtime_at(
+        &request.to_string(),
+        &[],
+        None,
+        Path::new("."),
+        Path::new("."),
+        &runtime,
+        false,
+        400,
+    )
+    .unwrap();
+    let id = runtime
+        .pending_authorization
+        .lock()
+        .unwrap()
+        .as_ref()
+        .unwrap()
+        .decision_id;
+    publish_workspace_change(&runtime, change(500, "before.txt")).unwrap();
+    confirm_local_bridge_runtime_authorization_at(
+        &runtime,
+        id,
+        result.authorization_code.as_deref().unwrap(),
+        500,
+        |_| Ok(()),
+    )
+    .unwrap();
+    publish_workspace_change(&runtime, change(500, "after.txt")).unwrap();
+
+    let page = poll(&runtime, ask(), 600);
+    assert_eq!(page.events_visible_count, 1);
+    assert_eq!(page.events.len(), 1);
+    assert_eq!(page.events[0]["payload"]["path"], "after.txt");
+    assert_eq!(page.events_visible_first_id, page.events_visible_last_id);
+    let mut other = ask();
+    other["client"]["client_id"] = "other".into();
+    let previous = poll(&runtime, other, 600);
+    assert_eq!(previous.events.len(), 2);
+    let mut with_hidden_cursor = ask();
+    with_hidden_cursor["after_event_id"] = previous.events[0]["payload"]["event_id"].clone();
+    assert_eq!(
+        poll(&runtime, with_hidden_cursor, 600).events_cursor_state,
+        "missing"
+    );
+
+    // A full queue can evict the consent marker, but not the permission.
+    for _ in 0..LOCAL_BRIDGE_EVENT_QUEUE_LIMIT {
+        publish_workspace_change(&runtime, change(700, "new.txt")).unwrap();
+    }
+    let current = poll(&runtime, ask(), 800);
+    assert_eq!(current.events_visible_count, LOCAL_BRIDGE_EVENT_QUEUE_LIMIT);
+    assert_eq!(current.events[0]["payload"]["path"], "new.txt");
+}
+
+#[test]
 fn waiting_poll_rechecks_expiry_without_another_event() {
     let runtime = LocalBridgeRuntimeState::default();
     runtime

@@ -105,6 +105,7 @@ fn local_bridge_runtime_keeps_authorized_mutations_pending() {
             app_kind: Some("generic".to_string()),
             scopes: vec![nekolattice_protocol::LocalBridgePermissionScope::BundleImportRequest],
             granted_at_ms: 1_000,
+            workspace_after_id: None,
             last_used_at_ms: 1_000,
             expires_at_ms: None,
         },

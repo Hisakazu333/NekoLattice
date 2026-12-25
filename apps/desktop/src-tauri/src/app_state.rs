@@ -146,6 +146,9 @@ pub struct LocalBridgeAuthorizationRecord {
     pub app_kind: Option<String>,
     pub scopes: Vec<LocalBridgePermissionScope>,
     pub granted_at_ms: u128,
+    // Last workspace event already queued when the user approved. The queue
+    // and this boundary are both process-local and start empty on restart.
+    pub workspace_after_id: Option<String>,
     pub last_used_at_ms: u128,
     pub expires_at_ms: Option<u128>,
 }
