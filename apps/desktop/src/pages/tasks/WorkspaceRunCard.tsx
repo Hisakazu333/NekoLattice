@@ -36,7 +36,10 @@ export function WorkspaceRunCard({ task }: { task: CopyTask }) {
     }
   };
   const file = task.name || t("文件");
-  const bytes = task.phase === "verify" || task.phase === "publish" ? task.total : task.bytes;
+  // The bar covers transfer and verification. Show the file size once, with
+  // the current pass's byte count on hover instead of two competing ratios.
+  const detail = task.phase === "transfer" || task.phase === "verify"
+    ? fmt(task.bytes) + " / " + fmt(task.total) : undefined;
   return (
     <article className="card task-copy" aria-label={file}>
       <div className="card-h">
@@ -56,7 +59,7 @@ export function WorkspaceRunCard({ task }: { task: CopyTask }) {
             <span><bdi>{task.device_name}</bdi> / <bdi>{task.root_label}</bdi></span>
           </div>
           {pct !== null && <div className={cx("bar", done && "is-done", !done && task.state !== "running" && "is-still")}
-            role="progressbar" aria-label={file} aria-valuenow={pct}>
+            role="progressbar" aria-label={file} aria-valuenow={pct} title={detail}>
             <i style={{ width: pct + "%" }} />
           </div>}
           <div className="nums">
@@ -64,7 +67,7 @@ export function WorkspaceRunCard({ task }: { task: CopyTask }) {
               {done && <Ic name="checkCircle" size="xs" />}{label}
             </span>
             {pct !== null && !done && <b>{pct}%</b>}
-            {task.phase !== "pick" && <span>{done ? fmt(task.total) : fmt(bytes) + " / " + fmt(task.total)}</span>}
+            {task.phase !== "pick" && <span title={detail}>{fmt(task.total)}</span>}
             {wait && task.wait_until_ms != null &&
               <span>{t("断点保留 {time}", { time: clockLeft(task.wait_until_ms, now) })}</span>}
           </div>

@@ -1596,6 +1596,11 @@ const LINK = {
   direct: { label: '跨网直连', icon: 'globe' },
   relay: { label: 'n0 中继', icon: 'relay' }
 };
+// 独立原型的可交互示例。真实任务由桌面宿主管理。
+const remoteUntil = Date.now() + 3600_000;
+const demoTransfers = [];
+const demoFiles = {};
+let transferSerial = 0;
 const state = {
   page: 'studio', prev: [], theme: 'light', themePref: 'light',
   prefs: { lang: 'system', motion: 'system', name: 'MacBook Pro', login: true, background: true, menubar: true, perDevice: true, dupe: 'rename', afterRecv: 'notify', newPolicy: 'ask', bigAsk: true, clip: true, discover: true, port: '45821', nic: 'auto', limit: 'none', parallel: '2', nearbyPair: true, nOffer: true, nDone: true, nFail: true, nWs: true, sound: false, showName: true, bgOnly: true, keep: '90', cacheClean: '7', log: 'normal' },
@@ -1615,7 +1620,9 @@ const state = {
   host: { receive: true, cross: 'direct', share: false, terminal: false, confirm: false, bridge: true }
 };
 const pending = () => (state.offer.phase === 'pending' ? 1 : 0) + (state.agent === 'pending' ? 1 : 0) + needsOk().length;
-const runningCount = () => (state.xfer.phase === 'active' ? 1 : 0) + (state.offer.phase === 'receiving' ? 1 : 0) + (state.firstRun ? 0 : state.queue.length + (state.capRun.on ? 1 : 0));
+const runningCount = () => (state.xfer.phase === 'active' ? 1 : 0)
+  + (state.offer.phase === 'receiving' ? 1 : 0) + (state.firstRun ? 0 : state.queue.length)
+  + demoTransfers.filter(job => !job.finished).length;
 
 /* AI 与应用：按应用、按权限授权，到期失效；Claude Code 的「发送」跟着等你决定里的申请走 */
 const PERMS = {
@@ -1679,22 +1686,17 @@ function renderSide() {
     ${item('remote', `${glyph('screen')}<span class="label">远程工作区</span>`)}${fr ? '' : `
     ${item('ws:studio', `${folderIc}<span class="label">项目资料<small>Studio</small></span>${DEVICES.studio.term ? `<span class="trail" title="可申请隔离终端">${ic('terminal', 'xs')}</span>` : ''}`)}
     `}`;
-  const caps = fr ? '' : `<div class="side-h">能力</div>
-    ${item('caps', `${glyph('chip')}<span class="label">算力与工具<small>规划中</small></span>`)}`;
-  const access = fr ? '' : `<div class="side-h">接入</div>
-    ${item('access', `${glyph('bot')}<span class="label">AI 与应用<small>${state.host.bridge ? `${grantedCount()} 个已授权` : '本机接入已关'}</small></span>`)}`;
+  const access = `${item('access', `${glyph('bot')}<span class="label">AI 与应用<small>${grantedCount()} 个已授权</small></span>`)}`;
   $('#side').innerHTML = `
     ${fr ? item('welcome', `${glyph('spark')}<span class="label">开始使用</span><span class="trail">${welcomeDone()} / ${GUIDE.length}</span>`) : ''}
     <div class="side-h">这台电脑</div>
-    ${item('self', `${art('art-laptop-pro')}<span class="label">${esc(state.prefs.name)}<small>${state.host.receive ? '收件已开' : '收件已关'}</small></span>`)}
-    <div class="side-h">任务</div>
-    ${item('activity', `${glyph('inbox')}<span class="label">等你决定</span>${pending() ? `<span class="badge${just('badge', pending())}">${pending()}</span>` : '<span class="trail">无</span>'}`)}
-    ${item('running', `${glyph('pulse')}<span class="label">正在运行</span><span class="trail">${runningCount() || '无'}</span>`)}
-    ${item('history', `${glyph('clock')}<span class="label">记录</span><span class="trail">${fr ? '无' : `今天 ${todayCount()}`}</span>`)}
+    ${item('self', `${art('art-laptop-pro')}<span class="label">${esc(state.prefs.name)}</span>`)}
+    <div class="side-h">传输</div>
+    ${item('activity', `${glyph('pulse')}<span class="label">进行中</span>${pending() ? `<span class="badge">${pending()}</span>` : runningCount() ? `<span class="trail">${runningCount()}</span>` : ''}`)}
+    ${item('history', `${glyph('clock')}<span class="label">记录</span>`)}
     <div class="side-h">设备</div>
     ${devices}
     ${shares}
-    ${caps}
     ${access}
     <div class="side-sep"></div>
     <button type="button" class="side-item" data-prefs="general" ${state.prefsOpen ? 'aria-current="page"' : ''}>${glyph('gear')}<span class="label">设置</span><kbd>${key(',')}</kbd></button>`;
@@ -1710,17 +1712,19 @@ function syncSideTrails() {
 
 /* ── 工具栏 ── */
 function renderToolbar() {
+  $('#sendBtn').hidden = state.prefsOpen || !(['self','history'].includes(state.page) || state.page === 'activity' && runningCount());
+  $('#sendBtn').style.display = $('#sendBtn').hidden ? 'none' : '';
   $('.search').innerHTML = `${ic('search', 'sm')}<span>搜索或跳转</span><kbd>${key('K')}</kbd>`;
   if (state.prefsOpen) { $('#tbTitle').innerHTML = '<strong>设置</strong><span>NekoLattice 0.1.1</span>'; $('#backBtn').disabled = false; return; }
   const titles = {
-    welcome: ['开始使用', '三步就能开始互发'], self: ['这台电脑', 'MacBook Pro 14 英寸'], activity: ['等你决定', pending() ? `${pending()} 项待处理` : '没有待处理'], history: ['记录', '文件往来和 AI 调用'],
+    welcome: ['开始使用', ''], self: ['这台电脑', ''], activity: ['进行中', pending() ? `${pending()} 项等你决定` : runningCount() ? `${runningCount()} 项` : ''], history: ['记录', ''],
     access: ['AI 与应用', state.host.bridge ? `${grantedCount()} 个应用已授权` : '已关闭'],
     running: ['正在运行', runningCount() ? `${runningCount()} 项` : '没有任务'],
     room: ['会议室电脑', state.pairing === 'done' ? '已配对' : '在附近 · 未配对'], settings: ['设置', 'NekoLattice 0.1.1'],
     caps: ['算力与工具', '规划中 · 示例数据'], remote: ['远程工作区', state.firstRun ? '' : `${Object.values(DEVICES).filter((d) => d.online && d.shares.length).length} 个能打开`]
   };
   const wsId = state.page.startsWith('ws:') ? state.page.slice(3) : null;
-  const [t, s] = wsId ? [WS[wsId].root, `${DEVICES[wsId].name} 的共享文件夹`] : titles[state.page] ?? [DEVICES[state.page].name, DEVICES[state.page].kind];
+  const [t, s] = wsId ? ['远程工作区', ''] : titles[state.page] ?? ['设备', ''];
   $('#tbTitle').innerHTML = `<strong>${esc(t)}</strong><span>${esc(s)}</span>`;
   $('#backBtn').disabled = state.prev.length === 0;
 }
@@ -1806,34 +1810,44 @@ function routeCard(id) {
   }
   return `<div class="card route"><div class="card-h"><h2>连接路线</h2><span class="count" style="font-size:11px">${status}${flowing ? ' · 正在传' : ''}</span></div><div class="route-line">${me}${mid}${peer}</div>${note}</div>`;
 }
+// 原型只使用虚构的完整示例指纹，复制原值，不把缩略值当作校验依据。
+function demoFingerprint(value, fold = false) {
+  const hex = value.replace(/\s/g, '').toUpperCase();
+  const digest = (hex + 'F651CE86833950775958D8C5AC8DBF0574B1207FCE8414F9').slice(0, 64);
+  const raw = 'sha256:' + digest.toLowerCase();
+  const summary = digest.slice(0,4) + '…' + digest.slice(-4);
+  const blocks = digest.match(/.{16}/g).map(row => `<bdi>${row.match(/.{4}/g).join(' ')}</bdi>`).join('');
+  const head = fold ? `<button type="button" class="fp-reveal" data-action="fp-reveal" aria-expanded="false">
+    设备指纹 <bdi class="mono" data-short="${summary}">${summary}</bdi>${ic('chev','xs')}</button>` : '设备指纹 · SHA-256';
+  return `<span class="fingerprint"><span class="fp-heading">${head}
+    <button class="fp-copy" data-action="fp-copy" data-raw="${raw}" aria-label="复制设备指纹">${ic('copy','sm')}</button>
+    <span role="status"></span></span><span class="fp-groups mono" dir="ltr" ${fold ? 'hidden' : ''}>${blocks}</span></span>`;
+}
 function devicePage(id) {
   const d = DEVICES[id];
   const drop = d.online
-    ? `<div class="drop" data-drop="${id}"><div class="drop-art">${thumb('a.pdf')}${thumb('a.fig')}${thumb('a.zip')}</div><div><h3>把文件拖到这里，发给 ${esc(d.name)}</h3><p>或按 <kbd>${key('V')}</kbd> 粘贴文字${d.link === 'relay' ? ' · 经中继' : ''}</p></div><button type="button" class="btn" data-action="send-file">选择文件…</button></div>`
+    ? `<div class="drop" data-drop="${id}"><div class="drop-art">${thumb('a.pdf')}${thumb('a.fig')}${thumb('a.zip')}</div><div><h3>把文件拖到这里，发给 ${esc(d.name)}</h3><p>或按 <kbd>${key('V')}</kbd> 粘贴文字${d.link === 'relay' ? ' · 经中继' : ''}</p></div><button type="button" class="btn btn--primary" data-action="send-file">选择文件…</button></div>`
     : `<div class="drop is-disabled"><div class="drop-art">${thumb('a.pdf')}${thumb('a.fig')}${thumb('a.zip')}</div><div><h3>${esc(d.name)} 离线</h3><p>${d.seen}在线</p></div><button type="button" class="btn" disabled>选择文件…</button></div>`;
   const offers = `<div class="card"><div class="card-h"><h2>${esc(d.name)} 开放给你</h2></div>
-    ${d.shares.length ? d.shares.map((s) => `<div class="offer-row">${folder()}<div><strong>共享文件夹「${esc(s.name)}」${tier('write')}</strong><span>${esc(s.meta)}</span></div><button type="button" class="btn" ${d.online ? '' : 'disabled'} data-page-link="ws:${id}">打开文件夹</button></div>`).join('') : `<div class="offer-row"><span class="icon-tile">${pix('link')}</span><div><strong>共享文件夹</strong></div>${id === 'air' ? demoButton('ask-demo', accessDemo.outbound ? '取消申请' : '申请访问') : '<span class="tag">未授权</span>'}</div>`}
-    <div class="offer-row"><span class="icon-tile">${pix('terminal')}</span><div><strong>隔离终端${tier('high')}</strong></div>${d.term ? `<button type="button" class="btn" ${d.online ? '' : 'disabled'} data-action="open-term" data-id="${id}">申请终端</button>` : '<span class="tag">关闭</span>'}</div>
-    <div class="offer-row"><span class="icon-tile">${pix('chip')}</span><div><strong>算力与工具${planned}</strong><span>${esc(capSummary(id))}</span></div><button type="button" class="btn btn--plain" data-page-link="caps">查看</button></div>
-    <div class="offer-row"><span class="icon-tile">${pix('screen')}</span><div><strong>屏幕操控${planned}${tier('high')}</strong></div><span class="tag">关闭</span></div></div>`;
-  const grants = `<div class="card" style="margin-top:16px"><div class="card-h"><h2>你给它的</h2></div><div class="grant-cols">
-    <div class="grant"><strong>它发来的东西</strong><span>存到 下载/NekoLattice</span><div class="seg" role="group" aria-label="它发来的东西"><button type="button" data-policy="${id}" data-k="ask" aria-pressed="${state.policy[id] === 'ask'}">每次问我</button><button type="button" data-policy="${id}" data-k="auto" aria-pressed="${state.policy[id] === 'auto'}">直接收下</button></div></div>
-    <div class="grant"><strong>打开你的共享文件夹</strong><span>${folderAccess(id)}</span><button type="button" class="btn" data-prefs="workspace">管理共享…</button></div>
-    <div class="grant"><strong>解除配对</strong><span></span><button type="button" class="btn btn--danger" data-action="toast" data-msg="原型：解除配对前会再确认一次">解除配对…</button></div></div></div>`;
-  const left = `${drop}${xferCard(id)}${id === 'nas' ? `<div class="card"><div class="card-h"><h2>没有发出</h2></div><div class="list-row">${thumb('备份.zip', 'sm')}<div style="min-width:0"><span class="t">备份.zip</span><span class="m">1.80 GB · 昨天 22:07 · 对方离线</span></div><button type="button" class="btn" disabled title="对方上线后可以重试">上线后重试</button></div></div>` : ''}${historyCard(d)}`;
-  const right = `${id === 'studio' ? offerCard() : ''}${id === 'air' ? agentCard() : ''}${routeCard(id)}${offers}`;
+    ${d.shares.length ? d.shares.map(s => `<div class="offer-row">${folder()}<div><strong>共享文件夹「${esc(s.name)}」</strong>
+      <span>读写 · ${demoTerm(remoteUntil)}</span></div><button type="button" class="btn" data-page-link="ws:${id}">打开</button></div>`).join('')
+      : `<div class="offer-row">${folder()}<div>未授权</div>${id === 'air' ? demoButton('ask-demo', accessDemo.outbound ? '取消申请' : '申请访问') : ''}</div>`}</div>`;
+  const grants = `<div class="card rules"><div class="card-h"><h2>这台电脑对 ${esc(d.name)}</h2></div>
+    <div class="rule">${ic('down','sm')}<div><strong>它发来的文件</strong><span>${state.host.receive ? '每次先问你' : '收件已关'}</span></div>
+      <button type="button" class="btn btn--plain" data-prefs="transfer">更改</button></div>
+    <div class="rule">${ic('folderOpen','sm')}<div><strong>你的共享文件夹</strong><span>${folderAccess(id)}</span></div>
+      <button type="button" class="btn btn--plain" data-prefs="workspace">更改</button></div></div>`;
+  const left = `${drop}${xferCard(id)}${id === 'nas' ? `<div class="card"><div class="card-h"><h2>没有发出</h2></div><div class="list-row">${thumb('备份.zip', 'sm')}<div style="min-width:0"><span class="t">备份.zip</span><span class="m">1.80 GB · 昨天 22:07 · 对方离线</span></div><button type="button" class="btn" disabled title="对方上线后可以重试">上线后重试</button></div></div>` : ''}${d.history.length ? historyCard(d) : ''}`;
+  const right = `${id === 'studio' ? offerCard() : ''}${d.online ? offers : ''}${grants}`;
   return `<div class="page">
-    <div class="hero ${d.online ? '' : 'is-off'}">
+    <div class="hero device-hero ${d.online ? '' : 'is-off'}">
       <div class="hero-art">${art(d.art, '')}</div>
       <div><h1>${esc(d.name)}</h1><div class="hero-line">${esc(d.kind)} · <span class="num">${esc(d.addr)}</span></div>
-        <div class="caps">${capsFor(d)}</div>
-        <div class="fp">设备指纹 <span class="mono">${d.fp}</span></div>
-        <div class="hero-actions"><button type="button" class="btn btn--primary" data-action="send-file" ${d.online ? '' : 'disabled'}>发送文件…</button>${d.shares[0] ? `<button type="button" class="btn" ${d.online ? '' : 'disabled'} data-page-link="ws:${id}">${ic('link', 'sm')}打开「${esc(d.shares[0].name)}」</button>` : ''}<button type="button" class="btn btn--icon" aria-label="更多" data-action="toast" data-msg="原型：重命名、查看配对记录、解除配对">${ic('more')}</button></div>
+        ${demoFingerprint(d.fp,true)}
       </div>
-      <div class="stats">${d.stats.map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+      <button class="btn btn--icon hero-more" aria-label="更多" data-action="toast" data-msg="原型：重命名、复制设备指纹、解除配对">${ic('more')}</button>
     </div>
     <div class="grid2"><div class="col">${left}</div><div class="col">${right}</div></div>
-    ${grants}
   </div>`;
 }
 const sw = (action, on, label, disabled = false, k = '') => `<button type="button" class="switch" role="switch" aria-checked="${on}" aria-label="${label}" data-action="${action}" ${k ? `data-k="${k}"` : ''} ${disabled ? 'disabled' : ''}></button>`;
@@ -1848,49 +1862,30 @@ function selfPage() {
   const h = state.host;
   const pend = state.agent === 'pending';
   const tileIc = (pane, live = false) => { const [, , icon] = PANES.find(([k]) => k === pane); return `<span class="tile ctile${live ? ' is-live' : ''}">${pix(icon)}</span>`; };
-  const more = (pane) => `<button type="button" class="btn btn--plain stile-more" data-prefs="${pane}">设置${ic('chev', 'sm')}</button>`;
-  const fr = state.firstRun;
-  const peers = fr ? [] : ['studio', 'air', 'win', 'nas'];
-  const roomPaired = fr && state.pairing === 'done';
+  const recent = state.firstRun ? [] : DEVICES.studio.history.filter(h => h.dir === 'in' && h.ok);
   return `<div class="page narrow narrow--wide">
     <div class="hero">
-      <div class="hero-art">${art('art-laptop-pro', '')}</div>
-      <div><h1>这台电脑</h1><div class="hero-line">MacBook Pro 14 英寸 · 显示为「${esc(state.prefs.name)}」</div>
-        <div class="fp">设备指纹 <span class="mono">4F2A 91C0 7B3E D512</span></div>
+      <div class="hero-art">${art('art-laptop-pro','')}</div>
+      <div><h1 class="hero-name">${esc(state.prefs.name)}</h1><div class="hero-line">macOS</div>
+        ${demoFingerprint('4F2A 91C0 7B3E D512',true)}
       </div>
-      <div class="stats"><div class="stat"><b>${fr ? 0 : 9} 次</b><span>本周收到</span></div><div class="stat"><b>${fr ? 0 : 14} 次</b><span>本周发出</span></div><div class="stat"><b>212 GB</b><span>可用空间</span></div></div>
     </div>
-
     <div class="tiles">
-      <article class="stile ${h.receive ? '' : 'is-off'}">
-        <header class="stile-h">${tileIc('transfer')}<h2>收件</h2>${sw('receive', h.receive, '收件')}</header>
-        <div class="stile-big">${h.receive ? '正在收件' : '已关闭'}</div>
-        <div class="stile-sub">${h.receive ? `局域网 <span class="num">:${esc(state.prefs.port)}</span> · 跨网${CROSS[h.cross]}` : ''}</div>
-        <footer class="stile-foot"><button type="button" class="btn" data-action="toast" data-msg="已复制局域网收件码" ${h.receive ? '' : 'disabled'}>${ic('copy', 'sm')}复制收件码</button>${more('network')}</footer>
+      <article class="stile ${h.receive ? '' : 'is-off'}">${tileIc('transfer')}
+        <div class="stile-main"><h2>收件</h2><div class="stile-sub">${h.receive ? '可信设备发来的先问你' : '收件已关'}</div></div>
+        <footer class="stile-foot"><button class="btn" data-action="toast" data-msg="原型：打开收件文件夹">打开保存位置</button>
+          <button class="btn btn--icon btn--plain stile-more" data-prefs="transfer" aria-label="收件设置">${ic('chev','sm')}</button></footer>
       </article>
-      <article class="stile ${h.share ? '' : 'is-off'}">
-        <header class="stile-h">${tileIc('workspace')}<h2>共享文件夹</h2>${sw('share', h.share, '共享文件夹')}</header>
-        <div class="stile-big">${h.share ? (state.folders.length ? `${state.folders.length} 个文件夹` : '还没选文件夹') : '没有共享'}</div>
-        <div class="stile-sub">${h.share ? `${folderDevs()} 台设备能打开 · 终端申请${h.terminal ? '已开启' : '关闭'}` : ''}</div>
-        <footer class="stile-foot">${h.share ? `<button type="button" class="btn" data-action="add-folder">添加文件夹…</button>` : ''}${more('workspace')}</footer>
+      <article class="stile ${h.share ? '' : 'is-off'}">${tileIc('workspace')}
+        <div class="stile-main"><h2>共享文件夹</h2><div class="stile-sub">${h.share ? `已授权 ${folderDevs()} 台设备` : '没有共享'}</div></div>
+        <footer class="stile-foot"><button class="btn" data-prefs="workspace">${h.share ? '设备权限' : '设置'}</button></footer>
       </article>
-      <article class="stile ${h.bridge ? '' : 'is-off'}">
-        <header class="stile-h">${tileIc('bridge', h.bridge && pend)}<h2>AI 与应用</h2>${sw('bridge', h.bridge, 'AI 与应用接入')}</header>
-        <div class="stile-big ${h.bridge && pend ? 'is-attn' : ''}">${!h.bridge ? '已关闭' : pend ? 'Claude Code 申请授权' : grantedCount() ? `${grantedCount()} 个应用已授权` : '还没有应用接入'}</div>
-        <div class="stile-sub">${h.bridge ? '仅本机 <span class="num">:45921</span>' : ''}</div>
-        <footer class="stile-foot">${h.bridge && !fr ? `<button type="button" class="btn ${pend ? 'btn--accent' : ''}" data-page-link="${pend ? 'activity' : 'access'}">${pend ? '去决定' : '管理授权'}</button>` : ''}${more('bridge')}</footer>
+      <article class="stile">${tileIc('bridge', h.bridge && pend)}
+        <div class="stile-main"><h2>AI 与应用</h2><div class="stile-sub">${!h.bridge ? '没有运行' : pend ? '有应用申请授权' : `${grantedCount()} 个应用已授权`}</div></div>
+        <footer class="stile-foot"><button class="btn" data-page-link="${pend ? 'activity' : 'access'}">${pend ? '去决定' : '管理'}</button></footer>
       </article>
-      ${fr ? '' : `<article class="stile stile--plan">${tileIc('caps')}<div class="row-main"><strong>开放算力与工具${planned}</strong><span>${SELF_CAP.chip} · ${SELF_CAP.mem} GB</span></div><button type="button" class="btn" data-page-link="caps">查看</button></article>`}
     </div>
-
-    <section class="group">
-      <div class="group-h"><h2>可信设备</h2><span class="count">${peers.length + (roomPaired ? 1 : 0)} 台</span><button type="button" class="btn btn--plain" data-page-link="room">${ic('plus', 'sm')}配对新设备</button></div>
-      <div class="list">
-        ${peers.map((id) => { const d = DEVICES[id]; return `<button type="button" class="link-row" data-page-link="${id}">${art(d.art, 'art')}<span class="row-main"><strong>${esc(d.name)}</strong><span>${d.online ? `${LINK[d.link].label}${d.latency && d.link !== 'relay' ? ` · ${d.latency}` : ''}` : `离线 · ${d.seen}在线`} · 来件${state.policy[id] === 'ask' ? '先问我' : '直接收'}</span></span><span class="dot" style="color:${d.online ? 'var(--ok)' : 'var(--text-3)'}"></span>${ic('chev', 'sm chev')}</button>`; }).join('')}
-        ${roomPaired ? `<button type="button" class="link-row" data-page-link="room">${art('art-monitor', 'art')}<span class="row-main"><strong>会议室电脑</strong><span>局域网 · 3 ms · 来件先问我</span></span><span class="dot" style="color:var(--ok)"></span>${ic('chev', 'sm chev')}</button>` : ''}
-        ${fr && !roomPaired ? '<div class="row"><div class="row-main"><strong>还没有可信设备</strong></div><button type="button" class="btn" data-page-link="room">配对新设备</button></div>' : ''}
-      </div>
-    </section>
+    ${recent.length ? `<section class="group">${historyCard({ ...DEVICES.studio, history: recent }, '最近收到')}</section>` : ''}
   </div>`;
 }
 /* ── 开始使用：打开收件 → 找到设备 → 配对 → 发第一个文件，全程在这一页 ──
@@ -1942,7 +1937,7 @@ function remotePage() {
   const wire = (s) => `<span class="wire is-${s}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>`;
   const row = (id, d) => {
     const share = d.online && d.shares[0];
-    const line = share ? `${ic('folderOpen','xs')}${esc(share.name)}` :
+    const line = share ? `${ic('folderOpen','xs')}${esc(share.name)} · 读写<br>${demoTerm(remoteUntil)}` :
       id === 'air' ? accessDemo.outbound ? '等待对方确认' : '未授权' : !d.online ? '暂未发现设备。请确认双方在同一局域网，并在对方电脑上打开收件' :
       d.link !== 'lan' ? '远程工作区仅支持局域网' : '还没打开共享，或者被防火墙挡住了';
     const button = share ? `<button type="button" class="btn btn--primary" data-page-link="ws:${id}">打开文件夹</button>` :
@@ -2033,6 +2028,42 @@ function wsTrash(name) {
   renderMain();
   toast(`已删除「${name}」`, { icon: 'trash' });
 }
+function countdown(until) {
+  const s = Math.ceil(Math.max(0, until - Date.now()) / 1000);
+  const pad = n => String(n).padStart(2, '0');
+  return !s ? '已过期' : '剩余 ' + (s >= 3600 ? pad(Math.floor(s/3600)) + ':' : '') + pad(Math.floor(s/60)%60) + ':' + pad(s%60);
+}
+function demoTerm(until, compact = false) {
+  if (!until) return '本次运行';
+  return `<time class="grant-time" data-end="${until}">${countdown(until)}</time>${compact ? '' : ' · 到 ' + new Date(until).toLocaleTimeString('zh-CN')}`;
+}
+function demoConditions(term) {
+  const why = term === 'hour' ? '授权后 1 小时自动失效。' :
+    term === 'session' ? '共享端退出应用时失效，关窗口留在后台不算退出。' : '重启后仍有效。';
+  return why + '撤销授权、更换共享文件夹、关闭共享或解除配对后立即失效。';
+}
+function demoTransferCard(job) {
+  const button = (action, label) => demoButton('task-' + action, label, job.key, 'btn--plain');
+  const controls = job.finished ? button('dismiss','移除') : (job.paused ? button('resume','继续') : button('pause','暂停')) + button('cancel','取消');
+  const status = job.finished || (job.paused ? '已暂停' : job.pct >= 50 ? '正在校验…' : job.upload ? '正在上传…' : '正在下载…');
+  return `<article class="card task-copy" data-job="${job.key}">
+    <div class="card-h"><h2>${ic(job.upload ? 'up' : 'down')}工作区 · ${job.upload ? '上传' : '下载'}</h2>
+    <div class="confirm-actions">${controls}</div></div>
+    <div class="xfer">${thumb(job.name)}<div style="min-width:0">
+      <div class="xfer-name"><strong>${esc(job.name)}</strong><span>${esc(DEVICES[job.id].name)} / ${esc(WS[job.id].root)}</span></div>
+      <div class="bar ${job.paused || job.finished ? 'is-still' : ''}"><i style="width:${job.pct}%"></i></div>
+      <div class="nums"><span role="status">${status}</span><b>${job.pct}%</b><span>${esc(job.size)}</span>
+        ${job.paused ? `<span>断点保留 <time data-end="${job.until}">${countdown(job.until)}</time></span>` : ''}
+      </div></div></div></article>`;
+}
+function jobLink(id) {
+  const job = demoTransfers.find(j => j.id === id && !j.finished);
+  if (!job) return '';
+  return `<button class="ws-tools ws-copy" data-page-link="activity" data-job="${job.key}">
+    <span role="status">${job.paused ? '已暂停' : job.upload ? '正在上传…' : '正在下载…'}</span>
+    <b>${esc(job.name)}</b><span class="bar"><i style="width:${job.pct}%"></i></span><b data-pct>${job.pct}%</b>
+    <span>进行中${ic('chev','xs')}</span></button>`;
+}
 function wsPage(id) {
   const d = DEVICES[id];
   const w = WS[id];
@@ -2049,8 +2080,8 @@ function wsPage(id) {
       <div class="pv-art">${thumb(sel.n)}</div>
       <div><div class="pv-name">${esc(sel.n)}</div><div class="pv-meta">${esc(sel.kind)} · ${esc(sel.size)}</div></div>
       ${sel.editing ? `<p class="note note--warn"><b>Studio 正在编辑</b> · 下载的是上次保存的版本</p>` : ''}
-      <dl class="kv"><dt>位置</dt><dd>${esc(d.name)} › ${esc([w.root, ...ws.dir].join(' › '))}</dd><dt>修改</dt><dd>${esc(sel.time)} · 由 ${esc(sel.by)}</dd><dt>权限</dt><dd>${esc(w.perm)}</dd></dl>
       <div class="pv-actions"><button type="button" class="btn btn--primary" data-action="ws-download" data-name="${esc(sel.n)}">${ic('down')}下载到这台电脑</button><div class="pv-row"><button type="button" class="btn" data-action="toast" data-msg="原型：会就地重命名，${esc(d.name)} 上同步生效">重命名</button><button type="button" class="btn btn--danger" data-action="ws-trash" data-name="${esc(sel.n)}">删除</button></div></div>
+      <details class="pv-details"><summary>详细信息</summary><dl class="kv"><dt>位置</dt><dd>${esc(d.name)} › ${esc([w.root, ...ws.dir].join(' › '))}</dd><dt>修改</dt><dd>${esc(sel.time)} · 由 ${esc(sel.by)}</dd><dt>权限</dt><dd>${esc(w.perm)}</dd></dl></details>
     </aside>` : '<aside class="ws-preview"><p class="pv-note">选一个文件查看详情</p></aside>';
   const L = ws.lines ?? [];
   const term = ws.term ? `<section class="term" aria-label="${esc(d.name)} 上的远程终端">
@@ -2059,10 +2090,13 @@ function wsPage(id) {
     </section>` : ws.waiting ? `<section class="term"><div class="term-status">等待对方确认隔离终端${demoButton('ws-term','取消')}${demoButton('demo-approved','模拟对方批准')}</div></section>` : '';
   return `<div class="ws">
     <div class="ws-bar">${art(d.art, 'art')}<div class="ws-who"><strong>${esc(d.name)}</strong><span>${LINK[d.link].label}${d.latency && !relay ? ` · ${d.latency}` : ''}</span></div>
-      <span class="cap">${ic('lock', 'sm')}${esc(w.perm)}</span>${relay ? `<span class="cap cap--warn">${ic('relay', 'sm')}经 n0 中继</span>` : ''}
+      <div class="ws-term"><button class="cap" data-action="workspace-term" aria-expanded="false">
+        ${ic('lock','sm')}${esc(w.perm)} · ${demoTerm(remoteUntil,true)}${ic('chev','xs')}</button></div>
+      ${relay ? `<span class="cap cap--warn">${ic('relay', 'sm')}经 n0 中继</span>` : ''}
       <div class="ws-bar-actions">${d.term && !ws.term && !ws.waiting ? demoButton('ws-term','申请终端') : ''}${demoButton('ws-leave','退出工作区')}</div></div>
     ${relay ? '<p class="ws-relay">经 n0 公共中继：内容端到端加密，IP 和连接时间对 n0 可见</p>' : ''}
     <div class="ws-tools">${crumbs}<div class="ws-tools-r"><button type="button" class="btn btn--icon" aria-label="新建文件夹" data-action="toast" data-msg="原型：在 ${esc(d.name)} 上新建文件夹">${ic('plus')}</button><button type="button" class="btn" data-action="ws-upload">${ic('up')}上传…</button></div></div>
+    ${jobLink(id)}
     <div class="ws-body" data-drop="ws" data-ws="${id}" data-drop-label="松手上传到 ${esc(d.name)} 的「${esc(w.root)}」">
       <div class="ws-files" role="list"><div class="ws-head" aria-hidden="true"><span>名称</span><span>修改时间</span><span>大小</span><span>种类</span></div>${items.map(row).join('')}</div>
       ${preview}
@@ -2117,12 +2151,13 @@ function accessEditor(f, edit) {
   const question = terminal ? '申请隔离终端' : request ? '申请读写' : '设备权限';
   return `<div class="row stack grant-edit">
     <div class="grant-who"><strong>${esc(d.name)} · ${question}</strong></div>
-    <span class="grant-pin mono">${esc(d.fp)}</span>
+    ${demoFingerprint(d.fp)}
     ${terminal ? '<p>Linux 容器 · 无外网 · 不挂载本机文件。此许可只对本次连接有效。</p>' : `
       ${request ? '<blockquote>一起核对新图标和文案</blockquote>' : ''}
       <div class="grant-option"><span>共享文件夹</span>${seg('共享文件夹', [['root', esc(fname(f))], ['sub', '选择子文件夹…']], edit.folder, 'data-scope')}</div>
       <div class="grant-option"><span>权限</span>${seg('权限', LEVELS.slice(1, request ? 3 : 4), edit.lv, 'data-level')}</div>
       <div class="grant-option"><span>有效期</span>${seg('有效期', EXPIRY, edit.exp, 'data-life')}</div>
+      <p class="grant-conditions">${demoConditions(edit.exp)}</p>
       ${edit.confirm ? '<p role="alert">请再次核对权限、有效期和设备指纹。</p>' : ''}`}
     <div class="confirm-actions">
       ${demoButton('access-no', edit.confirm || edit.kind === 'edit' ? '取消' : '拒绝')}
@@ -2141,7 +2176,7 @@ function demoWorkspaceSettings() {
   const sample = incoming && !a.editor ? demoButton('sample-request', '模拟申请', incoming, 'btn--plain') : '';
   const devices = f ? group('设备权限', ids.map(id => {
     const d = DEVICES[id], g = f.grants[id];
-    const sub = g ? `${esc(g.path)} · ${LEVEL_NAME[g.lv]} · ${Object.fromEntries(EXPIRY)[g.exp]}` : '未授权';
+      const sub = g ? `${esc(g.path)} · ${LEVEL_NAME[g.lv]} · ${g.exp === 'hour' ? demoTerm(g.until) : g.exp === 'session' ? '共享端退出应用时失效' : '长期有效'}` : '未授权';
     return prow(esc(d.name), sub, `<div class="confirm-actions">${g ? demoButton('access-revoke','撤销授权',id) : ''}${demoButton('access-edit',g ? '更改' : '授权',id)}</div>`, 'grant-row');
   }).join('') || prow('还没有可信设备','',''), '', sample) : '';
   const granted = f && Object.keys(f.grants)[0];
@@ -2149,7 +2184,7 @@ function demoWorkspaceSettings() {
     (h.confirm ? prow('允许已授权设备申请终端？','无外网，不挂载本机文件。',demoButton('terminal-no','取消')+demoButton('terminal-yes','允许申请','','btn--primary')) : '') +
     (active ? prow(esc(active.name),'正在使用隔离终端',demoButton('disconnect-demo','断开','','btn--danger')) :
     h.terminal && granted && !a.editor ? prow('演示一次连接','',demoButton('sample-terminal','模拟终端申请',granted)) : ''));
-  const events = a.show ? a.events.map(e => `<div class="row stack grant-event"><div class="grant-who"><strong>${esc(DEVICES[e.id].name)} · ${esc(e.what)}</strong><span>${esc(e.time)}</span></div><span class="mono grant-pin">${esc(DEVICES[e.id].fp)}</span></div>`).join('') : '';
+  const events = a.show ? a.events.map(e => `<div class="row stack grant-event"><div class="grant-who"><strong>${esc(DEVICES[e.id].name)} · ${esc(e.what)}</strong><span>${esc(e.time)}</span></div>${demoFingerprint(DEVICES[e.id].fp)}</div>`).join('') : '';
   const audit = group('访问记录', prow(`${a.events.length} 条记录`, '', (a.show && a.events.length ? demoButton('access-clear','清空','','is-danger') : '') + demoButton('access-view',a.show?'收起':'查看记录')) +
     (a.clear ? prow('清空访问记录？','不会改变任何设备权限。',demoButton('access-cancel-clear','取消')+demoButton('access-do-clear','清空','','btn--danger')) : '') + events,
     '仅本机保留最近 500 条，不记录文件内容或终端输入输出。');
@@ -2179,7 +2214,7 @@ function grantDemo() {
     }
     const path = f.path + (e.folder === 'sub' ? '/草图' : '');
     if (a.session === e.id) stopDemoTerminal();
-    f.grants[e.id] = { lv:e.lv, exp:e.exp, folder:e.folder, path };
+    f.grants[e.id] = { lv:e.lv, exp:e.exp, folder:e.folder, path, until: e.exp === 'hour' ? Date.now() + 3600000 : null };
     logAccess(e.id, `授权 · ${LEVEL_NAME[e.lv]} · ${path}`);
   }
   a.editor = null;
@@ -2221,10 +2256,10 @@ const PANE_BODY = {
       ${prow('同时传输', '', pseg('parallel', '同时传输', [['1', '1 个'], ['2', '2 个'], ['4', '4 个']]))}`)}
     ${group('连接诊断', diagBody(), '检查中继时会连一次 n0 公共中继。')}`,
   devices: () => `
-    ${group('可信设备', ['studio', 'air', 'win', 'nas'].map((id) => { const d = DEVICES[id]; return `<div class="row"><div class="row-lead">${art(d.art, 'art')}<div class="row-main"><strong>${esc(d.name)}</strong><span>${d.online ? `在线 · ${LINK[d.link].label}` : `离线 · ${d.seen}在线`} · 指纹 <span class="mono">${d.fp.slice(0, 9)}</span></span></div></div><div class="confirm-actions"><button type="button" class="btn btn--plain" data-page-link="${id}" data-close-prefs>查看</button><button type="button" class="btn" data-action="toast" data-msg="原型：解除和 ${esc(d.name)} 的配对前会再确认">解除…</button></div></div>`; }).join(''), '', `<span class="count">4 台</span><button type="button" class="btn btn--plain" data-page-link="room" data-close-prefs>${ic('plus', 'sm')}配对新设备</button>`)}
+    ${group('可信设备', ['studio', 'air', 'win', 'nas'].map((id) => { const d = DEVICES[id]; return `<div class="row device-pin-row"><div class="row-lead">${art(d.art, 'art')}<div class="row-main"><strong>${esc(d.name)}</strong><span>${d.online ? `在线 · ${LINK[d.link].label}` : `离线 · ${d.seen}在线`}</span>${demoFingerprint(d.fp,true)}</div></div><div class="confirm-actions"><button type="button" class="btn btn--plain" data-page-link="${id}" data-close-prefs>查看</button><button type="button" class="btn" data-action="toast" data-msg="原型：解除和 ${esc(d.name)} 的配对前会再确认">解除…</button></div></div>`; }).join(''), '', `<span class="count">4 台</span><button type="button" class="btn btn--plain" data-page-link="room" data-close-prefs>${ic('plus', 'sm')}配对新设备</button>`)}
     ${group('配对', `${prow('允许附近的设备向我发起配对', '', psw('nearbyPair', '允许附近的设备向我发起配对'))}
       ${prow('核对方式', '6 位配对码 · 2 分钟内有效', always)}`)}
-    ${group('这台电脑的身份', `<div class="row"><div class="row-main"><strong>设备指纹</strong><span class="mono">4F2A 91C0 7B3E D512</span></div><button type="button" class="btn" data-action="toast" data-msg="已复制设备指纹">${ic('copy', 'sm')}复制</button></div>
+    ${group('这台电脑的身份', `<div class="row">${demoFingerprint('4F2A 91C0 7B3E D512')}</div>
       ${prow('重置设备身份', '所有设备都要重新配对', '<button type="button" class="btn btn--danger" data-action="toast" data-msg="原型：重置前会再确认一次">重置…</button>')}`)}`,
   workspace: demoWorkspaceSettings,
   bridge: () => `
@@ -2352,15 +2387,14 @@ function askCard(it) {
     <div class="actions"><button type="button" class="btn" data-action="queue-remove" data-id="${it.id}">拒绝</button><button type="button" class="btn btn--primary" data-action="queue-ok" data-id="${it.id}">允许</button></div></div></div>`;
 }
 function activityPage() {
-  const nothing = pending() === 0 && state.offer.phase !== 'receiving';
+  const waiting = pending() > 0;
+  const moving = runningPage();
   return `<div class="page">
-    <h2 class="section-title">等你决定</h2>
-    ${nothing ? emptyBlock('inbox', '没有等你决定的事', '') : `<div class="grid2" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="col">${offerCard()}</div><div class="col">${agentCard()}</div></div>`}
-    ${needsOk().length ? `<div class="run-stack" style="margin-top:16px">${needsOk().map(askCard).join('')}</div>` : ''}
-    ${state.firstRun ? '' : `<div class="card decide is-plan" style="margin-top:16px"><div class="decide-h">${planned}算力申请<span class="time">示例</span></div><div class="decide-body">
-      <div class="decide-title">Studio 想在这台电脑上跑一个任务</div>
-      <div class="decide-meta"><span>NekoPapa</span><span>·</span><span>qwen3-14b</span><span>·</span><span>最长 10 分钟</span><span>·</span><span>8 GB 显存</span></div>
-      <div class="actions"><button type="button" class="btn" disabled title="规划中">拒绝</button><button type="button" class="btn btn--primary" disabled title="规划中">允许一次</button></div></div></div>`}
+    ${waiting ? `<h2 class="section-title">等你决定</h2>
+      <div class="decide-grid">${state.offer.phase === 'pending' ? offerCard() : ''}${state.agent === 'pending' ? agentCard() : ''}
+      ${needsOk().map(askCard).join('')}</div>` : ''}
+    ${moving && waiting ? '<h2 class="section-title">传输</h2>' : ''}
+    ${moving || (waiting ? '' : emptyBlock('pulse', '暂无传输', ''))}
   </div>`;
 }
 const AGE = { '刚刚': 0, '2 分钟前': 2, '昨天': 1440, '周二': 2880, '周一': 4320, '3 天前': 4320, '上周': 10080 };
@@ -2409,8 +2443,8 @@ function runningPage() {
   if (state.xfer.phase === 'active' || state.xfer.phase === 'done') parts.push(xferCard('*'));
   if (state.offer.phase === 'receiving') parts.push(offerCard());
   if (!fr && state.queue.length) parts.push(queueCard());
-  if (!fr && state.capRun.on) parts.push(capJobCard('算力任务'));
-  return `<div class="page">${parts.length ? `<div class="run-stack">${parts.join('')}</div>` : emptyBlock('pulse', '没有正在运行的任务', '')}</div>`;
+  parts.push(...demoTransfers.map(demoTransferCard));
+  return parts.length ? `<div class="run-stack">${parts.join('')}</div>` : '';
 }
 function appCard(c) {
   const queued = state.queue.filter((q) => q.by === c.name).length;
@@ -2422,10 +2456,14 @@ function appCard(c) {
         <div class="code"><span>授权码</span><b class="num">418 205</b></div>
         <div class="confirm-actions"><button type="button" class="btn" data-action="agent-no">拒绝</button><button type="button" class="btn btn--primary" data-action="agent-yes">一致，授权</button></div></div>`;
     }
-    const modes = r === 'read' ? MODES.filter(([v]) => v !== 'ask') : MODES;
-    return `<div class="perm"><span>${t}</span><span class="risk risk--${r}" title="${tip}">${eff}</span><div class="seg" role="group" aria-label="${esc(c.name)}：${t}">${modes.map(([v, l]) => `<button type="button" data-grant="${c.id}" data-k="${k}" data-v="${v}" aria-pressed="${g === v}" ${c.revoked ? 'disabled title="要它重新申请"' : ''}>${l}</button>`).join('')}</div></div>`;
+    return !g || g === 'no' || c.revoked ? '' : `<div class="perm"><span>${t}</span>
+      <span class="risk risk--${r}" title="${tip}">${eff}</span>
+      <button type="button" class="btn btn--plain is-danger" data-grant="${c.id}" data-k="${k}" data-v="no">撤销授权</button></div>`;
   };
-  const rows = `${Object.entries(PERMS).map(row).join('')}<div class="perm is-plan"><span>${PLAN_PERMS}</span>${planned}<div class="seg" role="group" aria-label="${PLAN_PERMS}（规划中）">${MODES.map(([v, l]) => `<button type="button" aria-pressed="${v === 'no'}" disabled>${l}</button>`).join('')}</div></div>`;
+  const denied = Object.entries(PERMS).filter(([k]) => c.revoked || grantOf(c,k) === 'no');
+  const more = denied.length ? `<details class="perm-off"><summary>未授权 · ${denied.length}</summary>
+    <ul>${denied.map(([, [name]]) => `<li>${name}</li>`).join('')}</ul></details>` : '';
+  const rows = Object.entries(PERMS).map(row).join('') + more;
   const waiting = needsOk().filter((q) => q.by === c.name).length;
   const foot = queued ? `<button type="button" class="app-foot link" data-page-link="${waiting ? 'activity' : 'running'}">${waiting ? `${waiting} 项等你确认` : `${queued} 项排队中`}${ic('chev', 'xs')}</button>` : '';
   return `<article class="app-card ${c.revoked ? 'is-revoked' : ''}">${head}<div class="perms">${rows}</div>${foot}</article>`;
@@ -2442,22 +2480,18 @@ function addPanel() {
         <div class="confirm-actions"><button type="button" class="btn" data-action="add-app-no">拒绝</button><button type="button" class="btn btn--primary" data-action="add-app-yes">一致，授权</button></div></div></article>`;
   }
   return `<article class="app-card app-add"><header class="app-h"><span class="icon-tile ctile is-live">${pix('plus')}</span><div class="row-main"><strong>添加应用</strong><span class="app-wait">${spin()}等应用发来申请</span></div>${cancel}</header>
-    <div class="perm"><span>接入方式</span><span></span><div class="seg" role="group" aria-label="接入方式"><button type="button" aria-pressed="true">本机接入</button><button type="button" disabled title="规划中">MCP</button></div></div>
     <div class="perm"><span>接入地址</span><span class="mono">http://127.0.0.1:45921</span><button type="button" class="btn btn--plain" data-action="toast" data-msg="已复制接入地址">${ic('copy', 'sm')}复制</button></div>
     <div class="perm"><span>适配器</span><span></span><button type="button" class="btn btn--plain" data-action="toast" data-msg="原型：打开适配器示例 docs/examples/generic-adapter">${ic('ext', 'sm')}示例</button></div></article>`;
 }
 function accessPage() {
   const h = state.host;
-  const channels = `<div class="access-ch">
-    <div class="ch ${h.bridge ? 'is-on' : ''}"><span class="icon-tile ${h.bridge ? 'ctile' : ''}">${pix('bot')}</span><div class="row-main"><strong>本机接入</strong><span>${h.bridge ? '<span class="mono">127.0.0.1:45921</span>' : '已关闭'}</span></div>${sw('bridge', h.bridge, '本机接入')}</div>
-    <div class="ch is-plan"><span class="icon-tile">${pix('link')}</span><div class="row-main"><strong>MCP 服务${planned}</strong><span>未开放</span></div>${sw('noop', false, 'MCP 服务（规划中）', true)}</div></div>`;
-  const later = `<div class="app-later">${[['spark', 'NekoPapa'], ['link', 'MCP 客户端']].map(([i, n]) => `<div><span class="icon-tile icon-tile--sm">${ic(i)}</span><strong>${n}</strong>${planned}</div>`).join('')}</div>`;
+  const channels = `<div class="ch is-on"><span class="icon-tile ctile">${pix('bot')}</span>
+    <div class="row-main"><strong>本机接入</strong><span class="mono">127.0.0.1:45921</span></div><span class="tag">始终开启</span></div>`;
   const never = [['执行命令和远程终端'], ['发给没配对的设备'], ['读取本机文件路径'], ['写别的应用的目录']].map(([t]) => `<span>${ic('x', 'xs')}${t}</span>`).join('');
   return `<div class="page narrow">
     ${channels}
     <div class="group-h access-h"><h2>应用</h2><span class="count">${CLIENTS.length}</span><div class="access-h-act"><button type="button" class="btn btn--plain" data-action="log-ai">调用记录</button><button type="button" class="btn" data-action="add-app" ${h.bridge && !state.addApp ? '' : 'disabled'} ${h.bridge ? '' : 'title="先打开本机接入"'}>${ic('plus', 'sm')}添加应用</button></div></div>
     <div class="app-cards ${h.bridge ? '' : 'is-paused'}">${addPanel()}${CLIENTS.map(appCard).join('')}</div>
-    ${later}
     <div class="group-h access-h"><h2>始终不允许</h2></div>
     <div class="never">${never}</div>
   </div>`;
@@ -2469,7 +2503,7 @@ function pairPage() {
       <div class="hero-art">${art('art-monitor', '')}</div>
       <div><h1>会议室电脑</h1><div class="hero-line">Windows 11 · 台式机 · <span class="num">192.168.1.31</span></div>
         <div class="caps">${p === 'done' ? `<span class="cap cap--ok"><span class="dot dot--live"></span>已配对 · 在线</span><span class="cap">${ic('wifi', 'sm')}局域网 · <span class="num">3 ms</span></span>` : `<span class="cap"><span class="dot" style="color:var(--text-3)"></span>在附近 · 未配对</span><span class="cap">${ic('wifi', 'sm')}同一个局域网</span>`}</div>
-        ${p === 'done' ? '<div class="fp">设备指纹 <span class="mono">A7C2 5E19 08DB 64F0</span> · 已核对</div>' : ''}
+        ${p === 'done' ? demoFingerprint('A7C2 5E19 08DB 64F0') : ''}
       </div>
     </div>
     <div class="pair">
@@ -2502,9 +2536,10 @@ function renderMain() {
 function softRender() { if (!state.page.startsWith('ws:')) renderMain(); renderSide(); }
 function render() { document.documentElement.dataset.motion = state.prefs.motion; renderSide(); renderToolbar(); renderMain(); renderPrefs(); renderDemoNotice(); }
 function go(page, opts = {}) {
+  if (page === 'running') page = 'activity';
   const fromPrefs = state.prefsOpen;
   state.prefsOpen = false;
-  if (page.startsWith('ws:') && page !== state.page) Object.assign(state.ws, { dir: [], sel: null, term: false, waiting: !!opts.term, lines: null, uploads: [] });
+  if (page.startsWith('ws:') && page !== state.page) Object.assign(state.ws, { dir: [], sel: null, term: false, waiting: !!opts.term, lines: null, uploads: (demoFiles[page.slice(3)] ??= []) });
   if (page === state.page) { if (opts.term && !state.ws.term) state.ws.waiting = true; if (opts.term || fromPrefs) render(); return; }
   if (state.page.startsWith('ws:') && !page.startsWith('ws:')) Object.assign(state.ws, {waiting:false,term:false,lines:null});
   state.prev.push(state.page);
@@ -2515,6 +2550,7 @@ function go(page, opts = {}) {
 
 /* ── 实时更新 ── */
 function tick() {
+  tickDemoTransfers();
   const x = state.xfer;
   if (x.phase === 'active') {
     x.speed = 39.6 + Math.random() * 3.2;
@@ -2558,14 +2594,13 @@ function palCommands() {
     add('共享位置', '项目资料', 'Studio 的共享文件夹', folderIc, () => go('ws:studio'), { kw: '文件夹 共享 远程' });
 
     add('共享位置', '向 Studio 申请隔离终端', '等待对方确认', ic('terminal'), () => go('ws:studio', { term: true }), { kw: 'terminal shell 终端 命令' });
-    add('能力', '算力与工具', '规划中 · 局域网可合并 82 GB', ic('chip'), () => go('caps'), { kw: '算力 推理 分布式 模型 GPU 显卡 inference compute 工具 能力' });
+    add('能力', '算力与工具', '规划中', ic('chip'), () => go('caps'), { onlyQuery: true, kw: '算力 推理 分布式 模型 GPU 显卡 inference compute 工具 能力' });
     add('接入', 'AI 与应用', `${grantedCount()} 个应用已授权`, ic('bot'), () => go('access'), { kw: 'claude mcp agent ai 授权 撤销 接入 bridge 队列' });
   }
   devs.filter(([, d]) => d.online).forEach(([id, d]) => add('操作', `发送文件给 ${d.name}…`, '', ic('send'), () => { go(id); ACTIONS['send-file'](); }, { kw: '发送 传 send', sendChoice: true }));
   if (state.pairing === 'done') add('操作', '发送文件给 会议室电脑…', '', ic('send'), () => { go('room'); ACTIONS['send-file'](); }, { sendChoice: true });
   add('操作', '用收件码', '无需配对，发送一次', ic('link'), () => toast('原型演示 · 客户端会打开收件码输入框', { icon: 'info' }), { kw: '发送 收件码 连接码 send code', sendChoice: true });
-  add('任务', '等你决定', pending() ? `${pending()} 项待处理` : '没有待处理', ic('inbox'), () => go('activity'), { kw: '请求 决定 授权 审批' });
-  add('任务', '正在运行', runningCount() ? `${runningCount()} 项` : '没有', ic('pulse'), () => go('running'), { kw: '进度 取消 队列 任务' });
+  add('传输', '进行中', runningCount() ? `${runningCount()} 项` : '', ic('pulse'), () => go('activity'), { kw:'进度 取消 队列 任务 等你决定' });
   add('任务', '记录', '文件往来和 AI 调用', ic('clock'), () => go('history'), { kw: '历史 往来 审计 日志 log' });
   add('操作', state.host.receive ? '关闭收件' : '打开收件', '这台电脑', ic('inbox'), () => ACTIONS.receive(), { kw: '收件 接收' });
   add('操作', '复制局域网收件码', `nekodrop-v1;transport=tcp;…;port=${state.prefs.port}`, ic('copy'), () => toast('已复制局域网收件码'), { kw: '收件码 连接码 code' });
@@ -2683,6 +2718,7 @@ window.addEventListener('resize', closeCtx);
 let frStash = null;
 function syncDemoFirst() { document.querySelectorAll('[data-demo-first]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.demoFirst === '1') === state.firstRun))); }
 function setFirstRun(on) {
+  demoTransfers.length = 0;
   if (on === state.firstRun) return;
   if (on) {
     frStash = { offer: { ...state.offer }, agent: state.agent, xfer: state.xfer.phase, cross: state.host.cross, receive: state.host.receive, pairing: state.pairing };
@@ -2747,7 +2783,47 @@ function setPlatform(p) {
   document.documentElement.dataset.platform = p;
   document.querySelectorAll('[data-platform-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.platformSet === p)));
 }
+function setDemoTransfer(el, action) {
+  const job = demoTransfers.find(j => j.key === el.dataset.id);
+  if (!job) return;
+  if (action === 'pause') { job.paused = true; job.until = Date.now() + 600000; }
+  if (action === 'resume') job.paused = false;
+  if (action === 'cancel') finishDemoTransfer(job, '已取消');
+  if (action === 'dismiss') demoTransfers.splice(demoTransfers.indexOf(job), 1);
+  render();
+}
+function closeDemoTerm() {
+  const btn = $('.ws-term .cap');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+  $('.ws-term-note')?.remove();
+}
+document.addEventListener('pointerdown', event => { if (!event.target.closest('.ws-term')) closeDemoTerm(); });
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && $('.ws-term-note')) { event.stopPropagation(); closeDemoTerm(); }
+}, true);
 const ACTIONS = {
+  'task-pause': el => setDemoTransfer(el, 'pause'),
+  'task-resume': el => setDemoTransfer(el, 'resume'),
+  'task-cancel': el => setDemoTransfer(el, 'cancel'),
+  'task-dismiss': el => setDemoTransfer(el, 'dismiss'),
+  'fp-reveal': el => {
+    const group = el.closest('.fingerprint').querySelector('.fp-groups');
+    group.hidden = !group.hidden;
+    el.setAttribute('aria-expanded', String(!group.hidden));
+    const code = el.querySelector('bdi');
+    code.textContent = group.hidden ? code.dataset.short : 'SHA-256';
+  },
+  'fp-copy': async el => {
+    const label = el.closest('.fp-heading').querySelector('[role=status]');
+    try { await navigator.clipboard.writeText(el.dataset.raw); label.textContent = '已复制设备指纹'; }
+    catch { label.textContent = '复制失败'; }
+    setTimeout(() => { label.textContent = ''; }, 2300);
+  },
+  'workspace-term': el => {
+    if ($('.ws-term-note')) { closeDemoTerm(); return; }
+    el.setAttribute('aria-expanded','true');
+    el.insertAdjacentHTML('afterend',`<span class="ws-term-note"><strong>有效期 · ${demoTerm(remoteUntil)}</strong>${demoConditions('hour')}</span>`);
+  },
   back: () => { if (state.prefsOpen) { closePrefs(); return; } const p = state.prev.pop(); if (p) { state.page = p; render(); } },
   'send-file': () => {
     const target = state.page;
@@ -2901,16 +2977,48 @@ const ACTIONS = {
   'term-clear': () => { state.ws.lines = []; renderMain(); $('#termInput')?.focus(); },
   'ws-leave': () => { const id = state.page.slice(3); toast(`已断开 ${DEVICES[id].name} 的「${WS[id].root}」`); state.ws.term = false; state.ws.lines = null; go(id); },
   'ws-upload': () => wsAdd([{ name: '会议纪要.md', size: 12 * 1024 }]),
-  'ws-download': (el) => toast(`开始把「${el.dataset.name}」下载到 下载/NekoLattice`)
+  'ws-download': el => wsAdd([{ name: el.dataset.name }], false)
 };
-function wsAdd(files) {
+function wsAdd(files, upload = true) {
   const id = state.page.slice(3);
-  const w = WS[id];
-  state.ws.dir = [];
-  files.forEach((f) => { if (!state.ws.uploads.some((u) => u.n === f.name)) state.ws.uploads.push({ n: f.name, size: fmt(f.size || 1024), time: '刚刚', kind: `${extOf(f.name)} 文件`, by: 'MacBook Pro', fresh: true }); });
-  state.ws.sel = files[0].name;
-  renderMain();
-  toast(`已上传 ${files.length} 项到 ${DEVICES[id].name} 的「${w.root}」`);
+  files.forEach(f => {
+    const saved = [...WS[id].items, ...state.ws.uploads].find(item => item.n === f.name);
+    demoTransfers.push({ id, key: String(++transferSerial), name: f.name, upload,
+      size: upload ? fmt(f.size || 0) : saved?.size || '', paused: false, pct: 0 });
+  });
+  render();
+}
+function finishDemoTransfer(job, result) {
+  job.finished = result;
+  job.paused = false;
+  if (job.upload && job.pct >= 100) {
+    const dir = demoFiles[job.id] ??= [];
+    if (!dir.some(f => f.n === job.name)) dir.push({ n:job.name, size:job.size, time:'刚刚', kind:'文件', by:state.prefs.name, fresh:true });
+  }
+  DEVICES[job.id].history.unshift({dir:job.upload ? 'out':'in',name:job.name,meta:'工作区 · ' + job.size,
+    ok:job.pct >= 100, time:'刚刚',note:result});
+}
+function tickDemoTransfers() {
+  document.querySelectorAll('time[data-end]').forEach(el => {
+    const label = countdown(Number(el.dataset.end));
+    if (el.textContent !== label) el.textContent = label;
+  });
+  for (const job of demoTransfers) {
+    if (job.finished) continue;
+    if (job.paused && job.until > Date.now()) continue;
+    if (!job.paused) job.pct++;
+    if (job.paused || job.pct >= 100) {
+      finishDemoTransfer(job, job.paused ? '等待超时' : '已送达 · SHA-256 已校验');
+      if (['activity','ws:' + job.id].includes(state.page)) render();
+      else renderSide();
+      continue;
+    }
+    const row = document.querySelector(`[data-job="${job.key}"]`);
+    if (!row) continue;
+    row.querySelector('.bar i').style.width = job.pct + '%';
+    row.querySelector('.nums b, [data-pct]').textContent = job.pct + '%';
+    if (job.pct >= 50) row.querySelector('[role=status]').textContent = '正在校验…';
+  }
 }
 document.addEventListener('click', (e) => {
   const ctxBtn = e.target.closest('[data-ctx]');

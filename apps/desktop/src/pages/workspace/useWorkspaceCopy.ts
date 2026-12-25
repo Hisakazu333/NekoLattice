@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import { submitCopy, useCopyPicker, useWorkspaceTasks } from "../../context/workspaceTasks";
 import { useAppContext } from "../../context/AppContext";
+import { normalizeLocale, readInitialLocale, translate } from "../../i18n";
 import type { ToastOptions } from "../../shell/nav";
 import { canDownload, copyAction, liveCopy } from "./copy";
 import type { RemoteDirectory, RemoteEntry, Translate } from "./types";
@@ -27,7 +28,7 @@ interface Options {
 export function useWorkspaceCopy(opts: Options) {
   const { deviceId, deviceName, fingerprint, rootLabel, dir, dirtyPath, blocked, online,
     mutating, writing, tRef, toast, refresh } = opts;
-  const { refreshTransfers } = useAppContext();
+  const { refreshTransfers, setError } = useAppContext();
   const tasks = useWorkspaceTasks().filter(task =>
     task.device_id === deviceId && task.grant_id === opts.grantId && liveCopy(task));
   const picking = useCopyPicker();
@@ -36,6 +37,12 @@ export function useWorkspaceCopy(opts: Options) {
     view.current = opts;
     return () => { view.current = null; };
   }, [opts]);
+
+  // A transfer can finish after this page unmounted and the user switched
+  // languages. Read the current document locale at notification time.
+  const notifyText: Translate = (key, vars) => view.current
+    ? tRef.current(key, vars)
+    : translate(normalizeLocale(document.documentElement.lang) ?? readInitialLocale(), key, vars);
 
   const copyDisabled = !opts.grantId || !online || !dir || !rootLabel || !fingerprint || blocked || picking;
   const downloadAllowed = (entry: RemoteEntry) =>
@@ -53,7 +60,7 @@ export function useWorkspaceCopy(opts: Options) {
         fingerprint, root_label: rootLabel, title, action: copyAction(dir.path, entry)
       });
       if (!name) return;
-      toast(tRef.current(entry ? "已下载「{name}」" : "已上传「{name}」", { name }));
+      toast(notifyText(entry ? "已下载「{name}」" : "已上传「{name}」", { name }));
       // Never navigate back to an old directory, replace a draft or refresh a new grant.
       const current = view.current;
       if (!entry && current?.online && current.deviceId === deviceId && current.grantId === opts.grantId
@@ -62,9 +69,9 @@ export function useWorkspaceCopy(opts: Options) {
       }
     } catch (cause) {
       const message = errText(cause);
-      toast(tRef.current(message), message === "传输已取消" ? { icon: "info" } : { tone: "error", icon: "alert" });
+      toast(notifyText(message), message === "传输已取消" ? { icon: "info" } : { tone: "error", icon: "alert" });
     } finally {
-      void refreshTransfers();
+      void refreshTransfers().catch(error => setError(errText(error)));
     }
   };
   return { copy, tasks, copyDisabled, downloadAllowed };

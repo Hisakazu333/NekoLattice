@@ -153,6 +153,8 @@ For each action, including upload chunks, the target checks the grant, current p
 
 The terminal is off by default. Each new session needs an independent approval on the target and a working local container engine with the pinned image. The PTY runs a non-root Alpine shell without host mounts, external networking or host shell fallback. Never give untrusted users control of the [Docker daemon](https://docs.docker.com/engine/security/). The daemon, kernel and image remain trusted dependencies. Disconnecting, removing trust, revoking the grant, changing the folder, disabling sharing or timing out ends the session. File permissions remain relevant even for an approved terminal.
 
+Workspace copies keep file handles and hash state in the initiating process. After a lost acknowledgement the target only returns a checkpoint for the same grant, staging directory and payload. The sender checks the offset and SHA-256 prefix before retrying. An uncertain final commit requires a matching destination and digest. Old peers without upload checkpoints do not receive blind write retries. Transfer history omits upload source paths and cannot replay uploads as ordinary sends. Successful downloads record their destination directory without opting into text auto-copy.
+
 See the [workspace contract and acceptance procedure](REMOTE_WORKSPACE.md) for data retention, crash behavior, setup and outstanding [#296](https://github.com/Hisakazu333/NekoLattice/issues/296) and [#297](https://github.com/Hisakazu333/NekoLattice/issues/297) coverage.
 
 ## Overwrite Policy
