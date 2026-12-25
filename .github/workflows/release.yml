@@ -138,6 +138,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Checkout (for release notes file)
+        uses: actions/checkout@v4
+
       - name: Download macOS DMG (Apple Silicon)
         uses: actions/download-artifact@v4
         with:
@@ -162,9 +165,6 @@ jobs:
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      - name: Checkout (for release notes file)
-        uses: actions/checkout@v4
-
       - name: Pick release notes
         run: |
           TAG="${GITHUB_REF_NAME#v}"
@@ -180,6 +180,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           body_path: RELEASE_NOTES.md
+          fail_on_unmatched_files: true
           files: |
             dist/NekoLattice_*_aarch64.dmg
             dist/NekoLattice_*_x64.dmg
