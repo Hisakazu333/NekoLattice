@@ -9,9 +9,10 @@ use nekolattice_protocol::{DeviceIdentity, MessageKind, SignedSessionIdentityBin
 use crate::device_identity::LocalDeviceIdentity;
 use crate::trusted_devices::TrustedDeviceRecord;
 
-use super::runtime::RemoteAccessRuntime;
 use super::session::AuthenticatedSession;
-use super::types::RemoteAccessRequest;
+use super::workspace_peer;
+use nekolattice_protocol::workspace::WorkspaceCall;
+use nekolattice_service::workspace::RemoteAccessRuntime;
 
 const MAX_REMOTE_ACCESS_CONNECTIONS: usize = 8;
 const REMOTE_ACCESS_IO_TIMEOUT: Duration = Duration::from_secs(15);
@@ -66,7 +67,7 @@ pub fn start_remote_access_listener(
         .spawn(move || {
             accept_remote_access_connections(
                 listener,
-                &thread_stop,
+                thread_stop,
                 runtime,
                 local_device_identity,
                 trusted_devices,
@@ -82,28 +83,30 @@ pub fn start_remote_access_listener(
 
 fn accept_remote_access_connections(
     listener: TcpListener,
-    stop: &AtomicBool,
+    stop: Arc<AtomicBool>,
     runtime: Arc<Mutex<RemoteAccessRuntime>>,
     local_device_identity: LocalDeviceIdentity,
     trusted_devices: Arc<Mutex<Vec<TrustedDeviceRecord>>>,
 ) {
     let active_connections = Arc::new(AtomicUsize::new(0));
     let mut last_trust_prune = Instant::now();
+    let mut recent = None::<Instant>;
     while !stop.load(Ordering::Acquire) {
         if last_trust_prune.elapsed() >= Duration::from_secs(2) {
             if let Ok(trusted_devices) = trusted_devices.lock() {
-                let trusted_ids = trusted_devices
+                let peers = trusted_devices
                     .iter()
-                    .map(|record| record.device_id.clone())
+                    .map(workspace_peer)
                     .collect::<Vec<_>>();
                 if let Ok(mut runtime) = runtime.lock() {
-                    runtime.prune_untrusted_peers(&trusted_ids);
+                    runtime.prune_untrusted_peers(&peers);
                 }
             }
             last_trust_prune = Instant::now();
         }
         match listener.accept() {
             Ok((stream, _)) => {
+                recent = Some(Instant::now());
                 if active_connections.fetch_add(1, Ordering::AcqRel)
                     >= MAX_REMOTE_ACCESS_CONNECTIONS
                 {
@@ -115,6 +118,7 @@ fn accept_remote_access_connections(
                 let trusted_devices = trusted_devices.clone();
                 let failed_spawn_counter = active_connections.clone();
                 let connection_counter = active_connections.clone();
+                let stopped = stop.clone();
                 let spawn_result = thread::Builder::new()
                     .name("nekodrop-remote-request".to_string())
                     .spawn(move || {
@@ -124,6 +128,7 @@ fn accept_remote_access_connections(
                             &runtime,
                             &local_device_identity,
                             &trusted_devices,
+                            &stopped,
                         );
                     });
                 if spawn_result.is_err() {
@@ -131,7 +136,10 @@ fn accept_remote_access_connections(
                 }
             }
             Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
-                thread::sleep(Duration::from_millis(100));
+                // A terminal key and its echo each use a request. Keep the
+                // listener responsive during a burst, then return to idle.
+                let active = recent.is_some_and(|last| last.elapsed() < Duration::from_secs(2));
+                thread::sleep(Duration::from_millis(if active { 12 } else { 100 }));
             }
             Err(error) => {
                 eprintln!("nekodrop: remote access listener failed: {error}");
@@ -154,6 +162,7 @@ fn handle_remote_access_request(
     runtime: &Arc<Mutex<RemoteAccessRuntime>>,
     local_device_identity: &LocalDeviceIdentity,
     trusted_devices: &Arc<Mutex<Vec<TrustedDeviceRecord>>>,
+    stopped: &AtomicBool,
 ) -> Result<(), String> {
     // 非阻塞监听接受的连接在 macOS/BSD 上会继承非阻塞标志，这里改回阻塞 + 超时。
     stream
@@ -169,42 +178,43 @@ fn handle_remote_access_request(
         .set_write_timeout(Some(REMOTE_ACCESS_IO_TIMEOUT))
         .map_err(|error| error.to_string())?;
     let local_identity = local_device_identity.public_identity();
-    let trusted_devices_for_handshake = trusted_devices.clone();
+    let mut authenticated = None;
     let sign_identity = local_device_identity.clone();
     let (mut session, peer_identity) = AuthenticatedSession::accept_responder(
         &mut stream,
         &local_identity,
         move |binding| sign_identity.sign_session_identity_binding(binding),
-        move |identity, binding| {
-            let records = trusted_devices_for_handshake
-                .lock()
-                .map_err(|error| error.to_string())?;
-            verify_trusted_peer(&records, identity, binding)
+        |identity, binding| {
+            let records = trusted_devices.lock().map_err(|error| error.to_string())?;
+            verify_trusted_peer(&records, identity, binding)?;
+            authenticated = records
+                .iter()
+                .find(|record| record.device_id == identity.device_id)
+                .map(workspace_peer);
+            Ok(())
         },
     )?;
-    let request: RemoteAccessRequest =
+    let request: WorkspaceCall =
         session.read_payload_once(&mut stream, MessageKind::AgentCommand)?;
-    verify_current_trust(trusted_devices, &peer_identity)?;
-    let response = runtime
-        .lock()
-        .map_err(|error| error.to_string())?
-        .handle(&peer_identity.device_id, request);
+    // Revalidate the signed key, device and pairing generation under the same lock
+    // as dispatch. A handshake left in flight across unpair/stop cannot resume.
+    let response = {
+        let records = trusted_devices.lock().map_err(|error| error.to_string())?;
+        let record = records
+            .iter()
+            .find(|record| record.device_id == peer_identity.device_id)
+            .ok_or("远程设备已从可信设备列表移除")?;
+        let peer = workspace_peer(record);
+        if !authenticated.is_some_and(|p| p.matches(&peer)) {
+            return Err("远程设备的身份密钥与当前可信记录不一致".into());
+        }
+        let mut runtime = runtime.lock().map_err(|error| error.to_string())?;
+        if stopped.load(Ordering::Acquire) {
+            return Err("目标电脑未开启远程工作区".into());
+        }
+        runtime.handle(&peer, request)
+    };
     session.write_payload(&mut stream, MessageKind::AgentResult, &response)
-}
-
-fn verify_current_trust(
-    trusted_devices: &Arc<Mutex<Vec<TrustedDeviceRecord>>>,
-    identity: &DeviceIdentity,
-) -> Result<(), String> {
-    let records = trusted_devices.lock().map_err(|error| error.to_string())?;
-    let record = records
-        .iter()
-        .find(|record| record.device_id == identity.device_id)
-        .ok_or_else(|| "远程设备已从可信设备列表移除".to_string())?;
-    if record.public_key_fingerprint != identity.public_key_fingerprint {
-        return Err("远程设备的身份密钥与当前可信记录不一致".to_string());
-    }
-    Ok(())
 }
 
 fn verify_trusted_peer(

@@ -1,5 +1,11 @@
-@import "tailwindcss";
-@import "./styles/theme.css";
-@import "./styles/controls.css";
-@import "./styles/workspace.css";
-@import "./styles/transfer.css";
+/* 界面样式照 docs/prototypes/desktop-panel-a.html（方向 A）原样移植，不叠 Tailwind 的基础重置，
+   避免它把行内图标改成块级、或者和原型类名（ring、grow）撞车。 */
+@import "./styles/lattice/tokens.css";
+@import "./styles/lattice/shell.css";
+@import "./styles/lattice/pages.css";
+@import "./styles/lattice/groups.css";
+@import "./styles/lattice/panels.css";
+@import "./styles/lattice/overlays.css";
+@import "./styles/lattice/guide.css";
+@import "./styles/lattice/access.css";
+@import "./styles/lattice/motion.css";

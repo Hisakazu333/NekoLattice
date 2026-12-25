@@ -95,6 +95,8 @@ fn current_utc_timestamp_uses_utc_iso_8601_shape() {
 #[test]
 fn pending_receive_offer_dto_includes_resume_summary() {
     let offer = PendingReceiveOffer {
+        security_mode: TransferSecurityMode::LegacyPlain,
+        decision_id: next_decision_id(),
         transfer_id: "transfer-a".to_string(),
         root_name: "drop".to_string(),
         file_count: 2,
@@ -114,6 +116,7 @@ fn pending_receive_offer_dto_includes_resume_summary() {
 
     let dto = pending_offer_to_dto(&offer);
 
+    assert_eq!(dto.security_mode, "legacy_plain");
     let summary = dto
         .resume_summary
         .expect("resume summary should be present");
@@ -126,6 +129,8 @@ fn pending_receive_offer_dto_includes_resume_summary() {
 #[test]
 fn pending_receive_offer_dto_limits_file_preview_for_large_folders() {
     let offer = PendingReceiveOffer {
+        security_mode: TransferSecurityMode::LegacyPlain,
+        decision_id: next_decision_id(),
         transfer_id: "transfer-a".to_string(),
         root_name: "drop".to_string(),
         file_count: 100,

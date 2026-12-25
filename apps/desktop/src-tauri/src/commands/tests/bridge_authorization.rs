@@ -386,10 +386,19 @@ fn confirmed_runtime_authorization_allows_future_mutating_request() {
         1_000,
     )
     .unwrap();
+    let id = runtime
+        .pending_authorization
+        .lock()
+        .unwrap()
+        .as_ref()
+        .unwrap()
+        .decision_id;
     let authorization = confirm_local_bridge_runtime_authorization_at(
         &runtime,
+        id,
         auth_response.authorization_code.as_deref().unwrap(),
         1_500,
+        |_| Ok(()),
     )
     .unwrap();
     let response = handle_local_bridge_request_with_runtime_at(

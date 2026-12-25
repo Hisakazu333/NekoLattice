@@ -1,300 +1,54 @@
-# NekoLattice Architecture
+# How a transfer works
 
-This document is the map for the current repository. For feature status, use
-[STATUS.md](../product/STATUS.md). For contribution boundaries, use [MODULES.md](MODULES.md).
+When you drop a folder on a paired device, the sender builds a manifest and asks the receiver to accept it. On the default encrypted path, the sender reports success only after the receiver confirms that it verified the files.
 
-NekoLattice is the desktop product. NekoLattice Core is the protocol layer being grown
-inside this repository until it has more than one stable integration target.
+## From a drop to an offer
 
-## Current Shape
+1. The [React desktop](../../apps/desktop/src/) resolves the drop target and asks the Tauri host to send the selected paths. The file contents stay outside the webview.
+2. The [target resolver](../../apps/desktop/src-tauri/src/commands/transfer_targets.rs) looks up the trusted record. An address from discovery tells the host where to connect. The authenticated peer must match the saved identity. A one-time code takes a separate path and does not create trust.
+3. The [service](../../crates/nekolattice-service/src/transfer_plan.rs) asks [storage](../../crates/nekolattice-storage/src/manifest_builder.rs) to enumerate the sources and hash them. The plan pairs local source paths with relative manifest paths. Only the manifest paths go on the wire.
+4. The [network crate](../../crates/nekolattice-network/src/) opens a TCP or iroh stream. Both peers negotiate a session. The sender offers the manifest and waits for a decision before sending any file contents.
 
-```text
-apps/desktop
-  React UI and Tauri desktop shell
-
-apps/desktop/src-tauri
-  Tauri commands, app state, desktop lifecycle, platform integration
-
-crates/nekolattice-service
-  Product workflows: send, receive, pairing, history, bundle staging reports
-
-crates/nekolattice-network
-  Discovery, connection code, TCP transport, file frames, session wire helpers
-
-crates/nekolattice-storage
-  Manifest building, checksum, safe receive paths, partial/resume, bundle staging
-
-crates/nekolattice-core
-  Device, pairing, transfer, manifest, config, shared errors
-
-crates/nekolattice-protocol
-  Envelope, identity, encrypted session model, replay window, bundle and bridge JSON models
+```mermaid
+sequenceDiagram
+    participant S as Sending desktop
+    participant R as Receiving desktop
+    participant D as Receiver storage
+    S->>R: Session and identity exchange
+    S->>R: Offer with relative paths, sizes and hashes
+    R->>D: Check partial files and free space
+    D-->>R: Existing bytes and available space
+    alt Receiver accepts
+        R-->>S: Accept with resume offsets
+        S->>R: Remaining file data
+        R->>D: Write, verify and publish
+        D-->>R: Verified files or error
+        R-->>S: transfer.complete with verification result
+    else Receiver declines
+        R-->>S: Decline
+    end
 ```
 
-The dependency direction should stay one way:
+## What the receiver trusts
 
-```text
-desktop UI
-  -> Tauri commands
-  -> nekolattice-service
-  -> nekolattice-network / nekolattice-storage / nekolattice-core
-  -> nekolattice-protocol
-```
+The [desktop receive handler](../../apps/desktop/src-tauri/src/commands/receive_connection.rs) supplies identity checks, receive policy and user decisions to the service. A request to accept a file is tied to one pending offer. A late response cannot approve the next sender.
 
-`nekolattice-protocol` must stay free of Tauri, React, sockets, local filesystem
-rules, and NekoLattice UI state.
+A signed identity and a trusted device are distinct. The signature authenticates the peer’s key. Pairing records which key the user chose to trust. Automatic acceptance requires both checks and the receiver’s explicit policy.
 
-## Architecture Health
+The compatibility reader can still handle an older plaintext offer. It requires manual approval and rejects attempts to use an already paired device ID. It does not refresh trusted-device records or stage a bundle. See [security](SECURITY.md) and the [wire reference](PROTOCOL.md).
 
-The repository is not treated as a rewrite target. The current layering is
-usable, tests exist across the protocol, network, storage, service, and desktop
-surfaces, and the main flows are still understandable. The risk is different:
-several files became catch-all implementation points during fast iteration.
+## Interrupted transfers
 
-Current hotspots:
+The receiver checks existing files and `.nekodrop-part` data before deciding how much space it needs. The sender uses the returned offsets and reports progress from that point. Storage checks the final digest before publishing a file. Cancelling a receive stops that transfer and leaves the listener available.
 
-```text
-apps/desktop/src-tauri/src/commands/mod.rs
-apps/desktop/src/App.tsx
-apps/desktop/src/styles.css
-```
+An ordinary queued send can survive a restart. A [workspace copy](../../crates/nekolattice-service/src/workspace/copy.rs) keeps open handles, its grant and verification state in the initiating process. Both appear in **In progress**, but they have different recovery rules. A workspace upload never becomes an ordinary resend just because it appears in history.
 
-These files can still receive small fixes, but new feature work should not make
-them larger by default. When a change adds another workflow, command group,
-view, or protocol domain, split the target first or as part of the same PR.
+## After a file arrives
 
-Preferred next splits:
+Ordinary files stay in the receive directory. A matching [bundle](BUNDLE_SPEC.md) also goes through validation and a trust check before it can be staged. Import writes to the local import area and records a receipt. A failure to stage or import does not imply a failed network transfer.
 
-```text
-apps/desktop/src-tauri/src/commands/
-  mod.rs
-  transfer.rs
-  devices.rs
-  bundles.rs
-  bridge.rs
-  settings.rs
-  security.rs
+A local application can use the [Local Bridge](ADAPTER_SPEC.md) to request a transfer or an import. The host checks scopes, queues the action and records the outcome. A queue acknowledgement means the request was accepted for processing. The caller checks the result separately.
 
-apps/desktop/src/views/
-  OverviewView.tsx
-  SendView.tsx
-  ReceiveView.tsx
-  DevicesView.tsx
-  TransfersView.tsx
-  SettingsView.tsx
+## Where to work
 
-apps/desktop/src/styles/
-  base.css
-  layout.css
-  views.css
-  components.css
-```
-
-`crates/nekolattice-protocol/src/` is already split by contract: `envelope`,
-`errors`, `identity`, `pairing`, `device_keys`, `session_handshake`,
-`session_transcript`, `session_identity`, `session_keys`, `session_payload`,
-`session_traffic`, `transfer`, `bundle`, `bridge_request` and `bridge_event`.
-`lib.rs` only holds constants and re-exports, so `nekolattice_protocol::X` paths
-stay stable. New protocol domains get their own module next to these.
-
-Do not split just to move code around. Split when the new boundary makes the
-next feature smaller, gives tests a clearer target, or keeps product code out of
-protocol code.
-
-## Runtime Services
-
-The desktop app starts these runtime pieces from the Tauri side:
-
-```text
-App config
-Device identity
-Discovery advertisement and scan
-Receive listener
-Pairing state
-Transfer history
-Trusted device store
-Desktop snapshot refresh
-Tray/window integration
-Local bridge localhost runtime
-Local bridge pending-action worker
-```
-
-The React side renders state and calls commands. It does not scan folders,
-hash files, open sockets, parse protocol frames, or decide trust policy.
-
-## Main Data Flows
-
-### Plain Compatibility Transfer
-
-This path exists for compatibility and tests.
-
-```text
-sender selects files
-  -> storage builds manifest
-  -> service builds transfer offer
-  -> network sends plain file offer
-  -> receiver accepts or declines
-  -> network sends legacy file frames
-  -> storage writes partial files and finalizes after SHA-256
-```
-
-Do not expand this path for new security-sensitive features.
-
-### Encrypted Session Transfer
-
-This is the desktop mainline after the session work.
-
-```text
-sender selects files
-  -> storage builds manifest
-  -> session.hello / session.ready
-  -> X25519 + HKDF-SHA256 session keys
-  -> file.offer / file.accept / file.decline inside encrypted session.control
-  -> replay window validates control counters
-  -> file payload is sent as encrypted file frames
-  -> storage writes partial files and finalizes after SHA-256
-```
-
-Encrypted file frame AAD binds transfer id, manifest path, offset, plain size,
-traffic kind, direction, counter, nonce, and cipher. The receive side exposes a
-streaming reader that decrypts frames as storage reads, so it does not need a
-full single-file plaintext buffer.
-
-After `session.ready`, both sides exchange signed `session.identity` bindings.
-The desktop identity store persists an Ed25519 signing seed, verifies the peer
-binding, and pins authenticated trusted sessions to the public key saved in the
-trusted-device record. Manual connection-code transfers can still authenticate a
-session without becoming trusted devices.
-
-This is not yet a complete device-management system. Key rotation, OS keychain
-storage, and cross-platform identity policy still need separate work.
-
-### Bundle Staging
-
-Bundles are upper-layer data packages for things like skills, sessions,
-workspace fragments, agent profiles, and config snapshots.
-
-```text
-selected bundle directory
-  -> storage validates bundle.json / checksums.json / permissions.json
-  -> service sends it through the normal transfer path
-  -> receiver detects valid bundle structure
-  -> storage saves to application staging
-  -> UI shows save/import state
-  -> manual import writes into NekoLattice local import storage
-  -> upper-layer adapter can import into its own app later
-```
-
-Bundle staging must not silently modify another application's config. Import is
-a separate user or upper-layer decision. Current desktop import uses a temporary
-directory and refuses same-name conflicts instead of overwriting.
-
-### Local Bridge
-
-Local Bridge is the loopback API for desktop apps or plugins that want to use
-NekoLattice Core without implementing the network protocol themselves.
-
-Current repository status:
-
-```text
-local app request JSON
-  -> LocalBridgeRequest model in nekolattice-protocol
-  -> localhost POST /bridge/request bound to 127.0.0.1
-  -> scoped authorization with short confirmation code
-  -> read-only snapshots or queued mutating actions
-  -> worker executes authorized bundle.send / bundle.import
-  -> events.poll returns transfer, bundle, and action lifecycle events
-```
-
-The bridge is not a LAN API. It must stay loopback-only, scoped, revocable, and
-careful about paths. Bridge responses and events must not expose local
-`bundle_root` values to ordinary clients.
-
-## Transport Boundary
-
-Current stable transport:
-
-- LAN TCP for desktop transfers
-- mDNS / DNS-SD for discovery
-- connection code and `IP:port` fallback
-
-Second transport (integrated):
-
-- iroh: QUIC + NAT traversal + optional n0 public relay
-  (`crates/nekolattice-network/src/iroh_transport.rs`). Desktop receiving can be
-  switched `off` / `direct` / `relay` in Settings, and the sidecar exposes
-  `receive-iroh`. iroh bidirectional streams are bridged into a synchronous
-  `TcpStream`, so the existing session, file-frame, and bundle stack runs
-  unchanged. LAN TCP remains the default mainline.
-- Not implemented: a self-hosted relay server (relay mode uses the n0 public
-  relays, and connection metadata is visible to the relay).
-
-Future transports must sit under the same NekoLattice Core session, file frame, and
-bundle semantics. They should not create a second product-specific protocol.
-
-## Safety Boundaries
-
-NekoLattice currently enforces these boundaries:
-
-- incoming transfers require confirmation
-- untrusted nearby devices cannot silently send files
-- trusted-device sends are checked by device id and fingerprint
-- received paths are normalized and kept inside the receive directory
-- SHA-256 verifies completed files
-- encrypted session control frames use replay windows
-- encrypted session file frames bind metadata into AAD
-- bundle import is not automatic
-
-Known gaps:
-
-- key rotation and OS-level private-key protection are not implemented
-- legacy plain transfer compatibility still needs a retirement or migration policy
-- upper-layer adapters do not yet perform real app import/export
-- local bridge has short polling, but not a long-lived event stream
-- iroh is integrated as a second transport (direct or n0-relay mode); a
-  self-hosted relay server and transports beyond iroh are not implemented
-- mobile and Agent command channels are not current product paths
-
-## Where New Work Goes
-
-Use this rule when adding code:
-
-| Work | Place |
-| --- | --- |
-| React view state, page layout, copy | `apps/desktop/src` |
-| Tauri commands, app state, platform glue | `apps/desktop/src-tauri` |
-| Send/receive/pairing workflow | `crates/nekolattice-service` |
-| TCP, discovery, connection code, file frames | `crates/nekolattice-network` |
-| Manifests, checksum, receive paths, staging | `crates/nekolattice-storage` |
-| Device, transfer, config domain models | `crates/nekolattice-core` |
-| Protocol JSON, session frame model, bundle/bridge types | `crates/nekolattice-protocol` |
-
-If a feature is only useful for one third-party application, keep it behind an
-adapter or local bridge layer. NekoLattice Core itself should stay application-neutral.
-
-## When To Stop And Split
-
-Use this rule before adding a new feature:
-
-```text
-If the change only fixes a bug in an existing flow:
-  keep it local.
-
-If the change adds a new command family:
-  create or extend a command module, not the central commands file.
-
-If the change adds a new page state machine:
-  create a view module and keep App.tsx as shell/routing glue.
-
-If the change adds a new protocol object:
-  put protocol types and validation in nekolattice-protocol, then call them from
-  service/network code.
-
-If the change adds third-party app behavior:
-  model it as bundle/adapter/local-bridge behavior, not as a hard-coded product
-  path in NekoLattice Core.
-```
-
-The goal is not a perfect folder tree. The goal is that a contributor can open
-one feature area, understand the owning module, run the relevant tests, and make
-a change without touching unrelated product flows.
+[Module index](MODULES.md) lists code and tests by feature. [Development](DEVELOPMENT.md) includes a loopback exercise. The [desktop application](modules/NEKODROP.md), [discovery notes](modules/DISCOVERY_AND_TRANSPORT.md) and [Rust APIs](modules/NEKOLINK.md) cover their respective entry points.

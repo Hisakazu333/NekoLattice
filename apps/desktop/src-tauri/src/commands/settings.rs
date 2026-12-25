@@ -1,27 +1,90 @@
 use super::*;
 
 #[tauri::command(async)]
-pub fn select_send_files() -> Result<Vec<String>, String> {
-    choose_paths(PathDialogKind::Files)
+pub fn get_app_snapshot(state: State<'_, AppState>) -> Result<AppSnapshot, String> {
+    let config = state.config.lock().map_err(|error| error.to_string())?;
+    let identity = state.device_identity.public_identity();
+    let default_dir = default_receive_dir();
+    Ok(AppSnapshot {
+        device_name: config.device_name.clone(),
+        receive_dir: config.receive_dir.clone(),
+        receive_dir_is_default: expand_home_dir(&config.receive_dir) == default_dir,
+        default_receive_dir: default_dir.display().to_string(),
+        receive_port: config.receive_port,
+        receive_policy: receive_policy_label(config.receive_policy).to_string(),
+        send_limit_kbps: config.send_limit_kbps,
+        history_retention_days: config.history_retention_days,
+        history_limit: crate::transfer_history::TRANSFER_HISTORY_LIMIT,
+        organize_receive_by_device: config.organize_receive_by_device,
+        iroh_receive_mode: config.iroh_receive_mode.as_str().to_string(),
+        discovery_enabled: config.discovery_enabled,
+        tray_enabled: config.tray_enabled,
+        device_identity: device_identity_to_dto(&identity),
+    })
 }
 
 #[tauri::command(async)]
-pub fn select_send_folders() -> Result<Vec<String>, String> {
-    choose_paths(PathDialogKind::Folders)
+pub fn set_history_retention(state: State<'_, AppState>, days: u16) -> Result<(), String> {
+    let days = match days {
+        0 => None,
+        30 | 90 => Some(days),
+        _ => return Err("不支持的记录保留期".into()),
+    };
+    let mut config = state.config.lock().map_err(|error| error.to_string())?;
+    let mut next = config.clone();
+    next.history_retention_days = days;
+    save_app_config(&next)?;
+    *config = next;
+    Ok(())
 }
 
 #[tauri::command(async)]
-pub fn select_manual_bundle_source_dir() -> Result<Option<String>, String> {
-    Ok(choose_paths(PathDialogKind::BundleSourceFolder)?
-        .into_iter()
-        .next())
+pub fn select_send_files(title: Option<String>) -> Result<Vec<String>, String> {
+    choose_paths(PathDialogKind::Files, title.as_deref())
 }
 
 #[tauri::command(async)]
-pub fn select_receive_dir() -> Result<Option<String>, String> {
-    Ok(choose_paths(PathDialogKind::SingleFolder)?
-        .into_iter()
-        .next())
+pub fn select_send_folders(title: Option<String>) -> Result<Vec<String>, String> {
+    choose_paths(PathDialogKind::Folders, title.as_deref())
+}
+
+#[tauri::command(async)]
+pub fn select_manual_bundle_source_dir(title: Option<String>) -> Result<Option<String>, String> {
+    Ok(
+        choose_paths(PathDialogKind::BundleSourceFolder, title.as_deref())?
+            .into_iter()
+            .next(),
+    )
+}
+
+/// 选择窗口从现在的保存位置打开（还没建出来就从它上一级打开）。
+#[tauri::command(async)]
+pub fn select_receive_dir(
+    state: State<'_, AppState>,
+    title: Option<String>,
+) -> Result<Option<String>, String> {
+    let current = state
+        .config
+        .lock()
+        .map(|config| expand_home_dir(&config.receive_dir))
+        .unwrap_or_else(|_| default_receive_dir());
+    Ok(choose_paths_from(
+        PathDialogKind::ReceiveFolder,
+        title.as_deref(),
+        Some(&current),
+    )?
+    .into_iter()
+    .next())
+}
+
+/// 改回 NekoLattice 自己的收件文件夹，不存在就建好；返回展开后的路径。
+#[tauri::command(async)]
+pub fn use_default_receive_dir(state: State<'_, AppState>) -> Result<String, String> {
+    let path = default_receive_dir();
+    fs::create_dir_all(&path)
+        .map_err(|error| format!("无法创建接收目录 {}: {error}", path.display()))?;
+    persist_receive_dir_path(&state, &path)?;
+    Ok(path.display().to_string())
 }
 
 #[tauri::command(async)]
@@ -59,6 +122,21 @@ pub fn set_organize_receive_by_device(
     }
     let mut next_config = config.clone();
     next_config.organize_receive_by_device = enabled;
+    save_app_config(&next_config)?;
+    *config = next_config;
+    Ok(())
+}
+
+/// 让附近的设备发现这台电脑（局域网 mDNS 广播）。关掉后发现服务停止广播，
+/// 这台电脑仍能看到别人，已配对的设备也还能按记住的地址发过来。
+#[tauri::command(async)]
+pub fn set_discovery_enabled(state: State<'_, AppState>, enabled: bool) -> Result<(), String> {
+    let mut config = state.config.lock().map_err(|error| error.to_string())?;
+    if config.discovery_enabled == enabled {
+        return Ok(());
+    }
+    let mut next_config = config.clone();
+    next_config.discovery_enabled = enabled;
     save_app_config(&next_config)?;
     *config = next_config;
     Ok(())

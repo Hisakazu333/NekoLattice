@@ -94,6 +94,9 @@ pub(super) fn resume_plan_from_offer(
 pub(super) fn resume_files_from_plan(plan: &ResumePlan) -> NekoDropResult<Vec<TransferResumeFile>> {
     plan.files
         .iter()
+        // A completed empty file has no prefix to skip. The v1 wire requires
+        // a strictly positive offset, so verify that file locally instead.
+        .filter(|file| file.received_bytes != 0)
         .map(|file| {
             TransferResumeFile::new(file.path.clone(), file.received_bytes).map_err(|error| {
                 NekoDropError::Network(format!("{:?}: {}", error.code, error.message))

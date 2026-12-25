@@ -1,10 +1,65 @@
 use super::*;
+use nekolattice_core::RemoteAccessHostConfig;
+use nekolattice_protocol::workspace::{AccessLevel, WorkspaceCall};
+use nekolattice_service::workspace::*;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 static NEXT_TEST_DIRECTORY: AtomicU64 = AtomicU64::new(1);
-const PEER: &str = "peer-device";
+fn peer() -> Peer {
+    Peer {
+        device_id: "peer-device".into(),
+        name: "peer".into(),
+        public_key: "key".into(),
+        fingerprint: "pin".into(),
+        paired_at_ms: 1,
+    }
+}
+
+fn allow(runtime: &mut RemoteAccessRuntime) {
+    runtime
+        .decide(
+            Decision::Grant {
+                epoch: runtime.permissions().epoch,
+                device_id: peer().device_id,
+                fingerprint: peer().fingerprint,
+                paired_at_ms: 1,
+                previous: None,
+                request_id: None,
+                level: AccessLevel::Read,
+                lifetime: Lifetime::Session,
+                pick_subfolder: false,
+            },
+            &[peer()],
+            None,
+        )
+        .unwrap();
+}
+
+fn send(runtime: &mut RemoteAccessRuntime, request: RemoteAccessRequest) -> RemoteAccessResponse {
+    let grant_id = runtime.permissions().grants.first().map(|g| g.id.clone());
+    runtime.handle(&peer(), WorkspaceCall::WorkspaceV2 { grant_id, request })
+}
+
+fn approve(runtime: &mut RemoteAccessRuntime) -> String {
+    let RemoteAccessResponse::Pending(receipt) = send(runtime, start_terminal()) else {
+        panic!("one-time prompt required")
+    };
+    assert_eq!(runtime.terminal_count(), 0);
+    let grant_id = runtime.permissions().grants[0].id.clone();
+    runtime
+        .decide(
+            Decision::ApproveTerminal {
+                request_id: receipt.request_id,
+                grant_id,
+            },
+            &[peer()],
+            None,
+        )
+        .unwrap();
+    runtime.permissions().sessions[0].session_id.clone()
+}
 
 struct TestDirectory(PathBuf);
 
@@ -63,7 +118,7 @@ fn new_runtime_refuses_every_request_until_enabled() {
     let shared = TestDirectory::new("disabled");
     let mut runtime = RemoteAccessRuntime::new();
     assert_eq!(
-        error_message(runtime.handle(PEER, RemoteAccessRequest::GetWorkspace)),
+        error_message(send(&mut runtime, RemoteAccessRequest::GetWorkspace)),
         REMOTE_ACCESS_DISABLED_MESSAGE
     );
 
@@ -75,7 +130,7 @@ fn new_runtime_refuses_every_request_until_enabled() {
         start_terminal(),
     ] {
         assert_eq!(
-            error_message(runtime.handle(PEER, request)),
+            error_message(send(&mut runtime, request)),
             REMOTE_ACCESS_DISABLED_MESSAGE
         );
     }
@@ -99,7 +154,7 @@ fn enabled_runtime_without_shared_root_has_no_home_fallback() {
         },
     ] {
         assert_eq!(
-            error_message(runtime.handle(PEER, request)),
+            error_message(send(&mut runtime, request)),
             SHARED_ROOT_MISSING_MESSAGE
         );
     }
@@ -111,12 +166,15 @@ fn requests_stay_inside_the_target_chosen_shared_root() {
     fs::write(shared.0.join("notes.txt"), "hello").unwrap();
     let mut runtime = RemoteAccessRuntime::new();
     runtime.configure(&config(true, Some(shared.path()), false));
+    allow(&mut runtime);
 
-    match runtime.handle(PEER, RemoteAccessRequest::GetWorkspace) {
+    match send(&mut runtime, RemoteAccessRequest::GetWorkspace) {
         RemoteAccessResponse::WorkspaceOpened {
             root_label,
             current_path,
+            copy_resume,
         } => {
+            assert!(copy_resume);
             assert_eq!(
                 Some(root_label),
                 shared
@@ -128,7 +186,7 @@ fn requests_stay_inside_the_target_chosen_shared_root() {
         }
         other => panic!("expected workspace, got {other:?}"),
     }
-    match runtime.handle(PEER, list(".")) {
+    match send(&mut runtime, list(".")) {
         RemoteAccessResponse::Directory { entries, .. } => {
             assert_eq!(entries.len(), 1);
             assert_eq!(entries[0].name, "notes.txt");
@@ -136,7 +194,7 @@ fn requests_stay_inside_the_target_chosen_shared_root() {
         other => panic!("expected directory, got {other:?}"),
     }
     assert!(matches!(
-        runtime.handle(PEER, list("..")),
+        send(&mut runtime, list("..")),
         RemoteAccessResponse::Error { .. }
     ));
 }
@@ -153,9 +211,10 @@ fn missing_shared_root_is_reported_instead_of_falling_back() {
     let reason = runtime.shared_root_error().expect("open error is recorded");
     assert!(reason.starts_with("共享文件夹不可用"));
     assert_eq!(
-        error_message(runtime.handle(PEER, RemoteAccessRequest::GetWorkspace)),
-        reason
+        error_message(send(&mut runtime, RemoteAccessRequest::GetWorkspace)),
+        SHARED_ROOT_MISSING_MESSAGE
     );
+    assert!(!reason.is_empty());
 }
 
 #[test]
@@ -163,9 +222,10 @@ fn terminal_requires_separate_target_consent() {
     let shared = TestDirectory::new("terminal-off");
     let mut runtime = RemoteAccessRuntime::new();
     runtime.configure(&config(true, Some(shared.path()), false));
+    allow(&mut runtime);
 
     assert_eq!(
-        error_message(runtime.handle(PEER, start_terminal())),
+        error_message(send(&mut runtime, start_terminal())),
         TERMINAL_DISABLED_MESSAGE
     );
     assert_eq!(runtime.terminal_count(), 0);
@@ -177,10 +237,8 @@ fn turning_terminal_or_access_off_closes_open_sessions() {
     let mut runtime = RemoteAccessRuntime::new();
     runtime.configure(&config(true, Some(shared.path()), true));
 
-    let session_id = match runtime.handle(PEER, start_terminal()) {
-        RemoteAccessResponse::TerminalStarted { session_id, .. } => session_id,
-        other => panic!("expected terminal, got {other:?}"),
-    };
+    allow(&mut runtime);
+    let session_id = approve(&mut runtime);
     assert_eq!(runtime.terminal_count(), 1);
 
     runtime.configure(&config(true, Some(shared.path()), false));
@@ -190,15 +248,13 @@ fn turning_terminal_or_access_off_closes_open_sessions() {
         max_chunks: 1,
     };
     assert!(matches!(
-        runtime.handle(PEER, poll),
+        send(&mut runtime, poll),
         RemoteAccessResponse::Error { .. }
     ));
 
     runtime.configure(&config(true, Some(shared.path()), true));
-    assert!(matches!(
-        runtime.handle(PEER, start_terminal()),
-        RemoteAccessResponse::TerminalStarted { .. }
-    ));
+    assert!(!approve(&mut runtime).is_empty());
+    assert_eq!(runtime.terminal_count(), 1);
     runtime.configure(&config(false, Some(shared.path()), true));
     assert_eq!(runtime.terminal_count(), 0);
 }
@@ -214,6 +270,7 @@ fn workspace_response_does_not_reveal_absolute_paths() {
     let response = RemoteAccessResponse::WorkspaceOpened {
         root_label: "Shared".to_string(),
         current_path: ".".to_string(),
+        copy_resume: true,
     };
     let json = serde_json::to_value(&response).unwrap();
     assert!(json.get("root_path").is_none());

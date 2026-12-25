@@ -1,54 +1,47 @@
-# Transfer Test Result Template
+# Desktop transfer results
 
-Copy this template into a dated result file when testing a release candidate.
-Suggested path:
-
-```text
-docs/testing/results/YYYY-MM-DD-<commit>-<tester>.md
-```
+Copy this file to `docs/testing/results/YYYY-MM-DD-commit-tester.md`. Use the [test matrix](LARGE_FILE_TRANSFER_MATRIX.md) for directions, file sizes and release criteria. Record the exact artifact for each run. Replace personal identifiers and private paths with consistent labels before sharing.
 
 ## Build
 
 | Field | Value |
 | --- | --- |
-| Date | |
+| Date and time zone | |
 | Tester | |
-| Branch | |
-| Commit | |
-| macOS DMG path | |
-| macOS DMG SHA-256 | |
-| Windows NSIS path | |
-| Windows NSIS SHA-256 | |
-| Windows MSI path | |
-| Windows MSI SHA-256 | |
+| Branch, tag or release candidate | |
+| Full commit ID | |
+| Clean install or upgrade from version | |
+| macOS DMG filename and SHA-256 | |
+| Windows NSIS filename and SHA-256 | |
+| Windows MSI filename and SHA-256 | |
 
 ## Machines
 
-| Field | macOS | Windows 11 |
+| Field | Mac | Windows 11 PC |
 | --- | --- | --- |
-| Device name | | |
-| OS version | | |
-| CPU architecture | | |
-| App version | | |
-| Local IP | | |
-| Receive directory | | |
-| Receive disk free space | | |
-| Firewall state | | |
-| VPN / proxy / virtual adapters | | |
+| Device label | | |
+| OS version and CPU architecture | | |
+| App version and installer used | | |
+| Local address or redacted subnet label | | |
+| Receive directory and free space | | |
+| Firewall and local network permissions | | |
+| VPN, proxy or virtual adapters | | |
 
 ## Network
 
 | Field | Value |
 | --- | --- |
-| Network type | |
-| Router / hotspot | |
-| Same subnet? | |
-| mDNS available? | |
-| Notes | |
+| Wi-Fi, Ethernet, hotspot or guest network | |
+| Router or hotspot model | |
+| Same subnet | |
+| mDNS discovery available | |
+| Changes between cases | |
 
-## Results
+## Cases
 
-| Case ID | Result | Duration | Throughput | Notes / issue link |
+Use `PASS` for a verified outcome, `FAIL` for an unexpected outcome, `BLOCKED` for a missing prerequisite and `SKIPPED` for a deliberate omission. Explain all non-passing results. Link the source and destination checksums or the corresponding manifest comparison. Record the case-specific installer when switching between NSIS and MSI.
+
+| Case | Result | Duration | MiB/s | Evidence or issue |
 | --- | --- | --- | --- | --- |
 | `P0-001` | | | | |
 | `P0-002` | | | | |
@@ -77,29 +70,22 @@ docs/testing/results/YYYY-MM-DD-<commit>-<tester>.md
 | `P2-007` | | | | |
 | `P2-008` | | | | |
 
-Result values:
+## Failure or blocker
 
-- `PASS`
-- `FAIL`
-- `BLOCKED`
-- `SKIPPED`
+Copy this section for each affected case.
 
-## Failures
+- **Case and direction**
+- **Input and steps**
+- **Expected behavior**
+- **Observed behavior on each machine**
+- **Last confirmed offset and files left on disk**
+- **Redacted log or screenshot**
+- **Issue or pull request**
+- **Recovery or workaround**
 
-For each failed or blocked case, record:
+## Release decision
 
-- Case ID
-- Reproduction steps
-- Expected behavior
-- Actual behavior
-- Logs path
-- Screenshots path
-- Related issue or PR
-- Workaround, if any
-
-## Release Decision
-
-| Gate | Decision | Notes |
+| Candidate | Pass or blocked | Evidence and unresolved cases |
 | --- | --- | --- |
 | Internal test build | | |
 | Public beta | | |

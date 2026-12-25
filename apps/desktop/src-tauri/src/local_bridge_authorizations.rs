@@ -74,7 +74,7 @@ pub(crate) fn save_local_bridge_authorizations_at(
         .collect::<Vec<_>>();
     let json = serde_json::to_string_pretty(&persisted)
         .map_err(|error| format!("无法序列化本机接入授权: {error}"))?;
-    fs::write(path, json)
+    crate::atomic_file::replace_private_file(path, json.as_bytes())
         .map_err(|error| format!("无法写入本机接入授权文件 {}: {error}", path.display()))
 }
 

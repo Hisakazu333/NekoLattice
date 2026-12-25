@@ -1,4 +1,5 @@
 import type { ReceivedBundleDto, ReceiveReportDto } from "./types";
+import { sourceText, type Translate } from "./i18n/index.ts";
 import { formatBytes } from "./transferProgress.ts";
 
 export type BundleImportStatusTone = "ready" | "pending" | "success" | "warning" | "danger" | "muted";
@@ -45,17 +46,18 @@ export function receiveBundleImportHint(bundle: ReceivedBundleDto) {
   return bundleImportStatusView(bundle).detail;
 }
 
-export function bundleImportStatusView(bundle: ReceivedBundleDto): BundleImportStatusView {
+/** detail 里带数字的句子要按界面语言拼，所以从外面传 t；不传就是简体原文 */
+export function bundleImportStatusView(bundle: ReceivedBundleDto, t: Translate = sourceText): BundleImportStatusView {
   const label = bundleStatusLabel(bundle);
   if (bundle.staging_status === "imported") {
-    const skipped = bundle.import_skipped_file_count > 0 ? `跳过 ${bundle.import_skipped_file_count} 个冲突` : null;
-    const strategy = bundle.imported_with_strategy ? ` · ${bundleImportStrategyLabel(bundle.imported_with_strategy)}` : "";
+    const skipped = bundle.import_skipped_file_count > 0 ? t("跳过 {n} 个冲突", { n: bundle.import_skipped_file_count }) : null;
+    const strategy = bundle.imported_with_strategy ? ` · ${t(bundleImportStrategyLabel(bundle.imported_with_strategy))}` : "";
     const receipt = bundle.has_import_receipt
       ? bundle.can_request_rollback
-        ? ` · 可撤回 ${bundle.rollback_file_count} 个`
-        : ` · ${bundleRollbackBlockingLabel(bundle.rollback_blocking_reason)}`
+        ? ` · ${t("可撤回 {n} 个", { n: bundle.rollback_file_count })}`
+        : ` · ${t(bundleRollbackBlockingLabel(bundle.rollback_blocking_reason))}`
       : "";
-    const detail = ["已导入", skipped].filter(Boolean).join(" · ");
+    const detail = [t("已导入"), skipped].filter(Boolean).join(" · ");
     return {
       label,
       detail: `${detail}${strategy}${receipt}`,
@@ -67,7 +69,7 @@ export function bundleImportStatusView(bundle: ReceivedBundleDto): BundleImportS
     return {
       label,
       detail: bundle.rolled_back_file_count > 0
-        ? `已撤回 ${bundle.rolled_back_file_count} 个导入文件`
+        ? t("已撤回 {n} 个导入文件", { n: bundle.rolled_back_file_count })
         : "导入已撤回或不可再次撤回",
       tone: "muted",
       nextAction: "none"
@@ -101,7 +103,7 @@ export function bundleImportStatusView(bundle: ReceivedBundleDto): BundleImportS
     if ((bundle.import_conflict_count ?? 0) > 0) {
       return {
         label,
-        detail: `有 ${bundle.import_conflict_count} 个目标文件已存在，可重命名或跳过冲突`,
+        detail: t("有 {n} 个目标文件已存在，可重命名或跳过冲突", { n: bundle.import_conflict_count }),
         tone: "warning",
         nextAction: "choose_conflict_strategy"
       };

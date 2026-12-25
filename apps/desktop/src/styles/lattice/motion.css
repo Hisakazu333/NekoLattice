@@ -1,0 +1,72 @@
+/* 移植自 docs/prototypes/desktop-panel-a.html（方向 A），类名与取值保持一致。 */
+/* ── 动效：只给「变化」做动画 ──
+   像素图标亮起时沿对角线一格一格点亮；一直闪的只有「正在等」的状态（等应用发来申请、等你授权）。
+   系统或设置里选了「减少动态效果」就全部关掉，状态照样即时变化。 */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes pop { 0% { opacity: 0; transform: scale(.6); } 70% { opacity: 1; transform: scale(1.1); } 100% { transform: none; } }
+@keyframes px-in { from { opacity: 0; } }
+@keyframes px-live { 0%, 100% { opacity: .4; } 35% { opacity: 1; } 60% { opacity: .65; } }
+@keyframes knob-on { from { transform: translateX(0); background: var(--switch-edge); } }
+@keyframes knob-off { from { transform: translateX(16px); } }
+@keyframes track-on { from { background-color: transparent; box-shadow: inset 0 0 0 1.5px var(--switch-edge); } }
+@keyframes grow-w { from { width: var(--from); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(6px); } }
+/* 开关：界面重画后也能看到滑块滑过去、底色填满 */
+.switch.flip::after { animation: knob-off var(--d2) var(--ease); }
+.switch.flip[aria-checked="true"]::after { animation-name: knob-on; }
+.switch.flip[aria-checked="true"] { animation: track-on var(--d2) var(--ease); }
+/* 像素图标：换页时、刚打开时逐格点亮；正在等的状态慢慢闪 */
+.content:not(.is-same) .page .ctile rect, .lit .ctile rect { animation: px-in 240ms steps(2, end) both; animation-delay: calc(var(--d, 0) * 24ms + 140ms); }
+.ctile.is-live rect, .content:not(.is-same) .page .ctile.is-live rect { animation: px-live 2.4s var(--ease) infinite; animation-delay: calc(var(--d, 0) * 90ms); }
+.lit .stile-sub { animation: rise var(--d2) var(--ease) both; }
+/* 状态变化的那一下：新的勾、徽标弹一下，新内容浮上来 */
+.badge.just, .toast > .i { animation: pop 420ms var(--ease) both; }
+.toast > .i { animation-delay: 60ms; }
+.decide.just .decide-h, .decide.just .resolved, .decide.just .bar, .decide.just .nums, .decide.just .actions { animation: rise var(--d3) var(--ease) both; }
+.decide.just .bar, .decide.just .nums { animation-delay: 60ms; }
+.decide.just .actions { animation-delay: 120ms; }
+.decide.just .decide-h .i, .decide.just .resolved .i { animation: pop 420ms var(--ease) 80ms both; }
+.hero.just .hero-art { animation: pop 520ms var(--ease) both; }
+/* 卡片换了内容（对方开放了什么、规则改了）、解除配对的确认出现：新内容浮上来 */
+.card.just:not(.decide) > :not(.card-h), .unpair { animation: rise var(--d3) var(--ease) both; }
+.bar i.grow { animation: grow-w 600ms var(--ease) both; }
+.toast.is-leaving { animation: toast-out 160ms ease-in forwards; }
+/* 设置换分类：右侧内容浮上来；同一分类里改选项不重播 */
+.prefs-body > * { animation: rise var(--d3) var(--ease) both; }
+.prefs-body > :nth-child(2) { animation-delay: 40ms; }
+.prefs-body > :nth-child(n+3) { animation-delay: 80ms; }
+.prefs-body.is-same > * { animation: none; }
+
+@media (max-width: 1120px) {
+  .hero { --art: 200px; grid-template-columns: 200px minmax(0, 1fr); }
+  .hero-art { width: 200px; height: 134px; }
+}
+@container main (max-width: 820px) {
+  .grid2 { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
+  .grid2 > .col { display: contents; }
+  .grid2 .decide { order: -1; }
+  .narrow .hero { --art: 150px; grid-template-columns: 150px minmax(0, 1fr); }
+  .narrow .hero-art { width: 150px; height: 100px; }
+  .app-req { grid-template-columns: minmax(0, 1fr) auto; }
+  .app-req > .confirm-actions { grid-column: 1 / -1; justify-content: flex-start; }
+  .ws-body { grid-template-columns: minmax(0, 1fr) 232px; }
+  .ws-head, .ws-row { grid-template-columns: minmax(0, 1fr) 116px 68px; }
+  .ws-head > :nth-child(4), .ws-row > :nth-child(4) { display: none; }
+  .ws-who span { display: none; }
+}
+@media (max-width: 980px) {
+  .window { grid-template-columns: 220px minmax(0, 1fr); }
+  .search { width: 160px; }
+}
+/* 桌面窗口最窄 940px（tauri.conf.json），这里只照顾浏览器预览拉得更窄时内容不挤坏 */
+@media (max-width: 760px) {
+  .hero { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .spinner rect:first-child { opacity: 1; }
+}
+/* 设置里选了「减少」：和系统的减少动态效果一样处理 */
+:root[data-motion="reduce"] *, :root[data-motion="reduce"] *::before, :root[data-motion="reduce"] *::after { animation: none !important; transition: none !important; }
+:root[data-motion="reduce"] .spinner rect:first-child { opacity: 1; }

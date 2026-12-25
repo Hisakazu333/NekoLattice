@@ -1,0 +1,35 @@
+import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useAppContext } from "../context/AppContext";
+import { Ic } from "./icons";
+
+/** Native modal keeps keyboard focus and pointer events inside the current send. */
+export function SendDialog({ title, close, children, locked = false }: {
+  title: string;
+  close: () => void;
+  children: ReactNode;
+  locked?: boolean;
+}) {
+  const { t } = useAppContext();
+  const ref = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    dialog.querySelector<HTMLElement>("[data-initial]")?.focus();
+    return () => dialog.close();
+  }, []);
+  return (
+    <dialog className="send-dialog" ref={ref} aria-label={title}
+      onCancel={event => { event.preventDefault(); if (!locked) close(); }}
+      onClick={event => {
+        if (locked || event.target !== event.currentTarget) return;
+        const r = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) close();
+      }}>
+      <header className="card-h">
+        <h2>{title}</h2>
+        <button className="btn btn--plain btn--icon" type="button" disabled={locked} aria-label={t("取消")} onClick={close}><Ic name="x" /></button>
+      </header>
+      {children}
+    </dialog>
+  );
+}

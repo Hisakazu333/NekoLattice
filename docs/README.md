@@ -1,52 +1,33 @@
-# NekoLattice 文档索引
+# NekoLattice 文档
 
-NekoLattice 是 NekoLattice Core 的独立桌面实现：跨设备通信、加密文件传输、远程工作区与应用接入。
+[项目首页](../README.zh-CN.md) · [English](../README.md) · [下载](https://github.com/Hisakazu333/NekoLattice/releases)
 
-文档按读者分组组织。改文档时请保持"链接进索引、索引不失真"。
+## 使用桌面端
 
-## 用户与发布
+[在两台电脑之间传文件](guides/transfer.md)（[English](guides/transfer.en.md)）介绍了如何校验安装包、配对和发送文件。找不到另一台电脑时，可以先试试连接码。
 
-- [产品定义](product/PRODUCT.md)：NekoLattice 做什么、不做什么。
-- [当前状态](product/STATUS.md)：什么已实现、什么是实验性、什么在计划中（状态的唯一事实来源）。
-- [路线图](product/ROADMAP.md)：按版本推进的阶段计划。
-- [长期愿景](product/VISION.md)：个人分布式计算与候选扩展方向。
-- [贡献指南](../CONTRIBUTING.md) · [治理规则](../GOVERNANCE.md) · [安全报告](../SECURITY.md)：社区贡献、唯一维护者权限和私下安全报告流程。
+- [从 NekoDrop 升级](dev/BRAND_MIGRATION.md)时，可以保留原来的配对和记录。
+- 想让另一台电脑直接浏览或编辑文件，可以[共享一个文件夹](dev/REMOTE_WORKSPACE.md)。两端都需要支持远程工作区的开发版。
+- 要给对方一份带清单的项目副本，请看[发送和撤回资料包](guides/bundles.md)。
 
-## 开发者
+[版本记录](../CHANGELOG.md) · [v0.1.1 发布说明](release-notes/v0.1.1.md)
 
-- [品牌迁移与兼容性](dev/BRAND_MIGRATION.md)：新品牌、旧标识保留范围及发布验收。
-- [README 多语言维护](dev/README_TRANSLATIONS.md)：十种语言入口、翻译同步与安全公告要求。
+## 参与开发
 
-- [开发指南](dev/DEVELOPMENT.md)：环境搭建、构建、测试、打包、日常流程。
-- [架构](dev/ARCHITECTURE.md)：workspace 布局与职责边界。
-- [模块](dev/MODULES.md)：模块所有权与依赖方向；分模块文档见 [dev/modules/](dev/modules/)。
-- [协议](dev/PROTOCOL.md)：NekoLattice Core 信封、传输流程、TCP 文件帧。
-- [Bundle 规范](dev/BUNDLE_SPEC.md)：资料包 manifest、checksums、权限、暂存与导入。
-- [Adapter 规范](dev/ADAPTER_SPEC.md)：本机应用接入 local bridge 的请求流程；可执行示例见 [examples/generic-adapter/](examples/generic-adapter/)。
-- [安全模型](dev/SECURITY.md)：信任、配对、接收安全与已知边界。
-- [代码审计](dev/audit-2026-10-03.md)：2026-10-03 全库审计报告与整改进度。
+从[本地开发](dev/DEVELOPMENT.md)开始。遇到问题可以[提交 Issue](https://github.com/Hisakazu333/NekoLattice/issues/new/choose)，未公开的安全问题请[私下报告](../SECURITY.md)。
 
-## 测试
+| 要做的事 | 参考 |
+| --- | --- |
+| 找代码和测试 | [目录和模块](dev/MODULES.md) · [一次传输经过哪些模块](dev/ARCHITECTURE.md) |
+| 修改桌面界面 | [交互原型](prototypes/README.md) · [桌面端约定](../apps/desktop/AGENTS.md) |
+| 修改传输或配对协议 | [线格式](dev/PROTOCOL.md) · [发现与连接](dev/modules/DISCOVERY_AND_TRANSPORT.md) · [安全模型](dev/SECURITY.md) |
+| 在自己的程序里发文件 | [运行示例](examples/generic-adapter/README.md) · [Adapter 接口](dev/ADAPTER_SPEC.md) · [资料包格式](dev/BUNDLE_SPEC.md) · [样例文件](bundle-samples/) |
+| 验证改动 | [大文件测试](testing/LARGE_FILE_TRANSFER_MATRIX.md) · [工作区双机测试](testing/REMOTE_WORKSPACE.md) · [测试记录模板](testing/RESULT_TEMPLATE.md) |
+| 提交补丁 | [贡献指南](../CONTRIBUTING.zh-CN.md) · [Contributing](../CONTRIBUTING.md) · [翻译](dev/README_TRANSLATIONS.md) · [项目治理](../GOVERNANCE.md) |
 
-- [大文件传输测试矩阵](testing/LARGE_FILE_TRANSFER_MATRIX.md)：Mac / Windows 发布前手工验证清单。
-- [测试结果模板](testing/RESULT_TEMPLATE.md)：发布候选测试记录模板。
+## 版本和设计
 
-## 示例与样例数据
+[功能状态](product/STATUS.md) 按当前分支记录可用功能和限制。已发布版本以 [Releases](https://github.com/Hisakazu333/NekoLattice/releases) 为准。
 
-- [generic-adapter 示例](examples/generic-adapter/)：local bridge 通用请求顺序的可执行样板。
-- [bundle-samples](bundle-samples/)：session / skill / workspace 等资料包样例数据。
-
-## 历史归档
-
-早期规划与设计笔记，仅作参考，不代表当前方向：
-
-- [archive/](archive/)：未来迭代计划、下一阶段分析、旧桌面设计稿、2026 年 6 月的 specs/plans。
-
-## 状态标签约定
-
-全文统一使用以下标签，避免把未完成能力写成已完成：
-
-- `Implemented`：代码存在，当前桌面应用可用。
-- `Experimental`：代码或接口存在，但还不是受支持的用户流程。
-- `Planned`：只有产品或协议方向。
-- `Out of scope`：明确不在当前阶段。
+- [项目范围](product/PRODUCT.md) · [路线图](product/ROADMAP.md) · [设计讨论](product/VISION.md)
+- [2026 年 6 月安装包测试](testing/results/2026-06-12-830e4d8-codex.md) · [2026 年 10 月审计记录](dev/audit-2026-10-03.md)

@@ -1,0 +1,191 @@
+use super::*;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static NEXT_TEST_DIRECTORY: AtomicU64 = AtomicU64::new(1);
+
+struct TestDirectory(PathBuf);
+
+impl TestDirectory {
+    fn new(label: &str) -> Self {
+        let sequence = NEXT_TEST_DIRECTORY.fetch_add(1, Ordering::Relaxed);
+        let path = std::env::temp_dir().join(format!(
+            "nekodrop-remote-fs-{label}-{}-{sequence}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&path).unwrap();
+        Self(path)
+    }
+}
+
+impl Drop for TestDirectory {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+#[test]
+fn file_operations_stay_inside_selected_workspace_root() {
+    let directory = TestDirectory::new("operations");
+    let filesystem = RemoteFileSystem::open(&directory.0).unwrap();
+
+    assert!(filesystem.list_directory(".").is_ok());
+    assert!(filesystem.create_directory("../outside").is_err());
+    filesystem.create_directory("src").unwrap();
+    filesystem
+        .write_file_chunk("src/main.rs", 0, true, b"fn main() {}")
+        .unwrap();
+
+    let (entries, truncated) = filesystem.list_directory("src").unwrap();
+    assert!(!truncated);
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].name, "main.rs");
+
+    let (contents, eof, total_bytes) = filesystem
+        .read_file_chunk("src/main.rs", 0, MAX_FILE_READ_BYTES)
+        .unwrap();
+    assert!(eof);
+    assert_eq!(total_bytes, b"fn main() {}".len() as u64);
+    assert_eq!(contents, b"fn main() {}");
+
+    filesystem.rename("src/main.rs", "src/lib.rs").unwrap();
+    filesystem.delete("src", true).unwrap();
+    assert!(!directory.0.join("src").exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn file_operations_reject_symlink_escape() {
+    let workspace = TestDirectory::new("symlink-workspace");
+    let outside = TestDirectory::new("symlink-outside");
+    fs::write(outside.0.join("secret.txt"), "secret").unwrap();
+    std::os::unix::fs::symlink(&outside.0, workspace.0.join("linked")).unwrap();
+    let filesystem = RemoteFileSystem::open(&workspace.0).unwrap();
+
+    assert!(filesystem.list_directory("linked").is_err());
+    assert!(filesystem
+        .read_file_chunk("linked/secret.txt", 0, 16)
+        .is_err());
+}
+
+fn temp_leftovers(directory: &Path) -> Vec<String> {
+    fs::read_dir(directory)
+        .unwrap()
+        .filter_map(|entry| entry.ok())
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .filter(|name| name.contains(".nekolattice-") && name.ends_with(".tmp"))
+        .collect()
+}
+
+#[test]
+fn saving_replaces_the_whole_file_and_leaves_no_temp_files() {
+    let directory = TestDirectory::new("atomic-save");
+    let filesystem = RemoteFileSystem::open(&directory.0).unwrap();
+    fs::write(directory.0.join("notes.md"), "old content that is longer").unwrap();
+
+    filesystem
+        .write_file_chunk("notes.md", 0, true, b"new")
+        .unwrap();
+
+    assert_eq!(fs::read(directory.0.join("notes.md")).unwrap(), b"new");
+    assert!(temp_leftovers(&directory.0).is_empty());
+}
+
+#[test]
+fn partial_chunk_writes_keep_the_rest_of_the_file() {
+    let directory = TestDirectory::new("atomic-chunk");
+    let filesystem = RemoteFileSystem::open(&directory.0).unwrap();
+    filesystem
+        .write_file_chunk("greeting.txt", 0, true, b"hello world")
+        .unwrap();
+
+    filesystem
+        .write_file_chunk("greeting.txt", 6, false, b"there")
+        .unwrap();
+    filesystem
+        .write_file_chunk("greeting.txt", 11, false, b"!")
+        .unwrap();
+
+    assert_eq!(
+        fs::read(directory.0.join("greeting.txt")).unwrap(),
+        b"hello there!"
+    );
+    assert!(filesystem
+        .write_file_chunk("greeting.txt", 99, false, b"gap")
+        .is_err());
+    assert_eq!(
+        fs::read(directory.0.join("greeting.txt")).unwrap(),
+        b"hello there!"
+    );
+    assert!(temp_leftovers(&directory.0).is_empty());
+}
+
+/// #297 验收：远程保存时目标电脑上的读者只会读到完整的旧内容或完整的新内容。
+#[test]
+fn a_concurrent_reader_never_sees_a_partial_save() {
+    use std::sync::atomic::AtomicBool;
+    use std::sync::Arc;
+
+    let directory = TestDirectory::new("atomic-reader");
+    let filesystem = RemoteFileSystem::open(&directory.0).unwrap();
+    let first = vec![b'a'; 256 * 1024];
+    let second = vec![b'b'; 200 * 1024];
+    filesystem
+        .write_file_chunk("shared.txt", 0, true, &first)
+        .unwrap();
+
+    let stop = Arc::new(AtomicBool::new(false));
+    let reader = {
+        let path = directory.0.join("shared.txt");
+        let stop = stop.clone();
+        let (first, second) = (first.clone(), second.clone());
+        std::thread::spawn(move || {
+            let mut reads = 0_u32;
+            while !stop.load(Ordering::Relaxed) {
+                // Windows 上替换的瞬间可能打不开，跳过这次；读到的内容必须是完整的某一版
+                if let Ok(bytes) = fs::read(&path) {
+                    assert!(
+                        bytes == first || bytes == second,
+                        "reader saw a partial file of {} bytes",
+                        bytes.len()
+                    );
+                    reads += 1;
+                }
+            }
+            reads
+        })
+    };
+
+    for round in 0..200 {
+        let next = if round % 2 == 0 { &second } else { &first };
+        filesystem
+            .write_file_chunk("shared.txt", 0, true, next)
+            .unwrap();
+    }
+    stop.store(true, Ordering::Relaxed);
+    let reads = reader.join().expect("reader thread saw a partial save");
+
+    assert!(reads > 0);
+    assert!(temp_leftovers(&directory.0).is_empty());
+}
+
+#[cfg(unix)]
+#[test]
+fn saving_keeps_the_original_permissions() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let directory = TestDirectory::new("atomic-mode");
+    let filesystem = RemoteFileSystem::open(&directory.0).unwrap();
+    let path = directory.0.join("secret.env");
+    fs::write(&path, "TOKEN=old").unwrap();
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+
+    filesystem
+        .write_file_chunk("secret.env", 0, true, b"TOKEN=new")
+        .unwrap();
+
+    assert_eq!(fs::read(&path).unwrap(), b"TOKEN=new");
+    assert_eq!(
+        fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
+}

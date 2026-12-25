@@ -1,9 +1,11 @@
+mod approvals;
 mod authorizations;
 mod dispatch;
 mod events;
 mod matching;
 mod queue;
 
+pub(crate) use approvals::*;
 pub(crate) use authorizations::*;
 pub(crate) use dispatch::*;
 pub(crate) use events::*;

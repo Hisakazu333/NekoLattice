@@ -72,6 +72,8 @@ pub struct AppConfig {
     pub receive_policy: ReceivePolicy,
     /// 发送限速（KB/s），0 = 不限
     pub send_limit_kbps: u32,
+    /// 仅按用户明确选择的天数清理传输记录。None 只保留条数限制。
+    pub history_retention_days: Option<u16>,
     /// 接收后按发送设备名归档到子目录
     pub organize_receive_by_device: bool,
     /// 跨网收件（iroh）：off / direct / relay
@@ -80,17 +82,23 @@ pub struct AppConfig {
     pub remote_access: RemoteAccessHostConfig,
 }
 
+/// 默认收件文件夹（品牌迁移后跟产品名一致）。
+pub const DEFAULT_RECEIVE_DIR: &str = "~/Downloads/NekoLattice";
+/// 品牌迁移前的默认收件文件夹：配置里原样保留着它，说明用户从没改过，读取时换成新的默认值。
+pub const LEGACY_DEFAULT_RECEIVE_DIR: &str = "~/Downloads/NekoDrop";
+
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
             device_name: "这台电脑".to_string(),
-            receive_dir: "~/Downloads/NekoDrop".to_string(),
+            receive_dir: DEFAULT_RECEIVE_DIR.to_string(),
             receive_port: 45821,
             launch_at_login: false,
             tray_enabled: false,
             discovery_enabled: true,
             receive_policy: ReceivePolicy::AlwaysAsk,
             send_limit_kbps: 0,
+            history_retention_days: None,
             organize_receive_by_device: false,
             iroh_receive_mode: IrohReceiveMode::Off,
             remote_access: RemoteAccessHostConfig::default(),

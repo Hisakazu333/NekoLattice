@@ -53,6 +53,26 @@ pub struct ActiveReceiveSession {
     pub cancel: Arc<AtomicBool>,
 }
 
+/// One accepted offer belongs to one local socket, independent of the listener.
+#[derive(Debug)]
+pub struct ActiveReceive {
+    pub cancelled: AtomicBool,
+    pub stream: Option<std::net::TcpStream>,
+    pub source: std::sync::OnceLock<ReceiveSource>,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct ReceiveSource {
+    pub id: u64,
+    pub sender_device_id: Option<String>,
+    pub sender_device_name: Option<String>,
+    pub host: String,
+    #[serde(skip)]
+    pub root_name: String,
+    #[serde(skip)]
+    pub file_count: usize,
+}
+
 #[derive(Debug, Clone)]
 pub struct PendingReceiveFile {
     pub manifest_path: String,
@@ -76,6 +96,8 @@ pub enum ReceiveDecision {
 
 #[derive(Debug, Clone)]
 pub struct PendingReceiveOffer {
+    pub decision_id: u64,
+    pub security_mode: nekolattice_service::TransferSecurityMode,
     pub transfer_id: String,
     pub root_name: String,
     pub file_count: usize,
@@ -90,6 +112,7 @@ pub struct PendingReceiveOffer {
 
 #[derive(Debug, Clone)]
 pub struct PendingPairingRequest {
+    pub decision_id: u64,
     pub request_id: String,
     pub device_id: String,
     pub device_name: String,
@@ -129,6 +152,7 @@ pub struct LocalBridgeAuthorizationRecord {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PendingLocalBridgeAuthorization {
+    pub decision_id: u64,
     pub request_id: String,
     pub client: LocalBridgeClientIdentity,
     pub requested_scopes: Vec<LocalBridgePermissionScope>,
@@ -235,6 +259,13 @@ impl Default for LocalBridgeRuntimeStatusState {
     }
 }
 
+/// The peer's transfer ID and the local history row belong to separate namespaces.
+#[derive(Debug)]
+pub struct CompletedReceive {
+    pub history_id: String,
+    pub report: TransferReceiveReport,
+}
+
 #[derive(Debug)]
 pub struct AppState {
     pub config: Arc<Mutex<AppConfig>>,
@@ -250,11 +281,12 @@ pub struct AppState {
     pub pending_receive_offer: Arc<Mutex<Option<PendingReceiveOffer>>>,
     pub pending_pairing_request: Arc<Mutex<Option<PendingPairingRequest>>>,
     pub active_send_cancel: Arc<Mutex<Option<Arc<AtomicBool>>>>,
-    pub active_receive_cancel: Arc<Mutex<Option<Arc<AtomicBool>>>>,
+    pub active_receive: Arc<Mutex<Option<Arc<ActiveReceive>>>>,
+    pub receive_connection_guard: Arc<Mutex<()>>,
     pub transfer_status: Arc<Mutex<Option<TransferStatusState>>>,
     pub send_transfer_status: Arc<Mutex<Option<TransferStatusState>>>,
     pub receive_transfer_status: Arc<Mutex<Option<TransferStatusState>>>,
-    pub last_receive_report: Arc<Mutex<Option<TransferReceiveReport>>>,
+    pub last_receive_report: Arc<Mutex<Option<CompletedReceive>>>,
     pub local_bridge_runtime: Arc<LocalBridgeRuntimeState>,
     /// 远程工作区被控端：默认关闭，按本机设置启动或停止监听
     pub remote_access_host: Arc<RemoteAccessHost>,
@@ -264,6 +296,7 @@ impl AppState {
     pub fn new() -> Result<Self, String> {
         let device_identity = load_or_create_device_identity()?;
         let trusted_devices = load_trusted_devices()?;
+        let remote_access_host = Arc::new(RemoteAccessHost::lan(&device_identity));
         let transfer_history = load_transfer_history()?;
         let config = load_app_config(&device_identity.device_name())?;
         let local_bridge_authorizations = load_local_bridge_authorizations(now_ms())?;
@@ -282,12 +315,13 @@ impl AppState {
             pending_receive_offer: Arc::new(Mutex::new(None)),
             pending_pairing_request: Arc::new(Mutex::new(None)),
             active_send_cancel: Arc::new(Mutex::new(None)),
-            active_receive_cancel: Arc::new(Mutex::new(None)),
+            active_receive: Arc::new(Mutex::new(None)),
+            receive_connection_guard: Arc::new(Mutex::new(())),
             transfer_status: Arc::new(Mutex::new(None)),
             send_transfer_status: Arc::new(Mutex::new(None)),
             receive_transfer_status: Arc::new(Mutex::new(None)),
             last_receive_report: Arc::new(Mutex::new(None)),
-            remote_access_host: Arc::new(RemoteAccessHost::lan()),
+            remote_access_host,
             local_bridge_runtime: Arc::new(LocalBridgeRuntimeState {
                 authorizations: Mutex::new(local_bridge_authorizations),
                 ..LocalBridgeRuntimeState::default()

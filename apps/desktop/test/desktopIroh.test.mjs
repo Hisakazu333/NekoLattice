@@ -4,7 +4,9 @@ import { test } from "node:test";
 
 const typesSource = readFileSync(new URL("../src/types.ts", import.meta.url), "utf8");
 const settingsDomain = readFileSync(new URL("../src/context/settings.ts", import.meta.url), "utf8");
-const settingsView = readFileSync(new URL("../src/components/SettingsView.tsx", import.meta.url), "utf8");
+const settingsView = readFileSync(new URL("../src/prefs/NetworkPane.tsx", import.meta.url), "utf8");
+const crossNotes = readFileSync(new URL("../src/prefs/parts.tsx", import.meta.url), "utf8");
+const codeLink = readFileSync(new URL("../src/pages/pair/CodeLink.tsx", import.meta.url), "utf8");
 const tauriSource = readFileSync(new URL("../src/tauri.ts", import.meta.url), "utf8");
 const coreConfig = readFileSync(new URL("../../../crates/nekolattice-core/src/config.rs", import.meta.url), "utf8");
 const receiveRust = readFileSync(new URL("../src-tauri/src/commands/receive.rs", import.meta.url), "utf8");
@@ -26,13 +28,18 @@ test("desktop iroh receive integration is wired", () => {
   assert.match(settingsDomain, /updateIrohReceiveMode/);
   // UI：三态开关 + 两种连接码展示与复制（修复码不可见缺口）
   assert.match(settingsView, /跨网收件/);
-  assert.match(settingsView, /局域网连接码/);
-  assert.match(settingsView, /跨网连接码/);
+  assert.match(codeLink, /t\("局域网"\)/);
+  assert.match(codeLink, /session\?\.connection_code.*ctx.copyConnectionCode\(\)/);
+  assert.match(codeLink, /t\("跨网"\)/);
+  assert.match(codeLink, /const wan = session\?\.irohConnectionCode/);
+  assert.match(codeLink, /copyTextToClipboard\(wan\)/);
   for (const mode of ["off", "direct", "relay"]) {
-    assert.match(settingsView, new RegExp(`<SegmentedControlItem id="${mode}">`));
+    assert.ok(settingsView.includes(`["${mode}", t(`));
   }
   assert.match(settingsView, /updateIrohReceiveMode\(next\)/);
-  assert.match(settingsView, /元数据对中继可见/);
+  assert.match(settingsView, /crossNote\(cross\)/);
+  assert.match(crossNotes, /元数据对中继可见.*n0.*IP.*连接时间/);
+  assert.match(crossNotes, /发送端仍可能连接 n0.*IP.*连接时间/);
   // DTO 带跨网码
   assert.match(typesSource, /irohConnectionCode\?: string/);
 });

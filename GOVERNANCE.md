@@ -1,49 +1,40 @@
-# 项目治理 / Project Governance
+# 项目治理
 
-## 维护者与决策权
+[贡献指南](CONTRIBUTING.zh-CN.md) · [Contributing](CONTRIBUTING.md) · [安全报告](SECURITY.md)
 
-NekoLattice 是 Apache-2.0 开源项目，由仓库所有者 [@Hisakazu333](https://github.com/Hisakazu333) 负责维护。社区贡献为自愿、无薪；参与不形成雇佣、股权或未来报酬承诺。贡献者保留其依法享有的版权，并按项目许可证提供贡献。
+NekoLattice 由 [@Hisakazu333](https://github.com/Hisakazu333) 维护。任何人都可以提交问题、发起讨论、Fork、提交 PR 或参与评审。上游仓库的写入、合并、权限管理和发布由所有者负责。通过 CI 后仍需所有者决定是否合并。
 
-| 操作 | 社区贡献者 | @Hisakazu333 |
-| --- | --- | --- |
-| Issue、讨论、Fork、PR、公开评审建议 | 允许 | 允许 |
-| 上游分支写入、PR 最终合并 | 不授予 | 唯一负责 |
-| 正式版本 tag、Release、官方安装包发布 | 不授予 | 唯一授权，现有发布工作流代为执行 |
-| 权限、保护规则、Actions、发布凭据管理 | 不授予 | 唯一负责 |
+贡献者保留自己的版权，按 [Apache-2.0](LICENSE) 提供贡献。参与自愿、无薪，不产生雇佣、股权、未来报酬或写权限的承诺。
 
-贡献、长期协作或被列为贡献者不自动取得写权限。不要开启 PR 自动合并、Merge Queue 自动合并或授予第三方 bot 合并权限。CI 通过和社区赞成均不等于合并批准。维护者本人提交的 PR 也要通过 CI 与适用规则，不以自审通过来冒充独立评审。
+## 一个补丁如何进入发布版
 
-## 贡献流程
+1. 社区贡献者在自己的 Fork 上开发。小修正可以直接提 PR。影响协议、依赖、权限、安全或发布的变更先与所有者讨论兼容性和范围。
+2. 每项工作用一个主题分支，向 `develop` 发起 PR。文档和紧急修复也遵循这条规则。提交人说明来源、影响、测试结果和未验证的部分。
+3. 所有者检查代码与 CI，必要时邀请其他人评审，再决定修改、合并或关闭。维护者自己的 PR 同样经过 CI。自审不计作独立评审。
+4. 日常 PR 默认 squash，合并后删除主题分支。长期分支只有 `develop` 和 `main`。
+5. 所有者从 `develop` 向 `main` 提发布 PR。发布前核对版本号、发布说明、测试结果和已知限制。由所有者创建版本标签，官方工作流生成安装包和校验清单。
 
-1. 在公开 Issue 提出问题、设计和预期结果；简单文档修正可以直接提 PR。
-2. 较大功能、协议、依赖、权限、发布或安全改动先讨论边界和兼容方案，由所有者确认范围。
-3. Fork → 自己的主题分支 → 上游 develop PR。注明来源、影响范围、复现、测试与未验证项。
-4. 维护者检查变更，视情况邀请社区协助评审；只有所有者操作合并或关闭。
-5. 发布由所有者从 develop 向 main 发 PR，并根据验收结果决定版本和发布时间。长期愿景不代表必须接受对应功能。
+`main` 保持线性历史。发布后把 `main` 的历史同步回 `develop`，优先随下一项工作完成。含历史同步的 PR 必须保留祖先关系，使用 merge commit。先解冲突、核对未发布的改动，再合入。禁止对共享分支强推或重置。
 
-所有工作分支（包括维护者治理文档和紧急修复）均向 develop 提 PR；只有 develop 向 main 提发布 PR。仅保留 main / develop 两条长期分支，每项工作一个主题分支，合并后删除。发布后通过保留历史的同步合并接入 main（优先随下一主题分支完成），同步 PR 使用 merge commit，不使用 squash；不得强制重置共享分支。存在冲突或未发布改动时先处理并验证差异。
+## 评审外部代码
 
-## 安全与信任边界
+- 在没有发布凭据的隔离环境运行外部 PR。首次贡献者需要批准运行时，先读工作流和安装脚本。
+- 使用 `pull_request` 和最小令牌权限。不要在有写权限的 `pull_request_target` 作业或受信自托管 Runner 上运行外部代码。外部 PR 不得直接发布官方安装包。
+- 涉及配对、文件系统、远程执行、网络协议、更新与发布的变更要做安全评审。核对授权和撤销、出错后的状态、敏感信息、依赖来源及平台差异。
+- 仅所有者可管理发布凭据、分支保护和 Actions 设置。不要授权机器人、自动合并或合并队列替代人工合并。
 
-外部 PR 代码按不可信代码处理。只在受控、无发布密钥的环境运行测试；CI 使用 pull_request 事件、最小化令牌权限，不将外部代码放到有写权限的 pull_request_target 作业或受信自托管 Runner 中执行。对首次贡献者的 Actions 运行先审查工作流和依赖安装脚本，再由所有者批准（按仓库设置执行）。
+## 供所有者核对的仓库设置
 
-任何敏感改动须审查授权、撤销、错误路径、数据泄露、依赖来源和跨平台行为。涉及设备配对、文件系统、远程执行、网络协议、更新与发布的变更不得绕过安全评审。禁止从外部 PR 直接发布官方安装包。未公开漏洞按 [SECURITY.md](SECURITY.md) 私下报告。
+下面列的是预期配置。请在 GitHub 后台核实实际值，记录未满足的项。`CODEOWNERS` 只用于请求评审。
 
-## 仓库设置验收（所有者执行）
+- [ ] 只有所有者有写入、维护或管理权限。外部账号能 Fork、提 PR，不能直接推送、合并或发布。
+- [ ] `main` 和 `develop` 要求 PR 和 **Build and Test** 成功，禁止删除、强推和外部绕过。`main` 只允许线性历史，`develop` 能接受同步用的合并提交。
+- [ ] 保留所有者评审请求。不要求唯一所有者批准自己发起的 PR。
+- [ ] `v*` 标签和发布权限仅供所有者及获授权的官方工作流使用。凭据仅在发布时可用。
+- [ ] Actions 默认最小权限。默认关闭创建、批准 PR 的权限，单独评估确有需要的自动化。外部贡献者的运行审批已核实。
+- [ ] 自动合并和自动 Merge Queue 已关闭。
+- [ ] 若 GitHub 支持，已启用并验证私下漏洞报告入口。
 
-本节是目标配置与人工核对清单；文档和 CODEOWNERS 本身不是权限控制，不能证明后台设置已完成。
+## Governance in brief
 
-- [ ] Collaborators / Manage access：确认仅所有者具有写入、维护或管理员权限；外部贡献者只使用 Fork。
-- [ ] main / develop：要求 PR 和 Build and Test 成功，禁止删除及强推；main 维持线性历史。develop 的同步合并必须能保留祖先关系，因此不要求 develop 线性历史。不要给外部账号或第三方自动化授权绕过保护。
-- [ ] 保留 CODEOWNERS 的所有者评审请求；只有一个所有者时，不开启阻塞其本人 PR 的必需 CODEOWNERS 自审规则。依靠权限、CI 与手动合并，不将文档约定描述成已强制执行的独立审核。
-- [ ] Tags / Releases：核对 v* tag 与发布权限仅属于所有者及经授权的官方发布工作流；不公开发布凭据。
-- [ ] Actions：默认最小权限；禁止 Actions 创建/批准 PR 的权限（若项目确需自动化，单独评估）；外部贡献者工作流审批选项按所有者审查要求设置。不运行来自外部 PR 的特权发布任务。
-- [ ] 禁用自动合并，核对 main 采用 squash、develop 同步 PR 可使用 merge commit，不开启自动 Merge Queue。
-- [ ] 开启私下漏洞报告（如 GitHub 支持），并核对可用入口。
-- [ ] 使用非写权限的外部账号验收：能 Fork、能向 develop 提 PR；不能推送上游分支、合并 PR 或发布正式版本。
-
-发现未满足项时按实际状态记录，不能仅以本文件已合并作为验收通过。
-
-## 英文摘要
-
-Public issues, forks, discussions, reviews and pull requests are welcome. Collaboration is voluntary and unpaid. Only the repository owner, @Hisakazu333, is authorized to merge upstream pull requests, manage permissions, or authorize official releases. All topic PRs target develop; only develop opens release PRs to main. CI and owner review are required. Do not run untrusted fork code with privileged credentials or publish releases from contributor PRs. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+Contributions are voluntary and unpaid. Anyone can propose or review a change. Only [@Hisakazu333](https://github.com/Hisakazu333) may merge upstream, manage access or publish a release. Topic PRs target `develop`. Release PRs go from `develop` to `main`. Keep shared history intact and run fork code without privileged credentials.

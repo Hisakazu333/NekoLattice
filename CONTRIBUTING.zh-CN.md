@@ -1,185 +1,72 @@
-# 贡献指南
+# 参与 NekoLattice
 
-[English](CONTRIBUTING.md) · [简体中文](CONTRIBUTING.zh-CN.md)
+[English](CONTRIBUTING.md) · [开发环境](docs/dev/DEVELOPMENT.md) · [行为准则](CODE_OF_CONDUCT.md)
 
-NekoLattice 面向所有开发者开放 Issue、Fork、技术讨论与 PR。参与是自愿、无薪的开源合作；不限学历，不要求固定工时，也不因贡献自动取得核心仓库权限。
+修正错别字、翻译和已有问题的复现测试，可以直接提 PR。不确定从哪里开始，可以看 [good first issue](https://github.com/Hisakazu333/NekoLattice/issues?q=is%3Aopen%20is%3Aissue%20label%3A%22good%20first%20issue%22) 和 [help wanted](https://github.com/Hisakazu333/NekoLattice/issues?q=is%3Aopen%20is%3Aissue%20label%3A%22help%20wanted%22)。
 
-仓库唯一有权合并上游 PR、管理权限与发布版本的维护者是 [@Hisakazu333](https://github.com/Hisakazu333)。社区可以评审和提出建议，但不能代替所有者作最终合并决定。完整规则见 [GOVERNANCE.md](GOVERNANCE.md)。
+## 报告问题
 
-## 第一次参与
+传输问题请写清两台电脑各自的系统、应用版本、连接方式和失败步骤。例如，“Mac 发一个包含 500 个文件的目录到 Windows。传到第 300 个时断网，重新连接后任务一直显示等待接收”。如果能稳定复现，附一个只用临时文件的最小例子。
 
-1. 阅读 [README](README.zh-CN.md)、[当前状态](docs/product/STATUS.md)、[路线图](docs/product/ROADMAP.md) 与 [长期愿景](docs/product/VISION.md)。从 `good first issue`、`help wanted` 或明确的 bug 中选择任务。
-2. 在 Issue 中说明拟解决的问题、方案、影响范围与验证方式；大型改动先获得维护者对范围的确认，避免重复实现。
-3. Fork 仓库，在自己的 Fork 创建主题分支，开发并测试；向上游 `develop` 提交 PR。
-4. 维护者审查后可以要求修改、暂缓或拒绝；CI 通过不代表自动合并。最终是否合并由 @Hisakazu333 决定。
+请先搜索[已有问题](https://github.com/Hisakazu333/NekoLattice/issues)。未公开的漏洞按[安全政策](SECURITY.md)私下报告，公开日志里不要放收件码、密钥、真实路径或用户文件。
 
-## 参与入口
+## 开始改代码
 
-- 想报告问题或提功能建议：先开 [issue](https://github.com/Hisakazu333/NekoLattice/issues) 讨论。
-- 想报告安全漏洞：看[安全报告流程](SECURITY.md) 与 [安全模型](docs/dev/SECURITY.md)，不要在公开 issue 里写漏洞细节。
-- 参与讨论请遵守[行为准则](CODE_OF_CONDUCT.md)。
+大范围改界面、引入依赖、变更协议或存储格式、扩大权限、调整跨网行为和发布流程前，请先开 Issue 和维护者确认范围。提案里给一个使用场景，说明旧客户端会怎样、失败后怎么恢复。不要绕开现有协议，也不要默认同步凭据、导入资料包或开放远程操作。
 
-## 项目现状
+先在 GitHub 上 Fork。把下面的 `YOUR_USERNAME` 和分支名换成自己的。
 
-NekoLattice 处于早期 Beta，已有 macOS / Windows 文件互传、认证加密会话、TCP / iroh 跨网传输、实验远程工作区与 Bundle / Local Bridge 基础。NekoLattice Core 面向通用跨设备通信，长期探索个人分布式计算；不绑定特定 Agent 或私有应用格式。当前功能与探索方向分别以 STATUS、ROADMAP 和 VISION 为准。
-
-最适合的 PR 是小的、边界清楚的：
-
-**欢迎**：文档修正、翻译、真实网络测试、错误提示改进、打包脚本小修、边界清晰的 protocol / storage 改动、给已有 bug 写复现测试。
-
-**先开 Issue 讨论**：协议或权限变更、Bundle 兼容性、真实应用 Adapter、Bridge 事件流、密钥管理、远程操作、iroh / relay / P2P、移动端及 Linux 适配、资源共享与自动化。探索方向不代表已经安排开发。
-
-**不要直接提 PR**：大 UI 重写、绕过 NekoLattice Core 协议自加传输方式、自动导入 session / skill / workspace、默认同步密钥或隐私目录、把未完成能力写成已完成（[STATUS.md](docs/product/STATUS.md) 是状态的唯一事实来源，README 不得超出它）。
-
-## 开发环境
-
-| 依赖 | 版本 |
-| --- | --- |
-| Rust | 最新 stable（`rustup update`） |
-| Node.js | ≥ 22 |
-| npm | ≥ 10 |
-| 平台 | macOS 13+ 或 Windows 10+（Linux 仅供 CI 构建验证） |
-
-```bash
-# 在 GitHub 点击 Fork；将 YOUR_GITHUB_ID 换成自己的用户名
-git clone https://github.com/YOUR_GITHUB_ID/NekoLattice.git
+```sh
+git clone https://github.com/YOUR_USERNAME/NekoLattice.git
 cd NekoLattice
 git remote add upstream https://github.com/Hisakazu333/NekoLattice.git
 git fetch upstream
 git switch -c fix/transfer-timeout upstream/develop
-npm ci
+```
 
-# Tauri 桌面开发（npm run dev 仅启动前端）
-npm run tauri dev
+按[开发指南](docs/dev/DEVELOPMENT.md)启动桌面端。[模块索引](docs/dev/MODULES.md)列出了收发、发现、配对和存储的代码位置。修复缺陷时，先写一个能复现原问题的测试。
 
-# 前端构建 / 本机桌面构建
+## 验证
+
+只改文档时，请预览 Markdown，检查链接、示例命令和版本说明，运行 `git diff --check`。其他改动按涉及的模块运行以下检查。
+
+**桌面界面和脚本**
+
+```sh
 npm run build
-npm run tauri build
+node --test "apps/desktop/test/*.test.*" "scripts/*.test.mjs"
 ```
 
-## 代码结构
+界面改动请附截图。原生窗口、文件选择器和拖放在 Tauri 里验证。检查键盘操作、取消、空状态和两种主题。已有源码断言需要跟着交互更新，别删掉它们来绕过失败。
 
-```text
-apps/
-  desktop/        Tauri 2 桌面应用（React 19 + TypeScript + Vite）
-    src/          前端：组件、状态、类型
-    src-tauri/    Rust 命令层、应用状态、系统集成
-  sidecar/        无 UI 的 CLI，支持文件和文本收发
-crates/
-  nekolattice-protocol   协议库：信封、加密会话、bundle、local bridge 模型
-  nekolattice-core       领域类型：设备、清单、传输任务、配对
-  nekolattice-network    连接码、TCP / iroh transport、网络帧
-  nekolattice-storage    路径安全、checksum、partial/resume、bundle 暂存
-  nekolattice-service    收发编排：把 protocol / storage / network 串起来
-docs/              按读者分组：product/ dev/ testing/ examples/ archive/
-scripts/           打包与审计脚本
+**Rust**
+
+```sh
+cargo fmt --all --check
+cargo clippy --workspace --all-targets
+cargo test --workspace
 ```
 
-**模块边界**（改代码时不要跨层调用）：
+收发改动请分别说明两端结果。协议改动至少跑一次真实 TCP 或 iroh 回环，核对 SHA-256，并覆盖旧版、拒绝、断线和恢复。使用临时目录，别拿自己的配对记录或下载目录做测试。
 
-- `nekolattice-protocol` 不依赖 Tauri、React、桌面 UI。
-- `nekolattice-storage` 不做网络连接，不做 UI 状态。
-- `nekolattice-network` 不写入最终文件。
-- 桌面前端只展示状态和发命令；文件扫描、hash、落盘、信任策略不写在前端。
-- UI 改动与协议 / Rust 改动分 PR 提交。
+**依赖与安全**
 
-## 分支模型与 PR
-
-```text
-Fork 的 feat/fix/docs/test/refactor/chore/<topic>
-    -> upstream develop（维护者审查、CI、合并）
-    -> upstream main（维护者 release PR）
-    -> 官方 tag / Release
-```
-
-完成改动后：
-
-```bash
-git status
-git add <本次改动文件>
-git commit -m "fix(network): handle transfer timeout"
-git push -u origin fix/transfer-timeout
-```
-
-在 GitHub 新建 PR，base repository 选择 `Hisakazu333/NekoLattice`、base 选择 `develop`，head 选择自己的 Fork 与主题分支。默认分支为 main，请手动核对目标。尚未完成的工作使用 Draft PR。
-
-- 一个 PR 只做一件事；关联 Issue，说明实现与验证证据、已知限制。
-- 在自己的 Fork 更新主题分支；必要时 fetch upstream 后 rebase 自己的主题分支并解决冲突。不要重写上游共享分支。
-- 维护者确认通过 CI、代码审查及安全边界后方可合并；日常 PR 默认 squash。
-- 所有工作分支（包括治理文档及紧急安全修复）均向 develop 提 PR；只有所有者从 develop 向 main 发起发布 PR。仅保留 main / develop 两条长期分支，每项工作一个主题分支，合并后删除。
-- 发布后保留历史并同步 main，优先随下一项工作分支完成；包含历史同步的 PR 使用 merge commit 而非 squash。main 保持线性历史，禁止 reset/force push 覆盖共享 develop 或丢弃未发布改动。
-
-## 提交规范
-
-使用 [Conventional Commits](https://www.conventionalcommits.org/zh-hans/)，格式 `type(scope): subject`：
-
-```text
-feat(desktop): 添加传输邀请接受界面
-fix(network): 修复接收线程缺少读超时导致的挂死
-docs: 重写贡献指南
-refactor(storage): 统一 partial 文件生命周期
-test(protocol): 补齐回放窗口边界用例
-chore(deps): 升级 postcss
-```
-
-常用 type：`feat` `fix` `docs` `test` `refactor` `perf` `chore`。scope 可选（crate 名或模块名）。subject 用一句话说清改动，中文或英文均可但不要混排。
-
-## 测试与质量门
-
-提 PR 前按范围运行下列检查，并填写实际结果。CI 会运行其规定的构建、测试与依赖审计；clippy 是额外本地质量检查。纯文档变更检查链接、事实、命令与 diff，不必声称运行了代码测试。
-
-```bash
-cargo fmt --all --check                            # 格式检查
-cargo clippy --workspace --all-targets             # 静态检查
-cargo test --workspace                             # Rust 全部测试
-node --test apps/desktop/test/*.test.*             # 前端测试
-npm run build                                      # tsc 类型检查 + vite 构建
+```sh
 npm audit --omit=dev
 npm run security:audit
-npm run test:security-audit
-git diff --check
 ```
 
-测试要求：
+## 提交 PR
 
-- 新逻辑配测试；修 bug 先写复现测试再修。
-- `nekolattice-protocol` 和 `nekolattice-storage` 是测试重点区。
-- 前端测试请写行为断言，避免只对源码做正则匹配的"文本断言"。
+1. 一个主题用一个分支。用 `git status` 和 `git diff --check` 确认改动，只暂存这次需要的文件。
+2. 提交标题采用 [Conventional Commits](https://www.conventionalcommits.org/zh-hans/v1.0.0/)，中英文都可以，例如 `fix(network): 断线重连后恢复下载`。
+3. 推送到自己的 Fork。打开 PR 后核对目标为 **Hisakazu333/NekoLattice 的 `develop`**。尚在开发的改动可以先开 Draft。
+4. 关联 Issue，写明怎么复现、怎么验证、哪些平台没试过。功能变更更新[功能状态](docs/product/STATUS.md)，涉及下载、安全或平台支持时同步[各语言 README](docs/dev/README_TRANSLATIONS.md)。
 
-## PR 检查清单
+日常 PR 默认 squash，合并后删除主题分支。只有发布 PR 从 `develop` 进入 `main`。请勿改写共享分支历史。只有 [@Hisakazu333](https://github.com/Hisakazu333) 能合并上游 PR、管理权限和发布版本。详见[项目治理](GOVERNANCE.md)。
 
-提 PR 前自查：
+## 贡献来源
 
-- [ ] PR 只做一件事，标题符合 Conventional Commits
-- [ ] 已记录实际运行的检查、结果和未验证项
-- [ ] 新增能力同步更新了 [STATUS.md](docs/product/STATUS.md)（不夸大）
-- [ ] 涉及协议 / 安全模型的改动附测试证据
-- [ ] 没有引入未讨论过的新依赖
-- [ ] UI 改动附截图；跨平台行为说明清楚
+参与自愿、无薪，无固定工时，不自动授予仓库写权限。你保留版权，按 [Apache-2.0 第 5 条](LICENSE)提供有权提交的内容，无额外 CLA。请保留第三方许可和署名。
 
-## 文档
-
-文档在 [docs/](docs/README.md) 按读者分组：`product/`（产品、状态、路线图）、`dev/`（开发、架构、协议、规范）、`testing/`、`examples/`、`archive/`（历史归档，不代表当前方向）。改动文档时保持索引（docs/README.md）与正文一致：
-
-- 新功能合并后先更新 [STATUS.md](docs/product/STATUS.md)。
-- README 只写用户现在能理解和能验证的能力。
-- 协议细节写[协议文档](docs/dev/PROTOCOL.md)，安全边界写[安全模型](docs/dev/SECURITY.md)，bundle 规则写 [Bundle 规范](docs/dev/BUNDLE_SPEC.md)。
-- 不要把 roadmap 里的东西写成已经完成。
-
-## 发布
-
-仅仓库所有者从 `develop` 向 `main` 发 release PR；审核并合并后：
-
-```bash
-git tag -a v0.x.0 -m "release: v0.x.0"
-git push origin v0.x.0
-bash scripts/package-desktop.sh        # macOS DMG
-```
-
-发布时至少记录：安装包与 SHA256、对应 commit、已验证的系统版本、已知限制。当前仍为早期 Beta：认证加密、重放窗口与跨网收件已有实现；细粒度远程权限、密钥安全存储、更多实机验证和安装包签名仍待完善。社区构建不得冒充官方安装包。
-
-变更记录写入 [CHANGELOG.md](CHANGELOG.md)。
-
-## 贡献来源与许可
-
-贡献须由你原创或有权提交，并依本仓库 [Apache-2.0](LICENSE)（含第 5 条 Contribution）条款提供；保留第三方版权与许可声明。不得提交公司私有代码、未获授权的素材、密钥或真实个人数据。使用 AI 辅助开发不免除贡献者对代码来源、正确性和安全性的核查责任。对于来源不清、缺少测试或难以解释的补丁，维护者可拒绝合并。无需将版权转让给维护者，本项目当前不额外要求 CLA。
+不要提交雇主的私有代码、未授权素材或个人数据。使用代码生成工具时，仍由提交者核查来源、行为和测试结果。维护者可以要求修改、推迟或拒绝变更。

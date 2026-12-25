@@ -3,9 +3,15 @@ export type PageId = "home" | "devices" | "transfers" | "settings";
 export interface AppSnapshot {
   device_name: string;
   receive_dir: string;
+  /** NekoLattice 自己的收件文件夹（展开后的路径） */
+  default_receive_dir: string;
+  /** 现在的保存位置就是这个专属文件夹 */
+  receive_dir_is_default: boolean;
   receive_port: number;
   receive_policy: string;
   send_limit_kbps: number;
+  history_limit: number;
+  history_retention_days: 30 | 90 | null;
   organize_receive_by_device: boolean;
   iroh_receive_mode: string;
   discovery_enabled: boolean;
@@ -29,6 +35,7 @@ export interface DeviceDto {
   host: string;
   port: number;
   trust_state: string;
+  public_key: string | null;
   public_key_fingerprint: string | null;
   pairing_code: string | null;
 }
@@ -40,6 +47,7 @@ export interface TrustedDeviceDto {
   platform: string;
   host: string;
   port: number;
+  public_key: string;
   public_key_fingerprint: string;
   pairing_code: string;
   paired_at_ms: number;
@@ -162,6 +170,14 @@ export interface LocalBridgePendingActionResultListDto {
   results: LocalBridgePendingActionResultDto[];
 }
 
+export interface AuthorizationPrompt {
+  decision_id: number;
+  client_id: string;
+  display_name: string;
+  scopes: LocalBridgePermissionScope[];
+  expires_at_ms: number;
+}
+
 export interface LocalBridgeRuntimeStatusDto {
   active: boolean;
   bind_host: string;
@@ -169,6 +185,7 @@ export interface LocalBridgeRuntimeStatusDto {
   request_path: string;
   max_request_bytes: number;
   pending_authorization_client: string | null;
+  pending_authorization?: AuthorizationPrompt | null;
   authorization_count: number;
   pending_action_count: number;
   last_error: string | null;
@@ -338,6 +355,8 @@ export interface ManualBundleCreateDto {
 }
 
 export interface ReceiveReportDto {
+  history_id: string;
+  verified: boolean;
   transfer_id: string;
   root_name: string;
   security_mode: TransferSecurityMode;
@@ -368,6 +387,8 @@ export interface ReceiveResumeSummaryDto {
 }
 
 export interface PendingReceiveOfferDto {
+  security_mode: TransferSecurityMode;
+  decision_id: number;
   transfer_id: string;
   root_name: string;
   file_count: number;
@@ -381,6 +402,7 @@ export interface PendingReceiveOfferDto {
 }
 
 export interface PendingPairingRequestDto {
+  decision_id: number;
   request_id: string;
   device_id: string;
   device_name: string;
@@ -392,6 +414,12 @@ export interface PendingPairingRequestDto {
 }
 
 export interface TransferStatusDto {
+  receive?: {
+    id: number;
+    sender_device_id: string | null;
+    sender_device_name: string | null;
+    host: string;
+  };
   direction: "send" | "receive" | string;
   phase: string;
   root_name: string | null;

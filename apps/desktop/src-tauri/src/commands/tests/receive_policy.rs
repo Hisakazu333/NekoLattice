@@ -245,6 +245,53 @@ fn legacy_plain_offer_matches_trusted_device_by_known_device_id() {
 }
 
 #[test]
+fn pending_prompt_shows_encryption_from_session_and_never_trusts_plain_fingerprints() {
+    for (context, mode, show_fingerprint) in [
+        (ReceiveTrustContext::Untrusted, "legacy_plain", false),
+        (
+            ReceiveTrustContext::AuthenticatedUnpaired,
+            "authenticated_encrypted_session",
+            true,
+        ),
+    ] {
+        let pending = Arc::new(Mutex::new(None));
+        let worker_pending = pending.clone();
+        let mut offer = TransferOffer::new("transfer-b", "example.txt", Vec::new());
+        offer.sender_device_id = Some("device-b".into());
+        offer.sender_public_key_fingerprint = Some(test_public_key("device-b").fingerprint);
+        let worker = thread::spawn(move || {
+            wait_for_receive_decision(
+                &offer,
+                &worker_pending,
+                &Arc::default(),
+                ReceivePolicy::AutoAcceptTrusted,
+                &Arc::default(),
+                context,
+                None,
+            )
+        });
+        let deadline = Instant::now() + Duration::from_secs(3);
+        let request = loop {
+            if let Some(request) = pending.lock().unwrap().clone() {
+                break request;
+            }
+            assert!(!worker.is_finished() && Instant::now() < deadline);
+            thread::sleep(Duration::from_millis(5));
+        };
+        let dto = pending_offer_to_dto(&request);
+        let (decision, wake) = &*request.decision;
+        *decision.lock().unwrap() = Some(ReceiveDecision::Decline);
+        wake.notify_all();
+        assert!(!worker.join().unwrap());
+        assert_eq!(dto.security_mode, mode);
+        assert_eq!(
+            dto.sender_public_key_fingerprint.is_some(),
+            show_fingerprint
+        );
+    }
+}
+
+#[test]
 fn receive_policy_input_rejects_unknown_values() {
     assert_eq!(
         receive_policy_from_input("always_ask").unwrap(),

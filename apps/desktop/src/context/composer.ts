@@ -1,27 +1,29 @@
 import { useRef, useState } from "react";
 import { invokeCommand } from "../tauri";
-import { buildPathPayload, errorMessage, lastPathSegment, uniquePaths, type BusyMode, type ComposerMode } from "./helpers";
+import { buildPathPayload, errorMessage, lastPathSegment, uniquePaths, type BusyMode } from "./helpers";
+import type { Translate } from "../i18n";
 import type { TransferPlanDto, TransferScanProgressDto, ManualBundleCreateDto } from "../types";
 
 interface ComposerDeps {
   setBusy: (mode: BusyMode | null) => void;
   setError: (message: string | null) => void;
   setToast: (message: string | null) => void;
-  setMode: (mode: ComposerMode) => void;
   setSendReport: (report: import("../types").SendReportDto | null) => void;
+  t: Translate;
 }
 
 export function useComposerDomain(deps: ComposerDeps) {
-  const { setBusy, setError, setToast, setMode, setSendReport } = deps;
+  const { setBusy, setError, setToast, setSendReport, t } = deps;
   const [createdManualBundle, setCreatedManualBundle] = useState<ManualBundleCreateDto | null>(null);
   const scanSeq = useRef(0);
+  const scanning = useRef(false);
   const [scanStatus, setScanStatus] = useState<TransferScanProgressDto | null>(null);
 
   const [plan, setPlan] = useState<TransferPlanDto | null>(null);
 
   const [manualBundleSourcePath, setManualBundleSourcePath] = useState("");
 
-  const [manualBundleSourceApp, setManualBundleSourceApp] = useState("NekoDrop");
+  const [manualBundleSourceApp, setManualBundleSourceApp] = useState("NekoLattice");
 
   const [manualBundleDisplayName, setManualBundleDisplayName] = useState("");
 
@@ -35,7 +37,7 @@ export function useComposerDomain(deps: ComposerDeps) {
     setBusy("pick-files");
     setError(null);
     try {
-      const paths = await invokeCommand<string[]>("select_send_files");
+      const paths = await invokeCommand<string[]>("select_send_files", { title: t("选择要发送的文件") });
       await applyPickedPaths(paths);
     } catch (nextError) {
       setError(errorMessage(nextError));
@@ -48,7 +50,7 @@ export function useComposerDomain(deps: ComposerDeps) {
     setBusy("pick-folders");
     setError(null);
     try {
-      const paths = await invokeCommand<string[]>("select_send_folders");
+      const paths = await invokeCommand<string[]>("select_send_folders", { title: t("选择要发送的文件夹") });
       await applyPickedPaths(paths);
     } catch (nextError) {
       setError(errorMessage(nextError));
@@ -61,7 +63,7 @@ export function useComposerDomain(deps: ComposerDeps) {
     setBusy("pick-folders");
     setError(null);
     try {
-      const picked = await invokeCommand<string | null>("select_manual_bundle_source_dir");
+      const picked = await invokeCommand<string | null>("select_manual_bundle_source_dir", { title: t("选择资料包来源目录") });
       if (!picked) return;
       setManualBundleSourcePath(picked);
       if (!manualBundleDisplayName.trim()) {
@@ -74,11 +76,12 @@ export function useComposerDomain(deps: ComposerDeps) {
     }
   }
 
-  async function createManualBundleForSend() {
+  /** 把来源文件夹打包成资料包放进暂存区，返回它；由调用方决定发给谁（设备页直接发给那台设备） */
+  async function createManualBundleForSend(): Promise<ManualBundleCreateDto | null> {
     const sourcePath = manualBundleSourcePath.trim();
     if (!sourcePath) {
       setError("选择来源目录");
-      return;
+      return null;
     }
     setBusy("scan");
     setError(null);
@@ -89,14 +92,15 @@ export function useComposerDomain(deps: ComposerDeps) {
           source_path: sourcePath,
           bundle_type: manualBundleType,
           display_name: manualBundleDisplayName.trim() || lastPathSegment(sourcePath),
-          source_app: manualBundleSourceApp.trim() || "NekoDrop"
+          source_app: manualBundleSourceApp.trim() || "NekoLattice"
         }
       });
       setCreatedManualBundle(bundle);
-      setToast(`已创建资料包：${bundle.display_name}`);
-      await applyPickedPaths([bundle.staging_path]);
+      setToast(t("已创建资料包：{name}", { name: bundle.display_name }));
+      return bundle;
     } catch (nextError) {
       setError(errorMessage(nextError));
+      return null;
     } finally {
       setBusy(null);
     }
@@ -107,20 +111,29 @@ export function useComposerDomain(deps: ComposerDeps) {
     const mergedPaths = uniquePaths([...selectedPaths, ...paths]);
     setSelectedPaths(mergedPaths);
     setSendReport(null);
-    setMode("send");
-    setToast(`已加入 ${paths.length} 个路径`);
+    setToast(t("已加入 {n} 个路径", { n: paths.length }));
     await scanPaths(mergedPaths, manualPaths);
   }
 
   function removePath(path: string) {
+    discardScan();
     const nextPaths = selectedPaths.filter((item) => item !== path);
     setSelectedPaths(nextPaths);
     setPlan(null);
     setScanStatus(null);
     setSendReport(null);
+    if (nextPaths.length) void scanPaths(nextPaths);
+  }
+
+  function discardScan() {
+    scanSeq.current++;
+    if (scanning.current) setBusy(null);
+    scanning.current = false;
+    setError(null);
   }
 
   function clearQueue() {
+    discardScan();
     setSelectedPaths([]);
     setManualPaths("");
     setPlan(null);
@@ -136,6 +149,8 @@ export function useComposerDomain(deps: ComposerDeps) {
     // a slow earlier scan must not overwrite a newer result or un-busy the
     // UI while the newer scan is still running.
     const requestId = ++scanSeq.current;
+    scanning.current = true;
+    setPlan(null);
     setBusy("scan");
     setError(null);
     setScanStatus(null);
@@ -148,6 +163,7 @@ export function useComposerDomain(deps: ComposerDeps) {
       if (requestId === scanSeq.current) setError(errorMessage(nextError));
     } finally {
       if (requestId === scanSeq.current) {
+        scanning.current = false;
         setScanStatus(null);
         setBusy(null);
       }

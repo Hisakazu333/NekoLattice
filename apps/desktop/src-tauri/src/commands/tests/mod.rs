@@ -17,6 +17,8 @@ use nekolattice_protocol::{
 use std::collections::BTreeMap;
 
 mod fixtures;
+mod iroh_send;
+mod workspace_copy;
 
 mod bridge_action_results;
 mod bridge_action_status;
@@ -34,5 +36,6 @@ mod bridge_read_scope;
 mod bridge_send_execution;
 mod bundle;
 mod device_trust;
+mod history;
 mod receive_policy;
 mod transfer;

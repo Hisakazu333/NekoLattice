@@ -1,11 +1,15 @@
 pub mod bundle;
 pub mod checksum;
 pub mod chunk;
+pub mod exclusive;
 pub mod manifest_builder;
+pub mod partial;
 pub mod receive_dir;
 pub mod received_file;
 pub mod resume;
 pub mod space;
+pub mod usage;
+pub mod workspace;
 
 pub use bundle::{
     create_manual_bundle_directory, delete_staged_bundle, detect_bundle_directory,

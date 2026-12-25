@@ -4,6 +4,12 @@ version = "0.1.0"
 edition = "2021"
 license.workspace = true
 
+# 包名跟随内部 crate 命名（单独跑测试用 cargo test -p nekolattice-desktop）；
+# 可执行文件按品牌命名，开发时 Dock / 任务管理器里显示的就是它。
+[[bin]]
+name = "NekoLattice"
+path = "src/main.rs"
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
@@ -11,7 +17,7 @@ tauri-build = { version = "2", features = [] }
 nekolattice-protocol = { path = "../../../crates/nekolattice-protocol" }
 nekolattice-core = { path = "../../../crates/nekolattice-core" }
 nekolattice-network = { path = "../../../crates/nekolattice-network" }
-nekolattice-service = { path = "../../../crates/nekolattice-service" }
+nekolattice-service = { path = "../../../crates/nekolattice-service", features = ["remote-workspace"] }
 nekolattice-storage = { path = "../../../crates/nekolattice-storage" }
 getrandom = "0.3"
 hex = "0.4"

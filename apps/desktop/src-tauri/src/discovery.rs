@@ -6,7 +6,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use mdns_sd::{ResolvedService, ServiceDaemon, ServiceEvent, ServiceInfo};
-use nekolattice_core::{Device, DeviceId, DevicePlatform, DeviceTrustState};
+use nekolattice_core::{AppConfig, Device, DeviceId, DevicePlatform, DeviceTrustState};
 
 use crate::app_state::{ActiveReceiveSession, AppState, DiscoveryStatusState};
 use crate::device_identity::LocalDeviceIdentity;
@@ -20,6 +20,7 @@ const TRUSTED_DEVICE_REFRESH_AFTER_MS: u128 = 30_000;
 
 pub fn start_discovery(state: &AppState) {
     let device_identity = state.device_identity.clone();
+    let config = state.config.clone();
     let receive_session = state.receive_session.clone();
     let nearby_devices = state.nearby_devices.clone();
     let nearby_seen_at = state.nearby_devices_seen_at.clone();
@@ -66,6 +67,7 @@ pub fn start_discovery(state: &AppState) {
         spawn_service_advertiser(
             daemon.clone(),
             device_identity.clone(),
+            config,
             receive_session,
             discovery_status.clone(),
         );
@@ -108,37 +110,60 @@ pub fn start_discovery(state: &AppState) {
     });
 }
 
+/// 这一轮要广播成什么样：收件关着或用户设成不让附近设备发现时不广播。
+/// 端口或名字变了都要重新广播，否则改名后附近的设备还看到旧名字。
+pub(crate) fn advertise_key(
+    port: Option<u16>,
+    visible: bool,
+    device_name: &str,
+) -> Option<(u16, String)> {
+    if !visible {
+        return None;
+    }
+    port.map(|port| (port, device_name.to_string()))
+}
+
 fn spawn_service_advertiser(
     daemon: ServiceDaemon,
     device_identity: LocalDeviceIdentity,
+    config: Arc<Mutex<AppConfig>>,
     receive_session: Arc<Mutex<Option<ActiveReceiveSession>>>,
     discovery_status: Arc<Mutex<DiscoveryStatusState>>,
 ) {
     thread::spawn(move || {
-        let mut last_port: Option<u16> = None;
+        let mut last_key: Option<(u16, String)> = None;
         let mut last_fullname: Option<String> = None;
 
         loop {
-            let Some(port) = current_receive_port(&receive_session) else {
+            let identity = device_identity.public_identity();
+            let visible = config
+                .lock()
+                .map(|config| config.discovery_enabled)
+                .unwrap_or(true);
+            let receive_port = current_receive_port(&receive_session);
+            let Some(key) = advertise_key(receive_port, visible, &identity.device_name) else {
                 if let Some(fullname) = last_fullname.take() {
                     let _ = daemon.unregister(&fullname);
                 }
-                if last_port.take().is_some() {
+                if last_key.take().is_some() || !visible {
                     update_discovery_status(&discovery_status, |status| {
                         status.advertised = false;
                         status.port = None;
-                        status.message = "后台收件已关闭，本机未广播".to_string();
+                        status.message = if visible {
+                            "后台收件已关闭，本机未广播".to_string()
+                        } else {
+                            "已设为不让附近设备发现，本机未广播".to_string()
+                        };
                     });
                 }
                 thread::sleep(REGISTER_INTERVAL);
                 continue;
             };
-            if last_port == Some(port) {
+            if last_key.as_ref() == Some(&key) {
                 thread::sleep(REGISTER_INTERVAL);
                 continue;
             }
-
-            let identity = device_identity.public_identity();
+            let port = key.0;
             let Ok(public_key) = device_identity.public_key() else {
                 update_discovery_status(&discovery_status, |status| {
                     status.advertised = false;
@@ -155,7 +180,7 @@ fn spawn_service_advertiser(
                 if let Some(fullname) = last_fullname.take() {
                     let _ = daemon.unregister(&fullname);
                 }
-                last_port = None;
+                last_key = None;
                 update_discovery_status(&discovery_status, |status| {
                     status.advertised = false;
                     status.lan_ip = None;
@@ -199,7 +224,7 @@ fn spawn_service_advertiser(
             match daemon.register(info) {
                 Ok(_) => {
                     last_fullname = Some(fullname);
-                    last_port = Some(port);
+                    last_key = Some(key);
                     update_discovery_status(&discovery_status, |status| {
                         status.phase = "active".to_string();
                         status.advertised = true;
@@ -210,7 +235,7 @@ fn spawn_service_advertiser(
                     });
                 }
                 Err(error) => {
-                    last_port = None;
+                    last_key = None;
                     update_discovery_status(&discovery_status, |status| {
                         status.advertised = false;
                         status.port = None;
@@ -480,6 +505,23 @@ fn update_discovery_status(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hidden_or_not_receiving_means_no_broadcast() {
+        assert_eq!(advertise_key(Some(45821), false, "Work Mac"), None);
+        assert_eq!(advertise_key(None, true, "Work Mac"), None);
+        assert_eq!(
+            advertise_key(Some(45821), true, "Work Mac"),
+            Some((45821, "Work Mac".to_string()))
+        );
+    }
+
+    #[test]
+    fn renaming_this_computer_changes_what_gets_broadcast() {
+        let before = advertise_key(Some(45821), true, "Work Mac");
+        let after = advertise_key(Some(45821), true, "Studio");
+        assert_ne!(before, after);
+    }
 
     fn test_device(id: &str) -> Device {
         Device::new(

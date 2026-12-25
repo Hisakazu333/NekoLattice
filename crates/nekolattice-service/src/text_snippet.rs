@@ -26,10 +26,52 @@ pub fn stage_text_snippet(base_dir: &Path, text: &str, now_millis: u64) -> NekoD
         let path = dir.join(format!(
             "NekoDrop 文本 {hour:02}{minute:02}{second:02}{suffix}.txt"
         ));
-        if !path.exists() {
-            std::fs::write(&path, text).map_err(io_error)?;
-            return Ok(path);
+        use std::io::Write;
+        let mut options = std::fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
         }
-        seq += 1;
+        match options.open(&path) {
+            Ok(mut file) => {
+                if let Err(error) = file.write_all(text.as_bytes()) {
+                    drop(file);
+                    let _ = std::fs::remove_file(&path);
+                    return Err(io_error(error));
+                }
+                return Ok(path);
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => seq += 1,
+            Err(error) => return Err(io_error(error)),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn simultaneous_snippets_have_distinct_files_and_keep_whitespace() {
+        let root = std::env::temp_dir().join(format!(
+            "lattice-snippets-{}-{}",
+            std::process::id(),
+            nekolattice_core::now_ms()
+        ));
+        std::thread::scope(|scope| {
+            let sends: Vec<_> = (0..8)
+                .map(|i| {
+                    let root = &root;
+                    scope.spawn(move || stage_text_snippet(root, &format!("  {i}\n"), 42).unwrap())
+                })
+                .collect();
+            for (i, send) in sends.into_iter().enumerate() {
+                let path = send.join().unwrap();
+                assert_eq!(std::fs::read_to_string(&path).unwrap(), format!("  {i}\n"));
+            }
+        });
+        std::fs::remove_dir_all(root).unwrap();
     }
 }

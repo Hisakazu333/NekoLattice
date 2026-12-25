@@ -1,127 +1,136 @@
-import { useEffect, useRef, useState } from "react";
-import { RiCheckboxCircleLine, RiErrorWarningLine } from "@remixicon/react";
-import { cx } from "@/ui/controls";
+/* 桌面主窗口：照 docs/prototypes/desktop-panel-a.html（方向 A）。
+   左边侧栏负责位置导航，右边是工具栏 + 当前页面；设置是盖在主区上的一页，不另开窗口。 */
+import { useEffect, useRef } from "react";
 import { isTauriRuntime } from "./tauri";
+import { useWorkspaceTaskMonitor } from "./context/workspaceTasks";
 import { AppProvider, useAppContext } from "./context/AppContext";
-import { StudioHeader } from "./components/StudioHeader";
-import { HomeView } from "./components/HomeView";
-import { DevicesView } from "./components/DevicesView";
-import { HistoryView } from "./components/HistoryView";
-import { SettingsView } from "./components/SettingsView";
-import { RemoteWorkspaceView } from "./components/RemoteWorkspaceView";
-import { TransferPanel } from "./components/TransferPanel";
-import { InboxDrawer } from "./components/InboxDrawer";
-import { isPendingInboxBundle } from "./bundleState";
+import type { ComposerMode } from "./context/helpers";
+import { ArtSprite } from "./ui/icons";
+import { NavProvider, useNav, type PageId } from "./shell/nav";
+import { useDeviceViews } from "./shell/model";
+import { Sidebar } from "./shell/Sidebar";
+import { Toolbar, useSendAction } from "./shell/Toolbar";
+import { Palette } from "./shell/Palette";
+import { Toasts } from "./shell/Toasts";
+import { useRemoteShares, type RemoteShare } from "./shell/remoteShares";
+import { WelcomePage } from "./pages/WelcomePage";
+import { guideSettled, settleGuide } from "./pages/welcome/guide";
+import { SelfPage } from "./pages/SelfPage";
+import { DevicePage } from "./pages/DevicePage";
+import { PairPage } from "./pages/PairPage";
+import { ActivityPage } from "./pages/ActivityPage";
+import { HistoryPage } from "./pages/HistoryPage";
+import { AccessPage } from "./pages/AccessPage";
+import { CapsPage } from "./pages/CapsPage";
+import { RemotePage } from "./pages/RemotePage";
+import { WorkspacePage } from "./pages/WorkspacePage";
+import { AccessNotice } from "./shell/AccessNotice";
+import { Prefs } from "./prefs/Prefs";
+import { useApplyLocalPrefs } from "./prefs/localPrefs";
+import { DropPicker } from "./shell/DropPicker";
+import { useDropHover } from "./shell/dropHover";
+import { useOpenAfterReceive } from "./shell/openAfterReceive";
 
-const INSPECTOR_STORAGE_KEY = "nekodrop.inspectorOpen";
+/** AppContext 的刷新节奏按大类走：设置、AI 与应用、进行中要本机接入的明细，远程工作区单独，其余都要设备和记录 */
+function modeFor(page: PageId, prefsOpen: boolean): ComposerMode {
+  if (prefsOpen || page === "access" || page === "activity") return "settings";
+  if (page.startsWith("ws:")) return "remote";
+  if (page === "history" || page.startsWith("history:")) return "transfers";
+  return "send";
+}
 
-function readStoredFlag(key: string, fallback: boolean): boolean {
-  try {
-    const raw = window.localStorage.getItem(key);
-    if (raw === null) return fallback;
-    return raw === "1";
-  } catch {
-    return fallback;
+function PageView({ page, shares }: { page: PageId; shares: RemoteShare[] }) {
+  if (page.startsWith("dev:")) return <DevicePage key={page} id={page.slice(4)} />;
+  if (page.startsWith("near:")) return <PairPage key={page} nearbyId={page.slice(5)} />;
+  if (page.startsWith("ws:")) {
+    const deviceId = page.slice(3);
+    return <WorkspacePage key={page} deviceId={deviceId} rootLabel={shares.find((s) => s.deviceId === deviceId)?.rootLabel ?? ""} />;
+  }
+  if (page.startsWith("history:")) return <HistoryPage key={page} initial={page.slice(8) === "ai" ? "ai" : "file"} />;
+  switch (page) {
+    case "welcome": return <WelcomePage />;
+    case "activity": return <ActivityPage />;
+    case "history": return <HistoryPage key="history" />;
+    case "access": return <AccessPage />;
+    case "caps": return <CapsPage />;
+    case "pair": return <PairPage key="pair" />;
+    case "pair-code": return <PairPage key="pair-code" startWithCode />;
+    case "remote": return <RemotePage />;
+    default: return <SelfPage />;
   }
 }
 
-function writeStoredFlag(key: string, value: boolean) {
-  try {
-    window.localStorage.setItem(key, value ? "1" : "0");
-  } catch {
-    /* ignore */
-  }
-}
-
-function AppContent() {
-  const {
-    error, toast, mode, setMode, localBridgePendingActions, stagedBundles,
-    pendingReceiveOffer, pendingPairingRequest
-  } = useAppContext();
-  const [inboxOpen, setInboxOpen] = useState(false);
-  const [inspectorOpen, setInspectorOpen] = useState(() => readStoredFlag(INSPECTOR_STORAGE_KEY, true));
-  const lastOfferId = useRef<string | null>(null);
-  const lastPairingId = useRef<string | null>(null);
-  const inboxCount = localBridgePendingActions.length + stagedBundles.filter(isPendingInboxBundle).length;
+function Shell() {
+  useWorkspaceTaskMonitor();
+  const ctx = useAppContext();
+  const nav = useNav();
+  const onlineTrusted = useDeviceViews(ctx).filter(device => device.online).map(device => device.id);
+  const shares = useRemoteShares(onlineTrusted, nav.page === "remote" || nav.page.startsWith("ws:"));
+  const send = useSendAction(() => nav.setPaletteOpen(true, ctx.t("发送文件给")));
+  const { setMode } = ctx;
+  useApplyLocalPrefs(ctx.setAppearance);
+  useDropHover();
+  useOpenAfterReceive(ctx);
 
   useEffect(() => {
     document.documentElement.dataset.runtime = isTauriRuntime() ? "tauri" : "web";
   }, []);
 
+  // 设备名单第一次读到时：早就配对过的人（比如从旧版升级）不该看到引导，直接换到这台电脑
+  const { directoryReady } = ctx;
+  const hadDevices = ctx.trustedDevices.length > 0;
+  const { page, replace } = nav;
+  const checked = useRef(false);
   useEffect(() => {
-    writeStoredFlag(INSPECTOR_STORAGE_KEY, inspectorOpen);
-  }, [inspectorOpen]);
+    if (!directoryReady || checked.current) return;
+    checked.current = true;
+    if (!hadDevices) return;
+    settleGuide();
+    if (page === "welcome") replace("self");
+  }, [directoryReady, hadDevices, page, replace]);
 
   useEffect(() => {
-    const nextOfferId = pendingReceiveOffer?.transfer_id ?? null;
-    if (nextOfferId && nextOfferId !== lastOfferId.current) {
-      setInspectorOpen(true);
-    }
-    lastOfferId.current = nextOfferId;
-  }, [pendingReceiveOffer?.transfer_id]);
-
-  useEffect(() => {
-    const nextPairingId = pendingPairingRequest?.request_id ?? null;
-    if (nextPairingId && nextPairingId !== lastPairingId.current) {
-      setInspectorOpen(true);
-    }
-    lastPairingId.current = nextPairingId;
-  }, [pendingPairingRequest?.request_id]);
+    setMode(modeFor(nav.page, nav.prefsOpen));
+  }, [nav.page, nav.prefsOpen, setMode]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey)) return;
-      if (event.key === "\\") {
-        event.preventDefault();
-        setInspectorOpen((open) => !open);
-        return;
-      }
-      const modes = ["send", "devices", "transfers", "remote", "settings"] as const;
-      const destination = event.key.toLowerCase() === "n" ? "send" : modes[Number(event.key) - 1];
-      if (destination) {
-        event.preventDefault();
-        setMode(destination);
-      }
+      if (event.defaultPrevented || event.isComposing || document.querySelector("dialog[open], [role=alertdialog]")) return;
+      const mod = event.metaKey || event.ctrlKey;
+      if (mod && event.key.toLowerCase() === "k") { event.preventDefault(); nav.setPaletteOpen(!nav.paletteOpen); return; }
+      if (nav.paletteOpen) return;
+      if (event.key === "Escape" && nav.prefsOpen) { nav.closePrefs(); return; }
+      if (mod && event.key === "[") { event.preventDefault(); nav.back(); return; }
+      if (mod && event.key === ",") { event.preventDefault(); nav.openPrefs(); }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [setMode]);
+  }, [nav]);
 
-  let view = null;
-  if (mode === "devices") view = <DevicesView />;
-  if (mode === "transfers") view = <HistoryView />;
-  if (mode === "settings") view = <SettingsView />;
-  if (mode === "remote") view = <RemoteWorkspaceView />;
-  const isHome = mode !== "devices" && mode !== "transfers" && mode !== "settings" && mode !== "remote";
-
+  const flush = nav.page.startsWith("ws:");
   return (
-    <div className="nd-app">
-      <StudioHeader
-        inspectorOpen={inspectorOpen}
-        onToggleInspector={() => setInspectorOpen((open) => !open)}
-        inboxCount={inboxCount}
-        onToggleInbox={() => setInboxOpen((open) => !open)}
-      />
-      <div className={cx("nd-workspace", !inspectorOpen && "is-inspector-collapsed")}>
-        <div className="nd-main-column">
-          <main className={cx("nd-main tauri-no-drag", isHome && "nd-main-home")}>
-            <div className="nd-home-shell" hidden={!isHome}><HomeView /></div>
-            {view}
-          </main>
+    <>
+    <ArtSprite />
+    <div className="window" id="win">
+      <Sidebar shares={shares} />
+      <section className="main" inert={nav.paletteOpen}>
+        <Toolbar shares={shares} onSend={send} />
+        <AccessNotice />
+        <div className={flush ? "content is-flush" : "content"} id="content" inert={nav.prefsOpen || nav.paletteOpen}>
+          {/* 桌面端读到设备名单之前先空着引导，免得配对过的人一闪而过 */}
+          {nav.page === "welcome" && isTauriRuntime() && !directoryReady ? null : <PageView page={nav.page} shares={shares} />}
         </div>
-        {inspectorOpen && <TransferPanel />}
-      </div>
-      <InboxDrawer isOpen={inboxOpen} onClose={() => setInboxOpen(false)} />
-      {(error || toast) && (
-        <div className="nd-notifications">
-          {error && <div role="alert"><RiErrorWarningLine aria-hidden />{error}</div>}
-          {toast && <div role="status"><RiCheckboxCircleLine aria-hidden />{toast}</div>}
-        </div>
-      )}
+        {nav.prefsOpen && <Prefs />}
+        <Toasts />
+      </section>
+      {nav.paletteOpen && <Palette shares={shares} />}
+      {ctx.selectedPaths.length > 0 && <DropPicker />}
     </div>
+    </>
   );
 }
 
 export function App() {
-  return <AppProvider><AppContent /></AppProvider>;
+  // 第一次打开停在引导；跳过或配对过以后，启动停在这台电脑。没有可信设备时侧栏最上面一直有「开始使用」
+  return <AppProvider><NavProvider initialPage={guideSettled() ? "self" : "welcome"}><Shell /></NavProvider></AppProvider>;
 }

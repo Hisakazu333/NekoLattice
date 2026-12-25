@@ -1,11 +1,14 @@
 mod app_config;
 mod app_state;
+mod atomic_file;
+mod autostart;
 mod commands;
 mod device_identity;
 mod discovery;
 mod local_bridge_authorizations;
 mod local_bridge_runtime;
 mod network;
+mod partial_cleanup;
 mod remote_access;
 mod transfer_history;
 mod tray;
@@ -15,16 +18,17 @@ use app_state::AppState;
 use tauri::Manager;
 
 pub fn run() {
-    let app_state = AppState::new().expect("failed to initialize NekoDrop app state");
+    let app_state = AppState::new().expect("failed to initialize NekoLattice app state");
     tauri::Builder::default()
         .manage(app_state)
+        .manage(nekolattice_service::workspace::copy::CopyJobs::default())
         .invoke_handler(tauri::generate_handler![
             commands::get_app_snapshot,
             commands::get_desktop_realtime_snapshot,
             commands::get_discovery_status,
             commands::list_nearby_devices,
             commands::list_trusted_devices,
-            commands::trust_nearby_device,
+            commands::validate_connection_code,
             commands::request_device_pairing,
             commands::forget_trusted_device,
             commands::list_transfers,
@@ -34,8 +38,16 @@ pub fn run() {
             commands::read_received_text,
             commands::set_trusted_device_alias,
             commands::set_send_limit,
+            commands::set_history_retention,
+            commands::receive_folder_usage,
+            commands::review_partials,
+            commands::clear_partials,
+            commands::set_partial_retention,
             commands::set_organize_receive_by_device,
             commands::set_iroh_receive_mode,
+            commands::set_discovery_enabled,
+            autostart::get_launch_at_login,
+            autostart::set_launch_at_login,
             commands::send_paths_to_code,
             commands::send_paths_to_device,
             commands::resend_transfer,
@@ -46,12 +58,15 @@ pub fn run() {
             commands::select_receive_dir,
             commands::create_manual_bundle,
             commands::set_receive_dir,
+            commands::use_default_receive_dir,
             commands::set_receive_port,
             commands::set_receive_policy,
             commands::set_device_name,
             commands::open_path,
+            commands::open_project_page,
             commands::start_receive_once,
             commands::stop_receive_once,
+            commands::cancel_current_receive,
             commands::cancel_current_transfer,
             commands::get_receive_status,
             commands::get_receive_session,
@@ -61,6 +76,9 @@ pub fn run() {
             commands::get_pending_pairing_request,
             commands::remote_access_get_workspace,
             commands::remote_access_list_directory,
+            commands::remote_access_copy_file,
+            commands::workspace_copy_tasks,
+            commands::control_workspace_copy,
             commands::remote_access_read_file,
             commands::remote_access_write_file,
             commands::remote_access_create_directory,
@@ -70,6 +88,13 @@ pub fn run() {
             commands::remote_access_terminal_input,
             commands::remote_access_poll_terminal,
             commands::remote_access_close_terminal,
+            commands::remote_access_manage,
+            commands::remote_access_audit,
+            commands::remote_access_request,
+            commands::remote_access_cancel_request,
+            commands::remote_access_claim_terminal,
+            commands::remote_access_resize_terminal,
+            commands::remote_access_isolation,
             commands::get_remote_access_host_status,
             commands::set_remote_access_enabled,
             commands::select_remote_access_shared_root,
@@ -99,6 +124,7 @@ pub fn run() {
             commands::run_local_bridge_runtime_worker_once,
             commands::prune_local_bridge_authorizations,
             commands::handle_local_bridge_request,
+            commands::decline_local_bridge_authorization,
             commands::confirm_local_bridge_authorization
         ])
         .setup(|app| {
@@ -112,10 +138,11 @@ pub fn run() {
                 eprintln!("nekodrop: remote workspace: {error}");
             }
             commands::start_local_bridge_runtime_worker(app.handle().clone());
+            commands::expire_partials_on_startup(app.handle().clone());
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running NekoDrop desktop app");
+        .expect("error while running NekoLattice desktop app");
 }
 
 /// 让窗口本身成为磨砂玻璃（macOS NSVisualEffectView / Windows Mica）。

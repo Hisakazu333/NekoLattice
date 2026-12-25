@@ -1,6 +1,8 @@
 use std::net::TcpListener;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
+
+use nekolattice_core::DEFAULT_RECEIVE_DIR;
 
 pub(crate) fn expand_home_dir(path: &str) -> PathBuf {
     if path == "~" {
@@ -16,11 +18,16 @@ pub(crate) fn expand_home_dir(path: &str) -> PathBuf {
     PathBuf::from(path)
 }
 
+/// NekoLattice 自己的收件文件夹（~/Downloads/NekoLattice），收件第一次打开时自动建好。
 pub(crate) fn default_receive_dir() -> PathBuf {
-    home_dir()
-        .unwrap_or_else(|| PathBuf::from("."))
-        .join("Downloads")
-        .join("NekoDrop")
+    expand_home_dir(DEFAULT_RECEIVE_DIR)
+}
+
+/// 选择窗口从哪里打开：给的目录还不存在时往上找到第一个存在的，都没有就不指定。
+pub(crate) fn existing_start_dir(path: &Path) -> Option<PathBuf> {
+    path.ancestors()
+        .find(|candidate| !candidate.as_os_str().is_empty() && candidate.is_dir())
+        .map(Path::to_path_buf)
 }
 
 fn home_dir() -> Option<PathBuf> {
@@ -52,9 +59,72 @@ pub(crate) fn bind_available_listener(
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum PathDialogKind {
     Files,
+    WorkspaceFile,
+    WorkspaceDestination,
     Folders,
-    SingleFolder,
+    /// 收件保存位置
+    ReceiveFolder,
+    /// 远程工作区开放给可信设备的共享文件夹
+    SharedFolder,
     BundleSourceFolder,
+}
+
+impl PathDialogKind {
+    fn prompt(self) -> &'static str {
+        match self {
+            PathDialogKind::Files => "选择要发送的文件",
+            PathDialogKind::WorkspaceFile => "选择要上传的文件",
+            PathDialogKind::WorkspaceDestination => "选择下载位置",
+            PathDialogKind::Folders => "选择要发送的文件夹",
+            PathDialogKind::ReceiveFolder => "选择收到的文件存到哪里",
+            PathDialogKind::SharedFolder => "选择要共享给可信设备的文件夹",
+            PathDialogKind::BundleSourceFolder => "选择资料包来源目录",
+        }
+    }
+}
+
+/// 窗口上的提示：界面按当前语言给一句，没给就用简体原文。
+fn dialog_title(kind: PathDialogKind, title: Option<&str>) -> &str {
+    title
+        .map(str::trim)
+        .filter(|title| !title.is_empty())
+        .unwrap_or_else(|| kind.prompt())
+}
+
+/// 打开系统选择窗口，从系统默认的位置开始；要指定起始目录用 choose_paths_from。
+pub(crate) fn choose_paths(
+    kind: PathDialogKind,
+    title: Option<&str>,
+) -> Result<Vec<String>, String> {
+    choose_paths_from(kind, title, None)
+}
+
+fn picker_result(kind: PathDialogKind, output: &[u8]) -> Result<Vec<String>, String> {
+    if !matches!(
+        kind,
+        PathDialogKind::WorkspaceFile
+            | PathDialogKind::WorkspaceDestination
+            | PathDialogKind::SharedFolder
+    ) {
+        return Ok(parse_dialog_output(output));
+    }
+    // Treat a single native selection as one path. Never trim user-owned spaces
+    // or turn a newline in a file name into a second path.
+    let invalid = "远程路径包含不安全的路径段";
+    let raw = std::str::from_utf8(output)
+        .map_err(|_| invalid)?
+        .trim_start_matches('\u{feff}');
+    let path = raw
+        .strip_suffix("\r\n")
+        .or_else(|| raw.strip_suffix('\n'))
+        .unwrap_or(raw);
+    if path.is_empty() {
+        return Ok(Vec::new());
+    }
+    if !Path::new(path).is_absolute() || path.chars().any(char::is_control) {
+        return Err(invalid.into());
+    }
+    Ok(vec![path.to_string()])
 }
 
 pub(crate) fn parse_dialog_output(output: &[u8]) -> Vec<String> {
@@ -67,49 +137,43 @@ pub(crate) fn parse_dialog_output(output: &[u8]) -> Vec<String> {
 }
 
 #[cfg(any(target_os = "windows", test))]
+const WINDOWS_START_ENV: &str = "NEKOLATTICE_DIALOG_START";
+
+#[cfg(any(target_os = "windows", test))]
+const WINDOWS_TITLE_ENV: &str = "NEKOLATTICE_DIALOG_TITLE";
+
+#[cfg(any(target_os = "windows", test))]
 pub(crate) fn windows_dialog_script(kind: PathDialogKind) -> String {
+    // 提示和起始目录走环境变量传进来，里面的引号和空格不用再转义
+    let multiple = matches!(kind, PathDialogKind::Files);
     let picker_script = match kind {
-        PathDialogKind::Files => {
+        PathDialogKind::Files | PathDialogKind::WorkspaceFile => format!(
             r#"
 Add-Type -AssemblyName System.Windows.Forms
 $dialog = New-Object System.Windows.Forms.OpenFileDialog
-$dialog.Multiselect = $true
-$dialog.Title = '选择要发送的文件'
-if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+$dialog.Multiselect = ${multiple}
+$dialog.Title = $env:{WINDOWS_TITLE_ENV}
+if ($env:{WINDOWS_START_ENV}) {{ $dialog.InitialDirectory = $env:{WINDOWS_START_ENV} }}
+if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {{
   $dialog.FileNames -join "`n"
-}
+}}
 "#
-        }
-        PathDialogKind::Folders => {
+        ),
+        PathDialogKind::Folders
+        | PathDialogKind::WorkspaceDestination
+        | PathDialogKind::ReceiveFolder
+        | PathDialogKind::SharedFolder
+        | PathDialogKind::BundleSourceFolder => format!(
             r#"
 Add-Type -AssemblyName System.Windows.Forms
 $dialog = New-Object System.Windows.Forms.FolderBrowserDialog
-$dialog.Description = '选择要发送的文件夹'
-if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+$dialog.Description = $env:{WINDOWS_TITLE_ENV}
+if ($env:{WINDOWS_START_ENV}) {{ $dialog.SelectedPath = $env:{WINDOWS_START_ENV} }}
+if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {{
   $dialog.SelectedPath
-}
+}}
 "#
-        }
-        PathDialogKind::SingleFolder => {
-            r#"
-Add-Type -AssemblyName System.Windows.Forms
-$dialog = New-Object System.Windows.Forms.FolderBrowserDialog
-$dialog.Description = '选择接收目录'
-if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
-  $dialog.SelectedPath
-}
-"#
-        }
-        PathDialogKind::BundleSourceFolder => {
-            r#"
-Add-Type -AssemblyName System.Windows.Forms
-$dialog = New-Object System.Windows.Forms.FolderBrowserDialog
-$dialog.Description = '选择资料包来源目录'
-if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
-  $dialog.SelectedPath
-}
-"#
-        }
+        ),
     };
 
     format!(
@@ -122,46 +186,62 @@ $OutputEncoding = $utf8NoBom
     )
 }
 
-#[cfg(target_os = "macos")]
-pub(crate) fn choose_paths(kind: PathDialogKind) -> Result<Vec<String>, String> {
-    let script = match kind {
-        PathDialogKind::Files => {
-            r#"
-set pickedItems to choose file with prompt "选择要发送的文件" with multiple selections allowed
-set outputText to ""
-repeat with pickedItem in pickedItems
-  set outputText to outputText & POSIX path of pickedItem & linefeed
-end repeat
-return outputText
-"#
-        }
-        PathDialogKind::Folders => {
-            r#"
-set pickedItems to choose folder with prompt "选择要发送的文件夹" with multiple selections allowed
-set outputText to ""
-repeat with pickedItem in pickedItems
-  set outputText to outputText & POSIX path of pickedItem & linefeed
-end repeat
-return outputText
-"#
-        }
-        PathDialogKind::SingleFolder => {
-            r#"
-set pickedItem to choose folder with prompt "选择接收目录"
-return POSIX path of pickedItem
-"#
-        }
-        PathDialogKind::BundleSourceFolder => {
-            r#"
-set pickedItem to choose folder with prompt "选择资料包来源目录"
-return POSIX path of pickedItem
-"#
-        }
+/// macOS 的选择窗口脚本。提示（第 1 个）和起始目录（第 2 个）作为 osascript 的参数传进 run 处理器，不拼进脚本文本。
+#[cfg(any(target_os = "macos", test))]
+pub(crate) fn macos_dialog_script(kind: PathDialogKind, has_start: bool) -> String {
+    let start = if has_start {
+        " default location (POSIX file (item 2 of argv))"
+    } else {
+        ""
     };
+    let body = match kind {
+        PathDialogKind::WorkspaceFile => format!(
+            r#"set pickedItem to choose file with prompt (item 1 of argv){start}
+return POSIX path of pickedItem"#
+        ),
+        PathDialogKind::Files => format!(
+            r#"set pickedItems to choose file with prompt (item 1 of argv){start} with multiple selections allowed
+set outputText to ""
+repeat with pickedItem in pickedItems
+  set outputText to outputText & POSIX path of pickedItem & linefeed
+end repeat
+return outputText"#
+        ),
+        PathDialogKind::Folders => format!(
+            r#"set pickedItems to choose folder with prompt (item 1 of argv){start} with multiple selections allowed
+set outputText to ""
+repeat with pickedItem in pickedItems
+  set outputText to outputText & POSIX path of pickedItem & linefeed
+end repeat
+return outputText"#
+        ),
+        PathDialogKind::WorkspaceDestination
+        | PathDialogKind::ReceiveFolder
+        | PathDialogKind::SharedFolder
+        | PathDialogKind::BundleSourceFolder => format!(
+            r#"set pickedItem to choose folder with prompt (item 1 of argv){start}
+return POSIX path of pickedItem"#
+        ),
+    };
+    format!("on run argv\n{body}\nend run\n")
+}
 
-    let output = Command::new("osascript")
+#[cfg(target_os = "macos")]
+pub(crate) fn choose_paths_from(
+    kind: PathDialogKind,
+    title: Option<&str>,
+    start: Option<&Path>,
+) -> Result<Vec<String>, String> {
+    let start = start.and_then(existing_start_dir);
+    let mut command = Command::new("osascript");
+    command
         .arg("-e")
-        .arg(script)
+        .arg(macos_dialog_script(kind, start.is_some()))
+        .arg(dialog_title(kind, title));
+    if let Some(start) = &start {
+        command.arg(start);
+    }
+    let output = command
         .output()
         .map_err(|error| format!("无法打开系统选择窗口：{error}"))?;
 
@@ -173,15 +253,24 @@ return POSIX path of pickedItem
         return Err(format!("系统选择窗口失败：{}", stderr.trim()));
     }
 
-    Ok(parse_dialog_output(&output.stdout))
+    picker_result(kind, &output.stdout)
 }
 
 #[cfg(target_os = "windows")]
-pub(crate) fn choose_paths(kind: PathDialogKind) -> Result<Vec<String>, String> {
+pub(crate) fn choose_paths_from(
+    kind: PathDialogKind,
+    title: Option<&str>,
+    start: Option<&Path>,
+) -> Result<Vec<String>, String> {
     let script = windows_dialog_script(kind);
-
-    let output = Command::new("powershell")
+    let mut command = Command::new("powershell");
+    command
         .args(["-NoProfile", "-STA", "-Command", &script])
+        .env(WINDOWS_TITLE_ENV, dialog_title(kind, title));
+    if let Some(start) = start.and_then(existing_start_dir) {
+        command.env(WINDOWS_START_ENV, start);
+    }
+    let output = command
         .output()
         .map_err(|error| format!("无法打开系统选择窗口：{error}"))?;
 
@@ -190,32 +279,38 @@ pub(crate) fn choose_paths(kind: PathDialogKind) -> Result<Vec<String>, String> 
         return Err(format!("系统选择窗口失败：{}", stderr.trim()));
     }
 
-    Ok(parse_dialog_output(&output.stdout))
+    picker_result(kind, &output.stdout)
 }
 
 #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
-pub(crate) fn choose_paths(kind: PathDialogKind) -> Result<Vec<String>, String> {
+pub(crate) fn choose_paths_from(
+    kind: PathDialogKind,
+    title: Option<&str>,
+    start: Option<&Path>,
+) -> Result<Vec<String>, String> {
     let mut args = vec!["--file-selection".to_string()];
     match kind {
+        PathDialogKind::WorkspaceFile => {}
         PathDialogKind::Files => {
             args.push("--multiple".to_string());
             args.push("--separator=\n".to_string());
-            args.push("--title=选择要发送的文件".to_string());
         }
         PathDialogKind::Folders => {
             args.push("--directory".to_string());
             args.push("--multiple".to_string());
             args.push("--separator=\n".to_string());
-            args.push("--title=选择要发送的文件夹".to_string());
         }
-        PathDialogKind::SingleFolder => {
+        PathDialogKind::WorkspaceDestination
+        | PathDialogKind::ReceiveFolder
+        | PathDialogKind::SharedFolder
+        | PathDialogKind::BundleSourceFolder => {
             args.push("--directory".to_string());
-            args.push("--title=选择接收目录".to_string());
         }
-        PathDialogKind::BundleSourceFolder => {
-            args.push("--directory".to_string());
-            args.push("--title=选择资料包来源目录".to_string());
-        }
+    }
+    args.push(format!("--title={}", dialog_title(kind, title)));
+    if let Some(start) = start.and_then(existing_start_dir) {
+        // zenity 要目录末尾带分隔符才会进到目录里面
+        args.push(format!("--filename={}/", start.display()));
     }
 
     let output = Command::new("zenity")
@@ -227,7 +322,7 @@ pub(crate) fn choose_paths(kind: PathDialogKind) -> Result<Vec<String>, String> 
         return Ok(Vec::new());
     }
 
-    Ok(parse_dialog_output(&output.stdout))
+    picker_result(kind, &output.stdout)
 }
 
 pub(crate) fn open_path_with_system(path: PathBuf) -> Result<(), String> {
@@ -281,10 +376,111 @@ mod tests {
     }
 
     #[test]
-    fn windows_dialog_script_uses_bundle_source_prompt() {
-        let script = windows_dialog_script(PathDialogKind::BundleSourceFolder);
+    fn workspace_picker_can_only_pass_one_unchanged_absolute_path() {
+        let kind = PathDialogKind::WorkspaceFile;
+        assert!(windows_dialog_script(kind).contains("$dialog.Multiselect = $false"));
+        assert!(!macos_dialog_script(kind, false).contains("multiple selections"));
+        assert!(
+            macos_dialog_script(PathDialogKind::WorkspaceDestination, false)
+                .contains("choose folder")
+        );
+        assert!(picker_result(kind, b"relative\n").is_err());
+        let absolute = std::env::temp_dir()
+            .join("name with space ")
+            .to_string_lossy()
+            .to_string();
+        assert!(picker_result(kind, format!("{absolute}\n{absolute}\n").as_bytes()).is_err());
+        assert_eq!(
+            picker_result(kind, format!("{absolute}\n").as_bytes()).unwrap(),
+            [absolute]
+        );
+        assert!(picker_result(kind, b"").unwrap().is_empty());
+    }
 
-        assert!(script.contains("选择资料包来源目录"));
-        assert!(!script.contains("选择接收目录"));
+    #[test]
+    fn sharing_never_trims_a_folder_name_or_splits_one_selection_into_two() {
+        let kind = PathDialogKind::SharedFolder;
+        let absolute = std::env::temp_dir()
+            .join("published ")
+            .to_string_lossy()
+            .to_string();
+        assert_eq!(
+            picker_result(kind, format!("{absolute}\r\n").as_bytes()).unwrap(),
+            std::slice::from_ref(&absolute)
+        );
+        assert!(picker_result(kind, format!("{absolute}\nmore\n").as_bytes()).is_err());
+        assert!(picker_result(kind, b"relative\n").is_err());
+        assert!(picker_result(kind, b"").unwrap().is_empty());
+    }
+
+    #[test]
+    fn each_picker_asks_for_its_own_folder_unless_the_ui_gives_a_title() {
+        assert_eq!(
+            dialog_title(PathDialogKind::BundleSourceFolder, None),
+            "选择资料包来源目录"
+        );
+        assert_eq!(
+            dialog_title(PathDialogKind::ReceiveFolder, Some("  ")),
+            "选择收到的文件存到哪里"
+        );
+        assert_eq!(
+            dialog_title(PathDialogKind::Files, Some("Choose files to send")),
+            "Choose files to send"
+        );
+    }
+
+    #[test]
+    fn shared_folder_picker_does_not_ask_for_the_receive_folder() {
+        let title = dialog_title(PathDialogKind::SharedFolder, None);
+
+        assert_eq!(title, "选择要共享给可信设备的文件夹");
+        assert_ne!(title, dialog_title(PathDialogKind::ReceiveFolder, None));
+    }
+
+    #[test]
+    fn titles_reach_the_picker_without_being_spliced_into_scripts() {
+        for kind in [
+            PathDialogKind::Files,
+            PathDialogKind::Folders,
+            PathDialogKind::ReceiveFolder,
+            PathDialogKind::SharedFolder,
+            PathDialogKind::BundleSourceFolder,
+        ] {
+            let mac = macos_dialog_script(kind, false);
+            let windows = windows_dialog_script(kind);
+
+            assert!(mac.contains("with prompt (item 1 of argv)"));
+            assert!(windows.contains("= $env:NEKOLATTICE_DIALOG_TITLE"));
+            assert!(!mac.contains(kind.prompt()) && !windows.contains(kind.prompt()));
+        }
+    }
+
+    #[test]
+    fn pickers_open_at_the_start_folder_without_splicing_the_path_into_scripts() {
+        let mac = macos_dialog_script(PathDialogKind::ReceiveFolder, true);
+        let windows = windows_dialog_script(PathDialogKind::ReceiveFolder);
+
+        assert!(mac.starts_with("on run argv"));
+        assert!(mac.contains("default location (POSIX file (item 2 of argv))"));
+        assert!(
+            !macos_dialog_script(PathDialogKind::ReceiveFolder, false).contains("default location")
+        );
+        assert!(windows.contains("$dialog.SelectedPath = $env:NEKOLATTICE_DIALOG_START"));
+    }
+
+    #[test]
+    fn start_folder_falls_back_to_the_nearest_existing_parent() {
+        let root = std::env::temp_dir().join(format!("nl-dialog-start-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let missing = root.join("not-yet").join("NekoLattice");
+
+        assert_eq!(existing_start_dir(&missing), Some(root.clone()));
+        assert_eq!(existing_start_dir(&root), Some(root.clone()));
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn default_receive_folder_is_the_nekolattice_folder() {
+        assert!(default_receive_dir().ends_with("Downloads/NekoLattice"));
     }
 }

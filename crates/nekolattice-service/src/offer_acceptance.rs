@@ -208,7 +208,6 @@ where
                 bytes_transferred,
                 total_bytes: offer.total_bytes,
             }));
-            let mut last_file_bytes = header.offset;
             let received = write_received_file_with_resume_and_cancel(
                 receive_dir,
                 &header.manifest_path,
@@ -217,8 +216,9 @@ where
                 header.offset,
                 stream,
                 |file_bytes| {
-                    let delta = file_bytes.saturating_sub(last_file_bytes);
-                    last_file_bytes = file_bytes;
+                    // The base already includes every resume offset. Storage reports
+                    // cumulative bytes in this file, including its resumed prefix.
+                    let delta = file_bytes.saturating_sub(header.offset);
                     on_progress(TransferProgressEvent::Receiving(TransferProgress {
                         manifest_path: header.manifest_path.clone(),
                         file_index,
@@ -364,7 +364,6 @@ where
                 bytes_transferred,
                 total_bytes: offer.total_bytes,
             }));
-            let mut last_file_bytes = header.offset;
             let received = write_received_file_with_resume_and_cancel(
                 receive_dir,
                 &header.manifest_path,
@@ -373,8 +372,9 @@ where
                 header.offset,
                 stream,
                 |file_bytes| {
-                    let delta = file_bytes.saturating_sub(last_file_bytes);
-                    last_file_bytes = file_bytes;
+                    // The base already includes every resume offset. Storage reports
+                    // cumulative bytes in this file, including its resumed prefix.
+                    let delta = file_bytes.saturating_sub(header.offset);
                     on_progress(TransferProgressEvent::Receiving(TransferProgress {
                         manifest_path: header.manifest_path.clone(),
                         file_index,

@@ -4,9 +4,15 @@ use serde::{Deserialize, Serialize};
 pub struct AppSnapshot {
     pub device_name: String,
     pub receive_dir: String,
+    /// NekoLattice 自己的收件文件夹（展开后的路径），设置里「专属文件夹」用
+    pub default_receive_dir: String,
+    /// 现在的保存位置就是这个专属文件夹
+    pub receive_dir_is_default: bool,
     pub receive_port: u16,
     pub receive_policy: String,
     pub send_limit_kbps: u32,
+    pub history_retention_days: Option<u16>,
+    pub history_limit: usize,
     pub organize_receive_by_device: bool,
     pub iroh_receive_mode: String,
     pub discovery_enabled: bool,
@@ -227,6 +233,8 @@ pub struct RollbackImportedBundleRequestDto {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct ReceiveReportDto {
+    pub history_id: String,
+    pub verified: bool,
     pub transfer_id: String,
     pub root_name: String,
     pub security_mode: String,
@@ -255,6 +263,8 @@ pub struct ReceiveResumeSummaryDto {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct PendingReceiveOfferDto {
+    pub security_mode: String,
+    pub decision_id: u64,
     pub transfer_id: String,
     pub root_name: String,
     pub file_count: usize,
@@ -269,6 +279,7 @@ pub struct PendingReceiveOfferDto {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct PendingPairingRequestDto {
+    pub decision_id: u64,
     pub request_id: String,
     pub device_id: String,
     pub device_name: String,
@@ -282,6 +293,8 @@ pub struct PendingPairingRequestDto {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct TransferStatusDto {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub receive: Option<crate::app_state::ReceiveSource>,
     pub direction: String,
     pub phase: String,
     pub root_name: Option<String>,
@@ -356,6 +369,7 @@ pub struct LocalBridgeRuntimeStatusDto {
     pub request_path: String,
     pub max_request_bytes: usize,
     pub pending_authorization_client: Option<String>,
+    pub pending_authorization: Option<crate::local_bridge_runtime::AuthorizationPrompt>,
     pub authorization_count: usize,
     pub pending_action_count: usize,
     pub last_error: Option<String>,
@@ -373,7 +387,7 @@ pub struct LocalBridgeAuthorizationRevokeDto {
     pub authorizations: Vec<LocalBridgeAuthorizationDto>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, serde::Deserialize)]
 pub struct LocalBridgePendingActionDto {
     pub request_id: String,
     pub action_kind: String,

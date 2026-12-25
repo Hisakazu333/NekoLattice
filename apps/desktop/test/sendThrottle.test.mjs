@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const settingsDomainSource = readFileSync(new URL("../src/context/settings.ts", import.meta.url), "utf8");
-const settingsViewSource = readFileSync(new URL("../src/components/SettingsView.tsx", import.meta.url), "utf8");
+const settingsViewSource = readFileSync(new URL("../src/prefs/NetworkPane.tsx", import.meta.url), "utf8");
 const typesSource = readFileSync(new URL("../src/types.ts", import.meta.url), "utf8");
 const rustSend = readFileSync(new URL("../src-tauri/src/commands/send.rs", import.meta.url), "utf8");
 const rustSettings = readFileSync(new URL("../src-tauri/src/commands/settings.rs", import.meta.url), "utf8");
@@ -22,7 +22,23 @@ test("send throttle flows end to end", () => {
   assert.match(settingsDomainSource, /set_send_limit/);
   assert.match(settingsViewSource, /sendLimitInput/);
   assert.match(settingsViewSource, /发送限速/);
+  assert.match(settingsViewSource, /ctx.saveSendLimit\(\)\.then/);
+  assert.match(settingsViewSource, /ctx.saveSendLimit\(LIMIT_KBPS\[next\]\)/);
   // sidecar --limit 标志
   assert.match(sidecar, /split_limit_flag/);
   assert.match(sidecar, /--limit <KB\/s>/);
+});
+
+test("custom limits and receive ports reject partial numbers without rounding", async () => {
+  const { parseReceivePortValue, parseSendLimit } = await import("../src/context/networkInput.ts");
+  for (const input of ["-1", "", " ", "1.9", "11kb", "1e3", "+2", "a43", "1000001"]) {
+    assert.equal(parseSendLimit(input), null);
+    assert.equal(parseReceivePortValue(input), null);
+  }
+  assert.equal(parseSendLimit("0"), 0);
+  assert.equal(parseSendLimit(" 768 "), 768);
+  assert.equal(parseSendLimit("1000000"), 1_000_000);
+  assert.equal(parseReceivePortValue("0"), null);
+  assert.equal(parseReceivePortValue("65536"), null);
+  assert.equal(parseReceivePortValue("65535"), 65535);
 });

@@ -12,7 +12,7 @@ export type DragDropHandlers = {
 
 export async function bindWindowDragDrop(handlers: DragDropHandlers) {
   if (!isTauriRuntime()) {
-    return () => undefined;
+    return null;
   }
 
   try {
@@ -39,6 +39,6 @@ export async function bindWindowDragDrop(handlers: DragDropHandlers) {
     });
   } catch (error) {
     handlers.onError(error instanceof Error ? error.message : String(error));
-    return () => undefined;
+    return null;
   }
 }

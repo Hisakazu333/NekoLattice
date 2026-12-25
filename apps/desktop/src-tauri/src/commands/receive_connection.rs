@@ -12,8 +12,8 @@ pub(super) struct ReceiveLoopCtx {
     pub pending_pairing_request: Arc<Mutex<Option<PendingPairingRequest>>>,
     pub trusted_devices: Arc<Mutex<Vec<TrustedDeviceRecord>>>,
     pub transfer_history: Arc<Mutex<Vec<TransferHistoryRecord>>>,
-    pub active_receive_cancel: Arc<Mutex<Option<Arc<AtomicBool>>>>,
-    pub last_receive_report: Arc<Mutex<Option<TransferReceiveReport>>>,
+    pub active_receive: Arc<Mutex<Option<Arc<crate::app_state::ActiveReceive>>>>,
+    pub last_receive_report: Arc<Mutex<Option<crate::app_state::CompletedReceive>>>,
     pub local_bridge_runtime: Arc<LocalBridgeRuntimeState>,
     pub local_identity: DeviceIdentity,
     pub local_device_identity: crate::device_identity::LocalDeviceIdentity,
@@ -46,7 +46,7 @@ pub(super) fn handle_receive_connection(
         pending_pairing_request,
         trusted_devices,
         transfer_history,
-        active_receive_cancel,
+        active_receive,
         last_receive_report,
         local_bridge_runtime,
         local_identity,
@@ -76,16 +76,21 @@ pub(super) fn handle_receive_connection(
     let local_for_pairing = local_identity.clone();
     let local_for_signing = local_device_identity.clone();
     let peer_host_for_pairing = peer_host;
-    let current_receive_cancel = Arc::new(AtomicBool::new(false));
+    let current = Arc::new(crate::app_state::ActiveReceive::new(stream));
     {
-        // 锁中毒时恢复数据继续执行，而非静默跳过（跳过会让状态永久卡住）
-        let mut active_cancel = active_receive_cancel
+        let mut slot = active_receive
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        *active_cancel = Some(current_receive_cancel.clone());
+        if cancel.load(Ordering::SeqCst) {
+            return;
+        }
+        *slot = Some(current.clone());
     }
-    let result =
-        accept_incoming_stream_with_authenticated_control_bundle_staging_peer_verifier_and_cancel(
+    let task = &*current;
+    let (result, interruption) = nekolattice_storage::partial::capture_interruption(
+        receive_dir_for_thread,
+        || {
+            accept_incoming_stream_with_authenticated_control_bundle_staging_peer_verifier_and_cancel(
             stream,
             receive_dir_for_thread,
             bundle_staging_root_for_thread,
@@ -121,7 +126,7 @@ pub(super) fn handle_receive_connection(
                     .lock()
                     .map(|context| *context)
                     .unwrap_or(ReceiveTrustContext::Untrusted);
-                wait_for_receive_decision(
+                let accepted = wait_for_receive_decision(
                     offer,
                     &pending_for_decision,
                     &status_for_decision,
@@ -129,7 +134,11 @@ pub(super) fn handle_receive_connection(
                     &trusted_for_decision,
                     trust_context,
                     resume_summary,
-                )
+                );
+                if accepted {
+                    task.accept(offer, peer_host, trust_context);
+                }
+                accepted
             },
             move |request| {
                 wait_for_pairing_decision(
@@ -141,7 +150,7 @@ pub(super) fn handle_receive_connection(
                 )
             },
             move |event| {
-                if let Some(status) = status_from_progress_event("receive", None, event) {
+                if let Some(status) = task.progress(event) {
                     let transfer_id_for_event =
                         status.root_name.as_deref().unwrap_or("receive").to_string();
                     set_transfer_status(&receive_status_for_progress, status.clone());
@@ -153,9 +162,30 @@ pub(super) fn handle_receive_connection(
                     );
                 }
             },
-            || cancel.load(Ordering::SeqCst) || current_receive_cancel.load(Ordering::SeqCst),
-        );
-    clear_active_receive_cancel(active_receive_cancel, &current_receive_cancel);
+            || cancel.load(Ordering::SeqCst) || task.cancelled.load(Ordering::SeqCst),
+        )
+        },
+    );
+    if let Some(event) = interruption {
+        // Failure to save a cleanup receipt leaves the bytes resumable and unmanaged.
+        super::partials::record_interruption(receive_dir_for_thread, event);
+    }
+    // The connection guard spans both transports and listener restarts.
+    *active_receive
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+    if result.is_err() && task.cancelled.load(Ordering::SeqCst) && task.source.get().is_some() {
+        let status = receive_transfer_status
+            .lock()
+            .ok()
+            .and_then(|slot| slot.clone());
+        if let Some(mut progress) = status {
+            progress.phase = "cancelled".into();
+            progress.message = "接收已取消".into();
+            progress.updated_at_ms = now_ms();
+            publish_receive_status(transfer_status, receive_transfer_status, progress);
+        }
+    }
     {
         // 锁中毒时恢复数据继续执行，而非静默跳过（跳过会让状态永久卡住）
         let mut status = receive_status
@@ -221,12 +251,6 @@ pub(super) fn handle_receive_connection(
                     None
                 };
                 let total_bytes = report.files.iter().map(|file| file.bytes_written).sum();
-                {
-                    let mut last_report = last_receive_report
-                        .lock()
-                        .unwrap_or_else(|poisoned| poisoned.into_inner());
-                    *last_report = Some(report.clone());
-                }
                 let completed = TransferStatusState {
                     direction: "receive".to_string(),
                     phase: "completed".to_string(),
@@ -273,9 +297,17 @@ pub(super) fn handle_receive_connection(
                     .map(|file| file.path.display().to_string())
                     .collect();
                 refresh_trusted_device_contact_from_receive_report(trusted_devices, report);
+                let history_id = record.id.clone();
                 if let Err(error) = push_transfer_history_record(transfer_history, record) {
                     eprintln!("nekodrop: failed to persist transfer history: {error}");
                 }
+                *last_receive_report
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner()) =
+                    Some(crate::app_state::CompletedReceive {
+                        history_id,
+                        report: report.clone(),
+                    });
                 if let Some(bundle) = report.bundle.as_ref() {
                     let _ = push_local_bridge_bundle_received_event(
                         local_bridge_runtime,
@@ -335,8 +367,8 @@ pub(super) fn handle_receive_connection(
                 TransferStatusState {
                     direction: "receive".to_string(),
                     phase: "failed".to_string(),
-                    root_name: None,
-                    file_count: 0,
+                    root_name: task.source.get().map(|source| source.root_name.clone()),
+                    file_count: task.source.get().map_or(0, |source| source.file_count),
                     file_index,
                     current_file,
                     bytes_transferred,

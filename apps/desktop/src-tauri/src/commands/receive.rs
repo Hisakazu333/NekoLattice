@@ -3,6 +3,9 @@
 
 use super::*;
 
+#[path = "receive_active.rs"]
+mod active;
+pub(crate) use active::*;
 #[path = "receive_connection.rs"]
 mod connection;
 #[path = "receive_decision.rs"]
@@ -17,25 +20,8 @@ use storage::organize_received_files_by_sender;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ReceiveTrustContext {
     Untrusted,
+    AuthenticatedUnpaired,
     AuthenticatedTrusted,
-}
-
-pub(crate) fn clear_active_receive_cancel(
-    active_receive_cancel: &Arc<Mutex<Option<Arc<AtomicBool>>>>,
-    cancel: &Arc<AtomicBool>,
-) {
-    {
-        // 锁中毒时恢复数据继续执行，而非静默跳过（跳过会让状态永久卡住）
-        let mut active = active_receive_cancel
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if active
-            .as_ref()
-            .is_some_and(|current| Arc::ptr_eq(current, cancel))
-        {
-            *active = None;
-        }
-    }
 }
 
 #[tauri::command(async)]
@@ -131,14 +117,10 @@ pub fn start_receive_once(
             };
             match server {
                 Ok(server) => {
-                    let endpoint = nekolattice_network::Endpoint {
-                        host: server.node_id_hex(),
-                        port: 0,
-                        transport: nekolattice_network::TransportKind::Iroh,
-                        relay_url: server.relay_url(),
-                        direct_addrs: server.direct_addrs(),
-                    };
-                    match ConnectionTicket::new(endpoint)
+                    let relay = mode == nekolattice_core::IrohReceiveMode::Relay;
+                    match server
+                        .ticket_endpoint(relay)
+                        .and_then(ConnectionTicket::new)
                         .map(|ticket| ticket.with_device_identity(&identity))
                         .and_then(|ticket| ticket.to_code())
                     {
@@ -218,7 +200,7 @@ pub fn start_receive_once(
     let last_receive_report = state.last_receive_report.clone();
     let trusted_devices = state.trusted_devices.clone();
     let transfer_history = state.transfer_history.clone();
-    let active_receive_cancel = state.active_receive_cancel.clone();
+    let active_receive = state.active_receive.clone();
     let local_bridge_runtime = state.local_bridge_runtime.clone();
     let local_device_identity = state.device_identity.clone();
     let local_identity = state.device_identity.public_identity();
@@ -228,13 +210,13 @@ pub fn start_receive_once(
         config,
         transfer_status: transfer_status.clone(),
         receive_transfer_status,
-        receive_connection_guard: Arc::new(Mutex::new(())),
+        receive_connection_guard: state.receive_connection_guard.clone(),
         receive_status,
         pending_receive_offer,
         pending_pairing_request,
         trusted_devices,
         transfer_history,
-        active_receive_cancel,
+        active_receive,
         last_receive_report,
         local_bridge_runtime,
         local_identity,
@@ -344,15 +326,6 @@ pub fn start_receive_once(
 #[tauri::command(async)]
 pub fn stop_receive_once(state: State<'_, AppState>) -> Result<(), String> {
     let receive_was_active = is_receive_transfer_active(&state.receive_transfer_status);
-    if let Some(cancel) = state
-        .active_receive_cancel
-        .lock()
-        .map_err(|error| error.to_string())?
-        .clone()
-    {
-        cancel.store(true, Ordering::SeqCst);
-    }
-
     let session = state
         .receive_session
         .lock()
@@ -360,6 +333,14 @@ pub fn stop_receive_once(state: State<'_, AppState>) -> Result<(), String> {
         .take();
     if let Some(session) = session {
         session.cancel.store(true, Ordering::SeqCst);
+    }
+    if let Some(active) = state
+        .active_receive
+        .lock()
+        .map_err(|error| error.to_string())?
+        .as_ref()
+    {
+        active.stop();
     }
 
     let pending = state
@@ -513,89 +494,6 @@ pub fn get_last_receive_report(
 }
 
 #[tauri::command(async)]
-pub fn get_pending_receive_offer(
-    state: State<'_, AppState>,
-) -> Result<Option<PendingReceiveOfferDto>, String> {
-    let offer = state
-        .pending_receive_offer
-        .lock()
-        .map_err(|error| error.to_string())?;
-    Ok(offer.as_ref().map(pending_offer_to_dto))
-}
-
-#[tauri::command(async)]
-pub fn respond_receive_offer(
-    state: State<'_, AppState>,
-    accept: bool,
-    transfer_id: Option<String>,
-) -> Result<(), String> {
-    let offer = state
-        .pending_receive_offer
-        .lock()
-        .map_err(|error| error.to_string())?
-        .clone()
-        .ok_or_else(|| "当前没有等待确认的接收请求".to_string())?;
-    if let Some(expected_id) = transfer_id
-        .as_deref()
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-    {
-        if offer.transfer_id != expected_id {
-            return Err("该传输请求已变更或过期，请重新确认".to_string());
-        }
-    }
-    let (decision_lock, decision_cvar) = &*offer.decision;
-    let mut decision = decision_lock.lock().map_err(|error| error.to_string())?;
-    *decision = Some(if accept {
-        ReceiveDecision::Accept
-    } else {
-        ReceiveDecision::Decline
-    });
-    decision_cvar.notify_all();
-    {
-        // 锁中毒时恢复数据继续执行，而非静默跳过（跳过会让状态永久卡住）
-        let mut pending = state
-            .pending_receive_offer
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        *pending = None;
-    }
-    let next_status = if accept {
-        TransferStatusState {
-            direction: "receive".to_string(),
-            phase: "accepted".to_string(),
-            root_name: Some(offer.root_name),
-            file_count: offer.file_count,
-            file_index: 0,
-            current_file: None,
-            bytes_transferred: 0,
-            total_bytes: offer.total_bytes,
-            message: "已接受，等待对方开始发送".to_string(),
-            updated_at_ms: now_ms(),
-        }
-    } else {
-        TransferStatusState {
-            direction: "receive".to_string(),
-            phase: "declined".to_string(),
-            root_name: Some(offer.root_name),
-            file_count: offer.file_count,
-            file_index: 0,
-            current_file: None,
-            bytes_transferred: 0,
-            total_bytes: offer.total_bytes,
-            message: "已拒绝这次传输".to_string(),
-            updated_at_ms: now_ms(),
-        }
-    };
-    publish_receive_status(
-        &state.transfer_status,
-        &state.receive_transfer_status,
-        next_status,
-    );
-    Ok(())
-}
-
-#[tauri::command(async)]
 pub fn get_transfer_status(
     state: State<'_, AppState>,
 ) -> Result<Option<TransferStatusDto>, String> {
@@ -656,7 +554,7 @@ pub(crate) fn current_receive_session_port(state: &AppState) -> Result<Option<u1
         .and_then(|(_, port)| port.parse::<u16>().ok()))
 }
 
-fn publish_receive_status(
+pub(super) fn publish_receive_status(
     latest: &Arc<Mutex<Option<TransferStatusState>>>,
     receive: &Arc<Mutex<Option<TransferStatusState>>>,
     status: TransferStatusState,
@@ -689,6 +587,9 @@ pub(crate) fn is_receive_transfer_active(
         })
         .is_some_and(|(direction, phase)| {
             direction == "receive"
-                && matches!(phase.as_str(), "accepted" | "transferring" | "verifying")
+                && matches!(
+                    phase.as_str(),
+                    "accepted" | "auto_accepted" | "transferring" | "verifying"
+                )
         })
 }
