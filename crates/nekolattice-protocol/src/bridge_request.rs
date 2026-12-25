@@ -87,6 +87,9 @@ pub struct LocalBridgePollEventsRequest {
     pub client: Option<LocalBridgeClientIdentity>,
     #[serde(default)]
     pub after_event_id: Option<String>,
+    /// Older clients must never receive an event kind they cannot decode.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub include_workspace_changes: bool,
     #[serde(default)]
     pub action_request_id: Option<String>,
     #[serde(default)]
@@ -120,6 +123,8 @@ pub enum LocalBridgePermissionScope {
     DeviceRead,
     #[serde(rename = "transfer.status.read")]
     TransferStatusRead,
+    #[serde(rename = "workspace.changes.read")]
+    WorkspaceChangesRead,
     #[serde(rename = "bundle.read")]
     BundleRead,
     #[serde(rename = "bundle.send")]

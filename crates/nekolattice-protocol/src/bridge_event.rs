@@ -13,6 +13,8 @@ pub enum LocalBridgeEvent {
     ActionUpdated(LocalBridgeActionUpdatedEvent),
     #[serde(rename = "transfer.updated")]
     TransferUpdated(LocalBridgeTransferUpdatedEvent),
+    #[serde(rename = "workspace.changed")]
+    WorkspaceChanged(LocalBridgeWorkspaceChangedEvent),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -117,6 +119,10 @@ impl LocalBridgeEvent {
             Self::BundleSendPreflight(event) => event.validate(),
             Self::ActionUpdated(event) => event.validate(),
             Self::TransferUpdated(event) => event.validate(),
+            Self::WorkspaceChanged(event) => {
+                validate_non_empty("event_id", &event.event_id)?;
+                event.change.validate()
+            }
         }
     }
 }
@@ -165,6 +171,58 @@ impl LocalBridgeActionUpdatedEvent {
             validate_staged_bundle_id(bundle_id)?;
         }
         validate_optional_non_empty("target_device_id", self.target_device_id.as_deref())
+    }
+}
+
+/// A committed change on the sharing computer. Paths are relative to the
+/// shared root. Neither the root itself nor a grant token is part of the event.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LocalBridgeWorkspaceChangedEvent {
+    pub event_id: String,
+    #[serde(flatten)]
+    pub change: WorkspaceChange,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WorkspaceChangeKind {
+    Save,
+    Upload,
+    CreateDirectory,
+    Rename,
+    Delete,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WorkspaceChange {
+    pub operation: WorkspaceChangeKind,
+    pub path: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub previous_path: Option<String>,
+    pub changed_at_ms: u64,
+}
+
+impl WorkspaceChange {
+    pub fn validate(&self) -> Result<(), ProtocolError> {
+        if (self.operation == WorkspaceChangeKind::Rename) != self.previous_path.is_some() {
+            return Err(ProtocolError::new(
+                ErrorCode::InvalidPayload,
+                "only a rename must include previous_path",
+            ));
+        }
+        for path in std::iter::once(&self.path).chain(self.previous_path.iter()) {
+            if path.len() > 8192
+                || path.contains(['\\', ':'])
+                || path.chars().any(char::is_control)
+                || path.split('/').any(|part| matches!(part, "" | "." | ".."))
+            {
+                return Err(ProtocolError::new(
+                    ErrorCode::InvalidPayload,
+                    "workspace change must use relative paths",
+                ));
+            }
+        }
+        Ok(())
     }
 }
 

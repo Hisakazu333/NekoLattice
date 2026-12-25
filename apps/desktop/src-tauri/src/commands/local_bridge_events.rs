@@ -1,19 +1,99 @@
-use nekolattice_protocol::{LocalBridgeClientIdentity, LocalBridgeEvent};
+//! Filter first, then calculate the cursor, counts and page. Nothing in the
+//! response should disclose that a hidden workspace change took place.
+use nekolattice_protocol::{
+    LocalBridgeClientIdentity, LocalBridgeEvent, LocalBridgePermissionScope as Scope,
+    LocalBridgePollEventsRequest,
+};
 
 use super::local_bridge_responses::LocalBridgeEventPage;
+use super::{
+    local_bridge_authorization_is_active, local_bridge_authorization_matches_client,
+    local_bridge_events_response, local_bridge_pending_confirmation_response,
+    LocalBridgeAuthorizationRecord, LocalBridgeResponseDto,
+};
 
-#[allow(clippy::too_many_arguments)] // _at 参数化测试辅助的既有签名风格
-pub(super) fn local_bridge_events_after(
+#[derive(Default)]
+struct EventAccess {
+    bundles: bool,
+    transfers: bool,
+    send: bool,
+    import: bool,
+    workspace_since: Option<u128>,
+}
+
+impl EventAccess {
+    fn for_poll(
+        request: &LocalBridgePollEventsRequest,
+        records: &[LocalBridgeAuthorizationRecord],
+        now_ms: u128,
+    ) -> Option<Self> {
+        let client = request.client.as_ref()?;
+        let mut access = Self::default();
+        for record in records.iter().filter(|r| {
+            local_bridge_authorization_matches_client(r, client)
+                && local_bridge_authorization_is_active(r, now_ms)
+        }) {
+            for scope in &record.scopes {
+                match scope {
+                    Scope::BundleRead => access.bundles = true,
+                    Scope::TransferStatusRead => access.transfers = true,
+                    Scope::BundleSend => access.send = true,
+                    Scope::BundleImportRequest => access.import = true,
+                    Scope::WorkspaceChangesRead if request.include_workspace_changes => {
+                        let first = access.workspace_since.get_or_insert(record.granted_at_ms);
+                        *first = (*first).min(record.granted_at_ms);
+                    }
+                    Scope::DeviceRead | Scope::WorkspaceChangesRead => {}
+                }
+            }
+        }
+        (access.bundles || access.transfers || access.send || access.import
+            || access.workspace_since.is_some()).then_some(access)
+    }
+
+    fn allows(
+        &self,
+        event: &LocalBridgeEvent,
+        client: &LocalBridgeClientIdentity,
+        action_request_id: Option<&str>,
+    ) -> bool {
+        if let Some(id) = action_request_id {
+            if !matches!(event, LocalBridgeEvent::ActionUpdated(action) if action.request_id == id) {
+                return false;
+            }
+        }
+        match event {
+            LocalBridgeEvent::BundleReceived(_) => self.bundles,
+            LocalBridgeEvent::TransferUpdated(_) => self.transfers,
+            LocalBridgeEvent::WorkspaceChanged(event) => self.workspace_since
+                .is_some_and(|start| u128::from(event.change.changed_at_ms) >= start),
+            LocalBridgeEvent::BundleSendPreflight(event) => self.send
+                && event.client_id == client.client_id && event.client_app_kind == client.app_kind,
+            LocalBridgeEvent::ActionUpdated(event) => {
+                let allowed = match event.action_kind.as_str() {
+                    "bundle.send" => self.send,
+                    "bundle.import" | "bundle.rollback" => self.import,
+                    _ => false,
+                };
+                allowed && event.client_id == client.client_id && event.client_app_kind == client.app_kind
+            }
+        }
+    }
+}
+
+pub(super) fn local_bridge_event_snapshot(
+    request: &LocalBridgePollEventsRequest,
+    records: &[LocalBridgeAuthorizationRecord],
     events: &[LocalBridgeEvent],
-    client: Option<&LocalBridgeClientIdentity>,
-    after_event_id: Option<&str>,
-    action_request_id: Option<&str>,
-    limit: usize,
-    can_read_bundles: bool,
-    can_read_transfers: bool,
-    can_send_bundles: bool,
-    can_import_bundles: bool,
-) -> Result<LocalBridgeEventPage, String> {
+    now_ms: u128,
+) -> Result<LocalBridgeResponseDto, String> {
+    let (Some(access), Some(client)) = (EventAccess::for_poll(request, records, now_ms), request.client.as_ref()) else {
+        return Ok(local_bridge_pending_confirmation_response(
+            request.request_id.clone(), request.client.clone(),
+        ));
+    };
+    let after_event_id = request.after_event_id.as_deref();
+    let limit = request.limit.unwrap_or(50);
     let mut after_cursor = after_event_id.is_none();
     let mut cursor_found = after_event_id.is_none();
     let mut output = Vec::new();
@@ -24,15 +104,7 @@ pub(super) fn local_bridge_events_after(
     let mut visible_last_event_id = None;
     let mut visible_event_count = 0;
     for event in events {
-        let is_allowed = local_bridge_event_is_allowed(
-            event,
-            can_read_bundles,
-            can_read_transfers,
-            can_send_bundles,
-            can_import_bundles,
-            client,
-            action_request_id,
-        );
+        let is_allowed = access.allows(event, client, request.action_request_id.as_deref());
         if is_allowed {
             let event_id = local_bridge_event_id(event).to_string();
             visible_first_event_id.get_or_insert_with(|| event_id.clone());
@@ -59,14 +131,14 @@ pub(super) fn local_bridge_events_after(
         last_event_id = Some(event_id.clone());
         next_after_event_id = Some(event_id);
     }
-    let cursor_state = if events.is_empty() {
+    let cursor_state = if visible_event_count == 0 {
         "empty"
     } else if cursor_found {
         "ok"
     } else {
         "missing"
     };
-    Ok(LocalBridgeEventPage {
+    let page = LocalBridgeEventPage {
         events: output,
         last_event_id,
         next_after_event_id,
@@ -75,77 +147,16 @@ pub(super) fn local_bridge_events_after(
         visible_first_event_id,
         visible_last_event_id,
         visible_event_count,
-    })
+    };
+    Ok(local_bridge_events_response(request.request_id.clone(), request.client.clone(), page))
 }
 
-pub(super) fn local_bridge_event_id(event: &LocalBridgeEvent) -> &str {
+fn local_bridge_event_id(event: &LocalBridgeEvent) -> &str {
     match event {
         LocalBridgeEvent::BundleReceived(event) => &event.event_id,
         LocalBridgeEvent::BundleSendPreflight(event) => &event.event_id,
         LocalBridgeEvent::ActionUpdated(event) => &event.event_id,
         LocalBridgeEvent::TransferUpdated(event) => &event.event_id,
-    }
-}
-
-fn local_bridge_event_is_allowed(
-    event: &LocalBridgeEvent,
-    can_read_bundles: bool,
-    can_read_transfers: bool,
-    can_send_bundles: bool,
-    can_import_bundles: bool,
-    client: Option<&LocalBridgeClientIdentity>,
-    action_request_id: Option<&str>,
-) -> bool {
-    if let Some(action_request_id) = action_request_id {
-        return match event {
-            LocalBridgeEvent::ActionUpdated(event) if event.request_id == action_request_id => {
-                local_bridge_action_event_is_allowed(
-                    event,
-                    can_send_bundles,
-                    can_import_bundles,
-                    client,
-                )
-            }
-            _ => false,
-        };
-    }
-    match event {
-        LocalBridgeEvent::BundleReceived(_) => can_read_bundles,
-        LocalBridgeEvent::BundleSendPreflight(event) => {
-            can_send_bundles
-                && client.is_some_and(|client| {
-                    event.client_id == client.client_id && event.client_app_kind == client.app_kind
-                })
-        }
-        LocalBridgeEvent::ActionUpdated(event) => local_bridge_action_event_is_allowed(
-            event,
-            can_send_bundles,
-            can_import_bundles,
-            client,
-        ),
-        LocalBridgeEvent::TransferUpdated(_) => can_read_transfers,
-    }
-}
-
-fn local_bridge_action_event_is_allowed(
-    event: &nekolattice_protocol::LocalBridgeActionUpdatedEvent,
-    can_send_bundles: bool,
-    can_import_bundles: bool,
-    client: Option<&LocalBridgeClientIdentity>,
-) -> bool {
-    match event.action_kind.as_str() {
-        "bundle.send" => {
-            can_send_bundles
-                && client.is_some_and(|client| {
-                    event.client_id == client.client_id && event.client_app_kind == client.app_kind
-                })
-        }
-        "bundle.import" | "bundle.rollback" => {
-            can_import_bundles
-                && client.is_some_and(|client| {
-                    event.client_id == client.client_id && event.client_app_kind == client.app_kind
-                })
-        }
-        _ => false,
+        LocalBridgeEvent::WorkspaceChanged(event) => &event.event_id,
     }
 }

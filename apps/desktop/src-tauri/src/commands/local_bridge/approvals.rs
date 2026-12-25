@@ -158,6 +158,7 @@ pub(crate) fn revoke_local_bridge_authorization_at(
     }
     save_local_bridge_authorizations_at(authorizations_path, &next, now_ms)?;
     *records = next;
+    super::events::wake_event_polls(runtime);
     Ok(true)
 }
 

@@ -86,13 +86,16 @@ pub(crate) fn handle_local_bridge_request_with_runtime_at(
         return Ok(response);
     }
 
+    if let LocalBridgeRequest::PollEvents(poll) = &request {
+        let (response, at) = poll_local_bridge_events(runtime, poll, allow_wait, now_ms)?;
+        mark_local_bridge_authorization_used_for_response(
+            runtime, poll.client.as_ref(), &request, &response, at,
+        )?;
+        return Ok(response);
+    }
+
     let authorizations = runtime
         .authorizations
-        .lock()
-        .map_err(|error| error.to_string())?
-        .clone();
-    let events = runtime
-        .events
         .lock()
         .map_err(|error| error.to_string())?
         .clone();
@@ -275,53 +278,11 @@ pub(crate) fn handle_local_bridge_request_with_runtime_at(
         staging_root,
         import_root,
         &authorizations,
-        &events,
         &pending_actions,
         &action_results,
         now_ms,
     )?;
 
-    if !allow_wait || response.status != "ok" || !response.events.is_empty() {
-        mark_local_bridge_authorization_used_for_response(
-            runtime,
-            used_client.as_ref(),
-            &request_for_usage,
-            &response,
-            now_ms,
-        )?;
-        return Ok(response);
-    }
-
-    let request: LocalBridgeRequest = serde_json::from_str(request_json)
-        .map_err(|error| format!("invalid bridge request JSON: {error}"))?;
-    let LocalBridgeRequest::PollEvents(request) = request else {
-        return Ok(response);
-    };
-    let Some(timeout_ms) = request.timeout_ms else {
-        return Ok(response);
-    };
-    if timeout_ms == 0 {
-        mark_local_bridge_authorization_used_for_response(
-            runtime,
-            used_client.as_ref(),
-            &request_for_usage,
-            &response,
-            now_ms,
-        )?;
-        return Ok(response);
-    }
-
-    let response = wait_for_local_bridge_events(
-        runtime,
-        request,
-        trusted_devices,
-        transfer_status,
-        staging_root,
-        import_root,
-        &authorizations,
-        now_ms,
-        Duration::from_millis(timeout_ms.min(30_000)),
-    )?;
     mark_local_bridge_authorization_used_for_response(
         runtime,
         used_client.as_ref(),
@@ -354,7 +315,6 @@ pub(crate) fn handle_local_bridge_request_with_auth_at(
         authorizations,
         &[],
         &[],
-        &[],
         now_ms,
     )
 }
@@ -367,7 +327,6 @@ pub(crate) fn handle_validated_local_bridge_request_with_auth_at(
     staging_root: &std::path::Path,
     import_root: &std::path::Path,
     authorizations: &[LocalBridgeAuthorizationRecord],
-    events: &[LocalBridgeEvent],
     pending_actions: &[LocalBridgePendingAction],
     action_results: &[LocalBridgePendingActionResult],
     now_ms: u128,
@@ -465,53 +424,7 @@ pub(crate) fn handle_validated_local_bridge_request_with_auth_at(
             }
         }
         LocalBridgeRequest::PollEvents(request) => {
-            let can_read_bundles = local_bridge_client_has_scope(
-                request.client.as_ref(),
-                authorizations,
-                LocalBridgePermissionScope::BundleRead,
-                now_ms,
-            );
-            let can_read_transfers = local_bridge_client_has_scope(
-                request.client.as_ref(),
-                authorizations,
-                LocalBridgePermissionScope::TransferStatusRead,
-                now_ms,
-            );
-            let can_send_bundles = local_bridge_client_has_scope(
-                request.client.as_ref(),
-                authorizations,
-                LocalBridgePermissionScope::BundleSend,
-                now_ms,
-            );
-            let can_import_bundles = local_bridge_client_has_scope(
-                request.client.as_ref(),
-                authorizations,
-                LocalBridgePermissionScope::BundleImportRequest,
-                now_ms,
-            );
-            if !can_read_bundles && !can_read_transfers && !can_send_bundles && !can_import_bundles
-            {
-                return Ok(local_bridge_pending_confirmation_response(
-                    request.request_id,
-                    request.client,
-                ));
-            }
-            let bridge_events = local_bridge_events_after(
-                events,
-                request.client.as_ref(),
-                request.after_event_id.as_deref(),
-                request.action_request_id.as_deref(),
-                request.limit.unwrap_or(50),
-                can_read_bundles,
-                can_read_transfers,
-                can_send_bundles,
-                can_import_bundles,
-            )?;
-            Ok(local_bridge_events_response(
-                request.request_id,
-                request.client,
-                bridge_events,
-            ))
+            local_bridge_event_snapshot(&request, authorizations, &[], now_ms)
         }
         LocalBridgeRequest::ActionResults(request) => {
             let action_results = local_bridge_action_results_for_client(

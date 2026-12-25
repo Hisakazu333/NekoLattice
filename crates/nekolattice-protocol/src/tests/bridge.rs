@@ -196,6 +196,7 @@ fn local_bridge_poll_events_request_uses_stable_json_shape() {
             app_kind: Some("agent".to_string()),
         }),
         after_event_id: Some("bridge-event-1".to_string()),
+        include_workspace_changes: false,
         action_request_id: Some("bridge-send-1".to_string()),
         limit: Some(10),
         timeout_ms: Some(30_000),
@@ -207,6 +208,7 @@ fn local_bridge_poll_events_request_uses_stable_json_shape() {
     assert_eq!(json["kind"], "events.poll");
     assert_eq!(json["payload"]["request_id"], "bridge-events-1");
     assert_eq!(json["payload"]["after_event_id"], "bridge-event-1");
+    assert!(json["payload"].get("include_workspace_changes").is_none());
     assert_eq!(json["payload"]["action_request_id"], "bridge-send-1");
     assert_eq!(json["payload"]["limit"], 10);
     assert_eq!(json["payload"]["timeout_ms"], 30_000);
@@ -214,6 +216,48 @@ fn local_bridge_poll_events_request_uses_stable_json_shape() {
         serde_json::from_value::<LocalBridgeRequest>(json).unwrap(),
         request
     );
+}
+
+#[test]
+fn workspace_changes_require_explicit_opt_in_and_use_relative_paths() {
+    let poll = serde_json::json!({
+        "kind": "events.poll",
+        "payload": { "request_id": "watch", "include_workspace_changes": true }
+    });
+    let LocalBridgeRequest::PollEvents(poll) = serde_json::from_value(poll).unwrap() else {
+        panic!("wrong request")
+    };
+    assert!(poll.include_workspace_changes);
+    let scope: LocalBridgePermissionScope =
+        serde_json::from_str("\"workspace.changes.read\"").unwrap();
+    assert_eq!(scope, LocalBridgePermissionScope::WorkspaceChangesRead);
+
+    let json = serde_json::json!({
+        "kind": "workspace.changed",
+        "payload": {
+            "event_id": "workspace:123:1",
+            "changed_at_ms": 123,
+            "operation": "rename",
+            "previous_path": "Docs/原文.txt",
+            "path": "Docs/notes.txt"
+        }
+    });
+    let event: LocalBridgeEvent = serde_json::from_value(json.clone()).unwrap();
+    event.validate().unwrap();
+    assert_eq!(serde_json::to_value(&event).unwrap(), json);
+    for (key, value) in [
+        ("path", "/Users/me/file"),
+        ("path", "folder//file"),
+        ("path", "folder/../private"),
+        ("previous_path", "C:\\private"),
+        ("previous_path", "."),
+        ("operation", "delete"),
+    ] {
+        let mut invalid = json.clone();
+        invalid["payload"][key] = value.into();
+        let event: LocalBridgeEvent = serde_json::from_value(invalid).unwrap();
+        assert!(event.validate().is_err(), "{key}={value}");
+    }
 }
 
 #[test]

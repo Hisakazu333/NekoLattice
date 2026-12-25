@@ -41,6 +41,7 @@ pub(crate) fn prune_local_bridge_authorizations_at(
     let pruned_count = before_len.saturating_sub(authorizations.len());
     if pruned_count > 0 {
         save_local_bridge_authorizations_at(authorizations_path, &authorizations, now_ms)?;
+        super::events::wake_event_polls(runtime);
     }
     Ok(pruned_count)
 }
@@ -153,6 +154,10 @@ pub(crate) fn local_bridge_authorized_scopes_used_by_response(
                             LocalBridgePermissionScope::BundleRead,
                         );
                     }
+                    Some("workspace.changed") => push_local_bridge_scope_once(
+                        &mut scopes,
+                        LocalBridgePermissionScope::WorkspaceChangesRead,
+                    ),
                     Some("transfer.updated") => {
                         push_local_bridge_scope_once(
                             &mut scopes,
@@ -385,6 +390,7 @@ pub(crate) fn local_bridge_permission_scope_label(
     match scope {
         LocalBridgePermissionScope::DeviceRead => "device.read",
         LocalBridgePermissionScope::TransferStatusRead => "transfer.status.read",
+        LocalBridgePermissionScope::WorkspaceChangesRead => "workspace.changes.read",
         LocalBridgePermissionScope::BundleRead => "bundle.read",
         LocalBridgePermissionScope::BundleSend => "bundle.send",
         LocalBridgePermissionScope::BundleImportRequest => "bundle.import.request",
@@ -408,6 +414,7 @@ pub(crate) fn parse_local_bridge_permission_scope(
     match value {
         "device.read" => Ok(LocalBridgePermissionScope::DeviceRead),
         "transfer.status.read" => Ok(LocalBridgePermissionScope::TransferStatusRead),
+        "workspace.changes.read" => Ok(LocalBridgePermissionScope::WorkspaceChangesRead),
         "bundle.read" => Ok(LocalBridgePermissionScope::BundleRead),
         "bundle.send" => Ok(LocalBridgePermissionScope::BundleSend),
         "bundle.import.request" => Ok(LocalBridgePermissionScope::BundleImportRequest),

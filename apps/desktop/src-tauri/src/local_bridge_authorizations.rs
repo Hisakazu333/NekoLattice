@@ -16,6 +16,10 @@ struct PersistedLocalBridgeAuthorizationRecord {
     display_name: String,
     app_kind: Option<String>,
     scopes: Vec<LocalBridgePermissionScope>,
+    // Older v1 readers reject unknown enum variants in scopes, but ignore
+    // extra fields. Keep their list readable if a user returns to v0.1.1.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    workspace_changes_read: bool,
     granted_at_ms: u128,
     #[serde(default)]
     last_used_at_ms: Option<u128>,
@@ -131,11 +135,15 @@ fn authorization_from_persisted(
             record.schema_version
         ));
     }
+    let mut scopes = record.scopes;
+    if record.workspace_changes_read && !scopes.contains(&LocalBridgePermissionScope::WorkspaceChangesRead) {
+        scopes.push(LocalBridgePermissionScope::WorkspaceChangesRead);
+    }
     Ok(LocalBridgeAuthorizationRecord {
         client_id: record.client_id,
         display_name: record.display_name,
         app_kind: record.app_kind,
-        scopes: record.scopes,
+        scopes,
         granted_at_ms: record.granted_at_ms,
         last_used_at_ms: record.last_used_at_ms.unwrap_or(record.granted_at_ms),
         expires_at_ms: record.expires_at_ms,
@@ -143,9 +151,12 @@ fn authorization_from_persisted(
 }
 
 fn authorization_to_persisted(
-    record: LocalBridgeAuthorizationRecord,
+    mut record: LocalBridgeAuthorizationRecord,
 ) -> PersistedLocalBridgeAuthorizationRecord {
+    let workspace_changes_read = record.scopes.contains(&LocalBridgePermissionScope::WorkspaceChangesRead);
+    record.scopes.retain(|scope| *scope != LocalBridgePermissionScope::WorkspaceChangesRead);
     PersistedLocalBridgeAuthorizationRecord {
+        workspace_changes_read,
         schema_version: LOCAL_BRIDGE_AUTHORIZATIONS_SCHEMA_VERSION,
         client_id: record.client_id,
         display_name: record.display_name,
