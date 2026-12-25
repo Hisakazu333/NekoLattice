@@ -1,7 +1,8 @@
 //! Enforce levels on the target, including every chunk. A read/write upload
 //! may only clean up the staging directory this exact grant created.
 use super::*;
-use nekolattice_protocol::workspace::{MAX_FILE_CHUNK_BYTES, MAX_FILE_READ_BYTES};
+use nekolattice_protocol::workspace::{UploadCheckpoint, MAX_FILE_CHUNK_BYTES, MAX_FILE_READ_BYTES};
+use sha2::{Digest, Sha256};
 use nekolattice_storage::workspace::{is_upload_payload, PayloadId, CONFLICT};
 
 pub(super) struct Upload {
@@ -10,9 +11,19 @@ pub(super) struct Upload {
     last: u64,
     staging: RemoteFileSystem,
     written: Option<(u64, PayloadId)>,
+    hash: Sha256,
+    published: Option<String>,
 }
 
 impl Upload {
+    fn checkpoint(&self) -> UploadCheckpoint {
+        let sha256 = hex::encode(self.hash.clone().finalize());
+        match &self.published {
+            Some(destination) => UploadCheckpoint::Published { destination: destination.clone(), sha256 },
+            None => UploadCheckpoint::Staging { written: self.written.as_ref().map(|w| w.0), sha256 },
+        }
+    }
+
     fn verify(&self, fs: &RemoteFileSystem) -> Result<(), String> {
         // Staging names alone are not capabilities. Do not read, append, move
         // or remove an object that the target replaced after the last chunk.
@@ -49,6 +60,7 @@ pub(super) fn audit_path(req: &Request) -> Option<&str> {
     match req {
         Request::ListDirectory { path }
         | Request::ReadFile { path, .. }
+        | Request::InspectUpload { path }
         | Request::WriteFile { path, .. }
         | Request::SaveFile { path, .. }
         | Request::CreateDirectory { path }
@@ -63,7 +75,7 @@ pub(super) fn operation(req: &Request) -> Operation {
         Request::ListDirectory { .. } => Operation::List,
         Request::ReadFile { .. } => Operation::Read,
         Request::SaveFile { .. } => Operation::Save,
-        Request::WriteFile { .. } => Operation::Upload,
+        Request::WriteFile { .. } | Request::InspectUpload { .. } => Operation::Upload,
         Request::CreateDirectory { .. } => Operation::CreateDirectory,
         Request::Rename { path, .. } if is_upload_payload(path) => Operation::Upload,
         Request::Rename { .. } => Operation::Rename,
@@ -155,8 +167,13 @@ impl RemoteAccessRuntime {
                 offset,
                 max_bytes,
             } => {
-                if reserved(&path) && self.owned_payload(grant, fs, &path)?.written.is_none() {
-                    return Err(DENIED.into());
+                if reserved(&path) {
+                    let upload = self.owned_payload(grant, fs, &path)?;
+                    if upload.written.is_none() {
+                        return Err(DENIED.into());
+                    }
+                    // A long verification pass is still activity.
+                    upload.last = now();
                 }
                 if max_bytes > MAX_FILE_READ_BYTES {
                     return Err("单次读取不能超过 256 KiB".into());
@@ -195,10 +212,24 @@ impl RemoteAccessRuntime {
                         folder: path,
                         last: now(),
                         written: None,
+                        hash: Sha256::new(),
+                        published: None,
                     });
                 } else {
                     fs.create_directory(&path)?;
                 }
+            }
+            Request::InspectUpload { path } if is_upload_payload(&path) => {
+                let folder = path.strip_suffix("/payload").ok_or(DENIED)?;
+                // Never disclose the existence of another grant's staging area.
+                let checkpoint = match self.uploads.iter().find(|u| u.grant == grant.id && u.folder == folder) {
+                    Some(u) => {
+                        u.verify(fs)?;
+                        u.checkpoint()
+                    }
+                    None => UploadCheckpoint::Missing,
+                };
+                return Ok(Response::UploadState { checkpoint });
             }
             Request::WriteFile {
                 path,
@@ -207,7 +238,8 @@ impl RemoteAccessRuntime {
                 bytes,
             } => {
                 let u = self.owned_payload(grant, fs, &path)?;
-                if u.written.as_ref().map_or(0, |v| v.0) != offset
+                if u.published.is_some()
+                    || u.written.as_ref().map_or(0, |v| v.0) != offset
                     || truncate != u.written.is_none()
                     || bytes.len() > MAX_FILE_CHUNK_BYTES as usize
                 {
@@ -219,6 +251,7 @@ impl RemoteAccessRuntime {
                     fs.write_file_chunk(&path, offset, false, &bytes)?;
                 }
                 u.written = Some((offset + bytes.len() as u64, fs.payload_id(&path)?));
+                u.hash.update(&bytes);
                 u.last = now();
             }
             Request::Rename { path, new_path } if !reserved(&new_path) => {
@@ -229,6 +262,9 @@ impl RemoteAccessRuntime {
                     }
                     fs.rename(&path, &new_path)?;
                     u.written = None;
+                    // Keep proof until the initiating job removes its empty staging folder.
+                    u.published = Some(new_path);
+                    u.last = now();
                 } else {
                     relative_path_to_path(&path).map_err(|_| DENIED)?;
                     fs.rename(&path, &new_path)?;
@@ -245,6 +281,7 @@ impl RemoteAccessRuntime {
                     }
                     fs.delete(&path, false)?;
                     u.written = None;
+                    u.hash = Sha256::new();
                 } else {
                     let index = self
                         .uploads
@@ -296,7 +333,7 @@ impl RemoteAccessRuntime {
     pub(super) fn prune_uploads(&mut self, at: u64) {
         let mut i = 0;
         while i < self.uploads.len() {
-            if at.saturating_sub(self.uploads[i].last) < 120_000 {
+            if at.saturating_sub(self.uploads[i].last) < 15 * 60 * 1_000 {
                 i += 1;
                 continue;
             }

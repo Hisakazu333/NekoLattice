@@ -113,7 +113,7 @@ where
         match (self.request)(Request::GetWorkspace)? {
             Response::WorkspaceOpened {
                 root_label,
-                current_path,
+                current_path, ..
             } if root_label == self.root_label && current_path == "." => Ok(()),
             _ => Err(CHANGED.into()),
         }

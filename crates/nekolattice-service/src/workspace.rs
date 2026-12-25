@@ -321,6 +321,8 @@ impl RemoteAccessRuntime {
                         grant_id: grant.id,
                         level: grant.level,
                         expires_at_ms: grant.expires_at_ms,
+                        lifetime: Some(grant.lifetime),
+                        server_time_ms: Some(now()),
                         terminal_enabled: self.terminal_enabled,
                     }));
                 }
@@ -345,6 +347,7 @@ impl RemoteAccessRuntime {
             Request::GetWorkspace => Ok(Response::WorkspaceOpened {
                 root_label: fs.root_label(),
                 current_path: ".".into(),
+                copy_resume: true,
             }),
             Request::StartTerminal { .. }
             | Request::ClaimTerminal { .. }

@@ -39,13 +39,7 @@ impl Peer {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Lifetime {
-    Session,
-    Hour,
-    Standing,
-}
+pub use nekolattice_protocol::workspace::Lifetime;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Grant {

@@ -27,11 +27,34 @@ pub struct RequestReceipt {
     pub expires_at_ms: u64,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Lifetime {
+    Session,
+    Hour,
+    Standing,
+}
+
+/// Only the owner of a staged upload can ask whether its last request landed.
+/// An empty file (Some(0)) is distinct from a newly created empty folder (None).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "state", rename_all = "snake_case")]
+pub enum UploadCheckpoint {
+    Missing,
+    Staging { written: Option<u64>, sha256: String },
+    Published { destination: String, sha256: String },
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GrantedWorkspace {
     pub grant_id: String,
     pub level: AccessLevel,
     pub expires_at_ms: Option<u64>,
+    // Older v2 hosts omit both fields. An undated grant is not necessarily permanent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lifetime: Option<Lifetime>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub server_time_ms: Option<u64>,
     pub terminal_enabled: bool,
     pub root_label: String,
     pub current_path: String,
@@ -64,6 +87,9 @@ pub enum RemoteAccessRequest {
         path: String,
         offset: u64,
         max_bytes: u32,
+    },
+    InspectUpload {
+        path: String,
     },
     WriteFile {
         path: String,
@@ -152,6 +178,11 @@ pub enum RemoteAccessResponse {
     WorkspaceOpened {
         root_label: String,
         current_path: String,
+        #[serde(default)]
+        copy_resume: bool,
+    },
+    UploadState {
+        checkpoint: UploadCheckpoint,
     },
     Directory {
         path: String,
@@ -246,6 +277,21 @@ mod tests {
     }
 
     #[test]
+    fn older_grants_keep_an_unknown_duration_and_do_not_advertise_resume() {
+        let legacy = json!({"kind":"granted","grant_id":"id","level":"read",
+            "expires_at_ms":null,"terminal_enabled":false,"root_label":"Shared","current_path":"."});
+        let reply: RemoteAccessResponse = from_value(legacy.clone()).unwrap();
+        assert!(matches!(&reply, RemoteAccessResponse::Granted(g) if g.lifetime.is_none() && g.server_time_ms.is_none()));
+        assert_eq!(to_value(reply).unwrap(), legacy);
+        let opened = json!({"kind":"workspace_opened","root_label":"Shared","current_path":"."});
+        assert!(matches!(from_value::<RemoteAccessResponse>(opened).unwrap(),
+            RemoteAccessResponse::WorkspaceOpened { copy_resume: false, .. }));
+        for (lifetime, name) in [(Lifetime::Session, "session"), (Lifetime::Hour, "hour"), (Lifetime::Standing, "standing")] {
+            assert_eq!(to_value(lifetime).unwrap(), name);
+        }
+    }
+
+    #[test]
     fn locked_does_not_name_any_directory_or_expose_other_grants() {
         let msg = RemoteAccessResponse::Locked {
             pending: None,
@@ -264,6 +310,8 @@ mod tests {
                 level,
                 grant_id: "id".into(),
                 expires_at_ms: Some(123),
+                lifetime: Some(Lifetime::Hour),
+                server_time_ms: Some(100),
                 terminal_enabled: false,
                 root_label: "Sketches".into(),
                 current_path: ".".into(),

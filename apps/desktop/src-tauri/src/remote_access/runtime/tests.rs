@@ -172,7 +172,9 @@ fn requests_stay_inside_the_target_chosen_shared_root() {
         RemoteAccessResponse::WorkspaceOpened {
             root_label,
             current_path,
+            copy_resume,
         } => {
+            assert!(copy_resume);
             assert_eq!(
                 Some(root_label),
                 shared
@@ -268,6 +270,7 @@ fn workspace_response_does_not_reveal_absolute_paths() {
     let response = RemoteAccessResponse::WorkspaceOpened {
         root_label: "Shared".to_string(),
         current_path: ".".to_string(),
+        copy_resume: true,
     };
     let json = serde_json::to_value(&response).unwrap();
     assert!(json.get("root_path").is_none());
