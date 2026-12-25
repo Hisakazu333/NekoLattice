@@ -77,4 +77,3 @@ export function Toolbar({ shares, onSend }: { shares: RemoteShare[]; onSend: () 
     </header>
   );
 }
-

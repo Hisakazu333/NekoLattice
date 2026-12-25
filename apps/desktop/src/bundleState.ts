@@ -211,19 +211,15 @@ export function markBundleImportFailed(bundle: ReceivedBundleDto): ReceivedBundl
   };
 }
 
-export function bundleTypeLabel(type: string) {
-  switch (type) {
-    case "skill":
-      return "Skill";
-    case "session":
-      return "Session";
-    case "workspace":
-      return "Workspace";
-    case "agent_profile":
-      return "Agent profile";
-    case "config_snapshot":
-      return "Config";
-    default:
-      return type;
-  }
+export const BUNDLE_TYPES = [
+  ["skill", "Skill"],
+  ["session", "会话"],
+  ["workspace", "工作区"],
+  ["agent_profile", "Agent 配置"],
+  ["config_snapshot", "配置快照"]
+] as const;
+
+export function bundleTypeLabel(type: string, t: Translate = sourceText) {
+  const match = BUNDLE_TYPES.find(([key]) => key === type);
+  return match ? t(match[1]) : type;
 }

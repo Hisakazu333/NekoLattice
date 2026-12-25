@@ -102,7 +102,7 @@ export function BridgeActionCard({ action }: { action: LocalBridgePendingActionD
         <div className="decide-meta">
           <span className="mono">{action.client_id}</span>
           {sends && <><span>·</span><span>{t("发给 {name}", { name: target ? trustedName(target) : action.target_device_id ?? t("对方") })}</span></>}
-          {(action.bundle_type || action.expected_bundle_type) && <><span>·</span><span>{bundleTypeLabel(action.bundle_type ?? action.expected_bundle_type ?? "")}</span></>}
+          {(action.bundle_type || action.expected_bundle_type) && <><span>·</span><span>{bundleTypeLabel(action.bundle_type ?? action.expected_bundle_type ?? "", t)}</span></>}
           <span className="risk risk--write">{t(sends ? "会发出" : "会写入")}</span>
         </div>
         <div className="actions">
@@ -131,7 +131,7 @@ export function BundleCard({ bundle }: { bundle: ReceivedBundleDto }) {
       <div className="decide-body">
         <div className="decide-title">{bundle.display_name}</div>
         <div className="decide-meta">
-          <span>{bundleTypeLabel(bundle.bundle_type)}</span><span>·</span>
+          <span>{bundleTypeLabel(bundle.bundle_type, t)}</span><span>·</span>
           <span className="num">{fmt(bundle.total_bytes)}</span><span>·</span>
           <span>{t("{n} 个文件", { n: bundle.file_count })}</span>
           {bundle.source_app && <><span>·</span><span>{t("来自 {app}", { app: bundle.source_app })}</span></>}

@@ -8,6 +8,7 @@ import { useNav } from "../shell/nav";
 import type { LocalBridgePendingActionResultDto, TransferDto } from "../types";
 import { Ic, Thumb } from "../ui/icons";
 import { Empty, Seg, Tier } from "../ui/lattice";
+import { bundleTypeLabel } from "../bundleState";
 import { ClearHistory } from "./tasks/ClearHistory";
 import { transferTotals } from "./tasks/transferStats";
 import { matchesHistory, matchesTransfer } from "./tasks/historySearch";
@@ -49,7 +50,8 @@ export function HistoryPage({ initial = "all" }: { initial?: LogFilter }) {
   const files = matches.map(item => ({ at: item.created_at_ms, file: item }));
   const apps = shown !== "all" && shown !== "ai" ? [] : ctx.localBridgeActionResults
     .filter(item => !query.trim() || matchesHistory(query, [
-      item.client_display_name, item.bundle_type, item.action_kind, t(ACTION[item.action_kind] ?? item.action_kind),
+      item.client_display_name, item.bundle_type, item.bundle_type && bundleTypeLabel(item.bundle_type, t),
+      item.action_kind, t(ACTION[item.action_kind] ?? item.action_kind),
       item.lifecycle_status || item.status, t(resultLabel(item)), item.message, item.message && t(item.message)
     ]))
     .map(item => ({ at: item.claimed_at_ms || item.requested_at_ms, app: item }));
@@ -168,7 +170,7 @@ function FileRow({ transfer, peer, rowProps, more }: {
 function AppRow({ result }: { result: LocalBridgePendingActionResultDto }) {
   const { t } = useAppContext();
   const what = t(ACTION[result.action_kind] ?? result.action_kind);
-  const subject = result.bundle_type ? `${what} · ${result.bundle_type}` : what;
+  const subject = result.bundle_type ? `${what} · ${bundleTypeLabel(result.bundle_type, t)}` : what;
   const at = result.claimed_at_ms || result.requested_at_ms;
   return (
     <div className="list-row">

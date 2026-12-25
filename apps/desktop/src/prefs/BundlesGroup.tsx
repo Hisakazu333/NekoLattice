@@ -13,7 +13,7 @@ function BundleRow({ bundle }: { bundle: ReceivedBundleDto }) {
   const nav = useNav();
   const { t } = ctx;
   const view = bundleImportStatusView(bundle, t);
-  const sub = `${bundleTypeLabel(bundle.bundle_type)} · ${fmt(bundle.total_bytes)} · ${t(view.detail || view.label)}`;
+  const sub = `${bundleTypeLabel(bundle.bundle_type, t)} · ${fmt(bundle.total_bytes)} · ${t(view.detail || view.label)}`;
 
   return (
     <Row title={bundle.display_name} sub={sub}>

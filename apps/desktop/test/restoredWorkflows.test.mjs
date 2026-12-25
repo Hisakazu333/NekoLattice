@@ -5,6 +5,8 @@ import {
 } from "../src/context/sendDraft.ts";
 import { firstReceivedFile, startOfWeek, transferTotals, weeklyTransfers } from "../src/pages/tasks/transferStats.ts";
 import { shortcutFor } from "../src/shell/shortcuts.ts";
+import { BUNDLE_TYPES, bundleTypeLabel } from "../src/bundleState.ts";
+import { LOCALE_OPTIONS, translate } from "../src/i18n/index.ts";
 
 const seen = {
   id: "work", name: "Work", host: "192.0.2.40", port: 45821, trust_state: "Trusted",
@@ -42,6 +44,18 @@ test("switching tabs preserves both choices but the inactive one can never recei
   assert.equal(draft.recipient, device);
   assert.equal(resolveRecipient(draft.recipient, [], [], "192.0.2.50:8585"), null);
   assert.equal(switchTarget(draft, "code").recipient.code, "192.0.2.50:8585");
+});
+
+test("bundle names match the picker in each language, without translating an unknown wire type", () => {
+  for (const { id } of LOCALE_OPTIONS) {
+    const t = key => translate(id, key);
+    for (const [type, label] of BUNDLE_TYPES) {
+      assert.equal(bundleTypeLabel(type, t), t(label));
+    }
+    assert.equal(bundleTypeLabel("future_bundle", t), "future_bundle");
+  }
+  assert.equal(bundleTypeLabel("workspace", key => translate("zh-CN", key)), "工作区");
+  assert.equal(bundleTypeLabel("agent_profile", key => translate("en", key)), "Agent profile");
 });
 
 test("each bundle stays at the transfer root and retry skips all delivered or queued items", async () => {

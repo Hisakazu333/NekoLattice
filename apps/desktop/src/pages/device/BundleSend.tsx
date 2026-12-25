@@ -1,17 +1,10 @@
 /* 资料包与普通附件用同一份发送清单。只打包时不会触发发送。 */
+import { BUNDLE_TYPES } from "../../bundleState";
 import { useAppContext } from "../../context/AppContext";
 import type { ManualBundleCreateDto } from "../../types";
 import type { BundleFields } from "../../context/sendDraft";
 import { FolderTile } from "../../ui/icons";
 import { Row, Select } from "../../ui/lattice";
-
-const BUNDLE_TYPES = [
-  ["skill", "Skill"],
-  ["session", "会话"],
-  ["workspace", "工作区"],
-  ["agent_profile", "Agent 配置"],
-  ["config_snapshot", "配置快照"]
-] as const;
 
 export function BundleSendCard({ fields, onSend }: {
   fields: BundleFields; onSend?: (bundle: ManualBundleCreateDto, confirmedAt: number) => void;

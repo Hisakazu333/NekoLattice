@@ -17,7 +17,7 @@ Tauri 自动启动 Vite 并打开桌面窗口。默认开发地址为 `http://12
 
 ### 改一处界面
 
-例如要改「选择文件」按钮，先看 [SendColumn.tsx](../../apps/desktop/src/pages/device/SendColumn.tsx)。追踪点击行为时，从 [shell/actions.ts](../../apps/desktop/src/shell/actions.ts) 进入 Tauri 的 [path_dialog.rs](../../apps/desktop/src-tauri/src/commands/path_dialog.rs)。文件名和路径由系统选择器返回。取消时不应创建发送任务。
+例如要改「选择文件」按钮，先看 [SendColumn.tsx](../../apps/desktop/src/pages/device/SendColumn.tsx)。追踪点击行为时，从 [shell/actions.ts](../../apps/desktop/src/shell/actions.ts) 进入 [context/composer.ts](../../apps/desktop/src/context/composer.ts)。系统选择器由 [path_dialog.rs](../../apps/desktop/src-tauri/src/commands/path_dialog.rs) 打开。选完文件后核对「新传输」中的附件和目标，点「发送」才会提交。取消选择不应改变已有草稿。
 
 界面结构和颜色对照[交互原型](../prototypes/README.md)。新文案在 `t()` 中使用简体中文原文，并补齐其他语言。详情见[桌面约定](../../apps/desktop/AGENTS.md)和[模块索引](MODULES.md)。
 
@@ -59,6 +59,8 @@ cargo run --locked -p nekolattice-sidecar -- receive-iroh lattice-test-inbox
 ```
 
 这个命令自动创建目标目录，打印 iroh 收件码，处理一次连接后退出。它拒绝配对请求，收到文件时没有逐笔确认界面，只适合受控测试。默认使用直连。加 `--relay` 会启用 n0 公共中继，中继转发密文，可见 IP 地址和连接时间等元数据。
+
+验证桌面端的跨网收件码时，请用两个独立的桌面实例。命令行的 `receive-iroh` 不处理桌面端的加密会话握手。
 
 ## 运行检查
 
