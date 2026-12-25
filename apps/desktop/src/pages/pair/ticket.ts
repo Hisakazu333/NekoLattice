@@ -17,6 +17,7 @@ const ADDRESS = /^(\[[0-9a-f:]+\]|[^\s:;=]+):(\d{1,5})$/i;
 const isPort = (port: number) => Number.isInteger(port) && port > 0 && port < 65536;
 
 export function readTicket(text: string): Ticket | null {
+  if (text.length > 16_384) return null;
   const plain = ADDRESS.exec(text.trim());
   if (plain) return isPort(Number(plain[2])) ? { way: "lan", relay: false, deviceId: null, name: plain[1], platform: null } : null;
   const [prefix, ...parts] = text.trim().split(";");
@@ -26,7 +27,10 @@ export function readTicket(text: string): Ticket | null {
     const at = part.indexOf("=");
     if (at < 1) return null;
     try {
-      fields.set(part.slice(0, at), decodeURIComponent(part.slice(at + 1)));
+      const key = part.slice(0, at);
+      const value = decodeURIComponent(part.slice(at + 1));
+      if (fields.has(key) || /[\u0000-\u001f\u007f]/.test(value)) return null;
+      fields.set(key, value);
     } catch {
       return null;
     }
@@ -34,8 +38,8 @@ export function readTicket(text: string): Ticket | null {
   const filled = (key: string) => fields.get(key)?.trim() || null;
   const transport = filled("transport");
   const usable = transport === "tcp"
-    ? filled("host") !== null && isPort(Number(filled("port")))
-    : transport === "iroh" && /^[0-9a-z]{52,64}$/i.test(filled("node") ?? "");
+    ? filled("host") !== null && /^\d{1,5}$/.test(fields.get("port") ?? "") && isPort(Number(filled("port")))
+    : transport === "iroh" && /^(?:[0-9a-f]{64}|[a-z2-7]{52})$/i.test(filled("node") ?? "");
   if (!usable) return null;
   return {
     way: transport === "tcp" ? "lan" : "wan",

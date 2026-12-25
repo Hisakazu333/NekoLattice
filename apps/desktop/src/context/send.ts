@@ -75,7 +75,7 @@ export function useSendDomain({
       const command = kind === "device" ? "send_paths_to_device" : "send_paths_to_code";
       const selection = paths ? { paths } : { pathsText };
       const args = kind === "device"
-        ? { deviceId: target, ...selection }
+        ? { deviceId: target, expectedFingerprint: entry.fingerprint, enqueuedAtMs: entry.enqueuedAtMs, ...selection }
         : { connectionCode: target, ...selection };
       const report = await invokeCommand<SendReportDto>(command, args);
       setSendReport(report);
@@ -130,7 +130,7 @@ export function useSendDomain({
   }
 
   async function sendFilesToDevice(device: DeviceDto) {
-    await dispatchSend("device", device.id, transferPaths, t("已发送到 {name}", { name: device.name }));
+    await dispatchSend("device", device.id, transferPaths, t("已发送到 {name}", { name: device.name }), device.public_key_fingerprint);
   }
 
   async function sendCurrentTransfer(textSnippet?: string): Promise<SendOutcome> {
@@ -152,18 +152,23 @@ export function useSendDomain({
       }
     }
     const successToast = kind === "device" ? t("已发送到 {name}", { name: selectedDevice?.name ?? "" }) : t("发送完成");
-    return dispatchSend(kind, target, payload, successToast);
+    return dispatchSend(kind, target, payload, successToast, selectedDevice?.public_key_fingerprint);
   }
 
   // 统一发送入口：空闲直发，忙线入队（函数式更新避免快速连点覆盖）
   async function dispatchSend(
-    kind: QueuedSendKind, target: string, paths: string[], successToast: string
+    kind: QueuedSendKind, target: string, paths: string[], successToast: string, fingerprint?: string | null
   ): Promise<SendOutcome> {
     if (!paths.length || paths.some(path => !path.trim())) {
       setError("未选择文件");
       return "failed";
     }
+    if (kind === "device" && !fingerprint) {
+      setError("设备身份已变更，已停止发送");
+      return "failed";
+    }
     const entry = queueEntry(kind, target, paths);
+    if (kind === "device" && fingerprint) entry.fingerprint = fingerprint;
     if (busy !== null || sendInFlightRef.current || queueFlushInFlight.current || dequeueSend(queueRef.current).head) {
       if (!addToQueue(entry)) {
         setError(t("队列已满（最多 {n} 项）", { n: MAX_SEND_QUEUE }));
@@ -203,7 +208,7 @@ export function useSendDomain({
     setSelectedDeviceId(device.id);
     setConnectionCodeOpen(false);
     setConnectionCode("");
-    return dispatchSend("device", device.id, payload, t("已发送到 {name}", { name: device.name }));
+    return dispatchSend("device", device.id, payload, t("已发送到 {name}", { name: device.name }), device.public_key_fingerprint);
   }
 
   // 按对方的收件码发送（对方不在附近、走跨网时）：同样走队列

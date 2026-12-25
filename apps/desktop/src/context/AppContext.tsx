@@ -848,6 +848,7 @@ const {
     pickFolders,
     chooseManualBundleSourceDir,
     createManualBundleForSend,
+    applyPickedPaths,
     removePath,
     clearQueue,
     chooseReceiveDir,

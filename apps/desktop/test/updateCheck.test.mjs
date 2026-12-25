@@ -1,6 +1,30 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { checkForUpdate, PROJECT_URL } from "../src/updateCheck.ts";
+
+test("release navigation uses a stable tag on this project, never a URL supplied by the response", async () => {
+  const old = globalThis.fetch;
+  let data;
+  globalThis.fetch = async () => ({ ok: true, json: async () => data });
+  try {
+    data = { tag_name: "v1.2.3", html_url: "https://example.invalid/" };
+    assert.deepEqual(await checkForUpdate("1.2.2"), {
+      tagName: "v1.2.3", url: PROJECT_URL + "/releases/tag/v1.2.3",
+    });
+    assert.equal(await checkForUpdate("1.2.3"), null);
+    for (const flag of ["draft", "prerelease"]) {
+      data = { tag_name: "v1.3.0", [flag]: true };
+      assert.equal(await checkForUpdate("1.2.3"), null);
+    }
+    for (const tag_name of ["v1.3.0/extra", "v1.3.0#other", "", null, 12]) {
+      data = { tag_name };
+      await assert.rejects(checkForUpdate("1.2.3"), /版本标签无效/);
+    }
+  } finally {
+    globalThis.fetch = old;
+  }
+});
 
 const updateCheck = readFileSync(new URL("../src/updateCheck.ts", import.meta.url), "utf8");
 const contextSource = readFileSync(new URL("../src/context/AppContext.tsx", import.meta.url), "utf8");

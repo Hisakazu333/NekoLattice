@@ -26,6 +26,7 @@ pub fn run() {
             commands::get_discovery_status,
             commands::list_nearby_devices,
             commands::list_trusted_devices,
+            commands::validate_connection_code,
             commands::request_device_pairing,
             commands::forget_trusted_device,
             commands::list_transfers,

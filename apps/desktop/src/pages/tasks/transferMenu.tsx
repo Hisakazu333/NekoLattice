@@ -56,10 +56,21 @@ export function useTransferMenu() {
     }
   };
 
+  const resend = (transfer: TransferDto) => {
+    const peer = ctx.trustedDevices.find(device => device.device_id === transfer.peer_device_id);
+    // One-off codes and old addresses are not durable identities. Reuse the file
+    // list, but have the user choose a recipient or paste a fresh receive code.
+    if (!peer || peer.paired_at_ms > transfer.created_at_ms || transfer.target_host?.endsWith(":0")) {
+      void ctx.applyPickedPaths(transfer.source_paths);
+      return;
+    }
+    void ctx.resendTransfer(transfer);
+  };
+
   const itemsFor = (transfer: TransferDto): CtxItem[] => [
     { icon: "folderOpen", label: t("打开位置"), run: () => void ctx.openTransferLocation(transfer), disabled: ctx.busy === "open" },
     ...(transfer.direction === "send"
-      ? [{ icon: "send", label: t("重新发送"), run: () => void ctx.resendTransfer(transfer), disabled: ctx.busy !== null || !transfer.source_paths.length } as const]
+      ? [{ icon: "send", label: t("重新发送"), run: () => resend(transfer), disabled: ctx.busy !== null || !transfer.source_paths.length } as const]
       : []),
     ...(isTextSnippet(transfer)
       ? [{ icon: "copy", label: t("复制文本到剪贴板"), run: () => void copyText(transfer) } as const]

@@ -57,12 +57,43 @@ pub fn send_paths_to_code(
 pub fn send_paths_to_device(
     state: State<'_, AppState>,
     device_id: String,
+    expected_fingerprint: Option<String>,
+    enqueued_at_ms: u64,
     paths_text: Option<String>,
     paths: Option<Vec<String>>,
 ) -> Result<SendReportDto, String> {
     let (endpoint, peer) = endpoint_and_peer_for_device_id(&state, &device_id)?;
+    {
+        let trusted = state
+            .trusted_devices
+            .lock()
+            .map_err(|error| error.to_string())?;
+        let matches_selection = trusted.iter().any(|device| {
+            device.device_id == device_id
+                && peer.trusted_public_key.as_deref() == Some(device.public_key.as_str())
+                && peer.trusted_public_key_fingerprint.as_deref()
+                    == Some(device.public_key_fingerprint.as_str())
+                && send_selection_matches(device, expected_fingerprint.as_deref(), enqueued_at_ms)
+        });
+        if !matches_selection {
+            return Err("设备身份已变更，已停止发送".into());
+        }
+    }
     let paths = selected_send_paths(paths, paths_text)?;
     send_paths_to_endpoint_with_history_id(&state, endpoint, paths, peer, None)
+}
+
+/// Queue entries from older versions had no fingerprint. Never replay one
+/// against a pairing established after that particular file selection.
+pub(super) fn send_selection_matches(
+    device: &TrustedDeviceRecord,
+    expected: Option<&str>,
+    enqueued_at_ms: u64,
+) -> bool {
+    match expected {
+        Some(value) => !value.is_empty() && value == device.public_key_fingerprint,
+        None => device.paired_at_ms <= u128::from(enqueued_at_ms),
+    }
 }
 
 #[tauri::command(async)]

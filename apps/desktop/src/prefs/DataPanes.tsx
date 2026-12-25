@@ -147,7 +147,7 @@ function UsageRows() {
       <Row title={t("占用统计")} sub={
         <span role="status">
           {error ? t(error) : scanning ? t("正在统计收件目录") : usage
-            ? size(usage.files, usage.bytes)
+            ? [size(usage.files, usage.bytes), usage.incomplete && t("只统计了部分文件")].filter(Boolean).join(" · ")
             : t("统计目录内的文件大小，不跟随链接")}
         </span>
       }>
@@ -155,7 +155,6 @@ function UsageRows() {
           {error ? t("重试") : usage ? t("重新统计") : t("统计")}
         </button>
       </Row>
-      {usage?.incomplete && <Row title={t("只统计了部分文件")} />}
       {usage && <Row title={t("续传临时文件")} sub={size(usage.partial_files, usage.partial_bytes)} />}
       {!!usage?.partial_files && (
         <div className="row stack">

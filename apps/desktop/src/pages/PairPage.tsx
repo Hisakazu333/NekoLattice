@@ -38,15 +38,15 @@ export function PairPage({ nearbyId }: { nearbyId?: string }) {
   const byCode = way === "code" && !(ctx.pendingPairingRequest && link.outcome !== "going");
 
   const stage = byCode
-    ? { mode: link.mode, peer: link.peer, pct: link.pct, hub: link.ticket?.relay ?? false, status: t(link.ticket && link.mode === "found" ? "收件码可以用" : STATUS[link.mode]) }
-    : { mode: near, peer: friend ? { name: friend.name, art: friend.art } : pairing.peer, code: step === "pair" ? pairing.code : null, status: t(STATUS[near]), dropId: friend?.online ? friend.id : undefined };
+    ? { mode: link.mode, peer: link.peer, pct: link.pct, hub: link.ticket?.relay ?? false, status: t(link.ticket && link.mode === "found" ? "收件码格式正确" : STATUS[link.mode]) }
+    : { mode: near, peer: friend ? { name: friend.name, art: friend.art } : pairing.peer, code: step === "pair" ? pairing.code : null, status: t(near === "off" && ctx.receiveSession ? "附近发现已关" : STATUS[near]), dropId: friend?.online ? friend.id : undefined };
   const scene = byCode ? `code${link.mode}${link.outcome}` : `near${step}${near === "code"}`;
 
   return (
     <div className="page guide">
       <LinkStage {...stage}>
         <div className="gd-ways">
-          <Seg<Way> label={t("怎么连")} items={[["near", t("在附近")], ["code", t("用收件码")]]} value={byCode ? "code" : "near"} disabled={link.outcome === "going" || pairing.asking || !!pairing.incoming} onChange={setWay} />
+          <Seg<Way> label={t("怎么连")} items={[["near", t("在附近")], ["code", t("用收件码")]]} value={byCode ? "code" : "near"} disabled={link.picking || link.outcome === "going" || pairing.asking || !!pairing.incoming} onChange={setWay} />
         </div>
       </LinkStage>
       <section className="gd-panel" key={scene} tabIndex={-1}>

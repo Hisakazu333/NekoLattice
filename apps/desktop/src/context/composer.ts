@@ -122,6 +122,7 @@ export function useComposerDomain(deps: ComposerDeps) {
     setPlan(null);
     setScanStatus(null);
     setSendReport(null);
+    if (nextPaths.length) void scanPaths(nextPaths);
   }
 
   function discardScan() {
@@ -149,6 +150,7 @@ export function useComposerDomain(deps: ComposerDeps) {
     // UI while the newer scan is still running.
     const requestId = ++scanSeq.current;
     scanning.current = true;
+    setPlan(null);
     setBusy("scan");
     setError(null);
     setScanStatus(null);

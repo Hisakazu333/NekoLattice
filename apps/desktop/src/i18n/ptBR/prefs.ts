@@ -155,7 +155,7 @@ export const prefs: Record<string, string> = {
   "菜单栏": "barra de menus",
   "任务栏通知区域": "área de notificação da barra de tarefas",
   "内容端到端加密；元数据对中继可见：n0 公共中继能看到 IP 和连接时间。": "O conteúdo tem criptografia de ponta a ponta. Os metadados ficam visíveis para o relay: o relay público do n0 vê os endereços IP e os horários de conexão.",
-  "收件端不用中继。发送端仍可能连接 n0，暴露 IP 和连接时间。": "O receptor não usa retransmissão. O remetente ainda pode se conectar ao n0 e revelar o IP e a hora da conexão.",
+  "只尝试直连。旧版发送端仍可能连接 n0，暴露 IP 和连接时间。": "Somente conexão direta. Versões antigas do remetente podem contatar o n0 e expor o IP e o horário da conexão.",
   "只和同一个网络里的设备互发。": "Troca arquivos apenas com dispositivos da mesma rede.",
   "复制失败，请手动选中复制": "Falha ao copiar. Selecione o texto e copie você mesmo"
 };

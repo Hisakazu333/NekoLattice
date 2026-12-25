@@ -6,13 +6,14 @@ import type { Translate } from "./types";
 /** 工作区是贴边的 .content.is-flush，空状态要自己补回普通页面的留白 */
 const PAD: CSSProperties = { width: "100%", padding: "28px 32px 40px" };
 
-export function WsUnavailable({ icon, title, sub, t, onBack, onRetry }: {
+export function WsUnavailable({ icon, title, sub, t, onBack, onRetry, backLabel }: {
   icon: string;
   title: string;
   sub: string;
   t: Translate;
   onBack: () => void;
   onRetry?: () => void;
+  backLabel?: string;
 }) {
   return (
     <div className="page narrow" style={PAD}>
@@ -23,7 +24,7 @@ export function WsUnavailable({ icon, title, sub, t, onBack, onRetry }: {
         action={(
           <div className="confirm-actions">
             {onRetry && <button type="button" className="btn" onClick={onRetry}>{t("重试")}</button>}
-            <button type="button" className="btn btn--primary" onClick={onBack}>{t("回到设备页")}</button>
+            <button type="button" className="btn btn--primary" onClick={onBack}>{backLabel ?? t("回到设备页")}</button>
           </div>
         )}
       />

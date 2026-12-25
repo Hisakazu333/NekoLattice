@@ -11,7 +11,13 @@ export async function checkRemoteCopy(
 ): Promise<RemoteTextFile | null> {
   if (wasMissing) {
     const directory = await list();
-    if (!directory.truncated && !directory.entries.some(entry => entry.path === original.path)) return null;
+    const slash = original.path.lastIndexOf("/");
+    const parent = slash === -1 ? "." : original.path.slice(0, slash);
+    if (directory.path !== parent) throw new Error("文件路径已变，请重新打开");
+    if (!directory.truncated && !directory.entries.some(entry => entry.path === original.path)) {
+      if (reviewed) throw new Error("文件路径已变，请重新打开");
+      return null;
+    }
   }
   const current = await read();
   const expected = reviewed ?? original;

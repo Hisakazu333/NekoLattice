@@ -32,7 +32,8 @@ export function Toolbar({ shares, onSend }: { shares: RemoteShare[]; onSend: () 
     const id = nav.page.slice(3);
     const share = shares.find((s) => s.deviceId === id);
     title = share?.rootLabel ?? t("共享文件夹");
-    sub = t("{name} 的共享文件夹", { name: devices.find((d) => d.id === id)?.name ?? "" });
+    const device = devices.find(d => d.id === id);
+    sub = device ? t("{name} 的共享文件夹", { name: device.name }) : t("找不到这台设备");
   } else {
     const receiving = ctx.receiveSession !== null;
     const cross = ctx.receiveSession?.irohConnectionCode ? crossMode(ctx.snapshot?.iroh_receive_mode) : "off";

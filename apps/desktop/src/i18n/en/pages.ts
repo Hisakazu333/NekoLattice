@@ -1,5 +1,10 @@
 /* English · 页面：这台电脑、任务、设备、远程工作区、配对、接入、算力 */
 export const pages: Record<string, string> = {
+  "附近发现已关": "Nearby discovery is off",
+  "仅直连，不经过中继。": "Direct connection only. No relay.",
+  "复制草稿": "Copy draft",
+  "已复制草稿": "Draft copied",
+  "无法确认原配对，工作区已转为只读": "Can’t verify the original pairing. The workspace is read-only.",
   "已收到 {size}": "{size} received",
   "跳过 {n} 个已完成文件": "Skip {n} completed file|Skip {n} completed files",
   "有效至 {time}": "Expires {time}",
@@ -102,7 +107,7 @@ export const pages: Record<string, string> = {
   "已送达 · SHA-256 已校验": "Delivered · SHA-256 verified",
   "等你贴上收件码": "Waiting for a receive code",
   "正在连对方": "Connecting",
-  "收件码可以用": "The receive code is valid",
+  "收件码格式正确": "Receive code format checked",
   "怎么连": "How to connect",
   "在附近": "Nearby",
   "用收件码": "Receive code",

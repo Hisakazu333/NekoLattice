@@ -37,9 +37,9 @@ pub(crate) fn decline_authorization_at(
         .pending_authorization
         .lock()
         .map_err(|error| error.to_string())?;
-    if !pending
+    if pending
         .as_ref()
-        .is_some_and(|item| item.decision_id == decision_id)
+        .is_none_or(|item| item.decision_id != decision_id)
     {
         return Err(STALE.to_string());
     }

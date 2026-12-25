@@ -92,6 +92,7 @@ export interface AppContextType {
   pickFolders: () => Promise<void>;
   chooseManualBundleSourceDir: () => Promise<void>;
   createManualBundleForSend: () => Promise<ManualBundleCreateDto | null>;
+  applyPickedPaths: (paths: string[]) => Promise<void>;
   removePath: (path: string) => void;
   clearQueue: () => void;
   chooseReceiveDir: () => Promise<void>;

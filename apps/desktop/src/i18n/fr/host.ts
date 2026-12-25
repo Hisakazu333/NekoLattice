@@ -1,5 +1,6 @@
 /* Français · 宿主（Rust）报的错和说明；带 {占位} 的会反过来匹配拼好的句子 */
 export const host: Record<string, string> = {
+  "设备身份已变更，已停止发送": "Envoi arrêté après un changement d’identité de l’appareil",
   "设备身份已变更，请核对后先解除原配对": "L’identité de l’appareil a changé. Vérifiez-la avant de supprimer l’ancien jumelage.",
   "不支持的记录保留期": "Durée de conservation non prise en charge",
   "正在统计收件目录": "Calcul de la taille du dossier de réception…",

@@ -131,14 +131,10 @@ pub fn start_receive_once(
             };
             match server {
                 Ok(server) => {
-                    let endpoint = nekolattice_network::Endpoint {
-                        host: server.node_id_hex(),
-                        port: 0,
-                        transport: nekolattice_network::TransportKind::Iroh,
-                        relay_url: server.relay_url(),
-                        direct_addrs: server.direct_addrs(),
-                    };
-                    match ConnectionTicket::new(endpoint)
+                    let relay = mode == nekolattice_core::IrohReceiveMode::Relay;
+                    match server
+                        .ticket_endpoint(relay)
+                        .and_then(ConnectionTicket::new)
                         .map(|ticket| ticket.with_device_identity(&identity))
                         .and_then(|ticket| ticket.to_code())
                     {

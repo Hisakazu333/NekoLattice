@@ -1,5 +1,10 @@
 /* Français · 页面：这台电脑、任务、设备、远程工作区、配对、接入、算力 */
 export const pages: Record<string, string> = {
+  "附近发现已关": "Détection à proximité désactivée",
+  "仅直连，不经过中继。": "Connexion directe uniquement, sans relais.",
+  "复制草稿": "Copier le brouillon",
+  "已复制草稿": "Brouillon copié",
+  "无法确认原配对，工作区已转为只读": "Le jumelage initial n’a pas pu être vérifié. L’espace de travail est en lecture seule.",
   "已收到 {size}": "{size} reçus",
   "跳过 {n} 个已完成文件": "Ignorer {n} fichier terminé|Ignorer {n} fichiers terminés",
   "有效至 {time}": "Expire le {time}",
@@ -102,7 +107,7 @@ export const pages: Record<string, string> = {
   "已送达 · SHA-256 已校验": "Livré · SHA-256 vérifié",
   "等你贴上收件码": "En attente d'un code de réception",
   "正在连对方": "Connexion",
-  "收件码可以用": "Le code de réception est valide",
+  "收件码格式正确": "Format du code vérifié",
   "怎么连": "Comment se connecter",
   "在附近": "À proximité",
   "用收件码": "Avec un code",

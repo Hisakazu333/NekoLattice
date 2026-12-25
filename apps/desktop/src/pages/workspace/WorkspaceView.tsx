@@ -69,7 +69,7 @@ export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceV
   }, [device.name, t, toast]);
   const term = useTerminal({ deviceId: device.id, deviceName: device.name, online: device.online, t, onExit, onDisabled });
 
-  const backToDevice = () => go(`dev:${device.id}`);
+  const backToDevice = () => go(device.trusted ? `dev:${device.id}` : "remote");
 
   if (ws.fatal) {
     return (
@@ -79,6 +79,7 @@ export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceV
         sub={t(ws.fatal)}
         t={t}
         onRetry={device.online ? ws.retry : undefined}
+        backLabel={device.trusted ? undefined : t("远程工作区")}
         onBack={backToDevice}
       />
     );
@@ -95,6 +96,12 @@ export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceV
     toast(t("已断开 {name} 的「{root}」", { name: device.name, root }));
     backToDevice();
   });
+
+  const copyDraft = () => {
+    copyTextToClipboard(ws.draft)
+      .then(() => toast(t("已复制草稿"), { icon: "copy" }))
+      .catch(() => toast(t("复制失败"), { tone: "error", icon: "alert" }));
+  };
 
   const copyPath = (entry: RemoteEntry) => {
     // 对方不把绝对路径发过来，这里复制的是共享文件夹里的相对路径
@@ -140,9 +147,10 @@ export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceV
       </div>
       {!device.online && (
         <p className="ws-relay" role="status">
-          {ws.dirty
+          <span>{!device.trusted ? t("无法确认原配对，工作区已转为只读") : ws.dirty
             ? t("{name} 离线了。没保存的修改还在，它重新上线后可以接着保存。", { name: device.name })
-            : t("{name} 离线了，重新上线后会自动刷新。", { name: device.name })}
+            : t("{name} 离线了，重新上线后会自动刷新。", { name: device.name })}</span>
+          {ws.dirty && <button className="btn" type="button" onClick={copyDraft}><Ic name="copy" />{t("复制草稿")}</button>}
         </p>
       )}
       <WsTools ws={ws} rootLabel={root} t={t} />

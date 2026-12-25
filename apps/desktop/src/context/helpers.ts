@@ -45,16 +45,18 @@ export function loadSendQueue(): QueuedSend[] {
         typeof entry.id === "string" && !!entry.id && !valid.some(row => row.id === entry.id) &&
         (entry.kind === "device" || entry.kind === "code") &&
         typeof entry.target === "string" && !!entry.target.trim() &&
+        (entry.fingerprint === undefined || (typeof entry.fingerprint === "string" && !!entry.fingerprint.trim())) &&
         typeof entry.pathsText === "string" && !!entry.pathsText.trim() &&
         (entry.paths === undefined || (Array.isArray(entry.paths) && entry.paths.length > 0 &&
           entry.paths.every(path => typeof path === "string" && path.trim()))) &&
         typeof entry.label === "string" &&
-        typeof entry.enqueuedAtMs === "number"
+        typeof entry.enqueuedAtMs === "number" && Number.isSafeInteger(entry.enqueuedAtMs) && entry.enqueuedAtMs >= 0
       ) {
         valid.push({
           id: entry.id,
           kind: entry.kind,
           target: entry.target,
+          ...(entry.fingerprint ? { fingerprint: entry.fingerprint } : {}),
           pathsText: entry.pathsText,
           ...(entry.paths ? { paths: entry.paths } : {}),
           label: entry.label,
@@ -184,7 +186,8 @@ export function isTransferActivePhase(phase: string): boolean {
 
 /** Only retry connection failures, never a refusal, an invalid selection or a failed verification. */
 export function retryableSendError(message: string): boolean {
-  return /timed out|timeout|connection (reset|refused)|unreachable|failed to connect|连接超时|连接尝试失败|无法连接对方电脑|无法到达|连接中断/i.test(message);
+  if (/declined|denied|cancelled|checksum|verification|拒绝|取消|校验|验证|配对|身份|已过期/i.test(message)) return false;
+  return /timed out|timeout|connection (reset|refused)|unreachable|failed to connect|连接超时|连接尝试失败|无法连接对方电脑|无法到达|连接已?中断/i.test(message);
 }
 
 export function isCancelMessage(msg: string): boolean {
@@ -202,6 +205,8 @@ export interface QueuedSend {
   kind: QueuedSendKind;
   /** deviceId（device）或连接码（code） */
   target: string;
+  /** 配对设备在用户选择时的指纹。旧队列通过入队时间检查是否重新配过对。 */
+  fingerprint?: string;
   /** 原生选择器给出的路径逐项保留；旧队列仅有 pathsText。 */
   paths?: string[];
   pathsText: string;

@@ -23,7 +23,7 @@ test("a failed save keeps the edits and shows why next to the save button", () =
 
 test("going offline makes the editor read-only and keeps the draft until it is back", () => {
   assert.match(viewSource, /online: device\.online/);
-  assert.match(previewSource, /readOnly=\{!ws\.online \|\| !!ws\.confirm\}/);
+  assert.match(previewSource, /readOnly=\{!ws\.online \|\| !!ws\.confirm \|\| \(ws\.busy && !ws\.saving\)\}/);
   assert.match(previewSource, /disabled=\{!ws\.dirty \|\| ws\.busy \|\| !ws\.online \|\| !!ws\.confirm\}/);
   assert.match(toolsSource, /disabled=\{!ws\.dir \|\| ws\.busy \|\| !ws\.online/);
   // 离线时不发远程请求：保存、改动、换目录、换文件、焦点刷新都先看在线
@@ -33,7 +33,7 @@ test("going offline makes the editor read-only and keeps the draft until it is b
   assert.match(hookSource, /if \(!onlineRef\.current \|\| \(entry\.path === selRef\.current && fileRef\.current\)\) return;/);
   assert.match(hookSource, /if \(!onlineRef\.current \|\| pathRef\.current === null/);
   // 重新上线把当前目录再列一遍，选中和修改都保留
-  assert.match(hookSource, /if \(!was && online && pathRef\.current !== null\) void openDir\(pathRef\.current\);/);
+  assert.match(hookSource, /if \(!online\) \{[\s\S]*?\} else if \(!was\) \{[\s\S]*?if \(pathRef\.current === null\) setAttempt[\s\S]*?else void openDir\(pathRef\.current\);/);
   assert.match(viewSource, /\{name\} 离线了。没保存的修改还在，它重新上线后可以接着保存。/);
 });
 

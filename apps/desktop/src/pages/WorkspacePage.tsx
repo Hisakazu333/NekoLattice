@@ -21,13 +21,13 @@ export function WorkspacePage({ deviceId, rootLabel }: { deviceId: string; rootL
   if (entered) {
     const samePeer = device?.trusted && device.trusted.public_key === entered.trusted?.public_key
       && device.fingerprint === entered.fingerprint;
-    const peer = samePeer ? device : { ...entered, online: false, nearby: null };
+    const peer = samePeer ? device : { ...entered, online: false, trusted: null, nearby: null };
     return <WorkspaceView device={peer} rootLabel={rootLabel} />;
   }
 
-  const back = () => go(`dev:${deviceId}`);
+  const back = () => go(device ? `dev:${deviceId}` : "remote");
   if (!device) {
-    return <WsUnavailable icon="device" title={t("找不到这台设备")} sub={t("它可能已经解除配对")} t={t} onBack={back} />;
+    return <WsUnavailable icon="device" title={t("找不到这台设备")} sub={t("它可能已经解除配对")} t={t} backLabel={t("远程工作区")} onBack={back} />;
   }
   return (
     <WsUnavailable

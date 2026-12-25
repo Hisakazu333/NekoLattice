@@ -1,5 +1,10 @@
 /* Deutsch · 页面：这台电脑、任务、设备、远程工作区、配对、接入、算力 */
 export const pages: Record<string, string> = {
+  "附近发现已关": "Geräteerkennung deaktiviert",
+  "仅直连，不经过中继。": "Nur Direktverbindung, ohne Relay.",
+  "复制草稿": "Entwurf kopieren",
+  "已复制草稿": "Entwurf kopiert",
+  "无法确认原配对，工作区已转为只读": "Die ursprüngliche Kopplung ist nicht überprüfbar. Der Arbeitsbereich ist schreibgeschützt.",
   "已收到 {size}": "{size} empfangen",
   "跳过 {n} 个已完成文件": "{n} fertige Datei überspringen|{n} fertige Dateien überspringen",
   "有效至 {time}": "Gültig bis {time}",
@@ -102,7 +107,7 @@ export const pages: Record<string, string> = {
   "已送达 · SHA-256 已校验": "Zugestellt · SHA-256 geprüft",
   "等你贴上收件码": "Warten auf einen Empfangscode",
   "正在连对方": "Verbindung wird aufgebaut",
-  "收件码可以用": "Der Empfangscode ist gültig",
+  "收件码格式正确": "Format des Empfangscodes geprüft",
   "怎么连": "Verbindungsart",
   "在附近": "In der Nähe",
   "用收件码": "Mit Code",

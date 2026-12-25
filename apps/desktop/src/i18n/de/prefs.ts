@@ -155,7 +155,7 @@ export const prefs: Record<string, string> = {
   "菜单栏": "Menüleiste",
   "任务栏通知区域": "Infobereich der Taskleiste",
   "内容端到端加密；元数据对中继可见：n0 公共中继能看到 IP 和连接时间。": "Inhalte sind Ende-zu-Ende verschlüsselt. Metadaten sind für das Relay sichtbar: Das öffentliche n0-Relay sieht IP-Adressen und Verbindungszeiten.",
-  "收件端不用中继。发送端仍可能连接 n0，暴露 IP 和连接时间。": "Der Empfänger nutzt kein Relay. Der Sender kann n0 kontaktieren und dabei IP-Adresse und Verbindungszeit offenlegen.",
+  "只尝试直连。旧版发送端仍可能连接 n0，暴露 IP 和连接时间。": "Nur Direktverbindung. Ältere Senderversionen können n0 kontaktieren und dabei IP und Verbindungszeit preisgeben.",
   "只和同一个网络里的设备互发。": "Austausch nur mit Geräten im selben Netzwerk.",
   "复制失败，请手动选中复制": "Kopieren fehlgeschlagen. Markiere den Text und kopiere ihn selbst"
 };

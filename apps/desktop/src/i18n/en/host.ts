@@ -1,5 +1,6 @@
 /* English · 宿主（Rust）报的错和说明；带 {占位} 的会反过来匹配拼好的句子 */
 export const host: Record<string, string> = {
+  "设备身份已变更，已停止发送": "Sending stopped because the device identity changed",
   "设备身份已变更，请核对后先解除原配对": "The device identity has changed. Verify it before removing the old pairing.",
   "不支持的记录保留期": "Unsupported history retention period",
   "正在统计收件目录": "Scanning the receive folder…",

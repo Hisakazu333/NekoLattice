@@ -106,6 +106,29 @@ impl IrohServer {
         )
     }
 
+    /// A relay ticket must include the actual relay. While the endpoint is
+    /// binding, direct addresses can become available before the relay does.
+    pub fn ticket_endpoint(&self, relay: bool) -> NekoDropResult<NekoEndpoint> {
+        let relay_url = if relay {
+            let deadline = std::time::Instant::now() + Duration::from_secs(5);
+            loop {
+                if let Some(url) = self.relay_url() {
+                    break Some(url);
+                }
+                if std::time::Instant::now() >= deadline {
+                    return Err(network_error("relay address not ready"));
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            }
+        } else {
+            None
+        };
+        let target =
+            endpoint_from_iroh_fields(&self.node_id_hex(), relay_url, self.direct_addrs())?;
+        validate_destination(&target)?;
+        Ok(target)
+    }
+
     /// 带轮询的接受：每 poll 窗口检查一次外部取消，None 表示本轮无连接。
     /// 桌面收件线程用它实现干净的停机（阻塞 accept 无法响应取消标志）。
     pub fn accept_transfer_stream_with_deadline(
@@ -150,26 +173,33 @@ impl IrohServer {
     }
 }
 
-/// 客户端全局端点：默认启用 n0 中继（局域网仍会优先直连）。
-fn client_endpoint() -> NekoDropResult<&'static Endpoint> {
-    static CLIENT: OnceLock<Result<Endpoint, String>> = OnceLock::new();
-    CLIENT
-        .get_or_init(|| {
-            runtime()
-                .block_on(async {
-                    Endpoint::builder(presets::N0)
-                        .alpns(vec![NEKODROP_ALPN.to_vec()])
-                        .bind()
-                        .await
-                })
-                .map_err(|error| format!("{error}"))
-        })
-        .as_ref()
-        .map_err(|message| network_error(format!("client endpoint unavailable: {message}")))
+/// Separate long-lived endpoints keep direct-only tickets out of the n0 preset,
+/// even after a relay transfer. Dropping the endpoint early also loses queued bytes.
+fn client_endpoint(relay: bool) -> NekoDropResult<&'static Endpoint> {
+    static DIRECT: OnceLock<Result<Endpoint, String>> = OnceLock::new();
+    static RELAY: OnceLock<Result<Endpoint, String>> = OnceLock::new();
+    let slot = if relay { &RELAY } else { &DIRECT };
+    slot.get_or_init(|| {
+        let bound = if relay {
+            IrohServer::bind_with_public_relays()
+        } else {
+            IrohServer::bind_direct_only()
+        };
+        bound
+            .map(|server| server.endpoint)
+            .map_err(|error| error.to_string())
+    })
+    .as_ref()
+    .map_err(|message| network_error(format!("client endpoint unavailable: {message}")))
 }
 
-/// 连接 iroh 端点（Endpoint.host = 节点 ID hex）。
-pub fn iroh_connect(target: &NekoEndpoint) -> NekoDropResult<TcpStream> {
+/// Validate the same transport-specific parameters that connect will use,
+/// without opening a socket or contacting a relay.
+pub fn validate_destination(target: &NekoEndpoint) -> NekoDropResult<()> {
+    destination(target).map(|_| ())
+}
+
+fn destination(target: &NekoEndpoint) -> NekoDropResult<EndpointAddr> {
     if target.transport != TransportKind::Iroh {
         return Err(NekoDropError::Network(format!(
             "iroh transport expected, got {}",
@@ -180,26 +210,39 @@ pub fn iroh_connect(target: &NekoEndpoint) -> NekoDropResult<TcpStream> {
         .map_err(|error| network_error(format!("invalid iroh node id: {error}")))?;
 
     let mut addrs: Vec<TransportAddr> = Vec::new();
-    if let Some(relay) = target
-        .relay_url
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-    {
+    if let Some(relay) = target.relay_url.as_deref() {
         let url = RelayUrl::from_str(relay)
             .map_err(|error| network_error(format!("invalid relay url: {error}")))?;
+        if url.scheme() != "https" || !url.username().is_empty() || url.password().is_some() {
+            return Err(network_error("invalid relay url"));
+        }
         addrs.push(TransportAddr::Relay(url));
     }
     for addr in &target.direct_addrs {
-        let socket_addr = addr
+        let socket_addr: std::net::SocketAddr = addr
             .trim()
             .parse()
             .map_err(|error| network_error(format!("invalid direct addr {addr}: {error}")))?;
+        if socket_addr.port() == 0
+            || socket_addr.ip().is_unspecified()
+            || socket_addr.ip().is_multicast()
+        {
+            return Err(network_error("invalid direct address"));
+        }
         addrs.push(TransportAddr::Ip(socket_addr));
     }
-    let endpoint_addr = EndpointAddr::from_parts(node_id, addrs);
+    if addrs.is_empty() {
+        return Err(network_error(
+            "no direct address or relay in connection ticket",
+        ));
+    }
+    Ok(EndpointAddr::from_parts(node_id, addrs))
+}
 
-    let endpoint = client_endpoint()?.clone();
+/// 连接 iroh 端点（Endpoint.host = 节点 ID hex）。
+pub fn iroh_connect(target: &NekoEndpoint) -> NekoDropResult<TcpStream> {
+    let endpoint_addr = destination(target)?;
+    let endpoint = client_endpoint(target.relay_url.is_some())?.clone();
     runtime().block_on(async move {
         let connection = tokio::time::timeout(
             IROH_CONNECT_TIMEOUT,

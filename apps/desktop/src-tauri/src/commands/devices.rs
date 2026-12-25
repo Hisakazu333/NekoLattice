@@ -39,6 +39,18 @@ pub fn list_trusted_devices(state: State<'_, AppState>) -> Result<Vec<TrustedDev
     Ok(trusted_devices.iter().map(trusted_device_to_dto).collect())
 }
 
+/// Validate a pasted code locally before offering a file picker. This performs
+/// no connection and the send command repeats these checks on the actual target.
+#[tauri::command(async)]
+pub fn validate_connection_code(
+    state: State<'_, AppState>,
+    connection_code: String,
+) -> Result<(), String> {
+    let (endpoint, peer) = endpoint_and_peer_from_connection_input(connection_code.trim())?;
+    validate_endpoint_for_desktop_send(&endpoint)?;
+    reject_self_peer(&state.device_identity.public_identity(), &peer)
+}
+
 #[tauri::command(async)]
 pub fn request_device_pairing(
     state: State<'_, AppState>,

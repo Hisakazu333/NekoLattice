@@ -6,6 +6,7 @@ type CommandName =
   | "get_discovery_status"
   | "list_nearby_devices"
   | "list_trusted_devices"
+  | "validate_connection_code"
   | "request_device_pairing"
   | "forget_trusted_device"
   | "list_transfers"

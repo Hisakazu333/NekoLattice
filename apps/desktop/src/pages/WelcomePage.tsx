@@ -28,8 +28,9 @@ export function WelcomePage() {
 
   const trusted = buildDevices(ctx.trustedDevices, ctx.nearbyDevices);
   const friend = pairing.incoming || pairing.asking ? null
-    : trusted.find((device) => device.id === pairing.picked) ?? trusted.find((device) => device.online) ?? trusted[0] ?? null;
-  const facts = guideFacts(ctx, friend?.trusted ?? undefined);
+    : pairing.picked ? trusted.find((device) => device.id === pairing.picked) ?? null
+      : trusted.find(device => device.online) ?? trusted[0] ?? null;
+  const facts = guideFacts(ctx, friend?.trusted ?? null);
   const step = pairing.asking || pairing.incoming ? "pair" : guideStep(facts);
   const done = stepsDone(step);
 
@@ -55,7 +56,7 @@ export function WelcomePage() {
 
   return (
     <div className="page guide">
-      <LinkStage mode={mode} peer={peer} code={code} pct={pct} status={t(STATUS[mode])} dropId={step === "send" && friend?.online ? friend.id : undefined}>
+      <LinkStage mode={mode} peer={peer} code={code} pct={pct} status={t(mode === "off" && facts.receiving ? "附近发现已关" : STATUS[mode])} dropId={step === "send" && friend?.online ? friend.id : undefined}>
         {!facts.paired && (
           <button type="button" className="btn btn--plain gd-skip" onClick={() => { settleGuide(); nav.go("self"); }}>{t("跳过")}</button>
         )}

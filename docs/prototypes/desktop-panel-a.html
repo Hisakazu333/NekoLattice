@@ -748,7 +748,7 @@ kbd { font-family: var(--font); font-size: 11px; color: var(--text-2); padding: 
 .ws-bar-actions { display: flex; gap: 8px; margin-left: 4px; }
 .btn.is-on { background: var(--primary); color: var(--on-primary); }
 .btn.is-on:hover:not(:disabled) { background: var(--primary-hover); }
-.ws-relay { flex: none; padding: 8px 20px; font-size: 12px; color: var(--text); background: var(--warn-bg); border-bottom: 1px solid var(--sep); }
+.ws-relay { display: flex; align-items: center; justify-content: space-between; gap: 12px; overflow-wrap: anywhere; flex: none; padding: 8px 20px; font-size: 12px; color: var(--text); background: var(--warn-bg); border-bottom: 1px solid var(--sep); }
 .ws-tools { display: flex; align-items: center; gap: 12px; height: 46px; padding: 0 20px; flex: none; border-bottom: 1px solid var(--sep); }
 .crumbs { display: flex; align-items: center; gap: 2px; min-width: 0; }
 .crumbs button { padding: 3px 7px; border-radius: 6px; color: var(--text-2); font-weight: 500; }
@@ -850,6 +850,10 @@ kbd { font-family: var(--font); font-size: 11px; color: var(--text-2); padding: 
 .picked-files { padding: 0 12px; background: var(--fill); border-radius: 12px; }
 .picked-files .list-row { padding: 5px 0; min-height: 40px; }
 .picked-devices { margin-top: 12px; }
+.send-dialog > .seg { margin-top: 16px; }
+.picked-code { margin-top: 12px; overflow-wrap: anywhere; }
+.picked-code .input { width: 100%; }
+.picked-code .gd-foot { text-align: left; line-height: 1.5; }
 .recipient { width: 100%; display: flex; align-items: center; gap: 12px; padding: 7px 12px; text-align: left; border-radius: 12px; }
 .recipient .art { width: 42px; height: 28px; flex: none; }
 .recipient .t { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

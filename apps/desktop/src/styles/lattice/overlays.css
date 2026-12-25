@@ -26,6 +26,10 @@
 .picked-files { padding: 0 12px; background: var(--fill); border-radius: 12px; }
 .picked-files .list-row { padding: 5px 0; min-height: 40px; }
 .picked-devices { margin-top: 12px; }
+.send-dialog > .seg { margin-top: 16px; }
+.picked-code { margin-top: 12px; overflow-wrap: anywhere; }
+.picked-code .input { width: 100%; }
+.picked-code .gd-foot { text-align: left; line-height: 1.5; }
 .recipient { width: 100%; display: flex; align-items: center; gap: 12px; padding: 7px 12px; text-align: left; border-radius: 12px; }
 .recipient .art { width: 42px; height: 28px; flex: none; }
 .recipient .t { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
