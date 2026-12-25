@@ -1,169 +1,81 @@
-# NekoLattice Protocol
+# NekoLattice wire protocol
 
-原 NekoLink 协议的对外名称变更。现有 v1 线格式、schema、加密域分隔标识及 API 契约均保持原样；品牌更名不构成协议版本升级。
+The desktop app and the sidecar share a file-transfer protocol. The wire name is `nekolink` and the envelope version is `1`. The [project rename](BRAND_MIGRATION.md) did not change either value.
 
-## Goals
+This reference follows one file, `abc.txt`, containing exactly three ASCII bytes (`abc`, no newline). The offer, decision, file header and receipt below all describe that file. Session examples use placeholders for keys, signatures and hashes. For working handshakes, use the [session tests](../../crates/nekolattice-service/src/tests/authenticated_session.rs).
 
-NekoLattice Core should be simple, inspectable, and reliable on a local network.
+## Connecting
 
-It must support:
+A receiver advertises `_nekodrop._tcp.local.` over mDNS when discovery is enabled. Its TXT fields include `device_id`, `device_name`, `platform`, `public_key` and `fingerprint`. The service record supplies the port. A discovery entry alone grants no access.
 
-- device discovery
-- trusted pairing
-- transfer offer and acceptance
-- chunked file transfer
-- progress reporting
-- checksum verification
-- cancellation
-- basic resume support
-
-## Transport
-
-Current implemented path:
-
-- TCP for transfer sessions
-- connection code contains host, port, and the receiver's public device identity
-- receiver opens an explicit one-shot receive listener
-- mDNS for discovery
-- trusted pairing before nearby-device sends
-- encrypted session handshake on the desktop send/receive path
-- `file.offer`, `file.accept`, and `file.decline` inside encrypted `session.control`
-- replay-window validation on encrypted control readers
-- encrypted file frames for the encrypted session payload path
-- SHA-256 verification after files are written
-
-Future:
-
-- long-term identity keys for authenticated sessions
-- legacy plain transfer migration or retirement policy
-- iroh / relay / P2P transports under the same session and file-frame semantics
-
-## Device Advertisement
-
-Each device advertises:
-
-```json
-{
-  "protocol": "nekodrop.discovery.v1",
-  "device_id": "stable-device-id",
-  "device_name": "Hisakazu MacBook",
-  "platform": "macos",
-  "app_version": "0.1.0",
-  "host": "192.168.1.24",
-  "port": 45821,
-  "public_key": "base64url-ed25519-public-key",
-  "public_key_fingerprint": "sha256:hex"
-}
-```
-
-Discovery entries are not trusted by themselves. They only make devices visible.
-
-## Device Identity
-
-Current identity fields:
-
-```json
-{
-  "device_id": "neko-device-0f4a11c8b9a2d311",
-  "device_name": "Hisakazu MacBook",
-  "device_kind": "desktop",
-  "platform": "macos",
-  "public_key_fingerprint": "sha256:hex",
-  "capabilities": [
-    "file_transfer",
-    "file_send",
-    "file_receive",
-    "file_sha256",
-    "device_pairing",
-    "encrypted_session"
-  ]
-}
-```
-
-Supported device kinds:
+A sender can also use a connection ticket. A minimal ticket for a TCP listener looks like this.
 
 ```text
-desktop
-phone
-tablet
-openharmony
-web
-nas
-agent_node
-unknown
+nekodrop-v1;transport=tcp;host=192.0.2.12;port=45821
 ```
 
-Supported platforms:
+An iroh ticket uses `transport=iroh` and `node`, with optional `addrs` and `relay`. Values are percent-encoded. Both forms may carry identity hints. See [ticket encoding](../../crates/nekolattice-network/src/connection_ticket.rs) and [discovery and transport](modules/DISCOVERY_AND_TRANSPORT.md). The iroh endpoint uses ALPN `nekodrop/1`. Public n0 relays forward ciphertext and can observe IP addresses and connection times.
 
-```text
-macos
-windows
-linux
-ios
-android
-openharmony
-web
-unknown
-```
+## Framing
 
-Desktop builds persist `device_identity.json` in the OS application data directory. The current implementation stores a random local seed and derives a SHA-256 public fingerprint from it. This is the stable identity foundation for trusted pairing; it is not the final encrypted-session key exchange.
+All length prefixes and counts below are unsigned 32-bit integers in network byte order. A length counts the following bytes, excluding the prefix itself. JSON is UTF-8.
+
+| Field | Accepted by the reader |
+| --- | --- |
+| Control JSON length | 1 to 8,388,608 bytes |
+| File count | At most 10,000, matching the accepted offer |
+| File header JSON length | 1 to 65,536 bytes |
+| Encrypted block header JSON length | 1 to 65,536 bytes |
+| Plaintext per encrypted block | At most 65,536 bytes |
+| Encrypted block ciphertext length | 1 to 65,568 bytes at the frame reader, with further checks when opened |
+
+The [frame codec](../../crates/nekolattice-network/src/tcp_file/codec.rs) reads the exact number of bytes specified. [Encrypted blocks](../../crates/nekolattice-network/src/tcp_file/encrypted_receive.rs) have their own header and length checks. One socket read can contain part of a frame or several frames.
 
 ## Envelope
 
-Current control messages are wrapped in a NekoLattice Core envelope:
+Each control frame carries an [`Envelope<T>`](../../crates/nekolattice-protocol/src/envelope.rs). The initial reader recognizes `device.hello`, `pairing.request`, `session.hello` and the legacy `file.offer`. A peer must also check that the kind is valid at this point in the exchange.
+
+Here is the full `file.offer` envelope on the **legacy plaintext** path. In an encrypted session, the same offer payload goes inside `session.control`.
 
 ```json
 {
   "protocol": "nekolink",
   "version": 1,
-  "session_id": "uuid",
-  "message_id": "uuid",
+  "session_id": "transfer-1",
+  "message_id": "transfer-1:offer",
   "kind": "file.offer",
-  "sent_at_ms": 1781010000000,
+  "sent_at_ms": 1781010000001,
   "capabilities": ["file_transfer", "file_sha256"],
-  "payload": {}
+  "payload": {
+    "transfer_id": "transfer-1",
+    "root_name": "abc.txt",
+    "file_count": 1,
+    "total_bytes": 3,
+    "files": [
+      {
+        "manifest_path": "abc.txt",
+        "size": 3,
+        "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      }
+    ]
+  }
 }
 ```
 
-Implemented message kinds:
+`file_count` must match the length of `files`. `total_bytes` is the sum of full file sizes, including bytes already present on the receiver. An offer may include `sender_device_id`, `sender_device_name` and `sender_public_key_fingerprint`. The sender ID and fingerprint must occur together. The receiver checks the authenticated session separately before applying any trust policy.
 
-```text
-device.hello
-device.heartbeat
-session.hello
-session.ready
-session.identity
-session.control
-pairing.request
-pairing.accept
-pairing.reject
-file.offer
-file.accept
-file.decline
-file.header
-file.complete
-transfer.complete
-error
-agent.command
-agent.result
-companion.state
-state.sync
-```
+## Device identity
 
-NekoLattice's current transfer path uses `device.hello`, `pairing.request`, `pairing.accept`, `pairing.reject`, `session.hello`, `session.ready`, `session.identity`, and `session.control`. Desktop file transfer sends `file.offer`, `file.accept`, and `file.decline` inside encrypted `session.control` envelopes. On the encrypted session path, file payloads are sent as encrypted file frames. The older plain file-frame path remains only as a manual compatibility path.
-
-### DEVICE_HELLO
-
-Reserved NekoLattice Core identity handshake payload:
+The `device.hello` payload contains a device identity, application name and version.
 
 ```json
 {
   "identity": {
     "device_id": "neko-device-0f4a11c8b9a2d311",
-    "device_name": "Hisakazu MacBook",
+    "device_name": "Studio Mac",
     "device_kind": "desktop",
     "platform": "macos",
-    "public_key_fingerprint": "sha256:hex",
+    "public_key_fingerprint": "sha256:<64 hex digits>",
     "capabilities": ["file_transfer", "device_pairing"]
   },
   "app_name": "NekoLattice",
@@ -171,18 +83,58 @@ Reserved NekoLattice Core identity handshake payload:
 }
 ```
 
+[Identity types](../../crates/nekolattice-protocol/src/identity.rs) use the following spellings.
+
+- `device_kind` accepts `desktop`, `phone`, `tablet`, `openharmony`, `web`, `nas`, `agent_node` and `unknown`.
+- `platform` accepts `macos`, `windows`, `linux`, `ios`, `android`, `openharmony`, `web` and `unknown`.
+- `capabilities` describes protocol features. A capability is neither a local permission nor a guarantee that an application implements every operation associated with it.
+
+## Pairing messages
+
+The `pairing.request` payload below omits the outer envelope for readability. The public key and fingerprint must match. The desktop app shows the short code on both computers for the users to compare.
+
+```json
+{
+  "request_id": "pairing-1780000000000",
+  "device_id": "sender-device-id",
+  "device_name": "Studio Mac",
+  "platform": "macos",
+  "public_key": "base64url-ed25519-public-key",
+  "public_key_fingerprint": "sha256:hex",
+  "pairing_code": "A1B-2C3",
+  "listen_port": 45821
+}
+```
+
+| Envelope kind | Payload |
+| --- | --- |
+| `pairing.accept` | `{"accepted":true,"reason":null}` |
+| `pairing.reject` | `{"accepted":false,"reason":"declined"}` |
+
+The reader rejects a decision whose `accepted` flag contradicts its kind. After confirmation, each desktop stores the peer’s ID, public key, fingerprint, name, endpoint and pairing information in [its trusted device records](../../apps/desktop/src-tauri/src/trusted_devices.rs). A one-time transfer does not create a pairing.
+
+## Authenticated sessions
+
+```text
+initiator                              responder
+session.hello   -------------------->
+                <--------------------  session.ready
+session.identity ------------------->
+                <--------------------  session.identity
+session.control (file.offer) ------->
+                <--------------------  session.control (file.accept or file.decline)
+file count, headers and blocks ----->  only if accepted
+                <--------------------  session.control (transfer.complete)
+```
+
 ### session.hello
-
-Encrypted-session offer payload. Current desktop transfers use this handshake for encrypted control messages and encrypted file frames.
-
-Current protocol labels are `x25519` for key agreement, with `xchacha20poly1305` preferred over `aes256gcm` when both peers support them. Unknown key-agreement and cipher labels are rejected by protocol validation.
 
 ```json
 {
   "session_id": "session-1781010000000",
   "identity": {
     "device_id": "sender-device-id",
-    "device_name": "Hisakazu MacBook",
+    "device_name": "Studio Mac",
     "device_kind": "desktop",
     "platform": "macos",
     "public_key_fingerprint": "sha256:hex",
@@ -195,8 +147,6 @@ Current protocol labels are `x25519` for key agreement, with `xchacha20poly1305`
 ```
 
 ### session.ready
-
-Encrypted-session response payload. The responder selects a cipher offered by `session.hello` and includes a `handshake_hash` over the hello/ready transcript. The initiator verifies that `handshake_hash` is `sha256:<64 hex chars>` and matches the original hello before deriving session key material.
 
 ```json
 {
@@ -216,11 +166,11 @@ Encrypted-session response payload. The responder selects a cipher offered by `s
 }
 ```
 
-### Session Key Material
+The responder picks a supported cipher from the offer. The default preference is `xchacha20poly1305` followed by `aes256gcm`. Both parties verify the session ID, selected algorithms and transcript hash. See [negotiation](../../crates/nekolattice-protocol/src/session_handshake.rs) and [transcript encoding](../../crates/nekolattice-protocol/src/session_transcript.rs).
 
-After `session.ready` is verified, the protocol crate can build a key derivation context from the transcript. Desktop transfers use these keys for encrypted control frames and encrypted file frames on the encrypted session path.
+### Session keys and identity
 
-Current derivation inputs:
+[Key derivation](../../crates/nekolattice-protocol/src/session_keys.rs) uses the verified handshake. The sender’s `send` context is the receiver’s `receive` context.
 
 ```text
 key agreement: x25519
@@ -233,418 +183,122 @@ send info: nekolink/<session_id>/<key_agreement>/<cipher>/<local_device_id>-><pe
 receive info: nekolink/<session_id>/<key_agreement>/<cipher>/<peer_device_id>-><local_device_id>
 ```
 
-The same verified handshake produces mirrored directions on both peers: one side's `send_info` is the other side's `receive_info`. `SessionKeyDerivationContext::derive_key_material` returns a send key and receive key for encrypted control and file traffic.
+In `session.identity` each side sends a [signed binding](../../crates/nekolattice-protocol/src/session_identity.rs). The binding includes `role`, `session_id`, `device_id`, `public_key_fingerprint`, `session_ephemeral_public_key` and `handshake_hash`. The Ed25519 signature covers the canonical binding hash. Serializing a JSON object in an arbitrary field order will not reproduce that input.
 
-`SessionEphemeralKeyPair` can generate an X25519 ephemeral secret, expose the encoded public key for `session.hello` / `session.ready`, and derive the same 32-byte shared secret from the peer public key on both sides. The secret is not printed by the keypair Debug implementation.
-
-### Session Identity Signature
-
-`SessionIdentityBinding` is the canonical material that long-term device keys sign. It binds:
-
-```text
-role
-session_id
-device_id
-public_key_fingerprint
-session_ephemeral_public_key
-handshake_hash
-```
-
-`SignedSessionIdentityBinding` uses Ed25519. The signed payload is the binding's canonical SHA-256 hash, not ad-hoc JSON serialization. The public key and signature are base64url without padding, and the public key fingerprint is derived from the Ed25519 public key bytes.
-
-Desktop authenticated sessions exchange a `session.identity` frame after `session.ready` and before encrypted `session.control` traffic:
-
-```text
-initiator -> responder: session.identity signed initiator binding
-responder -> initiator: session.identity signed responder binding
-```
-
-Each side verifies that the signed binding matches the verified handshake, the peer device identity, and the advertised public-key fingerprint. Trusted-device public-key pinning is tracked separately; until that lands, this proves the peer owns the key advertised in the handshake, but does not yet prove it is the same key recorded during pairing.
-
-### Legacy Plain Policy
-
-The plain `file.offer` / file-frame path is kept for old clients and manual connection-code compatibility only. Desktop receivers mark this path as `legacy_plain`.
-
-`legacy_plain` transfers:
-
-- require explicit user approval
-- are never auto-accepted as trusted-device transfers
-- are rejected if the offer claims a known trusted device ID
-- do not refresh trusted-device `last_seen` or device name
-- are not valid for silent bundle import or local bridge automation
-
-Trusted-device flows should use authenticated encrypted sessions.
-
-### Session Traffic Frames
-
-The protocol crate defines traffic-frame counters and nonce inputs for encrypted control frames and encrypted file frames. Desktop transfers use this for encrypted session control and file payloads. Replay-window enforcement is wired into the encrypted offer/decision readers.
-
-```text
-frame kinds: control, file
-directions: send, receive
-counter: u64, starts at 0 per local send/receive direction
-nonce length: 24 bytes for xchacha20poly1305, 12 bytes for aes256gcm
-nonce layout today: reserved zero bytes followed by u64 counter in big-endian
-```
-
-Send and receive counters are independent local state, but the nonce for a network frame is based on the frame counter and negotiated cipher, not the local send/receive label. The direction is carried in the header for bookkeeping; traffic keys already separate send from receive. Counter exhaustion is rejected before producing another frame header.
-
-### Session Payload AEAD
-
-The protocol crate can seal and open in-memory payloads with the negotiated AEAD:
-
-```text
-xchacha20poly1305: 32-byte traffic key, 24-byte nonce
-aes256gcm: 32-byte traffic key, 12-byte nonce
-associated data: caller-provided session/frame context bytes
-```
-
-Tampered ciphertext or mismatched associated data fails to open. The desktop TCP path uses this API for transfer control messages and encrypted file frames.
+The public key and signature use unpadded base64url. The desktop checks the binding against the handshake and, for paired devices, the saved public key. An authenticated but unpaired sender still needs the recipient’s approval. The [security model](SECURITY.md) describes the unsigned and legacy cases.
 
 ### session.control
 
-Encrypted control envelope. The outer message kind is `session.control`; the encrypted payload records the original inner control kind and traffic frame header.
+The outer envelope kind is `session.control`. Its [payload](../../crates/nekolattice-protocol/src/session_payload.rs) carries `inner_kind`, `header` and `ciphertext`. The traffic header holds `cipher`, `kind`, `direction`, `counter` and `nonce`. Nonces and control ciphertext are JSON byte arrays. The associated data includes the protocol, version, session ID, message ID, outer kind and inner kind.
+
+Control and file frames use [traffic counters](../../crates/nekolattice-protocol/src/session_traffic.rs). The two local directions have independent counters starting at zero. The nonce ends with the big-endian 64-bit counter and has a zero prefix. The negotiated cipher determines the length, 24 bytes for XChaCha20-Poly1305 or 12 bytes for AES-256-GCM. Both use 32-byte traffic keys. The default control replay window covers 64 counters. Readers reject duplicates and counters below the window.
+
+## Transfer messages
+
+### Accept or decline
+
+If the receiver has the first two bytes of `abc.txt`, the `file.accept` payload can say so.
 
 ```json
 {
-  "inner_kind": "file.accept",
-  "header": {
-    "cipher": "xchacha20poly1305",
-    "kind": "control",
-    "direction": "send",
-    "counter": 9,
-    "nonce": [0, 0, 0, "..."]
-  },
-  "ciphertext": [1, 2, 3]
-}
-```
-
-Associated data binds protocol name, version, session_id, message_id, outer kind, and inner kind. Moving the ciphertext to another envelope or changing the inner kind makes opening fail. Replay-window validation rejects duplicate or out-of-window control counters.
-
-`nekolattice-network` exposes helper functions to write/read this encrypted `session.control` envelope over the existing length-prefixed TCP JSON frame format. It also has typed helpers for encrypted `file.offer`, `file.accept`, and `file.decline` control messages, including inner-kind checks on read. The desktop send/receive workflow uses this encrypted-control path before file bytes start.
-
-### Encrypted File Frames
-
-The encrypted session path sends file payloads as encrypted file frames. The
-outer TCP file header remains so the receiver can preserve resume and storage
-semantics. The payload following that header is encrypted in session traffic
-frames.
-
-Encrypted file frame AAD binds:
-
-```text
-transfer_id
-manifest_path
-offset
-plain_size
-traffic cipher
-traffic kind
-traffic direction
-traffic counter
-traffic nonce
-```
-
-Changing the transfer id, path, offset, size, direction, counter, nonce, or
-cipher makes decryption fail. SHA-256 still verifies the final file after it is
-written.
-
-The receive helper exposes decrypted payload through a streaming reader. It reads
-and opens encrypted file frames as the storage layer asks for bytes, instead of
-building one full plaintext buffer for the file.
-
-## Pairing Messages
-
-Current desktop pairing runs through the same TCP JSON-frame channel as file offers. The first frame can be either `file.offer` or `pairing.request`.
-
-### pairing.request
-
-Sent by the device requesting trust.
-
-```json
-{
-  "kind": "pairing.request",
-  "request_id": "pairing-1780000000000",
-  "device_id": "sender-device-id",
-  "device_name": "Hisakazu MacBook",
-  "platform": "macos",
-  "public_key": "base64url-ed25519-public-key",
-  "public_key_fingerprint": "sha256:hex",
-  "pairing_code": "A1B-2C3",
-  "listen_port": 45821
-}
-```
-
-### pairing.accept
-
-Sent after user confirmation.
-
-```json
-{
-  "kind": "pairing.accept",
   "accepted": true,
-  "reason": null
+  "reason": null,
+  "resume_files": [
+    { "manifest_path": "abc.txt", "received_bytes": 2 }
+  ]
 }
 ```
 
-### pairing.reject
+An ordinary acceptance omits `resume_files`. A `file.decline` carries `accepted: false` and an optional reason. A decline cannot include resume entries. The sender waits for a decision before writing the file count. The TCP decision timeout is 330 seconds and the normal I/O stall timeout is 60 seconds. See [transport.rs](../../crates/nekolattice-network/src/transport.rs).
 
-```json
-{
-  "kind": "pairing.reject",
-  "accepted": false,
-  "reason": "user_declined"
-}
-```
-
-When accepted, both sides persist `trusted_devices.json` with the peer device ID, Ed25519 public key, public-key fingerprint, endpoint, and pairing code. The current pairing establishes device trust state; the encrypted transfer session is established separately by `session.hello` / `session.ready` / `session.identity`.
-
-## Bundle messages
-
-NekoLattice bundle is specified in [BUNDLE_SPEC.md](BUNDLE_SPEC.md). The current protocol does not yet define a dedicated `bundle.offer` message kind. The first implementation should carry bundle directories through the existing file transfer path, then detect and validate `bundle.json`, `checksums.json`, `permissions.json`, and `files/` after receive.
-
-Bundle import is not automatic. Receiving a valid bundle only creates a staged package for an upper layer to inspect and import after explicit confirmation.
-
-## Transfer Messages
-
-### Connection-code TCP v1
-
-The current desktop build uses a compact TCP frame format. The encrypted session path wraps offer/decision messages in `session.control` and sends file payload as encrypted file frames. The plain offer and raw-byte file path is kept as a compatibility path.
-
-Connection code:
-
-```text
-nekodrop-v1;transport=tcp;host=192.168.1.24;port=45821;device_id=neko-device-0f4a11c8b9a2d311;name=Hisakazu%20MacBook;kind=desktop;platform=macos;fingerprint=sha256:hex
-```
-
-Older connection codes that only include `transport`, `host`, `port`, and `name` remain parseable.
-
-Transfer offer envelope:
-
-```json
-{
-  "protocol": "nekolink",
-  "version": 1,
-  "session_id": "transfer-1781010000000",
-  "message_id": "transfer-1781010000000:offer",
-  "kind": "file.offer",
-  "sent_at_ms": 1781010000001,
-  "capabilities": ["file_transfer", "file_sha256"],
-  "payload": {
-    "transfer_id": "transfer-1781010000000",
-    "root_name": "Design Assets",
-    "file_count": 2,
-    "total_bytes": 2048,
-    "files": [
-      {
-        "manifest_path": "Design Assets/logo.png",
-        "size": 1024,
-        "sha256": "hex"
-      }
-    ]
-  }
-}
-```
-
-Decision envelope:
-
-```json
-{
-  "protocol": "nekolink",
-  "version": 1,
-  "session_id": "transfer-1781010000000",
-  "message_id": "transfer-1781010000000:decision",
-  "kind": "file.accept",
-  "sent_at_ms": 1781010000002,
-  "capabilities": ["file_transfer"],
-  "payload": {
-    "accepted": true,
-    "reason": null
-  }
-}
-```
-
-On the plain compatibility path, after acceptance, the sender writes:
+### File data
 
 ```text
 u32 file_count
-repeated:
-  u32 json_header_length
-  FileFrameHeader JSON
-  raw file bytes
+repeat file_count times:
+    u32 file_header_length
+    UTF-8 JSON FileFrameHeader
+    data for bytes [offset, size)
 ```
 
-Each `FileFrameHeader` includes `manifest_path`, `size`, and `sha256`. The receiver rejects mismatched path, size, SHA-256, or file count.
-
-On the encrypted session path, the sender writes the same file header shape, then
-encrypted file-frame payload bytes instead of raw file bytes.
-
-### Target trusted-device messages
-
-### SEND_OFFER
+For the resumed transfer above, the single file header is
 
 ```json
 {
-  "type": "SEND_OFFER",
-  "transfer_id": "uuid",
-  "sender_device_id": "device-a",
-  "file_count": 3,
-  "total_bytes": 104857600,
-  "manifest": {
-    "root_name": "Design Assets",
-    "items": [
-      {
-        "path": "logo.png",
-        "kind": "file",
-        "size": 124932,
-        "modified_at": "2026-06-09T14:00:00Z",
-        "sha256": "hex"
-      },
-      {
-        "path": "screenshots",
-        "kind": "directory"
-      }
-    ]
-  }
+  "manifest_path": "abc.txt",
+  "size": 3,
+  "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+  "offset": 2
 }
 ```
 
-The current implementation computes SHA-256 before sending the offer. Later trusted-device flows may introduce a lighter pre-hash offer, but file bytes must still be verified before completion.
+The sender now transmits just `c`. The header still contains the full length and SHA-256 of `abc`. Missing `offset` means zero.
 
-### SEND_ACCEPT
+- In an encrypted session, each block starts with a length-prefixed JSON `EncryptedFileFrameHeader` followed by a length-prefixed binary ciphertext. Associated data binds `transfer_id`, `manifest_path`, `offset`, `plain_size` and the traffic header. The receiver opens blocks as storage requests bytes. The outer file header, including the path, is visible on a plain TCP stream even with application-level payload encryption.
+- On the legacy path the file data is exactly `size - offset` raw bytes. Desktop receivers require manual approval and reject plaintext claims to a paired identity. This path cannot establish trust or silently import a bundle.
+
+### Completion
+
+After writing and verifying an encrypted transfer, the receiver returns a `transfer.complete` payload.
 
 ```json
 {
-  "kind": "file.accept",
-  "payload": {
-    "accepted": true,
-    "reason": null,
-    "resume_files": [
-      {
-        "manifest_path": "large.mov",
-        "received_bytes": 734003200
-      }
-    ]
-  }
+  "transfer_id": "transfer-1",
+  "verified": true,
+  "file_count": 1,
+  "total_bytes": 3
 }
 ```
 
-`resume_files` is omitted when the receiver has no usable completed or partial state. When present, each entry means the receiver already has a contiguous prefix for that manifest path and the sender should start that file frame at `received_bytes`.
+The [sender](../../crates/nekolattice-service/src/session.rs) checks that the transfer ID matches and `verified` is true. A failure can include `error`. A socket close before this receipt leaves delivery unconfirmed. The legacy plaintext writer has no equivalent receipt.
 
-### SEND_DECLINE
+## Resume model
+
+The receiver checks completed files and `.nekodrop-part` files against the incoming manifest. For each usable prefix it returns a positive `received_bytes` in the decision. The [sender](../../crates/nekolattice-network/src/tcp_file/resume.rs) rejects duplicate resume paths and offsets beyond the source file. The receiver checks each header against the offer and accepted offset, then verifies the entire file before publishing it.
+
+`manifest_path` is relative and uses forward slashes. Empty segments, `.`, `..`, backslashes, leading or trailing whitespace, Windows reserved names and unsafe characters are rejected. See [validation](../../crates/nekolattice-protocol/src/transfer.rs) for the exact rules.
+
+## Remote workspace
+
+The authenticated LAN workspace uses [its own request and response types](../../crates/nekolattice-protocol/src/workspace.rs). Its host chooses the root. An old-style `get_workspace` is allowed for discovery only. Other legacy operations are rejected. A v2 request to ask for read access looks like this inside the session.
 
 ```json
 {
-  "type": "SEND_DECLINE",
-  "transfer_id": "uuid",
-  "reason": "user_declined"
+  "op": "workspace_v2",
+  "grant_id": null,
+  "request": { "op": "request_access", "level": "read", "reason": "Review the draft" }
 }
 ```
 
-### CHUNK_START
+Responses use `kind`. A pending receipt contains `request_id` and `expires_at_ms`. A grant binds `grant_id` to `level` (`read`, `read_write` or `read_write_delete`), an optional expiry, terminal permission and a visible root label. The optional `lifetime` (`session`, `hour` or `standing`) and `server_time_ms` are absent on older v2 hosts. A missing expiry by itself does not imply permanent access.
 
-```json
-{
-  "type": "CHUNK_START",
-  "transfer_id": "uuid",
-  "file_path": "logo.png",
-  "file_size": 124932,
-  "chunk_size": 1048576,
-  "sha256": "hex"
-}
-```
+For a workspace copy, `workspace_opened.copy_resume` defaults to false. A capable host accepts `inspect_upload` for the owner’s staging path and replies with `upload_state`. Its `checkpoint.state` is one of the following.
 
-### CHUNK
+| State | Additional fields | Meaning |
+| --- | --- | --- |
+| `missing` | None | No matching upload was found. |
+| `staging` | `written`, `sha256` | The host has a prefix. `null` means the staging directory exists but no file was written. Zero means an empty file. |
+| `published` | `destination`, `sha256` | The final file may already be in place even if the sender missed the acknowledgment. |
 
-Chunk payloads should use a binary frame:
+`read_file` allows at most 256 KiB per request. `write_file` takes at most 1 MiB and must continue at the recorded offset. Workspace copies have separate [recovery rules](REMOTE_WORKSPACE.md) and [tests](../../crates/nekolattice-service/src/workspace/copy/tests/resume.rs). They do not send `file.accept.resume_files`.
 
-```text
-frame_type: CHUNK
-transfer_id
-file_path_id
-offset
-length
-bytes
-```
+## Bundles and other names
 
-Do not base64 encode file chunks for the transfer path.
+A [bundle](BUNDLE_SPEC.md) travels as ordinary files. There is no `bundle.offer`. The recipient stages eligible packages for review. [Local Bridge](ADAPTER_SPEC.md) uses a separate local request protocol for inspection, import and rollback.
 
-### FILE_COMPLETE
+The `MessageKind` enum also defines `device.heartbeat`, `file.header`, `file.complete`, `error`, `agent.command`, `agent.result`, `companion.state` and `state.sync`. A name in that enum does not establish a working application feature. In particular, the file headers above are length-prefixed JSON, not separate `file.header` envelopes.
 
-```json
-{
-  "type": "FILE_COMPLETE",
-  "transfer_id": "uuid",
-  "file_path": "logo.png",
-  "sha256": "hex"
-}
-```
+## Errors and versioning
 
-### TRANSFER_COMPLETE
+The [protocol error enum](../../crates/nekolattice-protocol/src/errors.rs) uses snake case. The application may translate an error locally. A protocol error does not guarantee that a peer received an error frame.
 
-```json
-{
-  "type": "TRANSFER_COMPLETE",
-  "transfer_id": "uuid",
-  "file_count": 3,
-  "total_bytes": 104857600,
-  "verified": true
-}
-```
+| Category | Codes |
+| --- | --- |
+| Format | `unsupported_protocol`, `unsupported_version`, `invalid_envelope`, `unexpected_message_kind`, `invalid_payload` |
+| Access | `device_not_trusted`, `pairing_required`, `user_declined`, `permission_denied` |
+| Files | `disk_full`, `file_changed`, `checksum_failed` |
+| Session | `timeout`, `network_interrupted`, `transfer_cancelled`, `internal_error` |
 
-### CANCEL
+Changing the wire contract requires a compatibility plan and tests with existing messages. Earlier sketches of `SEND_OFFER`, `CHUNK` and `CANCEL` are in the [original proposal](https://github.com/Hisakazu333/NekoLattice/blob/ece07ab0808c8d14ce41bd857782b0664fe29da3/docs/dev/PROTOCOL.md#target-trusted-device-messages). They are not v1 frames.
 
-```json
-{
-  "type": "CANCEL",
-  "transfer_id": "uuid",
-  "reason": "user_cancelled"
-}
-```
-
-## Resume Model
-
-Current TCP resume support is conservative:
-
-- receiver scans completed files and `.nekodrop-part` partial files before accepting an offer
-- receiver sends known contiguous offsets in `file.accept.resume_files`
-- sender writes each file frame header with the full file size and the selected `offset`
-- sender only streams bytes from `offset..file_size`
-- receiver requires the incoming header `offset` to match the accepted resume decision
-- receiver appends to the matching partial file and verifies final SHA-256 before finalizing
-
-TCP file frame header:
-
-```json
-{
-  "manifest_path": "large.mov",
-  "size": 1048576000,
-  "sha256": "hex",
-  "offset": 734003200
-}
-```
-
-`offset` defaults to `0` for normal full-file sends.
-
-## Error Codes
-
-Recommended error codes:
-
-```text
-unsupported_protocol
-device_not_trusted
-pairing_required
-user_declined
-disk_full
-permission_denied
-file_changed
-checksum_failed
-network_interrupted
-transfer_cancelled
-internal_error
-```
-
-## Versioning
-
-Use `protocol_version: 1` for MVP.
-
-Breaking changes require a version bump. Devices with unsupported versions should remain visible but show an upgrade-required state.
+[Protocol tests](../../crates/nekolattice-protocol/src/tests/) · [Network tests](../../crates/nekolattice-network/src/tcp_file/tests/) · [Service tests](../../crates/nekolattice-service/src/tests/)

@@ -8,6 +8,8 @@
   校验安装包、配对、使用连接码，以及传输中断后怎么办。
 - [共享一个文件夹](dev/REMOTE_WORKSPACE.md)
   给指定设备授权、恢复上传或下载、撤销访问和使用隔离终端。需要两台电脑都运行支持此功能的开发版。
+- [发送和撤回资料包](guides/bundles.md)
+  从设备页发送项目副本、处理同名文件、撤回导入前保存自己的修改。
 - [版本记录](../CHANGELOG.md) · [v0.1.1 发布说明](release-notes/v0.1.1.md) · [从 NekoDrop 升级](dev/BRAND_MIGRATION.md)
 
 ## 参与开发

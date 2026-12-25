@@ -1,267 +1,107 @@
-# NekoDrop Security Model
+# Desktop security model
 
-## Security Goals
+Pairing records a public key. The receiver still decides whether to accept files. Sharing a folder, opening a terminal and letting a local application act on the user’s behalf each require a separate decision.
 
-NekoDrop should make local transfer convenient without making nearby devices implicitly trusted.
+For a private report, follow the [security policy](../../SECURITY.md). This page describes the development branch. Check the [release notes](../release-notes/v0.1.1.md) before relying on a feature in a downloaded build.
 
-The security model must provide:
+## Receiving files
 
-- explicit first-time pairing
-- stable trusted device identity
-- encrypted transfer sessions
-- integrity verification
-- clear user confirmation for incoming files
-- safe default receive behavior
+The [default policy](../../crates/nekolattice-core/src/config.rs) is `always_ask`. The desktop checks the [current policy and trust record](../../apps/desktop/src-tauri/src/commands/receive_decision.rs) before exposing a pending offer.
 
-## Threat Model
+| Policy | Authenticated, paired sender | Other eligible senders |
+| --- | --- | --- |
+| `always_ask` | Ask | Ask |
+| `auto_accept_trusted` | Accept if the offer matches the stored device ID and fingerprint | Ask |
+| `block_all` | Reject | Reject |
 
-MVP should protect against:
+An offer that claims a paired device ID without the matching authenticated session is rejected. A paired device whose key has changed needs attention before another trusted transfer. If the change was expected, compare the new identity locally and pair again.
 
-- unknown nearby device sending files silently
-- device impersonation after pairing
-- accidental acceptance from the wrong computer
-- corrupted files during transfer
-- path traversal inside received folder manifests
-- overwriting important local files without confirmation
+Check the sender, files, size and destination before accepting. A valid checksum only says the contents matched the sender’s manifest. A compromised sender can still send a harmful file. See [policy tests](../../apps/desktop/src-tauri/src/commands/tests/receive_policy.rs).
 
-MVP does not fully solve:
+## Identity and pairing
 
-- compromised trusted device
-- malicious files opened by the user after transfer
-- hostile network with advanced traffic analysis
-- remote relay abuse, because relay is out of scope
+The desktop writes [`device_identity.json`](../../apps/desktop/src-tauri/src/device_identity.rs) under the OS application data directory. Schema v2 includes the Ed25519 signing seed. The loader migrates schema v1 locally. Treat this file like a private key. The app does not yet keep the signing key in Keychain or Windows Credential Manager.
 
-## Device Identity
+1. Discovery or a connection code supplies an endpoint and may supply public identity information. Names, addresses and discovery announcements are insufficient to establish trust.
+2. During pairing, compare the short code on the two devices. Decline if either screen differs or the other device is unexpected.
+3. [`trusted_devices.json`](../../apps/desktop/src-tauri/src/trusted_devices.rs) stores the ID, public key, fingerprint, display name, alias, platform, last endpoint, pairing code and timestamps. Records with inconsistent key material are rejected. Older records without a public key require a new pairing.
+4. Subsequent signed sessions must match the saved key. A direct address or one-time ticket can establish an authenticated session with a new peer without adding a trust record.
 
-Each installation generates:
+Do not share a copy of the app data directory in a bug report. History, pending paths, authorization records and access logs can identify users, devices and files.
 
-- stable device ID
-- local secret seed for identity derivation
-- public SHA-256 fingerprint
-- user-visible device name
+## What travels over the network
 
-The secret seed stays local.
+| History value | What it tells you |
+| --- | --- |
+| `authenticated_encrypted_session` | Both sides verified signed session identities. Check the pairing record separately. |
+| `encrypted_session` | Session payloads were encrypted. Do not infer a paired identity. |
+| `legacy_plain` | The compatibility path used plaintext. Manual approval is required. |
+| Missing value | Older history has no recorded mode. Leave the indicator blank. |
 
-The public key fingerprint is shown during pairing and used in trusted device records.
+[The handshake](PROTOCOL.md#authenticated-sessions) exchanges ephemeral X25519 keys and derives directional keys with HKDF-SHA256. Authenticated peers verify Ed25519 bindings to the transcript. Encrypted control frames carry offers and decisions, with a replay window on read. Encrypted file blocks bind their path, offset, size, transfer ID and traffic header to the payload. The receiver opens one block at a time.
 
-Current status:
+File contents and metadata have different exposure. Discovery advertises the device to the LAN. The application-level file header contains the relative path, size and digest. On TCP that header is visible even when file contents are encrypted. Avoid putting private information in file or device names.
 
-- desktop builds persist `device_identity.json` in the OS application data directory
-- new desktop identities use schema v2 with a persisted Ed25519 signing seed
-- old schema v1 desktop identities are migrated to schema v2 on load
-- connection codes include the receiver's public identity fields
-- this is the foundation for trusted pairing and current desktop identity checks
-- discovery and pairing messages advertise the Ed25519 public key and matching fingerprint
-- trusted device records store the peer public key and reject records where the key and fingerprint do not match
-- old trusted-device records without a stored public key are dropped on load and must be paired again
-- desktop authenticated sessions exchange and verify signed session identity bindings during handshake
-- when a trusted-device record exists, desktop authenticated sessions must match that record's stored public key
-- legacy plain transfers are marked separately and cannot update trusted-device contact state
+Cross-network receiving is off by default. With relay mode enabled, public n0 relays forward ciphertext and can observe metadata such as IP addresses and connection times. [This branch](../../crates/nekolattice-network/src/iroh_transport.rs) disables relays on direct endpoints. Earlier senders may still contact n0. Neither mode provides traffic anonymity.
 
-Manual connection codes and direct `IP:port` targets can still use authenticated sessions without becoming trusted devices. They are not allowed to refresh trusted-device contact state unless they match an existing trusted record.
+## Files on disk
 
-## Pairing
+[Manifest checks](../../crates/nekolattice-protocol/src/transfer.rs) reject absolute paths, parent traversal, invalid separators, empty segments and Windows-unsafe names. The receiver checks available space, tracks partial data and verifies the final size and SHA-256. The [storage writer](../../crates/nekolattice-storage/src/received_file.rs) publishes the verified file without replacing a different file that appeared at the destination. A matching completed file may be reused during resume.
 
-First-time pairing requires user confirmation on both sides.
+A directory received over plaintext stays an ordinary directory. For [bundle staging](../../crates/nekolattice-service/src/bundle_staging.rs), `skill`, `session`, `workspace` and `agent_profile` require an authenticated encrypted session. A `config_snapshot` can be staged over an encrypted session without a signed identity. Treat its contents as untrusted.
 
-Recommended MVP flow:
+Staging grants no right to run or install the contents. Import writes to the local import area. The default conflict policy is `reject`. `rename` chooses another destination and `skip_conflicts` leaves existing files in place. Rollback deletes files at the paths listed as imported in the receipt. It does not recheck their current contents. Save any edits outside the import area before rolling back. See the [bundle specification](BUNDLE_SPEC.md).
 
-1. Sender requests pairing.
-2. Receiver sees sender name, platform, and short code.
-3. Sender sees the same short code.
-4. User confirms that the codes match.
-5. Both devices store each other's public key and device metadata.
+## Remote workspace
 
-Do not silently trust devices only because they are on the same Wi-Fi.
+A fresh installation or migration from the old host starts with sharing off. The current settings use `remote_access_v2_enabled` and `isolated_terminal_requests`. A previous folder path is only a hint for the local picker. Disable sharing before downgrading to an older host.
 
-## Trusted Device Record
+### Grant checks
 
-Store:
+The owner enables LAN requests on TCP 45822, selects a root locally and grants one paired device access to that root or a subfolder. Do not forward the port to the internet. An older peer may probe workspace status but cannot issue file or terminal operations under the old authorization rules. The controller rejects broad legacy access.
 
-```json
-{
-  "device_id": "stable-device-id",
-  "device_name": "Windows PC",
-  "platform": "windows",
-  "public_key": "base64url",
-  "fingerprint": "base64url",
-  "paired_at": "2026-06-09T15:00:00Z",
-  "last_seen_at": "2026-06-09T15:12:00Z",
-  "auto_accept": false
-}
-```
+The [host](../../crates/nekolattice-service/src/workspace.rs) checks the authenticated identity, current pairing and pairing time, grant ID, directory identity, expiry and requested operation. The default grant is read-only until the sharing application exits. Changing the grant, replacing or removing the root, unpairing or disabling sharing invalidates old access. Revocation cannot recall files the other device already saved.
 
-## Session Encryption
+### Journal and recovery
 
-Current desktop transfers have an encrypted session path:
+The [local journal](../../crates/nekolattice-storage/src/workspace/journal.rs) stores grants and up to 500 access records in `workspace-access.json`. Entries can include names, fingerprints, relative paths, operations, results and times. A rename records both paths. Consecutive reads can be coalesced and a published upload is logged by final name. Denials and conflicts remain visible. File contents, request reasons and terminal traffic are excluded. The log is editable by a local administrator. Clearing it does not revoke grants.
 
-- `session.hello` / `session.ready` perform an ephemeral X25519 handshake
-- HKDF-SHA256 derives per-direction traffic keys from the verified transcript
-- `file.offer`, `file.accept`, and `file.decline` are sealed inside encrypted `session.control`
-- encrypted control readers use a replay window
-- encrypted file frames protect file payloads on the encrypted session path
-- file-frame AAD binds transfer id, manifest path, offset, plain size, cipher, direction, counter, and nonce
-- encrypted receive reads decrypt frames on demand instead of buffering a whole file payload
-- desktop sessions exchange Ed25519 signed identity bindings after `session.ready`
-- each side verifies the peer owns the public key advertised by the session identity
-- if the peer is already trusted, the signed session public key must match the trusted-device record
-- the plain compatibility path is labeled `legacy_plain`, requires manual approval, rejects offers that claim a known trusted device ID, and cannot refresh trusted devices
-- the desktop UI shows the actual transfer mode after receive and in history when the record has it
+A failed journal write stops the operation. When a same-directory rename is still possible, the host quarantines the snapshot as `workspace-access.revoked.json` and recovers only the log on restart. A corrupt or newer journal is not silently overwritten. If even the rename fails, or settings cannot be saved, the old grants or switches may still be on disk. Stop sharing, preserve the affected files, repair storage or permissions and check grants before restarting or enabling access.
 
-Remaining work:
+### Writes and interruptions
 
-- decide when auto-accept can be enabled for authenticated trusted devices
+Text edits are limited to 256 KiB. Saving checks the expected SHA-256, writes a temporary file in the same directory and replaces the selected version. The editor offers a comparison, the remote version, an explicit overwrite or a separate copy on conflict. macOS and Linux can check again after an exchange. Windows checks before replacement. Other local writers can still race the save. Do not assume a transactional compare-and-swap on every filesystem.
 
-Do not describe every encrypted transfer as a trusted transfer. Authenticated sessions prove possession of a signed identity key. A transfer becomes tied to a trusted device only when that key matches a stored trusted-device record.
+Workspace copies use the current grant for every chunk. The controller keeps open file handles and hash state in memory. After a lost reply the owner can inspect only its own upload. The sender checks the staged offset and prefix hash before continuing, or the published path and hash after a lost final acknowledgment. Older hosts without `copy_resume` require a manual check before another upload.
 
-## File Manifest Safety
+The [job manager](../../crates/nekolattice-service/src/workspace/copy/jobs.rs) permits eight live jobs. Retry delays grow from 1 to 16 seconds. A wait without progress lasts at most ten minutes, including pauses. Final publication cannot be cancelled. Access loss, cancellation and expiry trigger cleanup attempts. Idle uploads expire after about 15 minutes. A crash can leave staging data behind. Restarting the application loses in-memory recovery state.
 
-Received manifests must be normalized before writing.
+### Terminal isolation
 
-Reject:
+A file grant alone never enables a shell. Terminal requests start disabled and each new session requires local approval. The host checks its local Docker engine and a [pinned Alpine image](../../crates/nekolattice-service/src/workspace/sandbox.rs). It does not pull the image automatically or fall back to a host shell.
 
-- absolute paths
-- parent directory traversal
-- empty paths
-- reserved Windows device names
-- paths with invalid platform separators
-- paths that escape the destination folder after normalization
+Each session gets a new container and a non-root `sh` PTY. The empty `/workspace` is private to the container. Neither the shared folder nor the Docker socket is mounted. The root filesystem is read-only, network mode is [`none`](https://docs.docker.com/engine/network/drivers/none/), Linux capabilities are dropped and privilege escalation is disabled. Limits are one CPU, 256 MiB of memory, 64 processes, 64 MiB for `/workspace` and 16 MiB for `/tmp`.
 
-Never write directly to the final destination until the file is complete and verified.
+Only one terminal can run at a time. Either side may disconnect. The [session manager](../../crates/nekolattice-service/src/workspace/terminals.rs) closes it on grant loss, after 20 seconds without a poll, five minutes without input or 30 minutes total. A separate container process exits on input closure or a missed lease of about 12 seconds. Engine failures may delay cleanup. Isolation depends on the [Docker daemon](https://docs.docker.com/engine/security/), image and host kernel.
 
-## Receive Confirmation
-
-Default behavior:
-
-- trusted devices still require confirmation before sending files
-- auto-accept can be enabled per trusted device later
-- untrusted devices cannot send files
-
-Incoming dialog must show:
-
-- sender device name
-- file count
-- total size
-- destination folder
-- whether sender is trusted
-
-## Remote Workspace
-
-A fresh install and an upgrade from the legacy host leave the listener off. Only an explicit local choice opens LAN TCP `45822`. Do not expose it to the internet. The authenticated session verifies the pinned identity against current trust. Discovery and pairing do not convey permission. The target chooses one root and can narrow each grant to a subdirectory. A locked peer sees no folder names. Legacy commands cannot act on a v2 grant.
-
-For each action, including upload chunks, the target checks the grant, current peer identity, directory identity, expiry and permission level. Editing uses a SHA-256 base version and a same-directory temporary file. A conflicting target change requires a new decision. Local access records include relative paths, device identity, operation and result. A storage error blocks further access. Audit entries are local, bounded and clearable. They are not tamper-proof against the owner of the account.
-
-The terminal is off by default. Each new session needs an independent approval on the target and a working local container engine with the pinned image. The PTY runs a non-root Alpine shell without host mounts, external networking or host shell fallback. Never give untrusted users control of the [Docker daemon](https://docs.docker.com/engine/security/). The daemon, kernel and image remain trusted dependencies. Disconnecting, removing trust, revoking the grant, changing the folder, disabling sharing or timing out ends the session. File permissions remain relevant even for an approved terminal.
-
-Workspace copies keep file handles and hash state in the initiating process. After a lost acknowledgement the target only returns a checkpoint for the same grant, staging directory and payload. The sender checks the offset and SHA-256 prefix before retrying. An uncertain final commit requires a matching destination and digest. Old peers without upload checkpoints do not receive blind write retries. Transfer history omits upload source paths and cannot replay uploads as ordinary sends. Successful downloads record their destination directory without opting into text auto-copy.
-
-See the [workspace contract and acceptance procedure](REMOTE_WORKSPACE.md) for data retention, crash behavior, setup and outstanding [#296](https://github.com/Hisakazu333/NekoLattice/issues/296) and [#297](https://github.com/Hisakazu333/NekoLattice/issues/297) coverage.
-
-## Overwrite Policy
-
-Ordinary file receive:
-
-- do not overwrite existing files silently
-- if a name exists, create a unique name such as `file (1).ext`
-
-Bundle import:
-
-- default strategy is `reject`
-- `rename` imports into a new destination directory
-- `skip_conflicts` keeps existing files and imports missing files
-- no path silently overwrites an existing imported bundle file
-
-## Integrity
-
-Each completed file should be verified with a cryptographic hash.
-
-MVP:
-
-- SHA-256 per file
-- transfer-level total byte count
-
-Future:
-
-- BLAKE3 for faster hashing
-- per-chunk hash tree for better resume validation
-
-## Local Data Protection
-
-Sensitive local files:
-
-- device private key
-- trusted device list
-- transfer history
-
-Use OS application data directories. Private keys should use platform key storage when practical.
-
-Future:
-
-- macOS Keychain
-- Windows Credential Manager or DPAPI
-
-## User-Facing Security States
-
-Show clear transfer states from real wire modes:
-
-```text
-已认证加密    authenticated_encrypted_session
-已加密        encrypted_session
-兼容明文      legacy_plain
-```
-
-Avoid vague states such as "secure". Old history records may not have a recorded transfer mode; in that case the UI should show no security badge instead of guessing.
-
-Plain compatibility is only for ordinary manual file transfer. If a received directory looks like a NekoLink bundle, the legacy plain path keeps it as normal files and does not stage it for import. Bundle staging and local-bridge import are allowed only after an encrypted session path; sensitive upper-layer data such as session, skill, workspace, and agent profile must not rely on `legacy_plain`. Adapters must keep `require_trusted_device=true` for these sensitive bundle types; NekoDrop also rejects local bridge sends that try to bypass that requirement.
+[Setup and revocation](REMOTE_WORKSPACE.md) · [Two-computer test procedure](../testing/REMOTE_WORKSPACE.md) · [Default permissions](https://github.com/Hisakazu333/NekoLattice/issues/296) · [Device grants and isolation](https://github.com/Hisakazu333/NekoLattice/issues/297)
 
 ## Local Bridge
 
-The desktop local bridge is a loopback API for local apps. It is not a LAN API and must not be advertised to nearby devices.
+The [HTTP listener](../../apps/desktop/src-tauri/src/local_bridge_runtime.rs) binds to `127.0.0.1`. It accepts `POST /bridge/request`, with a 16 KiB header limit, a 64 KiB body limit and five-second socket I/O timeouts. Do not publish the port through a proxy.
 
-Current desktop behavior:
+A process supplies its own `client_id` and `app_kind`. A matching name is not proof of the executable’s identity. Another local process could present the same values. Confirm only requests you initiated. Revoke unused grants under **AI & apps**.
 
-- binds only to `127.0.0.1`
-- accepts only `POST /bridge/request`
-- rejects oversized request bodies
-- keeps read requests scoped: `devices.list` requires `device.read`; staged bundle summaries and `bundle.detail` require `bundle.read`; `transfer.status` requires `transfer.status.read`
-- lets local apps request non-duplicated scopes with a short authorization code
-- persists confirmed authorizations locally, restores only unexpired records on restart, and tracks last-used time only for scopes used by a successful response
-- matches authorization by `client_id`, `app_kind`, requested scope, and expiration
-- lets the user list, revoke, and prune local bridge authorizations from Settings
-- keeps `bundle.send` and `bundle.import` behind authorization; authorized requests enter an in-memory pending-action queue that Settings can inspect and remove
-- executes `bundle.import` only into the NekoDrop local import directory; it does not write third-party app directories
-- keeps `bundle.send` behind authorization and trusted-target checks; desktop execution still goes through the existing send path, and result records do not expose local paths
-- lets authorized clients observe their own action events and query their own action results without exposing local import paths; action event/result lookup is bound to the same `client_id` and `app_kind`
+Authorization checks cover both identity fields, scope and expiry. Only unexpired records are restored. A successful response updates the scopes actually used. Reading devices, status and bundle details uses separate scopes. Once a scope is granted, the background worker can execute queued sends, imports and rollbacks without a second prompt. A send also checks the trusted target. Action events and results are filtered by the caller’s identity and omit local import paths.
 
-Loopback access is still not the same as trust. Any future mutating bridge action must keep user confirmation, scoped authorization, and clear UI state.
+See the [API reference](ADAPTER_SPEC.md) and [authorization tests](../../apps/desktop/src-tauri/src/commands/tests/bridge_authorization_store.rs).
 
-## Dependency Audits
+## Dependency audits
 
-Run the supported-platform audit before merging security-sensitive changes:
-
-```bash
+```sh
 npm run security:audit
 ```
 
-The script checks:
+The [audit script](../../scripts/audit-supported-platforms.mjs) runs npm’s audit and queries OSV for crates in the dependency graphs of `aarch64-apple-darwin`, `x86_64-apple-darwin` and `x86_64-pc-windows-msvc`. The default threshold is moderate. Findings without a usable severity require manual review. A passing check does not imply an empty advisory list.
 
-- `npm audit --json`
-- Cargo dependency graphs for the supported desktop targets:
-  - `aarch64-apple-darwin`
-  - `x86_64-apple-darwin`
-  - `x86_64-pc-windows-msvc`
-- OSV advisories for crates that are present in those target graphs
-
-GitHub Dependabot also scans the full `Cargo.lock`. That can include crates for targets we do not ship yet.
-
-Current known alert:
-
-```text
-GHSA-wrw7-89jp-8q8g / RUSTSEC-2024-0429
-crate: glib 0.18.5
-chain: tauri -> tauri-runtime-wry -> wry -> webkit2gtk / gtk -> glib
-status: Linux GTK/WebKit dependency in Cargo.lock; not part of the macOS or Windows release graph
-upstream fix needed: webkit2gtk/wry stack moving from glib 0.18 to glib >= 0.20
-```
-
-Do not mark this as fixed by editing around `Cargo.lock`. Re-check it when Tauri, wry, or webkit2gtk updates their Linux GTK stack.
+Dependabot can flag a package anywhere in `Cargo.lock`. For example, [RUSTSEC-2024-0429](https://rustsec.org/advisories/RUSTSEC-2024-0429.html) affects the locked `glib` 0.18.5 in the Linux GTK/WebKit dependency chain. The advisory lists 0.20.0 as the first patched release. Check the affected target when updating Tauri, wry or webkit2gtk. Keep the lockfile consistent with the resolved dependencies.
