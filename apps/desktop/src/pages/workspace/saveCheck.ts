@@ -1,6 +1,6 @@
 import type { RemoteDirectory, RemoteTextFile } from "./types";
 
-/** The current protocol has no conditional write. Check the remote copy immediately
+/** Check the remote copy for the comparison UI. The host validates the base SHA-256 again
  * before writing. If it changed, let the user compare and explicitly choose a version. */
 export async function checkRemoteCopy(
   original: RemoteTextFile,

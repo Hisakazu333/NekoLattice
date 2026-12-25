@@ -145,7 +145,8 @@ function ShareTile() {
   const { t } = ctx;
   const { host, busy, shared: label, failed, unavailable } = useHostShare();
   const on = host?.enabled ?? false;
-  const lit = useLit(!!label);
+  const granted = host?.grants.length ?? 0;
+  const lit = useLit(!!label && granted > 0);
 
   const run = async (command: Parameters<typeof runHostShare>[0], args: Record<string, unknown> | undefined, done: string | null) => {
     try {
@@ -177,14 +178,15 @@ function ShareTile() {
         : on ? (label ? t("「{name}」", { name: label }) : t("还没选文件夹")) : t("没有共享")}</div>
       <div className="stile-sub">
         {failed ? null : unavailable ? t(host?.error || "共享没有启动") : on
-          ? (label ? t(host?.terminal_enabled ? "可信设备能打开和修改 · 远程终端已开放" : "可信设备能打开和修改") : t("选一个文件夹后，可信设备才能打开"))
+          ? (label ? t("已授权 {n} 台设备", { n: granted }) : t("未选择：远程设备无法访问任何文件"))
           : t("可信设备看不到这台电脑上的任何文件")}
       </div>
       <footer className="stile-foot">
         {failed && <button type="button" className="btn" onClick={() => void refreshHostShare()}>{t("重试")}</button>}
-        {on && (
-          <button type="button" disabled={busy} className={cx("btn", !label && "btn--primary")} onClick={() => void run("select_remote_access_shared_root", { title: t("选择要共享给可信设备的文件夹") }, null)}>
-            {t(label ? "换一个文件夹…" : "选择文件夹…")}
+        {on && label && <button className="btn" onClick={() => nav.openPrefs("workspace")}>{t("设备权限")}</button>}
+        {on && !label && (
+          <button type="button" disabled={busy} className="btn btn--primary" onClick={() => void run("select_remote_access_shared_root", { title: t("选择要共享给可信设备的文件夹") }, null)}>
+            {t("选择文件夹…")}
           </button>
         )}
         <More pane="workspace" />

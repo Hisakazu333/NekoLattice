@@ -361,7 +361,8 @@ const {
       return;
     }
 
-    void bindWindowDragDrop({
+    // StrictMode can clean up an effect before the native listener ID exists.
+    void Promise.resolve().then(() => cancelled ? null : bindWindowDragDrop({
       onActiveChange: active => { if (!cancelled) setDragActive(active && !dropBlocked()); },
       onDrop: (paths, position) => {
         if (cancelled || dropBlocked()) return;
@@ -382,7 +383,7 @@ const {
         setDragDropReady(false);
         setError(dropRef.current.t("拖放初始化失败：{detail}", { detail: message }));
       }
-    }).then((nextUnlisten) => {
+    })).then((nextUnlisten) => {
       if (!nextUnlisten) return;
       if (cancelled) {
         nextUnlisten();

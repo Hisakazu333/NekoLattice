@@ -20,12 +20,22 @@ export interface RemoteDirectory {
 }
 
 /** 共享文件夹由对方在自己的设置里选，这里只拿到名称，拿不到对方的绝对路径。 */
+import type { AccessLevel, RequestReceipt } from "../../shell/workspaceAccess";
+
 export interface RemoteWorkspaceInfo {
+  kind: "granted";
+  grant_id: string;
+  level: AccessLevel;
+  terminal_enabled: boolean;
+  expires_at_ms: number | null;
   root_label: string;
   current_path: string;
 }
 
+export type WorkspaceReply = RemoteWorkspaceInfo | { kind: "locked"; pending: RequestReceipt | null; retry_after_ms: number };
+
 export interface RemoteTextFile {
+  version: string;
   path: string;
   content: string;
   size: number;
@@ -42,13 +52,6 @@ export interface TerminalPoll {
   exited: boolean;
   exit_code: number | null;
   dropped_bytes: number;
-}
-
-/** 终端里的一行：sys 是连接提示，cmd 是你输入的命令，out 是对方 shell 的输出，err 是出错 */
-export interface TermLine {
-  id: number;
-  t: "sys" | "cmd" | "out" | "err";
-  s: string;
 }
 
 /** 预览栏顶部的确认：删除，或者有没保存的修改时先问一下 */

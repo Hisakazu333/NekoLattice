@@ -1,7 +1,8 @@
 //! Interrupted copies, concurrent changes and cleanup against the real file operations.
 use super::*;
-use crate::remote_access::runtime::RemoteAccessRuntime;
 use nekolattice_core::RemoteAccessHostConfig;
+use nekolattice_protocol::workspace::{AccessLevel, WorkspaceCall};
+use nekolattice_service::workspace::{Decision, Lifetime, Peer, RemoteAccessRuntime};
 use std::cell::Cell;
 
 struct Fixture {
@@ -9,6 +10,8 @@ struct Fixture {
     local: PathBuf,
     remote: PathBuf,
     runtime: RemoteAccessRuntime,
+    peer: Peer,
+    grant_id: String,
 }
 
 impl Fixture {
@@ -25,7 +28,34 @@ impl Fixture {
             shared_root: Some(remote.display().to_string()),
             terminal_enabled: false,
         });
+        let peer = Peer {
+            device_id: "copy".into(),
+            name: "copy".into(),
+            fingerprint: "pin".into(),
+            public_key: "key".into(),
+            paired_at_ms: 1,
+        };
+        runtime
+            .decide(
+                Decision::Grant {
+                    epoch: runtime.permissions().epoch,
+                    device_id: peer.device_id.clone(),
+                    fingerprint: peer.fingerprint.clone(),
+                    paired_at_ms: 1,
+                    previous: None,
+                    request_id: None,
+                    level: AccessLevel::ReadWrite,
+                    lifetime: Lifetime::Session,
+                    pick_subfolder: false,
+                },
+                std::slice::from_ref(&peer),
+                None,
+            )
+            .unwrap();
+        let grant_id = runtime.permissions().grants[0].id.clone();
         Self {
+            peer,
+            grant_id,
             base,
             local,
             remote,
@@ -34,7 +64,13 @@ impl Fixture {
     }
 
     fn request(&mut self, op: Request) -> Result<Response, String> {
-        match self.runtime.handle("test", op) {
+        match self.runtime.handle(
+            &self.peer,
+            WorkspaceCall::WorkspaceV2 {
+                grant_id: Some(self.grant_id.clone()),
+                request: op,
+            },
+        ) {
             Response::Error { message } => Err(message),
             value => Ok(value),
         }

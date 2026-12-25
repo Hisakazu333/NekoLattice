@@ -4,7 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { invokeCommand, isTauriRuntime } from "../tauri";
 
 import { availableFolder, createHostShareState, type HostShare, type HostShareCommand } from "./hostShareState";
-export type { HostShareCommand } from "./hostShareState";
+export type { HostShareCommand, HostShare } from "./hostShareState";
 export { availableFolder } from "./hostShareState";
 
 const store = createHostShareState();

@@ -12,8 +12,10 @@ use crate::device_identity::LocalDeviceIdentity;
 use crate::trusted_devices::TrustedDeviceRecord;
 
 use super::host::{start_remote_access_listener, RemoteAccessListener};
-use super::runtime::RemoteAccessRuntime;
+use super::workspace_peer;
 use super::REMOTE_ACCESS_PORT;
+use nekolattice_service::workspace::{Decision, Permissions, RemoteAccessRuntime};
+use nekolattice_storage::workspace::journal::{Audit, Journal};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct RemoteAccessHostStatus {
@@ -25,6 +27,8 @@ pub struct RemoteAccessHostStatus {
     pub terminal_enabled: bool,
     pub active_terminals: usize,
     pub error: Option<String>,
+    #[serde(flatten)]
+    pub permissions: Permissions,
 }
 
 #[derive(Debug)]
@@ -36,18 +40,29 @@ pub struct RemoteAccessHost {
 }
 
 impl RemoteAccessHost {
+    #[cfg(test)]
     pub fn new(bind_addr: SocketAddr) -> Self {
+        Self::with_runtime(bind_addr, RemoteAccessRuntime::new())
+    }
+
+    fn with_runtime(bind_addr: SocketAddr, runtime: RemoteAccessRuntime) -> Self {
         Self {
             bind_addr,
-            runtime: Arc::new(Mutex::new(RemoteAccessRuntime::new())),
+            runtime: Arc::new(Mutex::new(runtime)),
             listener: Mutex::new(None),
             listener_error: Mutex::new(None),
         }
     }
 
     /// 局域网监听地址（所有网卡的固定端口）。
-    pub fn lan() -> Self {
-        Self::new(SocketAddr::from(([0, 0, 0, 0], REMOTE_ACCESS_PORT)))
+    pub fn lan(identity: &LocalDeviceIdentity) -> Self {
+        let journal = crate::device_identity::app_config_dir()
+            .and_then(|dir| Journal::open(&dir, identity.public_identity().public_key_fingerprint))
+            .unwrap_or_else(Journal::blocked);
+        Self::with_runtime(
+            SocketAddr::from(([0, 0, 0, 0], REMOTE_ACCESS_PORT)),
+            RemoteAccessRuntime::with_journal(journal),
+        )
     }
 
     /// 应用本机设置：先让请求处理按新设置拒绝或放行，再启动或停止监听。
@@ -57,8 +72,13 @@ impl RemoteAccessHost {
         local_device_identity: &LocalDeviceIdentity,
         trusted_devices: &Arc<Mutex<Vec<TrustedDeviceRecord>>>,
     ) -> RemoteAccessHostStatus {
-        if let Ok(mut runtime) = self.runtime.lock() {
-            runtime.configure(config);
+        {
+            let records = trusted_devices.lock().unwrap_or_else(|e| e.into_inner());
+            let peers = records.iter().map(workspace_peer).collect::<Vec<_>>();
+            if let Ok(mut runtime) = self.runtime.lock() {
+                runtime.configure(config);
+                runtime.prune_untrusted_peers(&peers);
+            }
         }
         let mut listener = match self.listener.lock() {
             Ok(listener) => listener,
@@ -89,14 +109,21 @@ impl RemoteAccessHost {
 
     pub fn status(&self, config: &RemoteAccessHostConfig) -> RemoteAccessHostStatus {
         let listening_addr = self.listening_addr();
-        let (shared_root_label, root_error, active_terminals) = match self.runtime.lock() {
-            Ok(runtime) => (
-                runtime.shared_root_label(),
-                runtime.shared_root_error(),
-                runtime.terminal_count(),
-            ),
-            Err(error) => (None, Some(error.to_string()), 0),
-        };
+        let (shared_root_label, root_error, active_terminals, permissions) =
+            match self.runtime.lock() {
+                Ok(runtime) => (
+                    runtime.shared_root_label(),
+                    runtime.shared_root_error(),
+                    runtime.terminal_count(),
+                    runtime.permissions(),
+                ),
+                Err(error) => (
+                    None,
+                    Some(error.to_string()),
+                    0,
+                    RemoteAccessRuntime::new().permissions(),
+                ),
+            };
         let listener_error = self
             .listener_error
             .lock()
@@ -113,7 +140,38 @@ impl RemoteAccessHost {
             terminal_enabled: config.enabled && config.terminal_enabled,
             active_terminals,
             error: listener_error.or(root_error),
+            permissions,
         }
+    }
+
+    pub fn decide(
+        &self,
+        decision: Decision,
+        records: &[TrustedDeviceRecord],
+        picked: Option<&std::path::Path>,
+    ) -> Result<(), String> {
+        let peers = records.iter().map(workspace_peer).collect::<Vec<_>>();
+        self.runtime
+            .lock()
+            .map_err(|e| e.to_string())?
+            .decide(decision, &peers, picked)
+    }
+
+    pub fn refresh_trust(&self, records: &[TrustedDeviceRecord]) {
+        if let Ok(mut runtime) = self.runtime.lock() {
+            runtime.prune_untrusted_peers(&records.iter().map(workspace_peer).collect::<Vec<_>>());
+        }
+    }
+
+    pub fn audit(&self) -> Result<Vec<Audit>, String> {
+        Ok(self
+            .runtime
+            .lock()
+            .map_err(|error| error.to_string())?
+            .audit()
+            .iter()
+            .cloned()
+            .collect())
     }
 
     pub fn listening_addr(&self) -> Option<SocketAddr> {

@@ -27,6 +27,7 @@ pub struct CopyRequest {
     id: String,
     device_id: String,
     fingerprint: String,
+    grant_id: String,
     root_label: String,
     title: String,
     action: CopyAction,
@@ -58,7 +59,10 @@ pub async fn remote_access_copy_file(
                     &state,
                     &request.device_id,
                     Some(&request.fingerprint),
-                    op,
+                    nekolattice_protocol::workspace::WorkspaceCall::WorkspaceV2 {
+                        grant_id: Some(request.grant_id.clone()),
+                        request: op,
+                    },
                 )
             },
         };

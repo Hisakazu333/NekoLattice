@@ -9,8 +9,11 @@ use std::time::Duration;
 
 use nekolattice_protocol::MessageKind;
 
-use crate::remote_access::runtime::{SHARED_ROOT_MISSING_MESSAGE, TERMINAL_DISABLED_MESSAGE};
 use crate::remote_access::{AuthenticatedSession, RemoteAccessRequest, RemoteAccessResponse};
+use nekolattice_protocol::workspace::{AccessLevel, WorkspaceCall};
+use nekolattice_service::workspace::{
+    Lifetime, SHARED_ROOT_MISSING_MESSAGE, TERMINAL_DISABLED_MESSAGE, UPGRADE,
+};
 
 static NEXT_TEST_DIRECTORY: AtomicU64 = AtomicU64::new(1);
 
@@ -68,6 +71,14 @@ fn send(
     addr: SocketAddr,
     controller: &LocalDeviceIdentity,
     request: RemoteAccessRequest,
+) -> Result<RemoteAccessResponse, String> {
+    send_wire(addr, controller, WorkspaceCall::Legacy(request))
+}
+
+fn send_wire(
+    addr: SocketAddr,
+    controller: &LocalDeviceIdentity,
+    request: WorkspaceCall,
 ) -> Result<RemoteAccessResponse, String> {
     let mut stream = TcpStream::connect_timeout(&addr, Duration::from_secs(2))
         .map_err(|error| error.to_string())?;
@@ -127,43 +138,76 @@ fn paired_controller_only_reaches_the_shared_folder_and_no_terminal() {
     let response = send(addr, &controller, RemoteAccessRequest::GetWorkspace).unwrap();
     assert_eq!(error_message(response), SHARED_ROOT_MISSING_MESSAGE);
 
-    host.apply(&shared_config(&shared, false), &host_identity, &trusted);
+    let config = shared_config(&shared, false);
+    let status = host.apply(&config, &host_identity, &trusted);
     assert_eq!(host.listening_addr(), Some(addr));
+    assert!(matches!(
+        send(addr, &controller, RemoteAccessRequest::GetWorkspace).unwrap(),
+        RemoteAccessResponse::Locked { .. }
+    ));
+    let p = workspace_peer(&trusted_record(&controller));
+    host.decide(
+        Decision::Grant {
+            epoch: status.permissions.epoch,
+            device_id: p.device_id,
+            fingerprint: p.fingerprint,
+            paired_at_ms: p.paired_at_ms,
+            previous: None,
+            request_id: None,
+            level: AccessLevel::Read,
+            lifetime: Lifetime::Session,
+            pick_subfolder: false,
+        },
+        &trusted.lock().unwrap(),
+        None,
+    )
+    .unwrap();
+    assert_eq!(
+        error_message(
+            send(
+                addr,
+                &controller,
+                RemoteAccessRequest::ListDirectory { path: ".".into() }
+            )
+            .unwrap()
+        ),
+        UPGRADE
+    );
+    let id = host.status(&config).permissions.grants[0].id.clone();
+    let scoped = |request| {
+        send_wire(
+            addr,
+            &controller,
+            WorkspaceCall::WorkspaceV2 {
+                grant_id: Some(id.clone()),
+                request,
+            },
+        )
+    };
     match send(addr, &controller, RemoteAccessRequest::GetWorkspace).unwrap() {
-        RemoteAccessResponse::WorkspaceOpened { current_path, .. } => {
-            assert_eq!(current_path, ".")
+        RemoteAccessResponse::Granted(info) => {
+            assert_eq!(info.grant_id, id);
+            assert_eq!(info.current_path, ".")
         }
         other => panic!("expected workspace, got {other:?}"),
     }
-    let listing = send(
-        addr,
-        &controller,
-        RemoteAccessRequest::ListDirectory {
-            path: ".".to_string(),
-        },
-    )
+    let listing = scoped(RemoteAccessRequest::ListDirectory {
+        path: ".".to_string(),
+    })
     .unwrap();
     assert!(matches!(
         listing,
         RemoteAccessResponse::Directory { ref entries, .. } if entries.len() == 1
     ));
-    let outside = send(
-        addr,
-        &controller,
-        RemoteAccessRequest::ListDirectory {
-            path: "..".to_string(),
-        },
-    )
+    let outside = scoped(RemoteAccessRequest::ListDirectory {
+        path: "..".to_string(),
+    })
     .unwrap();
     assert!(matches!(outside, RemoteAccessResponse::Error { .. }));
-    let terminal = send(
-        addr,
-        &controller,
-        RemoteAccessRequest::StartTerminal {
-            session_id: String::new(),
-            cwd: ".".to_string(),
-        },
-    )
+    let terminal = scoped(RemoteAccessRequest::StartTerminal {
+        session_id: String::new(),
+        cwd: ".".to_string(),
+    })
     .unwrap();
     assert_eq!(error_message(terminal), TERMINAL_DISABLED_MESSAGE);
 

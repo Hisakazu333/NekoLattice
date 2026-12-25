@@ -3,11 +3,11 @@
 mod jobs;
 pub use jobs::{CopyJob, CopyJobs, CopyStatus};
 
-use super::filesystem::relative_path_to_path;
-use super::types::{
+use nekolattice_protocol::workspace::{
     DirectoryEntryKind, RemoteAccessRequest as Request, RemoteAccessResponse as Response,
     MAX_FILE_READ_BYTES,
 };
+use nekolattice_storage::workspace::relative_path_to_path;
 use nekolattice_storage::{check_receive_space, exclusive, ResumePlan};
 use sha2::{Digest, Sha256};
 use std::fs::{self, File};
@@ -19,18 +19,6 @@ const UNSAFE: &str = "远程路径包含不安全的路径段";
 const CHANGED: &str = "文件或共享位置已改变，请刷新后重试";
 const EXISTS: &str = "目标名称已经存在";
 const CHUNK: usize = MAX_FILE_READ_BYTES as usize;
-
-#[cfg(unix)]
-pub(super) fn is_upload_payload(path: &str) -> bool {
-    let Some(folder) = path.strip_suffix("/payload") else {
-        return false;
-    };
-    folder
-        .rsplit('/')
-        .next()
-        .and_then(|s| s.strip_prefix(UPLOAD))
-        .is_some_and(|s| s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit()))
-}
 
 fn suffix() -> Result<String, String> {
     let mut bytes = [0; 16];

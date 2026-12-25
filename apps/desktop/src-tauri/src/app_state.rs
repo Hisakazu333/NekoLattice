@@ -296,6 +296,7 @@ impl AppState {
     pub fn new() -> Result<Self, String> {
         let device_identity = load_or_create_device_identity()?;
         let trusted_devices = load_trusted_devices()?;
+        let remote_access_host = Arc::new(RemoteAccessHost::lan(&device_identity));
         let transfer_history = load_transfer_history()?;
         let config = load_app_config(&device_identity.device_name())?;
         let local_bridge_authorizations = load_local_bridge_authorizations(now_ms())?;
@@ -320,7 +321,7 @@ impl AppState {
             send_transfer_status: Arc::new(Mutex::new(None)),
             receive_transfer_status: Arc::new(Mutex::new(None)),
             last_receive_report: Arc::new(Mutex::new(None)),
-            remote_access_host: Arc::new(RemoteAccessHost::lan()),
+            remote_access_host,
             local_bridge_runtime: Arc::new(LocalBridgeRuntimeState {
                 authorizations: Mutex::new(local_bridge_authorizations),
                 ..LocalBridgeRuntimeState::default()

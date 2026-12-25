@@ -135,6 +135,7 @@ pub fn forget_trusted_device(state: State<'_, AppState>, device_id: String) -> R
         next_trusted_devices.retain(|device| device.device_id != device_id);
         save_trusted_devices(&next_trusted_devices)?;
         *trusted_devices = next_trusted_devices;
+        state.remote_access_host.refresh_trust(&trusted_devices);
     }
     {
         // 锁中毒时恢复数据继续执行，而非静默跳过（跳过会让状态永久卡住）

@@ -16,7 +16,7 @@ const tauriSource = read("../src/tauri.ts");
 const mainRust = read("../src-tauri/src/main.rs");
 const hostCommands = read("../src-tauri/src/commands/remote_access_host.rs");
 const controllerCommands = read("../src-tauri/src/commands/remote_access.rs");
-const remoteTypes = read("../src-tauri/src/remote_access/types.rs");
+const remoteTypes = read("../../../crates/nekolattice-protocol/src/workspace.rs");
 
 test("remote workspace host is opt-in and configured only on the target", () => {
   // 启动时按本机设置启停，不再无条件监听
@@ -58,12 +58,14 @@ test("settings explain the remote access boundary and confirm terminal access", 
   assert.match(prefsSource, /workspace: \(\) => <WorkspacePane \/>/);
   assert.match(hostSettings, /配对本身不会授予远程访问/);
   assert.match(hostSettings, /未选择：远程设备无法访问任何文件/);
-  assert.match(hostSettings, /不受共享文件夹限制/);
+  assert.match(hostSettings, /独立容器，无外网、无本机文件/);
+  assert.match(hostSettings, /每次都需要你确认/);
+  assert.match(hostCommands, /if enabled && !sandbox::available\(\)/);
   // 开启终端前必须在页内确认（不用 window.confirm）；总开关关闭时终端开关不可用
   assert.doesNotMatch(hostSettings, /window\.confirm/);
   assert.match(hostSettings, /if \(next\).*if \(shared && host\?\.shared_root\) setConfirmRoot\(host\.shared_root\); return;/);
   assert.match(hostSettings, /enabled: true, expectedRoot: confirmRoot/);
-  assert.match(hostSettings, /t\("确定开放远程终端？"\)/);
+  assert.match(hostSettings, /t\("允许已授权设备申请终端？"\)/);
   assert.match(hostSettings, /disabled=\{!on \|\| \(!shared && !host\?\.terminal_enabled\) \|\| working \|\| confirmTerminal\}/);
 });
 

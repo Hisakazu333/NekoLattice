@@ -1,10 +1,12 @@
 /* 「X 开放给你」：只问真实的。在线时用 remote_access_get_workspace 问对方开放了哪个共享文件夹；
-   远程终端开在共享文件夹里，对方是否单独开放只有打开时才知道，所以并在同一行里说明。离线时不问。 */
+   只显示对方实际给这台设备的权限，离线时不问。 */
 import { useAppContext } from "../../context/AppContext";
 import type { DeviceView } from "../../shell/model";
 import { useNav } from "../../shell/nav";
 import { FolderTile, Ic } from "../../ui/icons";
-import { Tier, useJust } from "../../ui/lattice";
+import { RequestAccess } from "../workspace/RequestAccess";
+import { levelLabel } from "../../shell/workspaceAccess";
+import { useJust } from "../../ui/lattice";
 import type { ShareState } from "../../shell/shareProbe";
 
 export function OpenToYouCard({ device, share }: { device: DeviceView; share: ShareState }) {
@@ -20,11 +22,13 @@ export function OpenToYouCard({ device, share }: { device: DeviceView; share: Sh
         <div className="offer-row">
           <FolderTile />
           <div>
-            <strong>{t("共享文件夹「{name}」", { name: share.label })}<Tier k="write" /></strong>
-            <span>{t("可以浏览和修改；对方开放了终端的话，也能在里面开终端")}</span>
+            <strong>{t("共享文件夹「{name}」", { name: share.label })}</strong>
+            <span>{share.level && t(levelLabel[share.level])}</span>
           </div>
           <button type="button" className="btn" disabled={offline} onClick={() => nav.go(`ws:${device.id}`)}>{t("打开")}</button>
         </div>
+      ) : share.phase === "locked" ? (
+        <div className="offer-row"><FolderTile /><div>{t(share.pending ? "等待对方确认" : "未授权")}</div><RequestAccess device={device} share={share} /></div>
       ) : (
         <div className="resolved" style={{ padding: "6px 0 4px" }}>
           <Ic name={share.phase === "loading" ? "clock" : "folderOpen"} size="sm" />
@@ -33,7 +37,7 @@ export function OpenToYouCard({ device, share }: { device: DeviceView; share: Sh
             : share.phase === "loading"
               ? t("正在问 {name}…", { name: device.name })
               : share.gap === "folder"
-                ? t("{name} 没有共享文件夹给你。它在自己的设置里选一个文件夹后，这里就能打开。", { name: device.name })
+                ? t("{name} 没有共享文件夹给你。请对方选择文件夹并授权。", { name: device.name })
                 : share.gap === "off" ? t("还没打开共享")
                   : share.gap === "unreachable" ? t("还没打开共享，或者被防火墙挡住了") : t(share.reason)}
         </div>

@@ -9,6 +9,8 @@ use crate::remote_access::{
     RemoteAccessHost, RemoteAccessRequest as Req, RemoteAccessResponse as Res,
 };
 use nekolattice_core::RemoteAccessHostConfig;
+use nekolattice_protocol::workspace::{AccessLevel, WorkspaceCall};
+use nekolattice_service::workspace::{Decision, Lifetime};
 use nekolattice_storage::sha256_file;
 
 #[test]
@@ -44,7 +46,35 @@ fn workspace_copy_uploads_and_downloads_binary_through_pinned_tcp() {
     };
     assert!(host.apply(&config, &remote, &trusted).listening);
     let address = host.listening_addr().unwrap();
-    let request = |op| exchange(address, &local, peer.clone(), op);
+    let status = host.status(&config);
+    host.decide(
+        Decision::Grant {
+            epoch: status.permissions.epoch,
+            device_id: client.device_id.clone(),
+            fingerprint: client.public_key_fingerprint.clone(),
+            paired_at_ms: 1,
+            previous: None,
+            request_id: None,
+            level: AccessLevel::ReadWrite,
+            lifetime: Lifetime::Session,
+            pick_subfolder: false,
+        },
+        &trusted.lock().unwrap(),
+        None,
+    )
+    .unwrap();
+    let grant_id = host.status(&config).permissions.grants[0].id.clone();
+    let request = |op| {
+        exchange(
+            address,
+            &local,
+            peer.clone(),
+            WorkspaceCall::WorkspaceV2 {
+                grant_id: Some(grant_id.clone()),
+                request: op,
+            },
+        )
+    };
     let jobs = CopyJobs::default();
     let name = "片段.bin";
     let source = root.join(name);

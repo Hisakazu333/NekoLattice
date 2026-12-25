@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useAppContext } from "../context/AppContext";
 import { useDeviceViews, type DeviceView } from "../shell/model";
 import { useNav } from "../shell/nav";
+import { grantFor, levelLabel } from "../shell/workspaceAccess";
 import { useHostShare } from "../shell/hostShare";
 import { useDeviceShare } from "../shell/remoteShares";
 import { Ic } from "../ui/icons";
@@ -67,7 +68,8 @@ function UnpairConfirm({ device, onCancel }: { device: DeviceView; onCancel: () 
   const ctx = useAppContext();
   const nav = useNav();
   const { t } = ctx;
-  const { shared } = useHostShare();
+  const { host } = useHostShare();
+  const shared = grantFor(host, device.id, device.fingerprint)?.folder;
 
   const unpair = async () => {
     if (!device.trusted) return;
@@ -108,12 +110,13 @@ const POLICY_TEXT = {
   block_all: "现在拒收所有来件"
 } as const;
 
-/** 这台电脑对它的规则：收件方式和共享文件夹对所有可信设备一样，这里只读，改在设置里 */
+/** 这台电脑对它的规则：收件规则通用，远程权限单独按设备和指纹读取 */
 function RulesCard({ device }: { device: DeviceView }) {
   const ctx = useAppContext();
   const nav = useNav();
   const { t } = ctx;
   const { host, shared, failed, unavailable } = useHostShare();
+  const grant = grantFor(host, device.id, device.fingerprint);
   const dir = tildePath(ctx.receiveDir || ctx.snapshot?.receive_dir || "");
   const receiveOff = ctx.receiveSession === null;
   const policy = receiveOff ? t("收件关着，现在发不过来") : t(POLICY_TEXT[ctx.receivePolicy]);
@@ -136,15 +139,13 @@ function RulesCard({ device }: { device: DeviceView }) {
           <strong>{t("你的共享文件夹")}</strong>
           <span>
             {failed ? t("无法读取共享状态") : unavailable ? t("共享没有启动") : shared
-              ? host?.terminal_enabled
-                ? t("可修改「{name}」 · 终端不限于此文件夹", { name: shared })
-                : t("能打开和修改「{name}」", { name: shared })
+              ? grant ? <>{t(levelLabel[grant.level])} · <bdi>{grant.folder}</bdi></> : t("未授权")
               : t("没有共享文件夹")}
           </span>
         </div>
         <button type="button" className="btn btn--plain" onClick={() => nav.openPrefs("workspace")}>{t(shared ? "更改" : "设置")}</button>
       </div>
-      <p className="rules-foot">{t("这两项对所有配对的设备都一样。")}</p>
+
     </div>
   );
 }

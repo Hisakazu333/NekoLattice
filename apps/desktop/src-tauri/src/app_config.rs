@@ -23,8 +23,11 @@ struct PersistedAppConfig {
     history_retention_days: Option<u16>,
     organize_receive_by_device: Option<bool>,
     iroh_receive_mode: Option<String>,
+    // v1 enabled all paired devices. Never import that consent or activate it on downgrade.
+    #[serde(rename = "remote_access_v2_enabled")]
     remote_access_enabled: Option<bool>,
     remote_access_shared_root: Option<String>,
+    #[serde(rename = "isolated_terminal_requests")]
     remote_access_terminal_enabled: Option<bool>,
 }
 
@@ -355,6 +358,28 @@ mod tests {
     }
 
     #[test]
+    fn v1_global_remote_consent_does_not_enable_v2_or_survive_a_downgrade() {
+        let raw = app_config_to_json(&AppConfig::default())
+            .unwrap()
+            .replace("remote_access_v2_enabled", "remote_access_enabled")
+            .replace(
+                "isolated_terminal_requests",
+                "remote_access_terminal_enabled",
+            );
+        let mut json: serde_json::Value = serde_json::from_str(&raw).unwrap();
+        json["remote_access_enabled"] = true.into();
+        json["remote_access_terminal_enabled"] = true.into();
+        json["remote_access_shared_root"] = "/old".into();
+        let migrated = app_config_from_json("test", &json.to_string()).unwrap();
+        assert!(!migrated.remote_access.enabled);
+        assert!(!migrated.remote_access.terminal_enabled);
+        assert_eq!(migrated.remote_access.shared_root.as_deref(), Some("/old"));
+        let saved = app_config_to_json(&migrated).unwrap();
+        assert!(!saved.contains("\"remote_access_enabled\""));
+        assert!(!saved.contains("\"remote_access_terminal_enabled\""));
+    }
+
+    #[test]
     fn stale_terminal_grant_is_dropped_while_remote_access_is_off() {
         // 旧版本关闭总开关时不会清除终端授权，读取时不能让它在重新开启后生效。
         let json = r#"{
@@ -364,9 +389,9 @@ mod tests {
   "tray_enabled": false,
   "discovery_enabled": true,
   "receive_policy": "always_ask",
-  "remote_access_enabled": false,
+  "remote_access_v2_enabled": false,
   "remote_access_shared_root": "/Users/me/Shared",
-  "remote_access_terminal_enabled": true
+  "isolated_terminal_requests": true
 }"#;
 
         let config = app_config_from_json("MacBook", json).unwrap();

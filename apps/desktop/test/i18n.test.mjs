@@ -162,5 +162,7 @@ test("system file pickers are titled in the interface language", () => {
   assert.ok(calls.length >= 5);
   for (const call of calls) assert.match(call, /\{ title: (ctx\.)?t\(/);
   const host = read("../src-tauri/src/commands/settings.rs") + read("../src-tauri/src/commands/remote_access_host.rs");
-  assert.equal((host.match(/title: Option<String>/g) ?? []).length, 5);
+  assert.equal((host.match(/title: Option<String>/g) ?? []).length, 6);
+  assert.match(read("../src/shell/AccessNotice.tsx"), /title: t\("选择授权的子文件夹"\)/);
+  assert.match(host, /Decision::Grant[\s\S]*?PathDialogKind::SharedFolder,[\s\S]*?title\.as_deref\(\)/);
 });

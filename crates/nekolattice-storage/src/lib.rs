@@ -9,6 +9,7 @@ pub mod received_file;
 pub mod resume;
 pub mod space;
 pub mod usage;
+pub mod workspace;
 
 pub use bundle::{
     create_manual_bundle_directory, delete_staged_bundle, detect_bundle_directory,

@@ -72,12 +72,19 @@ const HOST_STATUS = new Set([
 ]);
 
 export function hostSentences() {
-  const base = root("../src-tauri/src/");
   const found = new Map();
+  for (const folder of ["../src-tauri/src/", "../../../crates/nekolattice-storage/src/", "../../../crates/nekolattice-service/src/"]) {
+    collectHost(root(folder), found, folder.startsWith("../../../"));
+  }
+  return found;
+}
+
+function collectHost(base, found, workspaceOnly) {
   const files = readdirSync(base, { recursive: true }).map((file) => String(file).replaceAll("\\", "/"))
-    .filter((file) => file.endsWith(".rs") && !/tests/.test(file) && !HOST_STATUS_FILES.test(file)).sort();
+    .filter((file) => (!workspaceOnly || file.startsWith("workspace")) && file.endsWith(".rs") && !/tests/.test(file) && !HOST_STATUS_FILES.test(file)).sort();
   for (const file of files) {
-    const code = readFileSync(base + file, "utf8").split("#[cfg(test)]\nmod")[0];
+    const src = readFileSync(base + file, "utf8");
+    const code = workspaceOnly ? src : src.split("#[cfg(test)]\nmod")[0];
     code.split("\n").forEach((line, i) => {
       if (line.trim().startsWith("//")) return;
       for (const [, text] of line.matchAll(/"((?:[^"\\]|\\.)*[\u4e00-\u9fff](?:[^"\\]|\\.)*)"/g)) {

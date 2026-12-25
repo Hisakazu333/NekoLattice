@@ -18,7 +18,7 @@ import { WsTools } from "./WsTools";
 import { WsFiles } from "./WsFiles";
 import { WsPreview } from "./WsPreview";
 import { WsTerminal } from "./WsTerminal";
-import { WsContextMenu, type CtxMenu } from "./WsContextMenu";
+import { WsContextMenu, type CtxItem, type CtxMenu } from "./WsContextMenu";
 import { WsUnavailable } from "./WsUnavailable";
 
 export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceView; rootLabel: string }) {
@@ -51,26 +51,21 @@ export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceV
     return () => { disposed = true; unlisten?.(); };
   }, [guard, guardClose]);
   const root = ws.rootLabel || rootHint || t("共享文件夹");
-  const [termOpen, setTermOpen] = useState(false);
-  /** 对方没有允许远程终端：按钮换成原型的「终端未开放」 */
-  const [termOff, setTermOff] = useState(false);
+  const term = useTerminal(device.id, ws.grantId, ws.terminalAllowed);
+  const termOpen = term.phase !== "idle";
+  const termOff = !ws.terminalAllowed;
   const [menu, setMenu] = useState<CtxMenu | null>(null);
   const closeMenu = useCallback(() => setMenu(null), []);
 
-  const onExit = useCallback((code: number | null) => {
-    if (code !== 0) return;
-    setTermOpen(false);
-    toast(t("已关闭远程终端"));
-  }, [t, toast]);
-  const onDisabled = useCallback(() => {
-    setTermOff(true);
-    setTermOpen(false);
-    toast(t("{name} 没有开放远程终端", { name: device.name }), { icon: "info" });
-  }, [device.name, t, toast]);
-  const term = useTerminal({ deviceId: device.id, deviceName: device.name, online: device.online, t, onExit, onDisabled });
-
   const backToDevice = () => go(device.trusted ? `dev:${device.id}` : "remote");
 
+  useEffect(() => {
+    if (!ws.online) closeMenu();
+  }, [ws.online, closeMenu]);
+  if (ws.revoked && !ws.dirty) {
+    return <WsUnavailable icon="folderOpen" title={t("文件夹授权已失效，请重新申请")}
+      sub={device.name} t={t} backLabel={t("远程工作区")} onBack={() => go("remote")} />;
+  }
   if (ws.fatal) {
     return (
       <WsUnavailable
@@ -86,9 +81,8 @@ export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceV
   }
 
   const toggleTerm = () => {
-    if (termOpen) { setTermOpen(false); return; }
-    setTermOpen(true);
-    if (!term.session) void term.start(ws.path);
+    if (termOpen) term.close();
+    else void term.start();
   };
 
   const leave = () => ws.guard(() => {
@@ -112,7 +106,7 @@ export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceV
 
   const openMenu = (event: MouseEvent, entry: RemoteEntry) => {
     event.preventDefault();
-    if (ws.busy || ws.confirm || !device.online) return;
+    if (ws.busy || ws.confirm || !ws.online) return;
     setMenu({
       x: event.clientX,
       y: event.clientY,
@@ -122,9 +116,9 @@ export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceV
           ? { icon: "folderOpen", label: t("打开"), run: () => ws.navigate(entry.path) }
           : { icon: "down", label: t("下载到这台电脑"), run: () => void ws.copy(entry), disabled: !ws.downloadAllowed(entry) },
         { icon: "copy", label: t("复制路径"), run: () => copyPath(entry) },
-        { icon: "pen", label: t("重命名…"), run: () => ws.beginRename(entry), disabled: ws.busy || !device.online },
-        "-",
-        { icon: "trash", label: t("从 {name} 上删除…", { name: device.name }), run: () => ws.askDelete(entry), danger: true, disabled: ws.busy || !device.online }
+        ...(ws.writable ? [{ icon: "pen", label: t("重命名…"), run: () => ws.beginRename(entry) } satisfies CtxItem] : []),
+        ...(ws.deletable ? ["-" as const,
+          { icon: "trash", label: t("从 {name} 上删除…", { name: device.name }), run: () => ws.askDelete(entry), danger: true } satisfies CtxItem] : [])
       ]
     });
   };
@@ -134,19 +128,32 @@ export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceV
       <div className="ws-bar">
         <Art id={device.art} />
         <div className="ws-who"><strong>{device.name}</strong><span>{device.online ? t("局域网") : t("离线")}</span></div>
-        <span className="cap"><Ic name="lock" size="sm" />{t(device.online ? "可读写" : "只读")}</span>
+        <span className="cap"><Ic name="lock" size="sm" />{t(ws.level)}</span>
         <div className="ws-bar-actions">
           {termOff
             ? <span className="tag" title={t("对方没有开放远程终端")}>{t("终端未开放")}</span>
             : (
-              <button type="button" className={cx("btn", termOpen && "is-on")} aria-pressed={termOpen} disabled={!device.online && !termOpen} onClick={toggleTerm}>
-                <Ic name="terminal" />{t("终端")}
+              <button type="button" className={cx("btn", termOpen && "is-on")} aria-pressed={termOpen} disabled={!ws.grantId && !termOpen} onClick={toggleTerm}>
+                <Ic name="terminal" />{t(termOpen ? "断开终端" : "申请终端")}
               </button>
             )}
           <button type="button" className="btn" disabled={ws.busy} onClick={leave}>{t("断开")}</button>
         </div>
       </div>
-      {!device.online && (
+      {ws.revoked && (
+        <p className="ws-relay" role="status">
+          <span>{t("文件夹授权已失效，请重新申请")}</span>
+          {ws.dirty && <button className="btn" type="button" onClick={copyDraft}><Ic name="copy" />{t("复制草稿")}</button>}
+          <button className="btn" type="button" onClick={() => go("remote")}>{t("远程工作区")}</button>
+        </p>
+      )}
+      {ws.unavailable && (
+        <p className="ws-relay" role="status">
+          <span>{t("暂时连不上共享文件夹，正在重试…")}</span>
+          {ws.dirty && <button className="btn" type="button" onClick={copyDraft}><Ic name="copy" />{t("复制草稿")}</button>}
+        </p>
+      )}
+      {!device.online && !ws.revoked && (
         <p className="ws-relay" role="status">
           <span>{!device.trusted ? t("无法确认原配对，工作区已转为只读") : ws.dirty
             ? t("{name} 离线了。没保存的修改还在，它重新上线后可以接着保存。", { name: device.name })
@@ -154,15 +161,15 @@ export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceV
           {ws.dirty && <button className="btn" type="button" onClick={copyDraft}><Ic name="copy" />{t("复制草稿")}</button>}
         </p>
       )}
-      <WsTools ws={ws} rootLabel={root} t={t} />
-      <div className="ws-body">
-        <WsFiles ws={ws} t={t} onContext={openMenu} />
+      {!ws.revoked && <WsTools ws={ws} rootLabel={root} t={t} />}
+      <div className={cx("ws-body", ws.revoked && "is-local-draft")}>
+        {!ws.revoked && <WsFiles ws={ws} t={t} onContext={openMenu} />}
         <WsPreview ws={ws} deviceName={device.name} rootLabel={root} t={t} />
       </div>
-      {termOpen && (
-        <WsTerminal term={term} deviceName={device.name} rootLabel={root} cwd={ws.path} t={t} onHide={() => setTermOpen(false)} />
+      {termOpen && !ws.revoked && (
+        <WsTerminal term={term} deviceName={device.name} t={t} />
       )}
-      {menu && <WsContextMenu menu={menu} onClose={closeMenu} />}
+      {menu && ws.online && <WsContextMenu menu={menu} onClose={closeMenu} />}
     </div>
   );
 }

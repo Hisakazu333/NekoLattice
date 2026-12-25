@@ -126,17 +126,6 @@
 .term-sp { flex: 1; }
 .term-h .btn--plain { color: #B9C0C8; }
 .term-h .btn--plain:hover:not(:disabled) { color: #FFFFFF; background: rgba(255, 255, 255, .08); }
-.term-body { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 16px 12px; font-family: var(--mono); font-size: 12px; line-height: 1.65; white-space: pre-wrap; word-break: break-all; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .15) transparent; }
-.term-body .ps { color: #93D3C4; }
-.tl-sys { color: #8F97A3; }
-.tl-cmd { color: #FFFFFF; }
-.tl-out { color: #DDE2E8; }
-.tl-err { color: #FF8C82; }
-.tl-mod { color: #FFC76E; }
-.tl-add { color: #7EE2A8; }
-.term-in { display: flex; align-items: center; gap: 8px; }
-.term-in input { flex: 1; min-width: 0; padding: 0; border: 0; outline: none; background: none; font: inherit; color: #FFFFFF; caret-color: #93D3C4; }
-
 /* ── 配对 ── */
 .pair-code { width: fit-content; color: var(--gb); background: linear-gradient(90deg, var(--ga), var(--gb)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; font-family: var(--mono); font-size: 40px; font-weight: 400; letter-spacing: .1em; font-variant-numeric: tabular-nums; line-height: 1.1; margin: 8px 0 4px; }
 .spinner { width: 12px; height: 12px; flex: none; color: var(--accent); }

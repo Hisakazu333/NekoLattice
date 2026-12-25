@@ -1,4 +1,6 @@
-export interface HostShare {
+import type { Permissions } from "./workspaceAccess";
+
+export interface HostShare extends Permissions {
   enabled: boolean;
   listening: boolean;
   port: number;
@@ -10,6 +12,7 @@ export interface HostShare {
 }
 
 export type HostShareCommand =
+  | "remote_access_manage"
   | "set_remote_access_enabled"
   | "select_remote_access_shared_root"
   | "clear_remote_access_shared_root"
@@ -49,7 +52,9 @@ export function createHostShareState() {
       const start = version;
       try {
         const host = await read();
-        if (start === version) publish({ host, failed: false, busy: false });
+        if (start === version && (state.failed || JSON.stringify(host) !== JSON.stringify(state.host))) {
+          publish({ host, failed: false, busy: false });
+        }
       } catch {
         if (start === version) publish({ host: null, failed: true, busy: false });
       } finally {

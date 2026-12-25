@@ -12,7 +12,7 @@ const toolsSource = read("../src/pages/workspace/WsTools.tsx");
 test("a failed save keeps the edits and shows why next to the save button", () => {
   const save = hookSource.match(/const save = useCallback\(async \(reviewed\?: RemoteTextFile\) => \{[\s\S]*?\n {2}\}, \[/)?.[0];
   assert.ok(save, "save should exist");
-  const failure = save.match(/catch \(cause\) \{[\s\S]*?\}/)?.[0];
+  const failure = save.match(/catch \(cause\) \{[\s\S]*?\} finally/)?.[0];
   assert.ok(failure);
   // 失败时不碰编辑器内容，只记下原因
   assert.match(failure, /setSaveError\(errText\(cause\)\)/);
@@ -23,7 +23,7 @@ test("a failed save keeps the edits and shows why next to the save button", () =
 
 test("going offline makes the editor read-only and keeps the draft until it is back", () => {
   assert.match(viewSource, /online: device\.online/);
-  assert.match(previewSource, /readOnly=\{!ws\.online \|\| !!ws\.confirm \|\| \(ws\.busy && !ws\.saving\)\}/);
+  assert.match(previewSource, /readOnly=\{!ws\.online \|\| !ws\.writable \|\| !!ws\.confirm \|\| \(ws\.busy && !ws\.saving\)\}/);
   assert.match(previewSource, /disabled=\{!ws\.dirty \|\| ws\.busy \|\| !ws\.online \|\| !!ws\.confirm\}/);
   assert.match(toolsSource, /disabled=\{!ws\.dir \|\| ws\.busy \|\| !ws\.online/);
   // 离线时不发远程请求：保存、改动、换目录、换文件、焦点刷新都先看在线

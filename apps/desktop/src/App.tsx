@@ -23,6 +23,7 @@ import { AccessPage } from "./pages/AccessPage";
 import { CapsPage } from "./pages/CapsPage";
 import { RemotePage } from "./pages/RemotePage";
 import { WorkspacePage } from "./pages/WorkspacePage";
+import { AccessNotice } from "./shell/AccessNotice";
 import { Prefs } from "./prefs/Prefs";
 import { useApplyLocalPrefs } from "./prefs/localPrefs";
 import { DropPicker } from "./shell/DropPicker";
@@ -62,7 +63,7 @@ function Shell() {
   const ctx = useAppContext();
   const nav = useNav();
   const onlineTrusted = useDeviceViews(ctx).filter(device => device.online).map(device => device.id);
-  const shares = useRemoteShares(onlineTrusted, nav.page === "remote" && !nav.prefsOpen);
+  const shares = useRemoteShares(onlineTrusted, nav.page === "remote" || nav.page.startsWith("ws:"));
   const send = useSendAction(() => nav.setPaletteOpen(true, ctx.t("发送文件给")));
   const { setMode } = ctx;
   useApplyLocalPrefs(ctx.setAppearance);
@@ -112,6 +113,7 @@ function Shell() {
       <Sidebar shares={shares} />
       <section className="main" inert={nav.paletteOpen}>
         <Toolbar shares={shares} onSend={send} />
+        <AccessNotice />
         <div className={flush ? "content is-flush" : "content"} id="content" inert={nav.prefsOpen || nav.paletteOpen}>
           {/* 桌面端读到设备名单之前先空着引导，免得配对过的人一闪而过 */}
           {nav.page === "welcome" && isTauriRuntime() && !directoryReady ? null : <PageView page={nav.page} shares={shares} />}

@@ -59,6 +59,7 @@ mod session_keys;
 mod session_payload;
 mod session_transcript;
 mod transfer;
+pub mod workspace;
 
 pub use bridge_event::*;
 pub use bridge_request::*;

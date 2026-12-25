@@ -4,6 +4,8 @@ import { useAppContext } from "../context/AppContext";
 import { selfArt, useDeviceViews, type DeviceView, type Tr } from "../shell/model";
 import { useNav } from "../shell/nav";
 import { useHostShare } from "../shell/hostShare";
+import { RequestAccess } from "./workspace/RequestAccess";
+import { levelLabel } from "../shell/workspaceAccess";
 import { useDeviceShare } from "../shell/remoteShares";
 import type { ShareState } from "../shell/shareProbe";
 import { Art, Ic } from "../ui/icons";
@@ -41,7 +43,8 @@ export function RemotePage() {
 /** 打不开时还差哪一步。连不上分不清是没打开还是被防火墙挡住，就两个都说 */
 function gapText(share: ShareState, name: string, t: Tr): string {
   if (share.phase === "loading") return t("正在问 {name}…", { name });
-  if (share.phase === "open") return share.label;
+  if (share.phase === "locked") return t(share.pending ? "等待对方确认" : "未授权");
+  if (share.phase === "open") return share.level ? [share.label, t(levelLabel[share.level])].join(" · ") : share.label;
   if (share.gap === "folder") return t("还没选要共享的文件夹");
   if (share.gap === "off") return t("还没打开共享");
   if (share.gap === "unreachable") return t("还没打开共享，或者被防火墙挡住了");
@@ -74,7 +77,8 @@ function DeviceRow({ device }: { device: DeviceView }) {
         {theirs && <span className="remote-how">{t("在那台电脑上：设置 › 远程工作区")}</span>}
       </div>
       <Wire state={!device.online ? "is-off" : open ? "is-open" : "is-wait"} just={just} />
-      {open && <button type="button" className="btn btn--primary" onClick={() => nav.go(`ws:${device.id}`)}>{t("打开")}</button>}
+      {share.phase === "locked" && <RequestAccess device={device} share={share} />}
+      {open && <button type="button" className="btn btn--primary" onClick={() => nav.go(`ws:${device.id}`)}>{t("打开文件夹")}</button>}
     </div>
   );
 }
@@ -95,12 +99,12 @@ function OwnCard() {
           <strong>{ctx.snapshot?.device_name || t("这台电脑")}</strong>
           <span>
             {failed ? t("无法读取共享状态") : unavailable ? t("共享没有启动") : shared
-              ? t("别的电脑能打开「{name}」", { name: shared })
+              ? t("已授权 {n} 台设备", { n: host?.grants.length ?? 0 })
               : host?.enabled ? t("还没选要共享的文件夹") : t("还没打开共享")}
           </span>
         </div>
-        <Wire state={shared ? "is-open" : "is-off"} />
-        <button type="button" className="btn" onClick={() => nav.openPrefs("workspace")}>{t(shared || unavailable || failed ? "更改" : "去打开")}</button>
+        <Wire state={shared && host?.grants.length ? "is-open" : "is-off"} />
+        <button type="button" className="btn" onClick={() => nav.openPrefs("workspace")}>{t("设置本机共享")}</button>
       </div>
     </div>
   );

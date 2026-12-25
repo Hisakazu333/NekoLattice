@@ -4,6 +4,9 @@
 use super::*;
 use crate::remote_access::{RemoteAccessHostStatus, RemoteFileSystem};
 use nekolattice_core::RemoteAccessHostConfig;
+use nekolattice_service::workspace::{sandbox, Decision};
+use nekolattice_storage::workspace::journal::Audit;
+static UPDATE: Mutex<()> = Mutex::new(());
 
 #[tauri::command(async)]
 pub fn get_remote_access_host_status(
@@ -40,7 +43,9 @@ pub fn select_remote_access_shared_root(
     .next() else {
         return current_remote_access_host_status(&state);
     };
-    let shared_root = RemoteFileSystem::open(&picked)?.root_path();
+    let candidate = RemoteFileSystem::open(&picked)?;
+    candidate.check_private_dir(&crate::device_identity::app_config_dir()?)?;
+    let shared_root = candidate.root_path();
     update_remote_access_config(&state, |config| {
         replace_root(config, current.as_deref(), Some(shared_root))
     })
@@ -79,6 +84,9 @@ pub fn set_remote_access_terminal_enabled(
     enabled: bool,
     expected_root: Option<String>,
 ) -> Result<RemoteAccessHostStatus, String> {
+    if enabled && !sandbox::available() {
+        return Err(sandbox::UNAVAILABLE.into());
+    }
     update_remote_access_config(&state, |config| {
         if enabled {
             let status = state.remote_access_host.status(config);
@@ -132,7 +140,6 @@ fn update_remote_access_config(
 ) -> Result<RemoteAccessHostStatus, String> {
     // Persist and apply one edit before the next one can change its runtime state.
     // The native picker completes before acquiring this guard.
-    static UPDATE: Mutex<()> = Mutex::new(());
     let _update = UPDATE.lock().map_err(|error| error.to_string())?;
     {
         let mut config = state.config.lock().map_err(|error| error.to_string())?;
@@ -144,6 +151,73 @@ fn update_remote_access_config(
         }
     }
     Ok(apply_remote_access_host_config(state))
+}
+
+#[tauri::command(async)]
+pub fn remote_access_manage(
+    state: State<'_, AppState>,
+    decision: Decision,
+    title: Option<String>,
+) -> Result<RemoteAccessHostStatus, String> {
+    let picked = if matches!(
+        decision,
+        Decision::Grant {
+            pick_subfolder: true,
+            ..
+        }
+    ) {
+        let current = current_remote_access_host_status(&state)?
+            .shared_root
+            .ok_or(STALE_SHARE)?;
+        let Some(path) = choose_paths_from(
+            PathDialogKind::SharedFolder,
+            title.as_deref(),
+            Some(Path::new(&current)),
+        )?
+        .into_iter()
+        .next() else {
+            return current_remote_access_host_status(&state);
+        };
+        Some(path)
+    } else {
+        None
+    };
+    let _update = UPDATE.lock().map_err(|e| e.to_string())?;
+    if matches!(
+        decision,
+        Decision::Grant { .. } | Decision::ApproveTerminal { .. }
+    ) {
+        let host = current_remote_access_host_status(&state)?;
+        if !host.enabled || !host.listening || host.error.is_some() {
+            return Err(STALE_SHARE.into());
+        }
+    }
+    {
+        let records = state.trusted_devices.lock().map_err(|e| e.to_string())?;
+        state
+            .remote_access_host
+            .decide(decision, &records, picked.as_deref().map(Path::new))?;
+    }
+    current_remote_access_host_status(&state)
+}
+
+#[tauri::command(async)]
+pub fn remote_access_audit(state: State<'_, AppState>) -> Result<Vec<Audit>, String> {
+    state.remote_access_host.audit()
+}
+
+#[derive(serde::Serialize)]
+pub struct IsolationStatus {
+    available: bool,
+    image: &'static str,
+}
+
+#[tauri::command(async)]
+pub fn remote_access_isolation() -> IsolationStatus {
+    IsolationStatus {
+        available: sandbox::available(),
+        image: sandbox::IMAGE,
+    }
 }
 
 #[cfg(test)]

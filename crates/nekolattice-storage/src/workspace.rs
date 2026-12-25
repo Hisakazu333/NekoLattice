@@ -1,18 +1,27 @@
-use nekolattice_storage::exclusive;
+//! Target-owned directory boundary. Callers supply only relative wire paths.
+use crate::exclusive;
 use std::fs;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Component, Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
-use super::types::{DirectoryEntry, DirectoryEntryKind, MAX_FILE_CHUNK_BYTES, MAX_FILE_READ_BYTES};
+use nekolattice_protocol::workspace::{
+    DirectoryEntry, DirectoryEntryKind, MAX_FILE_CHUNK_BYTES, MAX_FILE_READ_BYTES,
+};
 
 mod atomic_write;
+pub mod journal;
+mod versioned;
+pub use versioned::{content_version, CONFLICT};
+mod root;
+pub use root::{PayloadId, RootId};
 
 const MAX_DIRECTORY_ENTRIES: usize = 4_000;
 
 #[derive(Debug, Clone)]
 pub struct RemoteFileSystem {
     root: PathBuf,
+    id: RootId,
 }
 
 impl RemoteFileSystem {
@@ -25,7 +34,8 @@ impl RemoteFileSystem {
         if !root.is_dir() {
             return Err("远程工作目录必须是文件夹".to_string());
         }
-        Ok(Self { root })
+        let id = RootId::read(&root)?;
+        Ok(Self { root, id })
     }
 
     pub fn root_label(&self) -> String {
@@ -123,6 +133,7 @@ impl RemoteFileSystem {
             return Err("目标路径不是普通文件".to_string());
         }
         let mut file = exclusive::regular_reader(&path).map_err(display_io_error)?;
+        root::single_link(&file)?;
         let metadata = file.metadata().map_err(display_io_error)?;
         if offset > metadata.len() {
             return Err("读取位置超过文件大小".to_string());
@@ -159,15 +170,26 @@ impl RemoteFileSystem {
         }
         // 只对尚未发布的上传分块做顺序追加。普通编辑始终保留原子替换语义。
         #[cfg(unix)]
-        if !truncate
-            && offset > 0
-            && offset == current_length
-            && super::file_copy::is_upload_payload(relative_path)
-        {
+        if !truncate && offset > 0 && offset == current_length && is_upload_payload(relative_path) {
             return exclusive::append_private_chunk(&path, offset, bytes).map_err(display_io_error);
         }
         // 不在原文件上截断再写：先写临时文件再整个替换，目标电脑上读这个文件的程序不会看到半截内容
         atomic_write::write_file_atomically(&path, offset, truncate, bytes)
+    }
+
+    pub fn create_payload(&self, relative: &str, bytes: &[u8]) -> Result<(), String> {
+        use std::io::Write;
+        if !is_upload_payload(relative) || bytes.len() > MAX_FILE_CHUNK_BYTES as usize {
+            return Err("远程路径包含不安全的路径段".into());
+        }
+        let path = self.resolve_new_path(relative)?;
+        let mut file = exclusive::create_private(&path).map_err(display_io_error)?;
+        if let Err(e) = file.write_all(bytes).and_then(|_| file.sync_all()) {
+            drop(file);
+            let _ = fs::remove_file(path);
+            return Err(display_io_error(e));
+        }
+        Ok(())
     }
 
     pub fn create_directory(&self, relative_path: &str) -> Result<(), String> {
@@ -207,6 +229,7 @@ impl RemoteFileSystem {
     }
 
     fn resolve_existing(&self, relative_path: &str) -> Result<PathBuf, String> {
+        self.validate()?;
         let relative = relative_path_to_path(relative_path)?;
         let candidate = self.root.join(&relative);
         let mut current = self.root.clone();
@@ -236,6 +259,7 @@ impl RemoteFileSystem {
         if relative_path.trim().is_empty() || relative_path == "." {
             return Err("目标路径不能为空".to_string());
         }
+        self.validate()?;
         let relative = relative_path_to_path(relative_path)?;
         let parent = relative
             .parent()
@@ -285,16 +309,30 @@ impl RemoteFileSystem {
     }
 }
 
-pub(super) fn relative_path_to_path(relative_path: &str) -> Result<PathBuf, String> {
+pub fn is_upload_payload(path: &str) -> bool {
+    let Some(folder) = path.strip_suffix("/payload") else {
+        return false;
+    };
+    folder
+        .rsplit('/')
+        .next()
+        .and_then(|s| s.strip_prefix(".nekolattice-upload-"))
+        .is_some_and(|s| s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
+pub fn relative_path_to_path(relative_path: &str) -> Result<PathBuf, String> {
     if relative_path.is_empty() || relative_path == "." {
         return Ok(PathBuf::new());
     }
-    if Path::new(relative_path).is_absolute() {
+    if relative_path.len() > 4096 || Path::new(relative_path).is_absolute() {
         return Err("远程路径必须是工作目录内的相对路径".to_string());
     }
     let mut path = PathBuf::new();
     for segment in relative_path.split('/') {
         if segment.is_empty()
+            || segment.chars().any(char::is_control)
+            || segment.ends_with([' ', '.'])
+            || (cfg!(windows) && is_windows_device(segment))
             || segment == "."
             || segment == ".."
             || segment.contains('\\')
@@ -312,6 +350,22 @@ pub(super) fn relative_path_to_path(relative_path: &str) -> Result<PathBuf, Stri
     Ok(path)
 }
 
+fn is_windows_device(segment: &str) -> bool {
+    let stem = segment
+        .split('.')
+        .next()
+        .unwrap_or_default()
+        .trim_end()
+        .to_ascii_uppercase();
+    matches!(
+        stem.as_str(),
+        "CON" | "NUL" | "PRN" | "AUX" | "CONIN$" | "CONOUT$"
+    ) || ["COM", "LPT"].iter().any(|prefix| {
+        stem.strip_prefix(prefix)
+            .is_some_and(|s| s.chars().count() == 1 && "0123456789¹²³".contains(s))
+    })
+}
+
 fn path_to_wire(path: &Path) -> String {
     path.components()
         .filter_map(|component| match component {
@@ -327,5 +381,4 @@ fn display_io_error(error: std::io::Error) -> String {
 }
 
 #[cfg(test)]
-#[path = "filesystem/tests.rs"]
 mod tests;

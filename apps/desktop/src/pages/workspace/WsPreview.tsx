@@ -47,14 +47,14 @@ export function WsPreview({ ws, deviceName, rootLabel, t }: Props) {
           className="input"
           style={EDITOR}
           value={ws.draft}
-          readOnly={!ws.online || !!ws.confirm || (ws.busy && !ws.saving)}
+          readOnly={!ws.online || !ws.writable || !!ws.confirm || (ws.busy && !ws.saving)}
           spellCheck={false}
           aria-label={t("编辑「{name}」", { name: sel.name })}
           onChange={(event) => ws.setDraft(event.target.value)}
           onKeyDown={(event) => {
             if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
               event.preventDefault();
-              if (!ws.busy && !ws.confirm && !event.nativeEvent.isComposing) void ws.save();
+              if (ws.writable && !ws.busy && !ws.confirm && !event.nativeEvent.isComposing) void ws.save();
             }
           }}
         />
@@ -73,13 +73,13 @@ export function WsPreview({ ws, deviceName, rootLabel, t }: Props) {
       {ws.saveError && (
         <p className="note note--warn" role="alert"><b>{t("没能保存")}</b>{" · "}{t(ws.saveError)}{" · "}{t("修改还在，可以再保存一次")}</p>
       )}
-      <dl className="kv">
+      {!ws.revoked && <><dl className="kv">
         <dt>{t("位置")}</dt><dd>{where}</dd>
         <dt>{t("修改")}</dt><dd>{stamp(sel.modified_at_ms, t)}</dd>
-        <dt>{t("权限")}</dt><dd>{t(ws.online ? "可读写" : "只读")}</dd>
+        <dt>{t("权限")}</dt><dd>{t(ws.level)}</dd>
       </dl>
       <div className="pv-actions">
-        {ws.file && (
+        {ws.file && ws.writable && (
           <button type="button" className="btn btn--primary" disabled={!ws.dirty || ws.busy || !ws.online || !!ws.confirm} onClick={() => void ws.save()}>
             {ws.saving ? t("正在保存…") : ws.saveError ? t("再保存一次") : t("保存")}
           </button>
@@ -89,11 +89,11 @@ export function WsPreview({ ws, deviceName, rootLabel, t }: Props) {
           onClick={() => void ws.copy(sel)}>
           <Ic name="down" />{t("下载到这台电脑")}
         </button>
-        <div className="pv-row">
-          <button type="button" className="btn" disabled={ws.busy || !ws.online || ws.missing || !!ws.confirm} onClick={() => ws.beginRename(sel)}>{t("重命名")}</button>
-          <button type="button" className="btn btn--danger" disabled={ws.busy || !ws.online || ws.missing || !!ws.confirm} onClick={() => ws.askDelete(sel)}>{t("删除…")}</button>
-        </div>
-      </div>
+        {ws.writable && <div className="pv-row">
+          <button type="button" className="btn" disabled={ws.busy || !ws.writable || ws.missing || !!ws.confirm} onClick={() => ws.beginRename(sel)}>{t("重命名")}</button>
+          {ws.deletable && <button type="button" className="btn btn--danger" disabled={ws.busy || ws.missing || !!ws.confirm} onClick={() => ws.askDelete(sel)}>{t("删除…")}</button>}
+        </div>}
+      </div></>}
     </aside>
   );
 }
@@ -115,7 +115,7 @@ function ConfirmBlock({ ws, deviceName, t }: Props) {
         </details>
         <button type="button" className="btn" autoFocus onClick={ws.cancelConfirm}>{t("继续编辑")}</button>
         <button type="button" className="btn btn--danger" onClick={ws.useRemoteCopy}>{t("放弃修改，采用对方版本")}</button>
-        <button type="button" className="btn btn--danger" disabled={!ws.online || ws.busy} onClick={ws.acceptConfirm}>{t("覆盖对方版本")}</button>
+        <button type="button" className="btn btn--danger" disabled={!ws.writable || ws.busy} onClick={ws.acceptConfirm}>{t("覆盖对方版本")}</button>
       </div>
     );
   }
@@ -153,7 +153,7 @@ function ConfirmBlock({ ws, deviceName, t }: Props) {
         <button
           type="button"
           className={isDelete ? "btn btn--danger-solid" : "btn btn--danger"}
-          disabled={ws.busy || (isDelete && !ws.online)}
+          disabled={ws.busy || (isDelete && !ws.deletable)}
           onClick={ws.acceptConfirm}
         >
           {isDelete ? t("删除") : t("放弃修改")}

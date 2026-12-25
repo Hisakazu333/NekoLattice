@@ -4,7 +4,17 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[features]
+remote-workspace = ["dep:bollard", "dep:futures-util", "dep:tokio", "dep:getrandom", "dep:hex", "dep:serde", "dep:sha2"]
+
 [dependencies]
+bollard = { version = "0.22", default-features = false, features = ["pipe"], optional = true }
+futures-util = { version = "0.3", optional = true }
+tokio = { version = "1", features = ["rt", "time", "sync", "io-util", "macros"], optional = true }
+getrandom = { version = "0.3", optional = true }
+hex = { version = "0.4", optional = true }
+serde = { version = "1", features = ["derive"], optional = true }
+sha2 = { version = "0.10", optional = true }
 nekolattice-core = { path = "../nekolattice-core" }
 nekolattice-network = { path = "../nekolattice-network" }
 nekolattice-storage = { path = "../nekolattice-storage" }

@@ -1,7 +1,4 @@
-/* 设置 · 远程工作区：照原型 PANE_BODY.workspace。
-   共享开关、共享文件夹、远程终端走宿主 remote_access 命令（shell/hostShare.ts，和「这台电脑」磁贴读同一份）。
-   宿主现在只有一个共享文件夹、对所有可信设备一视同仁，脚注照实写清楚别的设备能做什么；
-   按设备授权、访问申请这些还没有的不放进来（见 #297）。AI 与应用在侧栏「接入」页管理。 */
+/* 只在被控端选择文件夹、批准设备权限和逐次批准隔离终端。 */
 import { useEffect, useState } from "react";
 import { useAppContext } from "../context/AppContext";
 import { errorMessage } from "../context/helpers";
@@ -9,7 +6,10 @@ import { useNav } from "../shell/nav";
 import { availableFolder, refreshHostShare, runHostShare, useHostShare, type HostShareCommand } from "../shell/hostShare";
 import { FolderTile } from "../ui/icons";
 import { Group, Row, Switch } from "../ui/lattice";
-import { ConfirmRow } from "./parts";
+import { ConfirmRow, useCopy } from "./parts";
+import { WorkspaceGrants, WorkspaceRequests } from "./WorkspaceGrants";
+import { WorkspaceAudit } from "./WorkspaceAudit";
+import { invokeCommand } from "../tauri";
 
 export function WorkspacePane() {
   const ctx = useAppContext();
@@ -24,13 +24,18 @@ export function WorkspacePane() {
     if (!shared || confirmRoot !== host?.shared_root || host?.terminal_enabled) setConfirmRoot(null);
   }, [shared, confirmRoot, host?.shared_root, host?.terminal_enabled]);
 
+  const [engine, setEngine] = useState<{ available: boolean; image: string } | null>(null);
+  const [probe, refresh] = useState(0);
+  const copy = useCopy();
   useEffect(() => {
-    if (!host?.terminal_enabled) return;
-    const timer = window.setInterval(() => {
-      if (!document.hidden) void refreshHostShare();
-    }, 5000);
-    return () => window.clearInterval(timer);
-  }, [host?.terminal_enabled]);
+    if (!confirmTerminal) { setEngine(null); return; }
+    let current = true;
+    setEngine(null);
+    invokeCommand<{ available: boolean; image: string }>("remote_access_isolation")
+      .then(result => { if (current) setEngine(result); })
+      .catch(() => { if (current) setEngine({ available: false, image: "" }); });
+    return () => { current = false; };
+  }, [confirmTerminal, probe]);
 
   const run = async (command: HostShareCommand, args: Record<string, unknown> | undefined, done: string | null) => {
     setConfirmRoot(null);
@@ -69,9 +74,10 @@ export function WorkspacePane() {
 
   return (
     <>
-      <Group title={t("共享文件夹")} foot={t("配对本身不会授予远程访问。打开后，所有在线的可信设备都能查看、修改和删除这个文件夹里的文件。")}>
-        <Row title={t("允许别的设备打开共享文件夹")} sub={shared ? t("可信设备现在能打开") : undefined}>
-          <Switch on={on} label={t("允许别的设备打开共享文件夹")} disabled={!host || working} onChange={(next) => void run("set_remote_access_enabled", { enabled: next }, next ? "已打开共享" : "已关闭共享")} />
+      {host && <WorkspaceRequests host={host} busy={working} />}
+      <Group title={t("共享文件夹")} foot={t("配对本身不会授予远程访问。关闭共享或更换文件夹会撤销全部授权。")}>
+        <Row title={t("允许访问申请")} sub={shared ? t("已授权 {n} 台设备", { n: host?.grants.length ?? 0 }) : undefined}>
+          <Switch on={on} label={t("允许访问申请")} disabled={!host || working} onChange={(next) => void run("set_remote_access_enabled", { enabled: next }, next ? "已打开共享" : "已关闭共享")} />
         </Row>
         {on && (host?.shared_root
           ? (
@@ -93,22 +99,35 @@ export function WorkspacePane() {
           ))}
         {unavailable && <Row title={t("共享没有启动")} sub={host?.error ? t(host.error) : undefined} />}
       </Group>
-      <Group title={t("远程终端")}>
-        <Row title={t("远程终端")} sub={shared ? t("以你的身份执行命令，不受文件夹限制") : t("先打开共享文件夹")}>
-          <Switch on={host?.terminal_enabled ?? false} label={t("远程终端")} disabled={!on || (!shared && !host?.terminal_enabled) || working || confirmTerminal} onChange={toggleTerminal} />
+      {host && shared && <WorkspaceGrants host={host} busy={working} />}
+      <Group title={t("隔离终端")}>
+        <Row title={t("允许终端申请")} sub={shared ? t("每次都需要你确认。仅在独立容器中运行。") : t("先打开共享文件夹")}>
+          <Switch on={host?.terminal_enabled ?? false} label={t("允许终端申请")} disabled={!on || (!shared && !host?.terminal_enabled) || working || confirmTerminal} onChange={toggleTerminal} />
         </Row>
-        {confirmTerminal && (
+        {confirmTerminal && !engine && <Row title={t("正在检查隔离环境…")} />}
+        {confirmTerminal && engine && !engine.available && <div className="row stack">
+          <div className="row-main"><strong>{t("隔离终端不可用，请检查本机 Docker 和指定镜像")}</strong>
+            {engine.image && <span className="mono grant-pin">{engine.image}</span>}
+          </div>
+          <div className="confirm-actions">
+            <button className="btn" onClick={() => setConfirmRoot(null)}>{t("取消")}</button>
+            {engine.image && <button className="btn" onClick={() => copy("docker pull " + engine.image, "已复制")}>{t("复制安装命令")}</button>}
+            <button className="btn" onClick={() => refresh(p => p + 1)}>{t("重试")}</button>
+          </div>
+        </div>}
+        {confirmTerminal && engine?.available && (
           <ConfirmRow
-            title={t("确定开放远程终端？")}
-            sub={t("可信设备能以你的身份执行任意命令，不受共享文件夹限制")}
-            yes={t("开放终端")}
+            title={t("允许已授权设备申请终端？")}
+            sub={t("独立容器，无外网、无本机文件。空闲 5 分钟或满 30 分钟断开。")}
+            yes={t("允许申请")}
             busy={working}
             onNo={() => setConfirmRoot(null)}
-            onYes={() => void run("set_remote_access_terminal_enabled", { enabled: true, expectedRoot: confirmRoot }, "已开放远程终端")}
+            onYes={() => void run("set_remote_access_terminal_enabled", { enabled: true, expectedRoot: confirmRoot }, "已允许终端申请")}
           />
         )}
         {host?.active_terminals ? <Row title={t("{n} 个远程终端开着", { n: host.active_terminals })} sub={t("关掉远程终端会立刻断开它们")} /> : null}
       </Group>
+      {host && <WorkspaceAudit count={host.audit_count} busy={working} />}
     </>
   );
 }

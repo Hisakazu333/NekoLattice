@@ -1,6 +1,7 @@
 /* 别的设备共享给你的文件夹。在线的可信设备隔一会儿问一遍：对方后来才打开共享、换了文件夹或者关掉，
    侧栏都会自己跟上；窗口回到前面、打开远程工作区总览或设备页时马上再问。窗口藏着时不问。 */
 import { useEffect, useSyncExternalStore } from "react";
+import type { WorkspaceReply } from "../pages/workspace/types";
 import { invokeCommand, isTauriRuntime } from "../tauri";
 import { createShareStore, type ShareState } from "./shareProbe";
 
@@ -9,10 +10,6 @@ export interface RemoteShare {
   rootLabel: string;
 }
 
-interface RemoteWorkspaceInfo {
-  root_label: string;
-  current_path: string;
-}
 
 /** 平时 15 秒问一遍；停在总览页等对方打开时 4 秒 */
 const CALM_MS = 15_000;
@@ -21,8 +18,9 @@ const EAGER_MS = 4_000;
 const ASKING: ShareState = { phase: "loading" };
 const AWAY: ShareState = { phase: "none", gap: "other", reason: "" };
 
-const store = createShareStore(async (deviceId) =>
-  (await invokeCommand<RemoteWorkspaceInfo>("remote_access_get_workspace", { deviceId })).root_label);
+const store = createShareStore(deviceId => invokeCommand<WorkspaceReply>("remote_access_get_workspace", { deviceId }));
+
+export const refreshDeviceShare = (id: string) => store.probe(id, true);
 
 /** 整个窗口只在 Shell 里挂一次：负责定时去问，返回已经开放的那些 */
 export function useRemoteShares(onlineIds: string[], eager: boolean): RemoteShare[] {

@@ -9,6 +9,8 @@ interface Options {
   deviceId: string;
   deviceName: string;
   fingerprint: string;
+  grantId?: string;
+  writable: boolean;
   rootLabel: string;
   dir: RemoteDirectory | null;
   dirtyPath: string | null;
@@ -52,13 +54,13 @@ export function useWorkspaceCopy(opts: Options) {
     if (id) void stop(id).catch(() => undefined);
   }, [deviceId]);
 
-  const copyDisabled = !online || !dir || !rootLabel || !fingerprint || blocked || !!copying;
+  const copyDisabled = !opts.grantId || !online || !dir || !rootLabel || !fingerprint || blocked || !!copying;
   const downloadAllowed = (entry: RemoteEntry) =>
     !copyDisabled && !!dir && canDownload(dir.entries, entry, dirtyPath);
 
   const copy = async (entry?: RemoteEntry) => {
     if (!dir || copyDisabled || writing.current || mutating.current || active.current) return;
-    if (entry && !downloadAllowed(entry)) return;
+    if (entry ? !downloadAllowed(entry) : !opts.writable) return;
     const id = crypto.randomUUID();
     active.current = id;
     mutating.current = true;
@@ -77,7 +79,7 @@ export function useWorkspaceCopy(opts: Options) {
     timer = window.setTimeout(poll, 120);
     try {
       const name = await invokeCommand<string | null>("remote_access_copy_file", {
-        request: { id, device_id: deviceId, fingerprint, root_label: rootLabel, title, action: copyAction(dir.path, entry) }
+        request: { id, device_id: deviceId, grant_id: opts.grantId, fingerprint, root_label: rootLabel, title, action: copyAction(dir.path, entry) }
       });
       if (!name || id !== active.current) return;
       toast(tRef.current(entry ? "已下载「{name}」" : "已上传「{name}」", { name }));

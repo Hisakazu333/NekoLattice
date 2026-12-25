@@ -51,19 +51,19 @@ export function WsTools({ ws, rootLabel, t }: { ws: Workspace; rootLabel: string
         {ws.dir && <span className="crumb-count">{t("{n} 项", { n: ws.entries.length })}</span>}
         {ws.dir && ws.listing && <Spinner />}
       </nav>
-      <div className="ws-tools-r">
+      {ws.writable && <div className="ws-tools-r">
         <button
           type="button"
           className="btn btn--icon"
           aria-label={t("新建文件夹")}
           title={t("新建文件夹")}
-          disabled={!ws.dir || ws.busy || !ws.online || !!ws.edit || !!ws.confirm}
+          disabled={!ws.dir || ws.busy || !ws.online || !ws.writable || !!ws.edit || !!ws.confirm}
           onClick={ws.beginCreate}
         >
           <Ic name="plus" />
         </button>
-        <button type="button" className="btn" disabled={ws.copyDisabled} onClick={() => void ws.copy()}><Ic name="up" />{t("上传…")}</button>
-      </div>
+        <button type="button" className="btn" disabled={ws.copyDisabled || !ws.writable} onClick={() => void ws.copy()}><Ic name="up" />{t("上传…")}</button>
+      </div>}
     </div>
   );
 }

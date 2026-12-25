@@ -1,13 +1,10 @@
-/* 远程工作区的纯函数：路径、排序、种类、时间、终端文本整理。从旧的 remoteWorkspaceUtils.ts 挑出要用的搬过来。 */
+/* 远程工作区的纯函数：路径、排序、种类、时间。从旧的 remoteWorkspaceUtils.ts 挑出要用的搬过来。 */
 import { extOf } from "../../ui/icons";
 import { startOfToday } from "../../shell/model";
-import type { RemoteEntry, TermLine, Translate } from "./types";
+import type { RemoteEntry, Translate } from "./types";
 
 /** 对方 read_file 一次最多给 256 KiB，超过的文件不去读 */
 export const MAX_TEXT_BYTES = 256 * 1024;
-
-/** 对方 runtime.rs 的 TERMINAL_DISABLED_MESSAGE：对方没有允许远程终端 */
-export const TERMINAL_DISABLED = "目标电脑未允许远程终端";
 
 export function errText(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause);
@@ -87,51 +84,4 @@ export function stamp(ms: number | null, t: Translate, now = Date.now()): string
   if (ms >= today - 6 * 86400000) return `${t(WEEK[d.getDay()])} ${time}`;
   if (d.getFullYear() === new Date(now).getFullYear()) return t("{m}月{d}日", { m: d.getMonth() + 1, d: d.getDate() });
   return t("{y}年{m}月{d}日", { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() });
-}
-
-/** shell 程序名：/bin/zsh → zsh，powershell.exe → powershell */
-export function shellName(label: string | undefined): string {
-  if (!label) return "shell";
-  const base = label.split(/[\\/]/).pop() ?? label;
-  return base.replace(/\.exe$/i, "") || "shell";
-}
-
-/** 命令前面的提示符：zsh 用 %，PowerShell 用 PS 目录>，其余用 $ */
-export function promptFor(label: string | undefined, root: string): string {
-  const name = shellName(label).toLowerCase();
-  if (name.includes("powershell") || name === "pwsh") return `PS ${root}>`;
-  return `${root} ${name === "zsh" || name === "shell" ? "%" : "$"}`;
-}
-
-/** 终端按纯文本显示：去掉颜色等控制序列和回车 */
-export function cleanOutput(text: string): string {
-  return text
-    .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, "")
-    .replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, "")
-    .replace(/\x1b[@-_]/g, "")
-    .replace(/\r\n/g, "\n")
-    .replace(/\r/g, "");
-}
-
-/** 终端最多留这么多字，再多就从最早的行开始丢 */
-const MAX_TERM_CHARS = 60000;
-
-/** 加一段终端文本：连续的输出并成一段，超长时丢掉最早的 */
-export function appendLine(lines: TermLine[], next: TermLine): TermLine[] {
-  const last = lines[lines.length - 1];
-  const merged = next.t === "out" && last?.t === "out"
-    ? [...lines.slice(0, -1), { ...last, s: last.s + next.s }]
-    : [...lines, next];
-  let total = merged.reduce((sum, line) => sum + line.s.length, 0);
-  let start = 0;
-  while (total > MAX_TERM_CHARS && start < merged.length - 1) {
-    total -= merged[start].s.length;
-    start += 1;
-  }
-  const kept = merged.slice(start);
-  if (total > MAX_TERM_CHARS) {
-    const only = kept[0];
-    return [{ ...only, s: only.s.slice(-MAX_TERM_CHARS) }];
-  }
-  return kept;
 }

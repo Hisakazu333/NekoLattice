@@ -4,10 +4,14 @@
 /** 打不开的原因：对方说没打开 / 对方说没选文件夹 / 连不上（没打开或被防火墙挡住，这边分不出）/ 其他 */
 export type ShareGap = "off" | "folder" | "unreachable" | "other";
 
+import type { WorkspaceReply } from "../pages/workspace/types";
+import type { AccessLevel, RequestReceipt } from "./workspaceAccess";
+
 export type ShareState =
   | { phase: "loading" }
   | { phase: "none"; gap: ShareGap; reason: string }
-  | { phase: "open"; label: string };
+  | { phase: "locked"; pending: RequestReceipt | null; retryAt: number }
+  | { phase: "open"; label: string; level: AccessLevel; grantId: string; terminal: boolean };
 
 export type ShareMap = Readonly<Record<string, ShareState>>;
 
@@ -21,10 +25,10 @@ export function gapOf(reason: string): ShareGap {
 
 const same = (a: ShareState | undefined, b: ShareState) => JSON.stringify(a) === JSON.stringify(b);
 
-export function createShareStore(ask: (deviceId: string) => Promise<string>) {
+export function createShareStore(ask: (deviceId: string) => Promise<WorkspaceReply>) {
   let states: ShareMap = {};
   const misses = new Map<string, number>();
-  const asking = new Set<string>();
+  const asking = new Map<string, symbol>();
   const listeners = new Set<() => void>();
 
   const commit = (next: ShareMap) => {
@@ -39,21 +43,29 @@ export function createShareStore(ask: (deviceId: string) => Promise<string>) {
   const setOnline = (ids: readonly string[]) => {
     const known = Object.keys(states);
     if (known.length === ids.length && ids.every((id) => id in states)) return;
-    known.filter((id) => !ids.includes(id)).forEach((id) => misses.delete(id));
+    known.filter((id) => !ids.includes(id)).forEach((id) => { misses.delete(id); asking.delete(id); });
     commit(Object.fromEntries(ids.map((id) => [id, states[id] ?? { phase: "loading" }])));
   };
 
   /** 问一台；同一台上一次还没回来就不重复问，回来时它已经下线就不记 */
-  const probe = async (id: string) => {
-    if (!(id in states) || asking.has(id)) return;
-    asking.add(id);
+  const probe = async (id: string, force = false) => {
+    if (!Object.hasOwn(states, id) || (!force && asking.has(id))) return;
+    const token = Symbol();
+    asking.set(id, token);
     try {
       const label = await ask(id);
-      if (!(id in states)) return;
+      if (asking.get(id) !== token) return;
       misses.delete(id);
-      put(id, label ? { phase: "open", label } : { phase: "none", gap: "folder", reason: "" });
+      if (label.kind === "locked") {
+        put(id, { phase: "locked", pending: label.pending, retryAt: label.retry_after_ms ? Date.now() + label.retry_after_ms : 0 });
+      } else if (label.kind === "granted" && label.grant_id && label.root_label
+        && ["read", "read_write", "read_write_delete"].includes(label.level)) {
+        put(id, { phase: "open", label: label.root_label, level: label.level, grantId: label.grant_id, terminal: label.terminal_enabled === true });
+      } else {
+        put(id, { phase: "none", gap: "other", reason: "请将两台电脑都升级到支持分设备授权的版本" });
+      }
     } catch (cause) {
-      if (!(id in states)) return;
+      if (asking.get(id) !== token) return;
       const reason = cause instanceof Error ? cause.message : String(cause);
       const gap = gapOf(reason);
       const missed = (misses.get(id) ?? 0) + 1;
@@ -63,7 +75,7 @@ export function createShareStore(ask: (deviceId: string) => Promise<string>) {
       if (states[id].phase === "open" && !told && missed < 2) return;
       put(id, { phase: "none", gap, reason });
     } finally {
-      asking.delete(id);
+      if (asking.get(id) === token) asking.delete(id);
     }
   };
 
@@ -75,6 +87,6 @@ export function createShareStore(ask: (deviceId: string) => Promise<string>) {
     },
     setOnline,
     probe,
-    probeAll: async () => { await Promise.all(Object.keys(states).map(probe)); }
+    probeAll: async () => { await Promise.all(Object.keys(states).map(id => probe(id))); }
   };
 }

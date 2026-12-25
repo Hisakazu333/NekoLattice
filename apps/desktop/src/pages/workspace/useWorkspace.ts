@@ -5,6 +5,9 @@
    - 对方离线时编辑器只读、不能保存和改动文件，修改留着，重新上线后列一遍目录就能接着保存；
    - 对方那边把正在改的文件删了或改了名，刷新目录时也保留这份修改（保存会按原路径重新建）。 */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { canDelete, canWrite, levelLabel } from "../../shell/workspaceAccess";
+import { useDeviceShare } from "../../shell/remoteShares";
+import type { WorkspaceReply } from "./types";
 import { checkRemoteCopy } from "./saveCheck";
 import { useWorkspaceCopy } from "./useWorkspaceCopy";
 import { invokeCommand } from "../../tauri";
@@ -28,7 +31,18 @@ interface Options {
 
 const FAIL: ToastOptions = { tone: "error", icon: "alert" };
 
-export function useWorkspace({ deviceId, deviceName, fingerprint, online, t, toast }: Options) {
+export function useWorkspace({ deviceId, deviceName, fingerprint, online: connected, t, toast }: Options) {
+  const share = useDeviceShare(deviceId, connected);
+  const permission = useRef<RemoteWorkspaceInfo | null>(null);
+  const [grant, setGrant] = useState<RemoteWorkspaceInfo | null>(null);
+  const [revokedOnce, latchRevocation] = useState(false);
+  const revoked = revokedOnce || !!grant && (share.phase === "locked"
+    || (share.phase === "open" && share.grantId !== grant.grant_id)
+    || (share.phase === "none" && ["folder", "off"].includes(share.gap)));
+  const unavailable = !!grant && connected && share.phase === "none" && !revoked;
+  const online = connected && !revoked && !unavailable;
+  const writable = online && canWrite(grant?.level);
+  const deletable = online && canDelete(grant?.level);
   const [rootLabel, setRootLabel] = useState("");
   const [fatal, setFatal] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -97,7 +111,7 @@ export function useWorkspace({ deviceId, deviceName, fingerprint, online, t, toa
     }
     setFileLoading(true);
     try {
-      const result = await invokeCommand<RemoteTextFile>("remote_access_read_file", { deviceId, path: entry.path });
+      const result = await invokeCommand<RemoteTextFile>("remote_access_read_file", { deviceId, grantId: permission.current?.grant_id, path: entry.path });
       if (id !== fileReq.current) return;
       putFile(result);
       putDraft(result.content);
@@ -113,7 +127,7 @@ export function useWorkspace({ deviceId, deviceName, fingerprint, online, t, toa
     const id = ++dirReq.current;
     setListing(true);
     try {
-      const result = await invokeCommand<RemoteDirectory>("remote_access_list_directory", { deviceId, path });
+      const result = await invokeCommand<RemoteDirectory>("remote_access_list_directory", { deviceId, grantId: permission.current?.grant_id, path });
       if (id !== dirReq.current) return;
       const changed = result.path !== pathRef.current;
       // Editing may have started after the user requested a different folder.
@@ -152,9 +166,12 @@ export function useWorkspace({ deviceId, deviceName, fingerprint, online, t, toa
     setDir(null);
     setListing(true);
     resetFile();
-    invokeCommand<RemoteWorkspaceInfo>("remote_access_get_workspace", { deviceId })
+    invokeCommand<WorkspaceReply>("remote_access_get_workspace", { deviceId })
       .then((info) => {
         if (!active || !onlineRef.current) return;
+        if (info.kind !== "granted" || !info.grant_id) throw new Error("文件夹授权已失效，请重新申请");
+        permission.current = info;
+        setGrant(info);
         setRootLabel(info.root_label);
         void openDir(info.current_path);
       })
@@ -169,6 +186,20 @@ export function useWorkspace({ deviceId, deviceName, fingerprint, online, t, toa
       fileReq.current += 1;
     };
   }, [attempt, deviceId, openDir, resetFile]);
+
+  // A new grant may point at a different directory with identical filenames.
+  // Discard cached entries and never reconnect the old tab to that new scope.
+  useLayoutEffect(() => {
+    if (!revoked) return;
+    latchRevocation(true);
+    permission.current = null;
+    lastDirectory.current = null;
+    pathRef.current = null;
+    setDir(null);
+    setRootLabel("");
+    setSaveError(null);
+    if (!hasUnsaved()) resetFile();
+  }, [revoked, hasUnsaved, resetFile]);
 
   // 对方重新上线：把当前目录再列一遍，选中的文件和没保存的修改都留着
   useLayoutEffect(() => {
@@ -232,7 +263,7 @@ export function useWorkspace({ deviceId, deviceName, fingerprint, online, t, toa
     const current = fileRef.current;
     const content = draftRef.current;
     if (!current || content === current.content || !onlineRef.current) return;
-    if (writing.current || mutating.current) return;
+    if (!canWrite(permission.current?.level) || writing.current || mutating.current) return;
     if (new TextEncoder().encode(content).byteLength > MAX_TEXT_BYTES) {
       setSaveError("单个文本文件编辑上限为 256 KiB");
       return;
@@ -246,10 +277,10 @@ export function useWorkspace({ deviceId, deviceName, fingerprint, online, t, toa
       const wasMissing = !!directory && !directory.truncated && !directory.entries.some(entry => entry.path === current.path);
       const conflict = await checkRemoteCopy(
         current, wasMissing,
-        () => invokeCommand<RemoteDirectory>("remote_access_list_directory", { deviceId, path: pathRef.current }),
+        () => invokeCommand<RemoteDirectory>("remote_access_list_directory", { deviceId, grantId: permission.current?.grant_id, path: pathRef.current }),
         () => {
           if (id !== fileReq.current || !onlineRef.current) throw new Error("离线");
-          return invokeCommand<RemoteTextFile>("remote_access_read_file", { deviceId, path: current.path });
+          return invokeCommand<RemoteTextFile>("remote_access_read_file", { deviceId, grantId: permission.current?.grant_id, path: current.path });
         },
         reviewed
       );
@@ -258,14 +289,23 @@ export function useWorkspace({ deviceId, deviceName, fingerprint, online, t, toa
         setConfirm({ kind: "conflict", remote: conflict });
         return;
       }
-      await invokeCommand<void>("remote_access_write_file", { deviceId, path: current.path, content });
+      const version = await invokeCommand<string>("remote_access_write_file", {
+        deviceId, grantId: permission.current?.grant_id, path: current.path, content,
+        expectedSha256: wasMissing && !reviewed ? null : (reviewed ?? current).version
+      });
       if (id !== fileReq.current) return;
       const latest = fileRef.current ?? current;
-      putFile({ ...latest, content, size: new TextEncoder().encode(content).byteLength });
+      putFile({ ...latest, content, version, size: new TextEncoder().encode(content).byteLength });
       toast(tRef.current("已保存到 {name}", { name: deviceName }));
       if (pathRef.current !== null) void openDir(pathRef.current);
     } catch (cause) {
       // 不刷新编辑器：修改原样留着，失败原因留在保存按钮上方，可以再保存一次
+      if (id === fileReq.current && errText(cause) === "文件已在对方电脑上更改，请核对后再保存") {
+        const remote = await invokeCommand<RemoteTextFile>("remote_access_read_file", {
+          deviceId, grantId: permission.current?.grant_id, path: current.path
+        }).catch(() => null);
+        if (remote && id === fileReq.current) { setConfirm({ kind: "conflict", remote }); return; }
+      }
       if (id === fileReq.current) setSaveError(errText(cause));
     } finally {
       writing.current = false;
@@ -276,7 +316,7 @@ export function useWorkspace({ deviceId, deviceName, fingerprint, online, t, toa
   /** 改动对方文件的操作：成功后提示并刷新当前目录，失败就提示原因 */
   const mutate = useCallback(async (work: () => Promise<void>, done: string, opts?: ToastOptions) => {
     if (!onlineRef.current) return;
-    if (writing.current || mutating.current) return;
+    if (!canWrite(permission.current?.level) || writing.current || mutating.current) return;
     mutating.current = true;
     setBusy(true);
     try {
@@ -299,14 +339,14 @@ export function useWorkspace({ deviceId, deviceName, fingerprint, online, t, toa
     const target = childPath(pathRef.current ?? ".", name);
     if (edit.mode === "create") {
       await mutate(async () => {
-        await invokeCommand<void>("remote_access_create_directory", { deviceId, path: target });
+        await invokeCommand<void>("remote_access_create_directory", { deviceId, grantId: permission.current?.grant_id, path: target });
         setEdit(null);
       }, tRef.current("已在 {device} 上新建文件夹「{name}」", { device: deviceName, name }));
       return;
     }
     const entry = edit.entry;
     await mutate(async () => {
-      await invokeCommand<void>("remote_access_rename", { deviceId, path: entry.path, newPath: target });
+      await invokeCommand<void>("remote_access_rename", { deviceId, grantId: permission.current?.grant_id, path: entry.path, newPath: target });
       setEdit(null);
       // 改的是正在看的文件：跟着换到新路径，没保存的修改留着
       if (selRef.current === entry.path) {
@@ -317,9 +357,10 @@ export function useWorkspace({ deviceId, deviceName, fingerprint, online, t, toa
   }, [busy, deviceId, deviceName, edit, mutate, putFile, putSel, toast]);
 
   const remove = useCallback(async (entry: RemoteEntry) => {
+    if (!canDelete(permission.current?.level)) return;
     setConfirm(null);
     await mutate(async () => {
-      await invokeCommand<void>("remote_access_delete", { deviceId, path: entry.path, recursive: entry.is_directory });
+      await invokeCommand<void>("remote_access_delete", { deviceId, grantId: permission.current?.grant_id, path: entry.path, recursive: entry.is_directory });
       if (entryContainsFile(entry, selRef.current)) resetFile();
     }, tRef.current("已从 {device} 上删除「{name}」", { device: deviceName, name: entry.name }), { icon: "trash" });
   }, [deviceId, deviceName, mutate, resetFile]);
@@ -346,7 +387,7 @@ export function useWorkspace({ deviceId, deviceName, fingerprint, online, t, toa
   }, [confirm, putDraft, putFile]);
 
   const transfer = useWorkspaceCopy({
-    deviceId, deviceName, fingerprint, rootLabel, dir, online, tRef, toast,
+    deviceId, deviceName, fingerprint, grantId: grant?.grant_id, writable, rootLabel, dir, online, tRef, toast,
     mutating, writing, refresh: openDir, blocked: busy || saving || !!edit || !!confirm || listing,
     dirtyPath: file && draft !== file.content ? file.path : null
   });
@@ -359,6 +400,10 @@ export function useWorkspace({ deviceId, deviceName, fingerprint, online, t, toa
     : null);
   return {
     rootLabel,
+    grantId: grant?.grant_id,
+    terminalAllowed: online && (share.phase === "open" ? share.terminal === true : !!grant?.terminal_enabled),
+    writable, deletable, revoked, unavailable,
+    level: revoked ? "未授权" : grant && online ? levelLabel[grant.level] : "只读",
     fatal,
     retry: () => { if (onlineRef.current) setAttempt(n => n + 1); },
     dir,
@@ -367,7 +412,7 @@ export function useWorkspace({ deviceId, deviceName, fingerprint, online, t, toa
     listing,
     online,
     selected,
-    missing,
+    missing: !revoked && missing,
     file,
     draft,
     setDraft: putDraft,
@@ -380,12 +425,12 @@ export function useWorkspace({ deviceId, deviceName, fingerprint, online, t, toa
     ...transfer,
     guardClose,
     edit,
-    beginCreate: () => setEdit({ mode: "create" }),
-    beginRename: (entry: RemoteEntry) => setEdit({ mode: "rename", entry }),
+    beginCreate: () => writable && setEdit({ mode: "create" }),
+    beginRename: (entry: RemoteEntry) => writable && setEdit({ mode: "rename", entry }),
     cancelEdit: () => setEdit(null),
     submitName,
     confirm,
-    askDelete: (entry: RemoteEntry) => setConfirm({ kind: "delete", entry }),
+    askDelete: (entry: RemoteEntry) => deletable && setConfirm({ kind: "delete", entry }),
     cancelConfirm: () => setConfirm(null),
     acceptConfirm,
     useRemoteCopy,

@@ -10,6 +10,8 @@ mod send;
 mod session;
 mod text_snippet;
 mod transfer_plan;
+#[cfg(feature = "remote-workspace")]
+pub mod workspace;
 
 pub use bundle_staging::*;
 use offer_acceptance::*;

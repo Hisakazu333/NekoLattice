@@ -4,7 +4,7 @@
 //! 中途出错时原文件不动，临时文件删掉。
 //! 只改其中一段（`truncate == false`）时，先把原文件整份抄进临时文件再改，同样一次替换。
 
-use nekolattice_storage::exclusive;
+use crate::exclusive;
 use std::fs::{self, File};
 use std::io::{self, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
@@ -15,14 +15,14 @@ use super::display_io_error;
 static NEXT_TEMP: AtomicU64 = AtomicU64::new(1);
 
 /// 写到一半出错时删掉临时文件；`persist` 成功后就不再删。
-struct TempFile {
-    path: PathBuf,
-    file: File,
-    persisted: bool,
+pub(super) struct TempFile {
+    pub(super) path: PathBuf,
+    pub(super) file: File,
+    pub(super) persisted: bool,
 }
 
 impl TempFile {
-    fn create(directory: &Path, target_name: &str) -> Result<Self, String> {
+    pub(super) fn create(directory: &Path, target_name: &str) -> Result<Self, String> {
         for _ in 0..8 {
             let sequence = NEXT_TEMP.fetch_add(1, Ordering::Relaxed);
             let path = directory.join(format!(
@@ -101,7 +101,7 @@ pub(super) fn write_file_atomically(
 }
 
 /// rename 本身要落盘还得刷一下所在文件夹；做不到（比如 Windows 打不开文件夹句柄）也不影响替换的原子性。
-fn sync_directory(directory: &Path) {
+pub(super) fn sync_directory(directory: &Path) {
     #[cfg(unix)]
     if let Ok(handle) = File::open(directory) {
         let _ = handle.sync_all();

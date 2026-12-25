@@ -20,7 +20,7 @@ export function WorkspacePage({ deviceId, rootLabel }: { deviceId: string; rootL
 
   if (entered) {
     const samePeer = device?.trusted && device.trusted.public_key === entered.trusted?.public_key
-      && device.fingerprint === entered.fingerprint;
+      && device.trusted.paired_at_ms === entered.trusted?.paired_at_ms && device.fingerprint === entered.fingerprint;
     const peer = samePeer ? device : { ...entered, online: false, trusted: null, nearby: null };
     return <WorkspaceView device={peer} rootLabel={rootLabel} />;
   }
