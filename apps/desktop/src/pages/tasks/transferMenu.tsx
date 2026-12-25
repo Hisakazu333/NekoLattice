@@ -11,7 +11,7 @@ import { CtxMenu, type CtxItem } from "../device/CtxMenu";
 import { securityText } from "./historySearch";
 import { isOk, isTextSnippet, transferStateText } from "../device/deviceData";
 
-export function SecurityLabel({ transfer }: { transfer: TransferDto }) {
+export function SecurityLabel({ transfer }: { transfer: Pick<TransferDto, "security_mode"> }) {
   const { t } = useAppContext();
   const label = securityText(transfer.security_mode);
   if (!label) return null;

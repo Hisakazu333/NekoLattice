@@ -134,17 +134,20 @@ mod bundles;
 mod devices;
 mod history;
 mod local_bridge;
+mod partials;
 mod project_links;
 mod receive;
 mod remote_access;
 mod remote_access_host;
 mod send;
 mod settings;
+mod workspace_copy;
 
 pub(crate) use bundles::*;
 pub(crate) use devices::*;
 pub(crate) use history::*;
 pub(crate) use local_bridge::*;
+pub(crate) use partials::*;
 pub(crate) use project_links::*;
 pub(crate) use receive::*;
 pub(crate) use remote_access::*;
@@ -152,6 +155,7 @@ pub(crate) use remote_access_host::*;
 pub(crate) use send::*;
 pub(crate) use settings::*;
 pub(crate) use user_decisions::*;
+pub(crate) use workspace_copy::*;
 
 pub(crate) fn status_from_progress_event(
     direction: &str,

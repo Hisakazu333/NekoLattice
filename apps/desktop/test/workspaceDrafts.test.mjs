@@ -31,7 +31,7 @@ test("going offline makes the editor read-only and keeps the draft until it is b
   assert.match(hookSource, /const mutate = useCallback\(async[\s\S]*?if \(!onlineRef\.current\) return;/);
   assert.match(hookSource, /const navigate = useCallback\(\(path: string\) => \{\n\s+if \(!onlineRef\.current\) return;/);
   assert.match(hookSource, /if \(!onlineRef\.current \|\| \(entry\.path === selRef\.current && fileRef\.current\)\) return;/);
-  assert.match(hookSource, /if \(!onlineRef\.current \|\| pathRef\.current === null/);
+  assert.match(hookSource, /if \(!onlineRef\.current \|\| mutating\.current \|\| pathRef\.current === null/);
   // 重新上线把当前目录再列一遍，选中和修改都保留
   assert.match(hookSource, /if \(!online\) \{[\s\S]*?\} else if \(!was\) \{[\s\S]*?if \(pathRef\.current === null\) setAttempt[\s\S]*?else void openDir\(pathRef\.current\);/);
   assert.match(viewSource, /\{name\} 离线了。没保存的修改还在，它重新上线后可以接着保存。/);
@@ -47,7 +47,7 @@ test("refreshing a folder never drops unsaved edits, even if the file is gone on
 test("leaving the workspace with unsaved edits asks first", () => {
   // 导航层：换页面、后退都先过当前页面挂的守卫
   assert.match(navSource, /export type LeaveGuard = \(proceed: \(\) => void\) => boolean;/);
-  assert.match(navSource, /const go = useCallback\(\(target: PageId\) => \{[\s\S]*?leave\(\(\) => \{/);
+  assert.match(navSource, /const go = useCallback\(\(target: PageId, onProceed\?: \(\) => void\) => \{[\s\S]*?leave\(\(\) => \{[\s\S]*?setPage\(dest\);[\s\S]*?onProceed\?\.\(\);/);
   assert.match(navSource, /const back = useCallback\(\(\) => \{[\s\S]*?leave\(\(\) => \{/);
   assert.match(navSource, /const forward = useCallback\(\(\) => \{[\s\S]*?leave\(\(\) => \{/);
   assert.match(navSource, /if \(!guard\) \{ proceed\(\); return; \}/);
@@ -68,8 +68,10 @@ test("closing the window with unsaved edits asks first", () => {
   const capabilities = JSON.parse(read("../src-tauri/capabilities/default.json"));
   // 关闭拦截没被拦下时要 destroy 窗口
   assert.ok(capabilities.permissions.includes("core:window:allow-destroy"));
-  assert.match(viewSource, /win\.onCloseRequested\(\(event\) => \{\n\s+if \(!hasUnsaved\(\)\) return;\n\s+event\.preventDefault\(\);\n\s+guard\(\(\) => \{ void win\.destroy\(\); \}\);/);
+  assert.match(viewSource, /win\.onCloseRequested\(\(event\) => \{\n\s+if \(!guardClose\(\)\) return;\n\s+event\.preventDefault\(\);\n\s+guard\(\(\) => \{ void win\.destroy\(\); \}\);/);
   // 页面卸载时摘掉监听，晚到的注册也会立即摘掉
   assert.match(viewSource, /\.then\(\(stop\) => \{ if \(disposed\) stop\(\); else unlisten = stop; \}\)\.catch\(/);
   assert.match(hookSource, /const hasUnsaved = useCallback\(/);
+  assert.match(hookSource, /const guardClose = useCallback\(\(\) => hasUnsaved\(\) \|\| writing\.current \|\| mutating\.current/);
+  assert.match(hookSource, /if \(writing\.current \|\| mutating\.current\) \{[\s\S]*?return true;/);
 });

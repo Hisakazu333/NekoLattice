@@ -59,6 +59,8 @@ pub(crate) fn bind_available_listener(
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum PathDialogKind {
     Files,
+    WorkspaceFile,
+    WorkspaceDestination,
     Folders,
     /// 收件保存位置
     ReceiveFolder,
@@ -71,6 +73,8 @@ impl PathDialogKind {
     fn prompt(self) -> &'static str {
         match self {
             PathDialogKind::Files => "选择要发送的文件",
+            PathDialogKind::WorkspaceFile => "选择要上传的文件",
+            PathDialogKind::WorkspaceDestination => "选择下载位置",
             PathDialogKind::Folders => "选择要发送的文件夹",
             PathDialogKind::ReceiveFolder => "选择收到的文件存到哪里",
             PathDialogKind::SharedFolder => "选择要共享给可信设备的文件夹",
@@ -95,6 +99,32 @@ pub(crate) fn choose_paths(
     choose_paths_from(kind, title, None)
 }
 
+fn picker_result(kind: PathDialogKind, output: &[u8]) -> Result<Vec<String>, String> {
+    if !matches!(
+        kind,
+        PathDialogKind::WorkspaceFile | PathDialogKind::WorkspaceDestination
+    ) {
+        return Ok(parse_dialog_output(output));
+    }
+    // Treat a single native selection as one path. Never trim user-owned spaces
+    // or turn a newline in a file name into a second path.
+    let invalid = "远程路径包含不安全的路径段";
+    let raw = std::str::from_utf8(output)
+        .map_err(|_| invalid)?
+        .trim_start_matches('\u{feff}');
+    let path = raw
+        .strip_suffix("\r\n")
+        .or_else(|| raw.strip_suffix('\n'))
+        .unwrap_or(raw);
+    if path.is_empty() {
+        return Ok(Vec::new());
+    }
+    if !Path::new(path).is_absolute() || path.chars().any(char::is_control) {
+        return Err(invalid.into());
+    }
+    Ok(vec![path.to_string()])
+}
+
 pub(crate) fn parse_dialog_output(output: &[u8]) -> Vec<String> {
     String::from_utf8_lossy(output)
         .lines()
@@ -113,12 +143,13 @@ const WINDOWS_TITLE_ENV: &str = "NEKOLATTICE_DIALOG_TITLE";
 #[cfg(any(target_os = "windows", test))]
 pub(crate) fn windows_dialog_script(kind: PathDialogKind) -> String {
     // 提示和起始目录走环境变量传进来，里面的引号和空格不用再转义
+    let multiple = matches!(kind, PathDialogKind::Files);
     let picker_script = match kind {
-        PathDialogKind::Files => format!(
+        PathDialogKind::Files | PathDialogKind::WorkspaceFile => format!(
             r#"
 Add-Type -AssemblyName System.Windows.Forms
 $dialog = New-Object System.Windows.Forms.OpenFileDialog
-$dialog.Multiselect = $true
+$dialog.Multiselect = ${multiple}
 $dialog.Title = $env:{WINDOWS_TITLE_ENV}
 if ($env:{WINDOWS_START_ENV}) {{ $dialog.InitialDirectory = $env:{WINDOWS_START_ENV} }}
 if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {{
@@ -127,6 +158,7 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {{
 "#
         ),
         PathDialogKind::Folders
+        | PathDialogKind::WorkspaceDestination
         | PathDialogKind::ReceiveFolder
         | PathDialogKind::SharedFolder
         | PathDialogKind::BundleSourceFolder => format!(
@@ -161,6 +193,10 @@ pub(crate) fn macos_dialog_script(kind: PathDialogKind, has_start: bool) -> Stri
         ""
     };
     let body = match kind {
+        PathDialogKind::WorkspaceFile => format!(
+            r#"set pickedItem to choose file with prompt (item 1 of argv){start}
+return POSIX path of pickedItem"#
+        ),
         PathDialogKind::Files => format!(
             r#"set pickedItems to choose file with prompt (item 1 of argv){start} with multiple selections allowed
 set outputText to ""
@@ -177,7 +213,8 @@ repeat with pickedItem in pickedItems
 end repeat
 return outputText"#
         ),
-        PathDialogKind::ReceiveFolder
+        PathDialogKind::WorkspaceDestination
+        | PathDialogKind::ReceiveFolder
         | PathDialogKind::SharedFolder
         | PathDialogKind::BundleSourceFolder => format!(
             r#"set pickedItem to choose folder with prompt (item 1 of argv){start}
@@ -214,7 +251,7 @@ pub(crate) fn choose_paths_from(
         return Err(format!("系统选择窗口失败：{}", stderr.trim()));
     }
 
-    Ok(parse_dialog_output(&output.stdout))
+    picker_result(kind, &output.stdout)
 }
 
 #[cfg(target_os = "windows")]
@@ -240,7 +277,7 @@ pub(crate) fn choose_paths_from(
         return Err(format!("系统选择窗口失败：{}", stderr.trim()));
     }
 
-    Ok(parse_dialog_output(&output.stdout))
+    picker_result(kind, &output.stdout)
 }
 
 #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
@@ -251,6 +288,7 @@ pub(crate) fn choose_paths_from(
 ) -> Result<Vec<String>, String> {
     let mut args = vec!["--file-selection".to_string()];
     match kind {
+        PathDialogKind::WorkspaceFile => {}
         PathDialogKind::Files => {
             args.push("--multiple".to_string());
             args.push("--separator=\n".to_string());
@@ -260,7 +298,8 @@ pub(crate) fn choose_paths_from(
             args.push("--multiple".to_string());
             args.push("--separator=\n".to_string());
         }
-        PathDialogKind::ReceiveFolder
+        PathDialogKind::WorkspaceDestination
+        | PathDialogKind::ReceiveFolder
         | PathDialogKind::SharedFolder
         | PathDialogKind::BundleSourceFolder => {
             args.push("--directory".to_string());
@@ -281,7 +320,7 @@ pub(crate) fn choose_paths_from(
         return Ok(Vec::new());
     }
 
-    Ok(parse_dialog_output(&output.stdout))
+    picker_result(kind, &output.stdout)
 }
 
 pub(crate) fn open_path_with_system(path: PathBuf) -> Result<(), String> {
@@ -332,6 +371,28 @@ mod tests {
         assert!(script.contains("[Console]::OutputEncoding"));
         assert!(script.contains("UTF8Encoding"));
         assert!(script.contains("$OutputEncoding"));
+    }
+
+    #[test]
+    fn workspace_picker_can_only_pass_one_unchanged_absolute_path() {
+        let kind = PathDialogKind::WorkspaceFile;
+        assert!(windows_dialog_script(kind).contains("$dialog.Multiselect = $false"));
+        assert!(!macos_dialog_script(kind, false).contains("multiple selections"));
+        assert!(
+            macos_dialog_script(PathDialogKind::WorkspaceDestination, false)
+                .contains("choose folder")
+        );
+        assert!(picker_result(kind, b"relative\n").is_err());
+        let absolute = std::env::temp_dir()
+            .join("name with space ")
+            .to_string_lossy()
+            .to_string();
+        assert!(picker_result(kind, format!("{absolute}\n{absolute}\n").as_bytes()).is_err());
+        assert_eq!(
+            picker_result(kind, format!("{absolute}\n").as_bytes()).unwrap(),
+            [absolute]
+        );
+        assert!(picker_result(kind, b"").unwrap().is_empty());
     }
 
     #[test]

@@ -1,5 +1,14 @@
 /* English · 设置页 */
 export const prefs: Record<string, string> = {
+  "带续传后缀的文件": "Files with the resume suffix",
+  "可清理": "Available to clean up",
+  "清理": "Clean up",
+  "清理 {size} 的续传文件？": "Delete {size} of partial files?",
+  "清理后需要从头接收，不能撤销": "Transfers will restart from scratch. This can’t be undone.",
+  "仅清理本机创建且未被修改的断点文件": "Only unchanged partial files created by this app",
+  "启动时检查当前收件目录": "Checks the current receive folder at launch",
+  "自动清理 {days} 天没续传的文件？": "Delete partial files after {days} days of inactivity?",
+  "已清理 {removed} / {total}": "Removed {removed} of {total}",
   "最多保留 {n} 条记录": "Up to {n} entry|Up to {n} entries",
   "不按天清理": "No time limit",
   "30 天": "30 days",
@@ -62,7 +71,7 @@ export const prefs: Record<string, string> = {
   "收到的文件": "Received files",
   "打开所在文件夹": "Open containing folder",
   "续传临时文件": "Resume temp files",
-  "以后": "Later",
+  "7 天": "7 days",
   "占用统计": "Storage used",
   "自动清理续传临时文件": "Clean up resume temp files automatically",
   "{when}在线": "Seen {when}",

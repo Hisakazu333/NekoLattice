@@ -49,6 +49,7 @@ export function Toolbar({ shares, onSend }: { shares: RemoteShare[]; onSend: () 
       access: [t("AI 与应用"), bridge?.active ? t("只接受这台电脑上的应用") : t("没有运行")],
       caps: [t("算力与工具"), t("规划中")],
       pair: [t("配对新设备"), ""],
+      "pair-code": [t("配对新设备"), ""],
       remote: [t("远程工作区"), shares.length ? t("{n} 个能打开", { n: shares.length }) : ""]
     };
     [title, sub] = titles[nav.page.startsWith("history:") ? "history" : nav.page] ?? ["", ""];
@@ -79,12 +80,6 @@ export function useSendAction(openPaletteForSend: () => void) {
     if (nav.page.startsWith("dev:")) {
       const device = buildDevices(ctx.trustedDevices, ctx.nearbyDevices).find((d) => `dev:${d.id}` === nav.page)?.nearby;
       if (device) { void pickAndSend(ctx, device); return; }
-      nav.toast(ctx.t("这台设备不在线，等它上线再发"), { icon: "info" });
-      return;
-    }
-    if (ctx.trustedDevices.length === 0) {
-      nav.toast(ctx.t("先配对一台设备，才能发送"), { icon: "info" });
-      return;
     }
     openPaletteForSend();
   };

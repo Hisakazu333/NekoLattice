@@ -42,12 +42,13 @@ NekoLattice is independent of any model, agent framework or private application 
 | Capability | Current implementation | Status |
 | --- | --- | --- |
 | File and folder transfer | Multiple files, directory manifests, drag and drop, acceptance, SHA-256 | Implemented |
-| Quick text transfer | Send text; optional clipboard copy on receipt | Implemented |
+| Quick text transfer | Multiline text, optional auto-copy and manual copy from history for received UTF-8 `.txt` files up to 2 MiB | Implemented |
 | Nearby discovery | mDNS / DNS-SD; connection code or IP:port fallback | Implemented |
 | Cross-network transport | iroh / QUIC NAT traversal; optional n0 public relay | Cross-network receiving implemented |
 | Trusted device network | Persistent identity, pairing, pinned public key, trusted auto-accept | Implemented |
-| Reliable transfers | Persistent send queue, rate limits, cancel, pause/resume, offset resume, retries and history | Implemented |
-| Remote workspace | Browse, create, edit, rename and delete files; target shell | Experimental, LAN only |
+| Reliable transfers | Persistent queue, rate limits, per-transfer cancellation, pause, resume and connection retry | Implemented |
+| History and storage | Search, optional 30 or 90 day history expiry, folder usage and reviewed cleanup of interrupted transfers | Implemented |
+| Remote workspace | Browse, upload, download, edit, rename and delete files, plus an optional shell | Experimental, LAN only |
 | NekoLattice Bundle | Package, verify, stage, import and roll back session / skill / workspace / agent profile / config snapshot | Partial |
 | Local Bridge | Local authorization, bundle send/import/rollback, status and event polling | Partial |
 | Headless CLI | Transfer planning, send, receive, text | Implemented |
@@ -143,8 +144,8 @@ Design principles: application-independent messages, replaceable transports, exp
 | Mode | Scope | Notes |
 | --- | --- | --- |
 | LAN TCP | Default | mDNS discovery; code or IP:port fallback |
-| iroh `direct` | Cross-network file transfer | QUIC NAT traversal without public relays; restrictive NAT may fail |
-| iroh `relay` | When direct transfer is restricted | Optional n0 public relay forwards ciphertext; connection metadata is visible to the relay |
+| iroh `direct` | Cross-network file transfer | Current senders disable public relays for direct codes. Strict NAT may prevent a connection. Older senders may still contact n0 and expose IP addresses and timing. |
+| iroh `relay` | When direct transfer is restricted | The optional n0 public relay forwards ciphertext and can see connection metadata, including IP addresses and timing. |
 | iroh `off` | Default setting | Cross-network receiving disabled; LAN unaffected |
 | Self-hosted relay / mobile transport | Planned | Not currently integrated |
 
@@ -204,12 +205,14 @@ User-confirmed, time-limited and revocable authorization is required. Requests s
 
 ### Remote workspace (experimental)
 
-Paired devices can use authenticated encrypted `AgentCommand` / `AgentResult` messages to browse and manipulate remote files or start the target system's default shell.
+Paired devices can use authenticated encrypted `AgentCommand` and `AgentResult` messages to work with files on another computer. The system picker selects one regular file for upload or a destination folder for download. The client reads the file back to verify SHA-256 and refuses to overwrite an existing file. You can cancel a transfer. A disconnect can leave a temporary file on the remote computer.
 
 > [!IMPORTANT]
-> Remote workspace is off by default. The target computer only listens on TCP port 45822 after its user turns it on in Settings, and every file request is refused until that user chooses a shared folder with their own folder picker; pairing alone grants no access, and the controller cannot choose or see other paths. Text editing is limited to 256 KiB. The remote terminal is a separate switch: it runs with the target user's privileges, without per-command approval and without the shared-folder constraint. Turn it on only for fully trusted devices; never expose this port to the public internet.
+> Remote workspace is off by default. The target computer listens on TCP port 45822 only after its user enables sharing. Its user must choose a folder with the system picker. All paired devices then have read, write and delete access to that folder. Controllers only see the folder name. Text editing is limited to 256 KiB. The editor checks for conflicts before saving, but another writer can still change a file between the check and the write.
 >
-> The shell uses stdin/stdout pipes, not a PTY; full-screen programs such as vim and top and terminal resizing are not supported. Remote control over iroh is not integrated. Fine-grained permissions, isolation and operation auditing are prerequisites for formal agent integration.
+> The remote terminal requires separate confirmation. It runs with the target user's privileges and can access files outside the shared folder without per-command approval. Turning sharing off or replacing or removing the folder revokes terminal access. Only enable it for fully trusted devices. Never expose this port to the public internet.
+>
+> The shell uses stdin/stdout pipes. PTY support, terminal resizing, full-screen programs such as vim and top, and remote control over iroh remain unavailable. Fine-grained permissions, isolation and operation auditing are prerequisites for formal agent integration.
 
 ### NekoLattice MCP (planned)
 

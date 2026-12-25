@@ -67,8 +67,7 @@ function UnpairConfirm({ device, onCancel }: { device: DeviceView; onCancel: () 
   const ctx = useAppContext();
   const nav = useNav();
   const { t } = ctx;
-  const host = useHostShare();
-  const shared = Boolean(host?.enabled && host.shared_root_label);
+  const { shared } = useHostShare();
 
   const unpair = async () => {
     if (!device.trusted) return;
@@ -89,8 +88,8 @@ function UnpairConfirm({ device, onCancel }: { device: DeviceView; onCancel: () 
         <strong>{t("解除和 {name} 的配对？", { name: device.name })}</strong>
         <span>
           {shared
-            ? t("之后它发来的文件要重新配对才能收，也打不开你共享的「{name}」了。", { name: host?.shared_root_label ?? "" })
-            : t("之后它发来的文件要重新配对才能收。")}
+            ? t("将取消对「{name}」的访问，来件不再按可信设备处理。", { name: shared })
+            : t("来件不再按可信设备处理，重新配对后才能恢复信任。")}
         </span>
       </div>
       <div className="confirm-actions">
@@ -114,12 +113,11 @@ function RulesCard({ device }: { device: DeviceView }) {
   const ctx = useAppContext();
   const nav = useNav();
   const { t } = ctx;
-  const host = useHostShare();
+  const { host, shared, failed, unavailable } = useHostShare();
   const dir = tildePath(ctx.receiveDir || ctx.snapshot?.receive_dir || "");
   const receiveOff = ctx.receiveSession === null;
   const policy = receiveOff ? t("收件关着，现在发不过来") : t(POLICY_TEXT[ctx.receivePolicy]);
   const j = useJust(`${ctx.receivePolicy}|${receiveOff}|${host?.enabled}|${host?.shared_root_label}`);
-  const shared = host?.enabled ? host.shared_root_label ?? "" : "";
 
   return (
     <div className={`card rules${j}`}>
@@ -137,9 +135,9 @@ function RulesCard({ device }: { device: DeviceView }) {
         <div>
           <strong>{t("你的共享文件夹")}</strong>
           <span>
-            {shared
+            {failed ? t("无法读取共享状态") : unavailable ? t("共享没有启动") : shared
               ? host?.terminal_enabled
-                ? t("能打开「{name}」，也能在里面开终端", { name: shared })
+                ? t("可修改「{name}」 · 终端不限于此文件夹", { name: shared })
                 : t("能打开和修改「{name}」", { name: shared })
               : t("没有共享文件夹")}
           </span>

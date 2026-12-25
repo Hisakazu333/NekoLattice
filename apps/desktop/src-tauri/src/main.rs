@@ -8,6 +8,7 @@ mod discovery;
 mod local_bridge_authorizations;
 mod local_bridge_runtime;
 mod network;
+mod partial_cleanup;
 mod remote_access;
 mod transfer_history;
 mod tray;
@@ -20,6 +21,7 @@ pub fn run() {
     let app_state = AppState::new().expect("failed to initialize NekoLattice app state");
     tauri::Builder::default()
         .manage(app_state)
+        .manage(remote_access::file_copy::CopyJobs::default())
         .invoke_handler(tauri::generate_handler![
             commands::get_app_snapshot,
             commands::get_desktop_realtime_snapshot,
@@ -38,6 +40,9 @@ pub fn run() {
             commands::set_send_limit,
             commands::set_history_retention,
             commands::receive_folder_usage,
+            commands::review_partials,
+            commands::clear_partials,
+            commands::set_partial_retention,
             commands::set_organize_receive_by_device,
             commands::set_iroh_receive_mode,
             commands::set_discovery_enabled,
@@ -61,6 +66,7 @@ pub fn run() {
             commands::open_project_page,
             commands::start_receive_once,
             commands::stop_receive_once,
+            commands::cancel_current_receive,
             commands::cancel_current_transfer,
             commands::get_receive_status,
             commands::get_receive_session,
@@ -70,6 +76,9 @@ pub fn run() {
             commands::get_pending_pairing_request,
             commands::remote_access_get_workspace,
             commands::remote_access_list_directory,
+            commands::remote_access_copy_file,
+            commands::workspace_copy_status,
+            commands::cancel_workspace_copy,
             commands::remote_access_read_file,
             commands::remote_access_write_file,
             commands::remote_access_create_directory,
@@ -122,6 +131,7 @@ pub fn run() {
                 eprintln!("nekodrop: remote workspace: {error}");
             }
             commands::start_local_bridge_runtime_worker(app.handle().clone());
+            commands::expire_partials_on_startup(app.handle().clone());
             Ok(())
         })
         .run(tauri::generate_context!())

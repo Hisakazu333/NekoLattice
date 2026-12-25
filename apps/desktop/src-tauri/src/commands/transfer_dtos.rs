@@ -150,6 +150,7 @@ fn received_bundle_to_dto(bundle: &ReceivedBundleReport) -> ReceivedBundleDto {
 
 pub(super) fn pending_offer_to_dto(offer: &PendingReceiveOffer) -> PendingReceiveOfferDto {
     PendingReceiveOfferDto {
+        security_mode: transfer_security_mode_label(offer.security_mode).to_string(),
         decision_id: offer.decision_id,
         transfer_id: offer.transfer_id.clone(),
         root_name: offer.root_name.clone(),
@@ -238,6 +239,7 @@ pub(super) fn transfer_status_to_dto(status: &TransferStatusState) -> TransferSt
         (status.bytes_transferred as f32 / status.total_bytes as f32).clamp(0.0, 1.0)
     };
     TransferStatusDto {
+        receive: None,
         direction: status.direction.clone(),
         phase: status.phase.clone(),
         root_name: status.root_name.clone(),

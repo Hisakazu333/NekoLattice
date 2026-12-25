@@ -1,7 +1,7 @@
 /* 右侧预览栏：照原型 wsPage() 的 .ws-preview。
    UTF-8 文本（256 KiB 以内）直接在 .pv-art 的位置编辑，⌘S 或「保存」写回对方；保存失败的原因留在按钮上方，
    对方离线时编辑器只读（修改还在），对方那边文件没了时说明保存会重新建；
-   下载没有对应的宿主命令，按原型「规划中」的写法禁用；删除会真的删掉，不进废纸篓，所以先在这里确认。 */
+   下载到本机前先让用户选位置；删除会真的删掉，不进废纸篓，所以先在这里确认。 */
 import type { CSSProperties } from "react";
 import { Ic, Spinner, Thumb } from "../../ui/icons";
 import { fmt } from "../../shell/model";
@@ -84,12 +84,14 @@ export function WsPreview({ ws, deviceName, rootLabel, t }: Props) {
             {ws.saving ? t("正在保存…") : ws.saveError ? t("再保存一次") : t("保存")}
           </button>
         )}
-        <button type="button" className={ws.file ? "btn" : "btn btn--primary"} disabled title={t("规划中")}>
+        <button type="button" className={ws.file ? "btn" : "btn btn--primary"}
+          disabled={!ws.downloadAllowed(sel)} title={ws.dirty ? t("先保存修改，再下载") : undefined}
+          onClick={() => void ws.copy(sel)}>
           <Ic name="down" />{t("下载到这台电脑")}
         </button>
         <div className="pv-row">
-          <button type="button" className="btn" disabled={ws.busy || !ws.online || ws.missing} onClick={() => ws.beginRename(sel)}>{t("重命名")}</button>
-          <button type="button" className="btn btn--danger" disabled={ws.busy || !ws.online || ws.missing} onClick={() => ws.askDelete(sel)}>{t("删除…")}</button>
+          <button type="button" className="btn" disabled={ws.busy || !ws.online || ws.missing || !!ws.confirm} onClick={() => ws.beginRename(sel)}>{t("重命名")}</button>
+          <button type="button" className="btn btn--danger" disabled={ws.busy || !ws.online || ws.missing || !!ws.confirm} onClick={() => ws.askDelete(sel)}>{t("删除…")}</button>
         </div>
       </div>
     </aside>

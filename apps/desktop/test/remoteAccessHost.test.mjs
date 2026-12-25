@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+import { availableFolder, createHostShareState } from "../src/shell/hostShareState.ts";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -33,7 +34,7 @@ test("remote workspace host is opt-in and configured only on the target", () => 
     assert.match(hostCommands, new RegExp(`pub fn ${command}`));
   }
   // 共享文件夹来自本机系统文件夹选择器
-  assert.match(hostCommands, /choose_paths_from\(\s*PathDialogKind::SharedFolder,\s*title\.as_deref\(\),\s*current\.as_deref\(\),/);
+  assert.match(hostCommands, /choose_paths_from\(\s*PathDialogKind::SharedFolder,\s*title\.as_deref\(\),\s*current\.as_deref\(\)\.map\(Path::new\),/);
 });
 
 test("controller can no longer choose or see the target's root path", () => {
@@ -60,9 +61,43 @@ test("settings explain the remote access boundary and confirm terminal access", 
   assert.match(hostSettings, /不受共享文件夹限制/);
   // 开启终端前必须在页内确认（不用 window.confirm）；总开关关闭时终端开关不可用
   assert.doesNotMatch(hostSettings, /window\.confirm/);
-  assert.match(hostSettings, /if \(next\) \{ setConfirmTerminal\(true\); return; \}/);
+  assert.match(hostSettings, /if \(next\).*if \(shared && host\?\.shared_root\) setConfirmRoot\(host\.shared_root\); return;/);
+  assert.match(hostSettings, /enabled: true, expectedRoot: confirmRoot/);
   assert.match(hostSettings, /t\("确定开放远程终端？"\)/);
-  assert.match(hostSettings, /disabled=\{!on \|\| working \|\| confirmTerminal\}/);
+  assert.match(hostSettings, /disabled=\{!on \|\| \(!shared && !host\?\.terminal_enabled\) \|\| working \|\| confirmTerminal\}/);
+});
+
+test("a listener alone never implies that a folder is accessible", () => {
+  const online = { enabled: true, listening: true, shared_root_label: "Work", shared_root: "/Work", error: null };
+  assert.equal(availableFolder(online), "Work");
+  assert.equal(availableFolder(null), null);
+  for (const change of [{ enabled: false }, { listening: false }, { shared_root_label: null },
+    { shared_root: null }, { error: "permission denied" }]) {
+    assert.equal(availableFolder({ ...online, ...change }), null);
+  }
+});
+
+test("a late status read cannot resurrect an old share or replace an in-progress picker", async () => {
+  const store = createHostShareState();
+  const stale = Promise.withResolvers();
+  const picker = Promise.withResolvers();
+  const reading = store.refresh(() => stale.promise);
+  const writing = store.change(() => picker.promise);
+  assert.equal(store.get().busy, true);
+  assert.equal(await store.change(() => assert.fail("duplicate command")), null);
+  await store.refresh(() => assert.fail("refresh during mutation"));
+  picker.resolve({ enabled: false });
+  await writing;
+  stale.resolve({ enabled: true });
+  await reading;
+  assert.equal(store.get().host.enabled, false);
+  await store.refresh(async () => { throw Error("offline"); });
+  assert.equal(store.get().host, null);
+  assert.equal(store.get().failed, true);
+  await store.refresh(async () => ({ enabled: true }));
+  assert.equal(store.get().failed, false);
+  await assert.rejects(store.change(async () => { throw Error("rejected"); }), /rejected/);
+  assert.equal(store.get().busy, false);
 });
 
 test("turning remote access off revokes the terminal and cancelling the picker stays silent", () => {

@@ -22,11 +22,11 @@ const STATUS = {
   key: "等你贴上收件码", dial: "正在连对方"
 } as const;
 
-export function PairPage({ nearbyId }: { nearbyId?: string }) {
+export function PairPage({ nearbyId, startWithCode }: { nearbyId?: string; startWithCode?: boolean }) {
   const ctx = useAppContext();
   const nav = useNav();
   const { t } = ctx;
-  const [way, setWay] = useState<Way>("near");
+  const [way, setWay] = useState<Way>(startWithCode ? "code" : "near");
   const pairing = usePairing(nearbyId ?? null);
   const link = useCodeLink();
 

@@ -17,7 +17,10 @@ pub fn set_remote_access_enabled(
     state: State<'_, AppState>,
     enabled: bool,
 ) -> Result<RemoteAccessHostStatus, String> {
-    update_remote_access_config(&state, |config| config.set_enabled(enabled))
+    update_remote_access_config(&state, |config| {
+        config.set_enabled(enabled);
+        Ok(())
+    })
 }
 
 /// 共享文件夹只能由本机用户用系统文件夹选择器挑选；取消选择时保持原设置。
@@ -27,35 +30,78 @@ pub fn select_remote_access_shared_root(
     title: Option<String>,
 ) -> Result<RemoteAccessHostStatus, String> {
     // 选择窗口从现在共享的文件夹打开；还没选过就用系统默认位置
-    let current = current_remote_access_host_status(&state)?
-        .shared_root
-        .map(std::path::PathBuf::from);
+    let current = current_remote_access_host_status(&state)?.shared_root;
     let Some(picked) = choose_paths_from(
         PathDialogKind::SharedFolder,
         title.as_deref(),
-        current.as_deref(),
+        current.as_deref().map(Path::new),
     )?
     .into_iter()
     .next() else {
         return current_remote_access_host_status(&state);
     };
     let shared_root = RemoteFileSystem::open(&picked)?.root_path();
-    update_remote_access_config(&state, |config| config.shared_root = Some(shared_root))
+    update_remote_access_config(&state, |config| {
+        replace_root(config, current.as_deref(), Some(shared_root))
+    })
 }
 
 #[tauri::command(async)]
 pub fn clear_remote_access_shared_root(
     state: State<'_, AppState>,
+    expected_root: String,
 ) -> Result<RemoteAccessHostStatus, String> {
-    update_remote_access_config(&state, |config| config.shared_root = None)
+    update_remote_access_config(&state, |config| {
+        replace_root(config, Some(&expected_root), None)
+    })
+}
+
+const STALE_SHARE: &str = "共享状态已改变，请重新确认";
+
+fn replace_root(
+    config: &mut RemoteAccessHostConfig,
+    expected: Option<&str>,
+    next: Option<String>,
+) -> Result<(), String> {
+    if !config.enabled || config.shared_root.as_deref() != expected {
+        return Err(STALE_SHARE.into());
+    }
+    if config.shared_root != next {
+        config.terminal_enabled = false;
+        config.shared_root = next;
+    }
+    Ok(())
 }
 
 #[tauri::command(async)]
 pub fn set_remote_access_terminal_enabled(
     state: State<'_, AppState>,
     enabled: bool,
+    expected_root: Option<String>,
 ) -> Result<RemoteAccessHostStatus, String> {
-    update_remote_access_config(&state, |config| config.terminal_enabled = enabled)
+    update_remote_access_config(&state, |config| {
+        if enabled {
+            let status = state.remote_access_host.status(config);
+            if !status.listening || status.error.is_some() || status.shared_root_label.is_none() {
+                return Err(STALE_SHARE.into());
+            }
+        }
+        update_terminal(config, enabled, expected_root.as_deref())
+    })
+}
+
+fn update_terminal(
+    config: &mut RemoteAccessHostConfig,
+    enabled: bool,
+    expected: Option<&str>,
+) -> Result<(), String> {
+    if enabled
+        && (!config.enabled || expected.is_none() || config.shared_root.as_deref() != expected)
+    {
+        return Err(STALE_SHARE.into());
+    }
+    config.terminal_enabled = enabled;
+    Ok(())
 }
 
 /// 按当前配置启停被控端监听。启动时与每次修改设置后调用。
@@ -82,16 +128,48 @@ fn current_remote_access_host_status(state: &AppState) -> Result<RemoteAccessHos
 
 fn update_remote_access_config(
     state: &AppState,
-    update: impl FnOnce(&mut RemoteAccessHostConfig),
+    update: impl FnOnce(&mut RemoteAccessHostConfig) -> Result<(), String>,
 ) -> Result<RemoteAccessHostStatus, String> {
+    // Persist and apply one edit before the next one can change its runtime state.
+    // The native picker completes before acquiring this guard.
+    static UPDATE: Mutex<()> = Mutex::new(());
+    let _update = UPDATE.lock().map_err(|error| error.to_string())?;
     {
         let mut config = state.config.lock().map_err(|error| error.to_string())?;
         let mut next_config = config.clone();
-        update(&mut next_config.remote_access);
+        update(&mut next_config.remote_access)?;
         if next_config.remote_access != config.remote_access {
             save_app_config(&next_config)?;
             *config = next_config;
         }
     }
     Ok(apply_remote_access_host_config(state))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn terminal_consent_is_bound_to_the_sharing_state_shown_in_settings() {
+        let mut config = RemoteAccessHostConfig::default();
+        assert!(update_terminal(&mut config, true, None).is_err());
+        config.set_enabled(true);
+        assert!(update_terminal(&mut config, true, None).is_err());
+        replace_root(&mut config, None, Some("one".into())).unwrap();
+        update_terminal(&mut config, true, Some("one")).unwrap();
+        replace_root(&mut config, Some("one"), Some("one".into())).unwrap();
+        assert!(config.terminal_enabled);
+        replace_root(&mut config, Some("one"), Some("two".into())).unwrap();
+        assert!(!config.terminal_enabled);
+        assert!(replace_root(&mut config, Some("one"), None).is_err());
+        assert!(update_terminal(&mut config, true, Some("one")).is_err());
+        assert_eq!(config.shared_root.as_deref(), Some("two"));
+        update_terminal(&mut config, true, Some("two")).unwrap();
+        replace_root(&mut config, Some("two"), None).unwrap();
+        assert!(!config.terminal_enabled);
+        config.set_enabled(false);
+        assert!(replace_root(&mut config, None, Some("three".into())).is_err());
+        update_terminal(&mut config, false, None).unwrap();
+    }
 }

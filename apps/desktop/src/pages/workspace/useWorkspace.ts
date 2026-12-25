@@ -6,6 +6,7 @@
    - 对方那边把正在改的文件删了或改了名，刷新目录时也保留这份修改（保存会按原路径重新建）。 */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { checkRemoteCopy } from "./saveCheck";
+import { useWorkspaceCopy } from "./useWorkspaceCopy";
 import { invokeCommand } from "../../tauri";
 import type { ToastOptions } from "../../shell/nav";
 import type {
@@ -18,6 +19,7 @@ import {
 interface Options {
   deviceId: string;
   deviceName: string;
+  fingerprint: string;
   /** 对方此刻是否在局域网里 */
   online: boolean;
   t: Translate;
@@ -26,7 +28,7 @@ interface Options {
 
 const FAIL: ToastOptions = { tone: "error", icon: "alert" };
 
-export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options) {
+export function useWorkspace({ deviceId, deviceName, fingerprint, online, t, toast }: Options) {
   const [rootLabel, setRootLabel] = useState("");
   const [fatal, setFatal] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -64,6 +66,8 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
   const putSel = useCallback((next: string | null) => { selRef.current = next; setSelPath(next); }, []);
   /** 读 ref 而不是 state：在回调里拿到的总是最新的修改；引用不变，可以放进 effect 依赖 */
   const hasUnsaved = useCallback(() => Boolean(fileRef.current && draftRef.current !== fileRef.current.content), []);
+
+  const guardClose = useCallback(() => hasUnsaved() || writing.current || mutating.current, [hasUnsaved]);
 
   const resetFile = useCallback(() => {
     fileReq.current += 1;
@@ -188,7 +192,7 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
   // 对方的文件随时会变：窗口重新拿到焦点时把当前目录再列一遍（离线时不去问，免得反复报错）
   useEffect(() => {
     const onFocus = () => {
-      if (!onlineRef.current || pathRef.current === null || Date.now() - lastListAt.current < 3000) return;
+      if (!onlineRef.current || mutating.current || pathRef.current === null || Date.now() - lastListAt.current < 3000) return;
       void openDir(pathRef.current);
     };
     window.addEventListener("focus", onFocus);
@@ -341,6 +345,11 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
     setConfirm(null);
   }, [confirm, putDraft, putFile]);
 
+  const transfer = useWorkspaceCopy({
+    deviceId, deviceName, fingerprint, rootLabel, dir, online, tRef, toast,
+    mutating, writing, refresh: openDir, blocked: busy || saving || !!edit || !!confirm || listing,
+    dirtyPath: file && draft !== file.content ? file.path : null
+  });
   const entries = dir ? sortEntries(dir.entries) : [];
   const listed = entries.find((entry) => entry.path === selPath) ?? null;
   /** 正在改的文件在对方那边已经没有了（被删或改名），只剩这里没保存的修改 */
@@ -367,7 +376,9 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
     fileError,
     saving,
     saveError,
-    busy: busy || saving,
+    busy: busy || saving || !!transfer.copying,
+    ...transfer,
+    guardClose,
     edit,
     beginCreate: () => setEdit({ mode: "create" }),
     beginRename: (entry: RemoteEntry) => setEdit({ mode: "rename", entry }),

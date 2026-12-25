@@ -97,7 +97,13 @@ pub fn respond_receive_offer(
         file_count: offer.file_count,
         file_index: 0,
         current_file: None,
-        bytes_transferred: 0,
+        bytes_transferred: if accept {
+            offer
+                .resume_summary
+                .map_or(0, |summary| summary.received_bytes)
+        } else {
+            0
+        },
         total_bytes: offer.total_bytes,
         message: if accept {
             "已接受，等待对方开始发送"

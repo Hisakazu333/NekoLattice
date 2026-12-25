@@ -160,7 +160,7 @@ pub(super) fn verify_incoming_peer_against_trusted_devices(
         .iter()
         .find(|record| record.device_id == identity.device_id)
     else {
-        return Ok(ReceiveTrustContext::Untrusted);
+        return Ok(ReceiveTrustContext::AuthenticatedUnpaired);
     };
 
     verify_signed_session_against_trusted_pin(

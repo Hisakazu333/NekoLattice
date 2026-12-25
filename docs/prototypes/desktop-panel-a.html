@@ -215,7 +215,7 @@ body {
 .trail-pill { padding: 1px 7px; border-radius: 99px; background: var(--accent-bg); color: var(--accent-text); font-weight: 600; }
 [data-trail] { display: flex; align-items: center; margin-left: auto; }
 .ring { --p: 0; display: inline-block; width: 16px; height: 16px; border-radius: 50%; flex: none; background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--track) 0); -webkit-mask: radial-gradient(circle, transparent 4.6px, #000 5px); mask: radial-gradient(circle, transparent 4.6px, #000 5px); }
-.badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 6px; background: var(--accent-strong); color: #FFFFFF; font-size: 11px; font-weight: 700; }
+.badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 6px; background: var(--accent-strong); color: #FFFFFF; font-size: 12px; font-weight: 700; }
 .folder-ic { width: 20px; height: 16px; flex: none; }
 .side-item .folder-ic { margin: 0 5px; }
 .side-foot { flex: none; margin: 0 10px 12px; padding: 12px 14px; border-radius: 16px; background: var(--side-card); box-shadow: var(--card-shadow); display: grid; gap: 6px; }
@@ -239,7 +239,7 @@ body {
 .tb-right { margin-left: auto; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .search { display: flex; align-items: center; gap: 6px; flex: 0 1 230px; min-width: 32px; overflow: hidden; height: 32px; padding: 0 10px 0 12px; border-radius: 99px; background: var(--fill); color: var(--text-3); }
 .search span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-kbd { font-family: var(--font); font-size: 11px; color: var(--text-2); padding: 0 5px; border-radius: 4px; box-shadow: inset 0 0 0 .5px var(--btn-edge); }
+kbd { font-family: var(--font); font-size: 12px; color: var(--text-2); padding: 0 5px; border-radius: 4px; box-shadow: inset 0 0 0 .5px var(--btn-edge); }
 .content { container: main / inline-size; flex: 1; min-height: 0; overflow-y: auto; padding: 28px 32px 40px; scroll-behavior: smooth; scrollbar-width: thin; scrollbar-color: var(--fill-2) transparent; }
 .page > * { animation: rise var(--d3) var(--ease) both; }
 .page > :nth-child(2) { animation-delay: 40ms; }
@@ -270,7 +270,7 @@ kbd { font-family: var(--font); font-size: 11px; color: var(--text-2); padding: 
 .btn--plain:hover:not(:disabled) { background: var(--fill); color: var(--text); }
 .btn--danger { color: var(--danger); background: var(--danger-bg); }
 .btn--danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 17%, transparent); }
-.btn--danger-solid { color: #FFFFFF; font-weight: 600; background: var(--danger); }
+.btn--danger-solid { color: var(--on-primary); font-weight: 600; background: var(--danger); }
 .btn--danger-solid:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 88%, black); }
 .btn--icon { width: 30px; padding: 0; }
 .btn:disabled { opacity: .5; cursor: default; }
@@ -409,7 +409,7 @@ kbd { font-family: var(--font); font-size: 11px; color: var(--text-2); padding: 
 .offer-row > .art { width: 36px; height: 24px; }
 .offer-row > div > strong { display: block; font-weight: 500; }
 .offer-row > div > span { display: block; font-size: 12px; color: var(--text-2); }
-.tag { display: inline-flex; flex: none; white-space: nowrap; align-items: center; height: 20px; padding: 0 8px; border-radius: 6px; font-size: 11px; font-weight: 500; color: var(--text-2); background: var(--fill); }
+.tag { display: inline-flex; flex: none; white-space: nowrap; align-items: center; height: 20px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--text-2); background: var(--fill); }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; }
 .row + .row { border-top: 1px solid var(--sep); }
 .row-main { min-width: 0; }
@@ -450,7 +450,7 @@ kbd { font-family: var(--font); font-size: 11px; color: var(--text-2); padding: 
 .group-h { display: flex; align-items: center; gap: 8px; min-height: 28px; margin: 0 4px 8px; }
 .group-h h2 { font-size: 13px; font-weight: 600; white-space: nowrap; }
 .group-h .count { font-size: 12px; color: var(--text-3); }
-.group-h .btn { margin-left: auto; margin-right: -4px; }
+.group-h .btn { margin-left: auto; }
 .group-foot { margin: 8px 4px 0; font-size: 12px; line-height: 1.55; color: var(--text-2); }
 .link { color: var(--accent-text); font-size: inherit; font-weight: 500; }
 .link:hover { text-decoration: underline; }
@@ -522,7 +522,7 @@ kbd { font-family: var(--font); font-size: 11px; color: var(--text-2); padding: 
 .stile-big { font-size: 18px; font-weight: 600; letter-spacing: -.015em; line-height: 1.3; }
 .stile-sub { margin-top: 3px; font-size: 12px; line-height: 1.5; color: var(--text-2); }
 .stile-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 14px; }
-.stile-more { margin-left: auto; margin-right: -6px; gap: 2px; }
+.stile-more { margin-left: auto; gap: 2px; }
 .stile.is-off .stile-big { color: var(--text-2); }
 .stile.is-off .tile { background: var(--fill); color: var(--text-3); }
 
@@ -542,7 +542,7 @@ kbd { font-family: var(--font); font-size: 11px; color: var(--text-2); padding: 
 :root .app-cards.is-paused .ctile, :root .app-card.is-revoked .ctile { background: var(--fill); color: var(--text-3); }
 
 /* ── 风险分级：只读 / 会改动 / 高危，设备能力、授权矩阵和记录共用 ── */
-.tier { display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 7px; border-radius: 6px; font-size: 11px; font-weight: 600; white-space: nowrap; vertical-align: 1px; }
+.tier { display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 7px; border-radius: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; vertical-align: 1px; }
 .tier::before { content: ""; width: 5px; height: 5px; background: currentColor; }
 .tier--read { color: var(--ok); background: var(--ok-bg); }
 .tier--write { color: var(--warn); background: var(--warn-bg); }
@@ -750,7 +750,11 @@ kbd { font-family: var(--font); font-size: 11px; color: var(--text-2); padding: 
 .btn.is-on:hover:not(:disabled) { background: var(--primary-hover); }
 .ws-relay { display: flex; align-items: center; justify-content: space-between; gap: 12px; overflow-wrap: anywhere; flex: none; padding: 8px 20px; font-size: 12px; color: var(--text); background: var(--warn-bg); border-bottom: 1px solid var(--sep); }
 .ws-tools { display: flex; align-items: center; gap: 12px; height: 46px; padding: 0 20px; flex: none; border-bottom: 1px solid var(--sep); }
-.crumbs { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.ws-copy > span { display: inline-flex; flex: none; align-items: center; gap: 8px; font-size: 12px; color: var(--text-2); }
+.ws-copy > b { flex: 1; min-width: 0; font-weight: 550; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ws-copy .bar { width: min(18%, 168px); flex: none; }
+.crumbs { display: flex; align-items: center; gap: 2px; min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+.crumbs > * { flex: none; }
 .crumbs button { padding: 3px 7px; border-radius: 6px; color: var(--text-2); font-weight: 500; }
 .crumbs button:hover { background: var(--fill); color: var(--text); }
 .crumbs .here { padding: 3px 7px; font-weight: 600; }
@@ -771,7 +775,7 @@ kbd { font-family: var(--font); font-size: 11px; color: var(--text-2); padding: 
 .ws-row > span:not(.nm) { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ws-row .thumb { zoom: .5; }
 .ws-row .fic { width: 20px; height: 16px; flex: none; }
-.ws-row em { flex: none; padding: 1px 6px; border-radius: 5px; font-size: 10px; font-style: normal; font-weight: 600; }
+.ws-row em { flex: none; padding: 1px 6px; border-radius: 5px; font-size: 12px; font-style: normal; font-weight: 600; }
 .ws-row .editing { color: var(--warn); background: var(--warn-bg); }
 .ws-row .fresh { color: var(--ok); background: var(--ok-bg); }
 .ws-preview { display: flex; flex-direction: column; gap: 14px; min-height: 0; padding: 20px; overflow-y: auto; border-left: 1px solid var(--sep); }
@@ -793,7 +797,7 @@ kbd { font-family: var(--font); font-size: 11px; color: var(--text-2); padding: 
 .term { display: flex; flex-direction: column; height: 228px; flex: none; color: #D7DDE4; background: #12151A; border-top: .5px solid rgba(0, 0, 0, .5); }
 .term-h { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 8px 0 14px; flex: none; font-size: 12px; background: #181C22; border-bottom: .5px solid rgba(255, 255, 255, .07); }
 .term-tab { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: #FFFFFF; }
-.term-warn { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 99px; font-size: 11px; font-weight: 500; color: #FFC76E; background: rgba(255, 180, 60, .14); }
+.term-warn { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 500; color: #FFC76E; background: rgba(255, 180, 60, .14); }
 .term-sp { flex: 1; }
 .term-h .btn--plain { color: #B9C0C8; }
 .term-h .btn--plain:hover:not(:disabled) { color: #FFFFFF; background: rgba(255, 255, 255, .08); }
@@ -2371,7 +2375,7 @@ function tick() {
   if (x.phase === 'active') {
     x.speed = 39.6 + Math.random() * 3.2;
     x.p = Math.min(100, x.p + 0.32);
-    if (x.p >= 100) { x.phase = 'done'; x.doneAt = Date.now(); softRender(); toast(`「${x.name}」已送达 Studio`); }
+    if (x.p >= 100) { x.phase = 'done'; x.doneAt = Date.now(); softRender(); toast(`「${x.name}」已送达 ${DEVICES[x.to].name}`); }
   } else if (x.phase === 'done' && Date.now() - x.doneAt > 3500) {
     Object.assign(x, { phase: 'active', p: 18 });
     softRender();
@@ -2413,13 +2417,15 @@ function palCommands() {
     add('能力', '算力与工具', '规划中 · 局域网可合并 82 GB', ic('chip'), () => go('caps'), { kw: '算力 推理 分布式 模型 GPU 显卡 inference compute 工具 能力' });
     add('接入', 'AI 与应用', `${grantedCount()} 个应用已授权`, ic('bot'), () => go('access'), { kw: 'claude mcp agent ai 授权 撤销 接入 bridge 队列' });
   }
-  devs.filter(([, d]) => d.online).forEach(([id, d]) => add('操作', `发送文件给 ${d.name}…`, '', ic('send'), () => { go(id); ACTIONS['send-file'](); }, { kw: '发送 传 send' }));
+  devs.filter(([, d]) => d.online).forEach(([id, d]) => add('操作', `发送文件给 ${d.name}…`, '', ic('send'), () => { go(id); ACTIONS['send-file'](); }, { kw: '发送 传 send', sendChoice: true }));
+  if (state.pairing === 'done') add('操作', '发送文件给 会议室电脑…', '', ic('send'), () => { go('room'); ACTIONS['send-file'](); }, { sendChoice: true });
+  add('操作', '用收件码', '无需配对，发送一次', ic('link'), () => toast('原型演示 · 客户端会打开收件码输入框', { icon: 'info' }), { kw: '发送 收件码 连接码 send code', sendChoice: true });
   add('任务', '等你决定', pending() ? `${pending()} 项待处理` : '没有待处理', ic('inbox'), () => go('activity'), { kw: '请求 决定 授权 审批' });
   add('任务', '正在运行', runningCount() ? `${runningCount()} 项` : '没有', ic('pulse'), () => go('running'), { kw: '进度 取消 队列 任务' });
   add('任务', '记录', '文件往来和 AI 调用', ic('clock'), () => go('history'), { kw: '历史 往来 审计 日志 log' });
   add('操作', state.host.receive ? '关闭收件' : '打开收件', '这台电脑', ic('inbox'), () => ACTIONS.receive(), { kw: '收件 接收' });
   add('操作', '复制局域网收件码', `nekodrop-v1;transport=tcp;…;port=${state.prefs.port}`, ic('copy'), () => toast('已复制局域网收件码'), { kw: '收件码 连接码 code' });
-  add('操作', '配对新设备', '核对 6 位配对码', ic('plus'), () => go('room'), { kw: '配对 pair' });
+  add('操作', '配对新设备', '核对 6 位配对码', ic('plus'), () => go('room'), { kw: '配对 pair', sendChoice: true });
   add('操作', state.theme === 'dark' ? '切换到浅色外观' : '切换到深色外观', '', ic(state.theme === 'dark' ? 'sun' : 'moon'), () => { setTheme(state.theme === 'dark' ? 'light' : 'dark'); render(); }, { kw: '外观 主题 dark light 深色 浅色' });
   PANES.forEach(([k, label, icon]) => add('设置', label, '设置', icon === 'logo' ? '<span class="logo-mark" style="--s:20px;border-radius:5px"></span>' : ic(icon), () => openPrefs(k), { kw: '设置 偏好' }));
   devs.forEach(([id, d]) => d.history.forEach((h) => add('记录', h.name, `${h.dir === 'out' ? '发给' : '来自'} ${d.name} · ${h.time}`, thumb(h.name), () => go(id), { onlyQuery: true })));
@@ -2427,7 +2433,9 @@ function palCommands() {
 }
 function palResults() {
   const q = state.pal.q.trim().toLowerCase();
-  const list = palCommands().filter((c) => (q ? `${c.t} ${c.s} ${c.kw ?? ''} ${c.g}`.toLowerCase().includes(q) : !c.onlyQuery && c.g !== '设置'));
+  const commands = palCommands();
+  if (q === state.pal.seed && q === '发送文件给') return commands.filter(c => c.sendChoice);
+  const list = commands.filter((c) => (q ? `${c.t} ${c.s} ${c.kw ?? ''} ${c.g}`.toLowerCase().includes(q) : !c.onlyQuery && c.g !== '设置'));
   list.sort((a, b) => PAL_ORDER.indexOf(a.g) - PAL_ORDER.indexOf(b.g));
   const per = {};
   return list.filter((c) => (per[c.g] = (per[c.g] ?? 0) + 1) <= (q ? 6 : 5));
@@ -2452,7 +2460,15 @@ function setPalI(i, scroll) {
   $('#palInput').setAttribute('aria-activedescendant', `pal-${i}`);
   if (scroll) $(`#pal-${i}`)?.scrollIntoView({ block: 'nearest' });
 }
-function openPal() { closeCtx(); state.pal = { open: true, q: '', i: 0 }; $('#palette').hidden = false; $('#palInput').value = ''; renderPalList(); $('#palInput').focus(); }
+function openPal(seed = '') {
+  closeCtx();
+  state.pal = { open: true, q: seed, seed, i: 0 };
+  $('#palette').hidden = false;
+  $('#palInput').value = seed;
+  renderPalList();
+  $('#palInput').focus();
+  if (seed) $('#palInput').select();
+}
 function closePal() { state.pal.open = false; $('#palette').hidden = true; }
 function runPal(i) { const c = palCache[i]; if (!c) return; closePal(); c.run(); }
 
@@ -2595,9 +2611,12 @@ function setPlatform(p) {
 const ACTIONS = {
   back: () => { if (state.prefsOpen) { closePrefs(); return; } const p = state.prev.pop(); if (p) { state.page = p; render(); } },
   'send-file': () => {
-    if (state.firstRun) { toast(state.pairing === 'done' ? '原型：会打开选择文件的窗口，发给会议室电脑' : '先配对一台设备，才能发送', { icon: 'info' }); return; }
-    const target = DEVICES[state.page] ? state.page : 'studio';
-    if (!DEVICES[target].online) return;
+    const target = state.page;
+    if (target === 'room' && state.pairing === 'done') {
+      toast('原型演示 · 选择文件发给会议室电脑', { icon: 'info' });
+      return;
+    }
+    if (state.firstRun || !DEVICES[target]?.online) return openPal('发送文件给');
     Object.assign(state.xfer, { name: '季度报告.pdf', size: 2.4 * MB * 60, to: target, p: 3, phase: 'active' });
     render(); toast(`开始发送给 ${DEVICES[target].name}`);
   },

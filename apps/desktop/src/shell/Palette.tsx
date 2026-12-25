@@ -17,6 +17,7 @@ interface Cmd {
   run: () => void;
   kw?: string;
   onlyQuery?: boolean;
+  sendChoice?: boolean;
 }
 
 const PAL_ORDER = ["设备", "共享位置", "能力", "接入", "任务", "操作", "设置", "记录"];
@@ -48,14 +49,14 @@ export function Palette({ shares }: { shares: RemoteShare[] }) {
       const owner = devices.find((d) => d.id === share.deviceId)?.name ?? "";
       add("共享位置", share.rootLabel, t("{name} 的共享文件夹", { name: owner }), <FolderIc />, () => go(`ws:${share.deviceId}`), { kw: "文件夹 共享 远程 终端 terminal" });
     });
-    if (devices.length) {
-      add("能力", t("算力与工具"), t("规划中"), <Ic name="chip" />, () => go("caps"), { kw: "算力 推理 分布式 模型 GPU 显卡 inference compute 工具 能力" });
-      add("接入", t("AI 与应用"), t("{n} 个应用已授权", { n: activeGrants(ctx.localBridgeAuthorizations).length }), <Ic name="bot" />, () => go("access"), { kw: "claude mcp agent ai 授权 撤销 接入 bridge" });
-    }
+    add("能力", t("算力与工具"), t("规划中"), <Ic name="chip" />, () => go("caps"), { kw: "算力 推理 分布式 模型 GPU 显卡 inference compute 工具 能力" });
+    add("接入", t("AI 与应用"), t("{n} 个应用已授权", { n: activeGrants(ctx.localBridgeAuthorizations).length }), <Ic name="bot" />, () => go("access"), { kw: "claude mcp agent ai 授权 撤销 接入 bridge" });
     devices.filter((d) => d.nearby).forEach((d) => add("操作", t("发送文件给 {name}…", { name: d.name }), "", <Ic name="send" />, () => {
-      go(`dev:${d.id}`);
-      if (d.nearby) void pickAndSend(ctx, d.nearby);
-    }, { kw: "发送 传 send" }));
+      const target = d.nearby;
+      if (target) nav.go(`dev:${d.id}`, () => void pickAndSend(ctx, target));
+    }, { kw: "发送 传 send", sendChoice: true }));
+    add("操作", t("用收件码"), t("无需配对，发送一次"), <Ic name="link" />, () => go("pair-code"),
+      { kw: "发送 收件码 连接码 send code", sendChoice: true });
     const pending = pendingCount(ctx);
     const running = runningCount(ctx);
     add("任务", t("等你决定"), pending ? t("{n} 项待处理", { n: pending }) : t("没有待处理"), <Ic name="inbox" />, () => go("activity"), { kw: "请求 决定 授权 审批" });
@@ -65,27 +66,29 @@ export function Palette({ shares }: { shares: RemoteShare[] }) {
     if (ctx.connectionCode || ctx.receiveSession) {
       add("操作", t("复制局域网收件码"), `${t("局域网")} :${ctx.snapshot?.receive_port ?? ctx.bindPort}`, <Ic name="copy" />, () => void ctx.copyConnectionCode(), { kw: "收件码 连接码 code" });
     }
-    add("操作", t("配对新设备"), t("核对 6 位配对码"), <Ic name="plus" />, () => go("pair"), { kw: "配对 pair" });
+    add("操作", t("配对新设备"), t("核对 6 位配对码"), <Ic name="plus" />, () => go("pair"), { kw: "配对 pair", sendChoice: true });
     const dark = ctx.appearance === "dark";
     add("操作", t(dark ? "切换到浅色外观" : "切换到深色外观"), "", <Ic name={dark ? "sun" : "moon"} />, () => ctx.setAppearance(dark ? "light" : "dark"), { kw: "外观 主题 dark light 深色 浅色" });
     PANES.forEach(([k, label, icon]) => add("设置", t(label), t("设置"), icon === "logo" ? <LogoMark size={20} radius={5} /> : <Ic name={icon as IconName} />, () => nav.openPrefs(k), { kw: "设置 偏好" }));
     ctx.transfers.slice(0, 200).forEach((item) => {
       const out = item.direction === "send";
       add("记录", item.root_name, `${t(out ? "发给" : "来自")} ${item.peer_name ?? item.target_host ?? ""} · ${when(item.created_at_ms, t)}`, <Thumb name={item.root_name} />,
-        () => go(item.peer_device_id ? `dev:${item.peer_device_id}` : "history"),
+        () => go(devices.some(d => d.id === item.peer_device_id) ? `dev:${item.peer_device_id}` : "history"),
         // 记录按名称、对方、状态都能搜到（"失败"、"对方拒绝"…），中文和当前语言的状态词都算
         { onlyQuery: true, kw: `${transferStateText(item)} ${t(transferStateText(item))}` });
     });
     return cmds;
-  }, [ctx, shares]);
+  }, [ctx, shares, nav]);
 
   const needle = q.trim().toLowerCase();
   const results = useMemo(() => {
+    // Do not let an unrelated history match or the six-row search cap hide a send option.
+    if (q === nav.paletteSeed && q === t("发送文件给")) return commands.filter(c => c.sendChoice);
     const list = commands.filter((c) => (needle ? `${c.t} ${c.s} ${c.kw ?? ""} ${c.g} ${t(c.g)}`.toLowerCase().includes(needle) : !c.onlyQuery && c.g !== "设置"));
     list.sort((a, b) => PAL_ORDER.indexOf(a.g) - PAL_ORDER.indexOf(b.g));
     const per: Record<string, number> = {};
     return list.filter((c) => (per[c.g] = (per[c.g] ?? 0) + 1) <= (needle ? 6 : 5));
-  }, [commands, needle, t]);
+  }, [commands, needle, q, nav.paletteSeed, t]);
   const active = Math.min(sel, Math.max(0, results.length - 1));
 
   const run = (i: number) => { const c = results[i]; if (!c) return; close(); c.run(); };
@@ -122,7 +125,9 @@ export function Palette({ shares }: { shares: RemoteShare[] }) {
             value={q}
             onChange={(event) => { setQ(event.target.value); setSel(0); }}
             onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing) return;
               if (event.key === "Escape") { event.preventDefault(); close(); }
+              else if (event.key === "Tab") { event.preventDefault(); move(event.shiftKey ? -1 : 1); }
               else if (event.key === "ArrowDown") { event.preventDefault(); move(1); }
               else if (event.key === "ArrowUp") { event.preventDefault(); move(-1); }
               else if (event.key === "Enter") { event.preventDefault(); run(active); }
@@ -136,7 +141,7 @@ export function Palette({ shares }: { shares: RemoteShare[] }) {
             return (
               <div key={`${c.g}-${i}`} style={{ display: "contents" }}>
                 {head}
-                <button type="button" className="pal-item" role="option" id={`pal-${i}`} aria-selected={i === active} onMouseMove={() => { if (i !== active) setSel(i); }} onClick={() => run(i)}>
+                <button type="button" className="pal-item" role="option" tabIndex={-1} id={`pal-${i}`} aria-selected={i === active} onMouseMove={() => { if (i !== active) setSel(i); }} onClick={() => run(i)}>
                   <span className="pal-ic">{c.icon}</span>
                   <span className="pal-txt"><span className="pal-t">{hl(c.t)}</span>{c.s ? <span className="pal-s">{c.s}</span> : null}</span>
                 </button>

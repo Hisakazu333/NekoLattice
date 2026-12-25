@@ -4,7 +4,8 @@
 //! 中途出错时原文件不动，临时文件删掉。
 //! 只改其中一段（`truncate == false`）时，先把原文件整份抄进临时文件再改，同样一次替换。
 
-use std::fs::{self, File, OpenOptions};
+use nekolattice_storage::exclusive;
+use std::fs::{self, File};
 use std::io::{self, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -28,7 +29,7 @@ impl TempFile {
                 ".{target_name}.nekolattice-{}-{sequence}.tmp",
                 std::process::id()
             ));
-            match OpenOptions::new().write(true).create_new(true).open(&path) {
+            match exclusive::create_private(&path) {
                 Ok(file) => {
                     return Ok(Self {
                         path,
@@ -82,7 +83,7 @@ pub(super) fn write_file_atomically(
 
     let mut temp = TempFile::create(directory, &target_name)?;
     if !truncate && existing.is_some() {
-        let mut original = File::open(path).map_err(display_io_error)?;
+        let mut original = exclusive::regular_reader(path).map_err(display_io_error)?;
         io::copy(&mut original, &mut temp.file).map_err(display_io_error)?;
     }
     temp.file

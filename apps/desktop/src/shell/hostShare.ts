@@ -3,54 +3,33 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { invokeCommand, isTauriRuntime } from "../tauri";
 
-export interface HostShare {
-  enabled: boolean;
-  listening: boolean;
-  port: number;
-  shared_root: string | null;
-  shared_root_label: string | null;
-  terminal_enabled: boolean;
-  active_terminals: number;
-  error: string | null;
+import { availableFolder, createHostShareState, type HostShare, type HostShareCommand } from "./hostShareState";
+export type { HostShareCommand } from "./hostShareState";
+export { availableFolder } from "./hostShareState";
+
+const store = createHostShareState();
+let mounted = 0;
+
+export function refreshHostShare() {
+  if (!isTauriRuntime()) return;
+  return store.refresh(() => invokeCommand<HostShare>("get_remote_access_host_status"));
 }
 
-export type HostShareCommand =
-  | "set_remote_access_enabled"
-  | "select_remote_access_shared_root"
-  | "clear_remote_access_shared_root"
-  | "set_remote_access_terminal_enabled";
-
-let current: HostShare | null = null;
-const listeners = new Set<() => void>();
-
-function publish(next: HostShare) {
-  current = next;
-  listeners.forEach((listener) => listener());
+export function runHostShare(command: HostShareCommand, args?: Record<string, unknown>) {
+  return store.change(() => invokeCommand<HostShare>(command, args));
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => { listeners.delete(listener); };
-}
-
-export async function refreshHostShare(): Promise<HostShare | null> {
-  if (!isTauriRuntime()) return null;
-  const next = await invokeCommand<HostShare>("get_remote_access_host_status");
-  publish(next);
-  return next;
-}
-
-/** 执行一条共享设置命令，宿主回的新状态直接发给所有读它的地方 */
-export async function runHostShare(command: HostShareCommand, args?: Record<string, unknown>): Promise<HostShare> {
-  const next = await invokeCommand<HostShare>(command, args);
-  publish(next);
-  return next;
-}
-
-export function useHostShare(): HostShare | null {
-  const status = useSyncExternalStore(subscribe, () => current, () => null);
+export function useHostShare() {
+  const state = useSyncExternalStore(store.subscribe, store.get, store.get);
   useEffect(() => {
-    refreshHostShare().catch(() => undefined);
+    if (!isTauriRuntime()) return;
+    if (++mounted === 1) window.addEventListener("focus", refreshHostShare);
+    void refreshHostShare();
+    return () => {
+      if (--mounted === 0) window.removeEventListener("focus", refreshHostShare);
+    };
   }, []);
-  return status;
+  const shared = availableFolder(state.host);
+  const unavailable = !!state.host?.enabled && (!state.host.listening || !!state.host.error);
+  return { ...state, shared, unavailable };
 }

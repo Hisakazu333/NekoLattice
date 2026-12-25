@@ -103,7 +103,7 @@ function OfferBody({ offer, device }: { offer: PendingReceiveOfferDto; device: D
   const { t } = useAppContext();
   const shown = offer.files.slice(0, PREVIEW);
   const more = Math.max(0, offer.file_count - shown.length);
-  const fp = offer.sender_public_key_fingerprint;
+  const fp = offer.security_mode === "authenticated_encrypted_session" ? offer.sender_public_key_fingerprint : null;
   const mismatch = !!device.trusted && Boolean(fp) && !sameFingerprint(fp, device.fingerprint);
   const resume = offer.resume_summary;
   const repeated = shown.length === 1 && offer.file_count === 1 && shown[0].manifest_path === offer.root_name;
@@ -115,6 +115,7 @@ function OfferBody({ offer, device }: { offer: PendingReceiveOfferDto; device: D
       </div>
       <div className="decide-meta">
         <span className="num">{fmt(offer.total_bytes)}</span>
+        {!fp && <SecurityLabel transfer={offer} />}
         {fp && (
           <>
             <span>·</span>

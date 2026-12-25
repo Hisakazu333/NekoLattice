@@ -40,7 +40,6 @@ export interface AppContextType {
   receiveStatus: string | null;
   receiveReport: ReceiveReportDto | null;
   pendingReceiveOffer: PendingReceiveOfferDto | null;
-  acceptedOffer: PendingReceiveOfferDto | null;
   pairingTarget: DeviceDto | null;
   pendingPairingRequest: PendingPairingRequestDto | null;
   transferStatus: TransferStatusDto | null;

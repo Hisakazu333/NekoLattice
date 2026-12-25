@@ -1,4 +1,5 @@
-use std::fs::{self, File};
+use nekolattice_storage::exclusive;
+use std::fs;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Component, Path, PathBuf};
 use std::time::UNIX_EPOCH;
@@ -73,7 +74,7 @@ impl RemoteFileSystem {
                 .strip_prefix(&self.root)
                 .map_err(|_| "目标路径超出远程工作目录".to_string())?;
             let name = item.file_name().to_string_lossy().into_owned();
-            let kind = if file_type.is_symlink() {
+            let kind = if exclusive::is_reparse_point(&metadata) {
                 DirectoryEntryKind::Symlink
             } else if file_type.is_dir() {
                 DirectoryEntryKind::Directory
@@ -117,15 +118,16 @@ impl RemoteFileSystem {
         max_bytes: u32,
     ) -> Result<(Vec<u8>, bool, u64), String> {
         let path = self.resolve_existing(relative_path)?;
-        let metadata = fs::metadata(&path).map_err(display_io_error)?;
+        let metadata = fs::symlink_metadata(&path).map_err(display_io_error)?;
         if !metadata.is_file() {
             return Err("目标路径不是普通文件".to_string());
         }
+        let mut file = exclusive::regular_reader(&path).map_err(display_io_error)?;
+        let metadata = file.metadata().map_err(display_io_error)?;
         if offset > metadata.len() {
             return Err("读取位置超过文件大小".to_string());
         }
         let chunk_size = max_bytes.clamp(1, MAX_FILE_READ_BYTES.min(MAX_FILE_CHUNK_BYTES));
-        let mut file = File::open(path).map_err(display_io_error)?;
         file.seek(SeekFrom::Start(offset))
             .map_err(display_io_error)?;
         let mut bytes = vec![0; chunk_size as usize];
@@ -155,6 +157,15 @@ impl RemoteFileSystem {
         if !truncate && offset > current_length {
             return Err("写入位置不能跳过文件现有内容".to_string());
         }
+        // 只对尚未发布的上传分块做顺序追加。普通编辑始终保留原子替换语义。
+        #[cfg(unix)]
+        if !truncate
+            && offset > 0
+            && offset == current_length
+            && super::file_copy::is_upload_payload(relative_path)
+        {
+            return exclusive::append_private_chunk(&path, offset, bytes).map_err(display_io_error);
+        }
         // 不在原文件上截断再写：先写临时文件再整个替换，目标电脑上读这个文件的程序不会看到半截内容
         atomic_write::write_file_atomically(&path, offset, truncate, bytes)
     }
@@ -172,7 +183,13 @@ impl RemoteFileSystem {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
             Err(error) => return Err(display_io_error(error)),
         }
-        fs::rename(source, destination).map_err(display_io_error)
+        exclusive::rename_new(&source, &destination).map_err(|error| {
+            if error.kind() == std::io::ErrorKind::AlreadyExists {
+                "目标名称已经存在".to_string()
+            } else {
+                display_io_error(error)
+            }
+        })
     }
 
     pub fn delete(&self, relative_path: &str, recursive: bool) -> Result<(), String> {
@@ -199,7 +216,7 @@ impl RemoteFileSystem {
             };
             current.push(segment);
             let metadata = fs::symlink_metadata(&current).map_err(display_io_error)?;
-            if metadata.file_type().is_symlink() {
+            if exclusive::is_reparse_point(&metadata) {
                 return Err("不允许通过符号链接访问远程工作目录".to_string());
             }
         }
@@ -231,7 +248,7 @@ impl RemoteFileSystem {
         self.ensure_inside_root(&destination)?;
         match fs::symlink_metadata(&destination) {
             Ok(metadata) => {
-                if metadata.file_type().is_symlink() {
+                if exclusive::is_reparse_point(&metadata) {
                     return Err("不允许通过符号链接写入远程工作目录".to_string());
                 }
                 let resolved = fs::canonicalize(&destination).map_err(display_io_error)?;
@@ -246,7 +263,7 @@ impl RemoteFileSystem {
     fn resolve_new_or_existing(&self, relative_path: &str) -> Result<PathBuf, String> {
         let path = self.resolve_new_path(relative_path)?;
         match fs::symlink_metadata(&path) {
-            Ok(metadata) if metadata.file_type().is_symlink() => {
+            Ok(metadata) if exclusive::is_reparse_point(&metadata) => {
                 return Err("不允许通过符号链接写入远程工作目录".to_string());
             }
             Ok(metadata) if !metadata.is_file() => {
@@ -268,7 +285,7 @@ impl RemoteFileSystem {
     }
 }
 
-fn relative_path_to_path(relative_path: &str) -> Result<PathBuf, String> {
+pub(super) fn relative_path_to_path(relative_path: &str) -> Result<PathBuf, String> {
     if relative_path.is_empty() || relative_path == "." {
         return Ok(PathBuf::new());
     }

@@ -1,6 +1,6 @@
 /* 原型的 state.page / prev / prefsOpen / pane / toast() 搬成 React 状态，另加前进。
    页面 id：self、activity（进行中：等你决定 + 正在传 + 排队）、history、caps、access、welcome，
-   可信设备是 dev:<设备 id>，附近未配对的是 near:<设备 id>，配对页是 pair，
+   可信设备是 dev:<设备 id>，附近未配对的是 near:<设备 id>，配对页是 pair，收件码入口是 pair-code，
    远程工作区总览是 remote，打开某台设备的共享文件夹是 ws:<设备 id>。
    旧 id running 并进了 activity，命令面板或旧链接跳 running 时落到 activity。 */
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
@@ -51,7 +51,7 @@ interface NavState {
   /** 打开命令面板时预先填进搜索框的字 */
   paletteSeed: string;
   toasts: ToastItem[];
-  go: (page: PageId) => void;
+  go: (page: PageId, onProceed?: () => void) => void;
   /** 换掉当前页面，不留后退记录（启动时才知道该停在哪一页） */
   replace: (page: PageId) => void;
   back: () => void;
@@ -104,15 +104,16 @@ export function NavProvider({ initialPage, children }: { initialPage: PageId; ch
     });
   }, []);
 
-  const go = useCallback((target: PageId) => {
+  const go = useCallback((target: PageId, onProceed?: () => void) => {
     setPrefsOpen(false);
     const dest = target === "running" ? "activity" : target;
-    if (dest === pageRef.current) return;
+    if (dest === pageRef.current) { onProceed?.(); return; }
     leave(() => {
       setPrev((stack) => [...stack, pageRef.current]);
       setNext([]);
       setPage(dest);
       document.getElementById("content")?.scrollTo({ top: 0 });
+      onProceed?.();
     });
   }, [leave]);
 

@@ -263,6 +263,7 @@ pub struct ReceiveResumeSummaryDto {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct PendingReceiveOfferDto {
+    pub security_mode: String,
     pub decision_id: u64,
     pub transfer_id: String,
     pub root_name: String,
@@ -292,6 +293,8 @@ pub struct PendingPairingRequestDto {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct TransferStatusDto {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub receive: Option<crate::app_state::ReceiveSource>,
     pub direction: String,
     pub phase: String,
     pub root_name: Option<String>,

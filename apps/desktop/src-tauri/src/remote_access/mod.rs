@@ -1,3 +1,4 @@
+pub(crate) mod file_copy;
 mod filesystem;
 mod host;
 mod host_control;

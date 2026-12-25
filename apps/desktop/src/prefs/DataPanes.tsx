@@ -1,10 +1,11 @@
-/* 隐私设置与存储。清理仅针对传输记录，不凭临时文件后缀判断能否删除。 */
+/* 隐私设置与存储。目录统计和可清理的断点文件分别从宿主读取。 */
 import { useState } from "react";
 import { useAppContext } from "../context/AppContext";
 import { isActiveTransfer } from "../shell/model";
 import { FolderTile } from "../ui/icons";
-import { Group, PlannedTag, Row, Seg } from "../ui/lattice";
+import { Group, Row, Seg } from "../ui/lattice";
 import { ConfirmRow, OkRow } from "./parts";
+import { PartialCleanup } from "./PartialCleanup";
 import { BundlesGroup } from "./BundlesGroup";
 import { invokeCommand } from "../tauri";
 import { errorMessage } from "../context/helpers";
@@ -93,6 +94,7 @@ export function PrivacyPane() {
 
 export function StoragePane() {
   const ctx = useAppContext();
+  const [revision, setRevision] = useState(0);
   const { t } = ctx;
   return (
     <>
@@ -104,12 +106,10 @@ export function StoragePane() {
           </div>
           <button type="button" className="btn" disabled={!ctx.receiveDir} onClick={() => void ctx.openPath(ctx.receiveDir)}>{t("打开所在文件夹")}</button>
         </div>
-        <UsageRows key={ctx.receiveDir} />
+        <UsageRows key={ctx.receiveDir + ":" + revision} />
       </Group>
+      <PartialCleanup key={ctx.receiveDir} invalidate={() => setRevision(n => n + 1)} />
       <BundlesGroup />
-      <Group title={t("以后")}>
-        <Row title={t("自动清理续传临时文件")}><PlannedTag /></Row>
-      </Group>
     </>
   );
 }
@@ -155,7 +155,7 @@ function UsageRows() {
           {error ? t("重试") : usage ? t("重新统计") : t("统计")}
         </button>
       </Row>
-      {usage && <Row title={t("续传临时文件")} sub={size(usage.partial_files, usage.partial_bytes)} />}
+      {usage && <Row title={t("带续传后缀的文件")} sub={size(usage.partial_files, usage.partial_bytes)} />}
       {!!usage?.partial_files && (
         <div className="row stack">
           <details className="usage-samples">

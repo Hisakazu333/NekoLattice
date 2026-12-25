@@ -76,7 +76,7 @@ export const shell: Record<string, string> = {
   "搜索或跳转": "Search or jump to",
   "发送": "Send",
   "这台设备不在线，等它上线再发": "This device is offline. Send when it's back",
-  "先配对一台设备，才能发送": "Pair a device before sending",
+  "无需配对，发送一次": "Send once without pairing",
   "选择要发送的文件": "Choose files to send",
   "选择要发送的文件夹": "Choose folders to send",
   "周日": "Sunday",

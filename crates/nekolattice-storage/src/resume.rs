@@ -7,7 +7,7 @@ use nekolattice_core::{
 };
 
 use crate::checksum::verify_sha256_file;
-use crate::receive_dir::safe_join_receive_path;
+use crate::receive_dir::{check_receive_file, safe_join_receive_path};
 use crate::received_file::partial_path_for;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -110,6 +110,7 @@ pub fn inspect_resume_file_state(
 ) -> NekoDropResult<Option<ResumeFileState>> {
     let destination = safe_join_receive_path(receive_dir, &expected.path)?;
     let partial_path = partial_path_for(&destination)?;
+    check_receive_file(&partial_path)?;
     let destination_exists = destination.exists();
     let partial_exists = partial_path.exists();
 

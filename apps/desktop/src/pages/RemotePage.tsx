@@ -84,8 +84,7 @@ function OwnCard() {
   const ctx = useAppContext();
   const nav = useNav();
   const { t } = ctx;
-  const host = useHostShare();
-  const shared = host?.enabled ? host.shared_root_label : null;
+  const { host, shared, failed, unavailable } = useHostShare();
 
   return (
     <div className="card">
@@ -95,13 +94,13 @@ function OwnCard() {
         <div>
           <strong>{ctx.snapshot?.device_name || t("这台电脑")}</strong>
           <span>
-            {shared
+            {failed ? t("无法读取共享状态") : unavailable ? t("共享没有启动") : shared
               ? t("别的电脑能打开「{name}」", { name: shared })
               : host?.enabled ? t("还没选要共享的文件夹") : t("还没打开共享")}
           </span>
         </div>
         <Wire state={shared ? "is-open" : "is-off"} />
-        <button type="button" className="btn" onClick={() => nav.openPrefs("workspace")}>{t(shared ? "更改" : "去打开")}</button>
+        <button type="button" className="btn" onClick={() => nav.openPrefs("workspace")}>{t(shared || unavailable || failed ? "更改" : "去打开")}</button>
       </div>
     </div>
   );

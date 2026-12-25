@@ -25,6 +25,7 @@ pub struct RemoteAccessEntryDto {
     pub name: String,
     pub path: String,
     pub is_directory: bool,
+    pub is_file: bool,
     pub is_symlink: bool,
     pub size: u64,
     pub modified_at_ms: Option<u64>,
@@ -98,6 +99,7 @@ pub fn remote_access_list_directory(
                     name: entry.name,
                     path: entry.path,
                     is_directory: entry.kind == DirectoryEntryKind::Directory,
+                    is_file: entry.kind == DirectoryEntryKind::File,
                     is_symlink: entry.kind == DirectoryEntryKind::Symlink,
                     size: entry.size,
                     modified_at_ms: entry.modified_unix_ms,
@@ -301,12 +303,35 @@ fn request_remote_access(
     device_id: &str,
     request: RemoteAccessRequest,
 ) -> Result<RemoteAccessResponse, String> {
+    request_pinned_remote_access(state, device_id, None, request)
+}
+
+pub(super) fn request_pinned_remote_access(
+    state: &AppState,
+    device_id: &str,
+    expected_fingerprint: Option<&str>,
+    request: RemoteAccessRequest,
+) -> Result<RemoteAccessResponse, String> {
     let (endpoint, peer) = endpoint_and_peer_for_device_id(state, device_id)?;
+    if let Some(expected) = expected_fingerprint {
+        if expected.is_empty() || peer.trusted_public_key_fingerprint.as_deref() != Some(expected) {
+            return Err("可信设备身份校验失败：签名指纹不匹配".into());
+        }
+    }
     let address = (endpoint.host.as_str(), REMOTE_ACCESS_PORT)
         .to_socket_addrs()
         .map_err(|error| format!("无法解析远程设备地址：{error}"))?
         .next()
         .ok_or_else(|| "远程设备没有可连接的地址".to_string())?;
+    exchange(address, &state.device_identity, peer, request)
+}
+
+pub(super) fn exchange(
+    address: std::net::SocketAddr,
+    identity: &crate::device_identity::LocalDeviceIdentity,
+    peer: TransferPeer,
+    request: RemoteAccessRequest,
+) -> Result<RemoteAccessResponse, String> {
     let mut stream =
         TcpStream::connect_timeout(&address, REMOTE_ACCESS_CONNECT_TIMEOUT).map_err(|error| {
             format!("无法连接远程工作区（目标电脑可能未在设置中开启远程工作区）：{error}")
@@ -320,8 +345,8 @@ fn request_remote_access(
     stream
         .set_write_timeout(Some(REMOTE_ACCESS_READ_TIMEOUT))
         .map_err(|error| error.to_string())?;
-    let local_identity = state.device_identity.public_identity();
-    let local_device_identity = state.device_identity.clone();
+    let local_identity = identity.public_identity();
+    let local_device_identity = identity.clone();
     let mut session = AuthenticatedSession::connect_initiator(
         &mut stream,
         &local_identity,

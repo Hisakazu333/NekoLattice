@@ -3,6 +3,9 @@
 
 use super::*;
 
+#[path = "receive_active.rs"]
+mod active;
+pub(crate) use active::*;
 #[path = "receive_connection.rs"]
 mod connection;
 #[path = "receive_decision.rs"]
@@ -17,25 +20,8 @@ use storage::organize_received_files_by_sender;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ReceiveTrustContext {
     Untrusted,
+    AuthenticatedUnpaired,
     AuthenticatedTrusted,
-}
-
-pub(crate) fn clear_active_receive_cancel(
-    active_receive_cancel: &Arc<Mutex<Option<Arc<AtomicBool>>>>,
-    cancel: &Arc<AtomicBool>,
-) {
-    {
-        // 锁中毒时恢复数据继续执行，而非静默跳过（跳过会让状态永久卡住）
-        let mut active = active_receive_cancel
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if active
-            .as_ref()
-            .is_some_and(|current| Arc::ptr_eq(current, cancel))
-        {
-            *active = None;
-        }
-    }
 }
 
 #[tauri::command(async)]
@@ -214,7 +200,7 @@ pub fn start_receive_once(
     let last_receive_report = state.last_receive_report.clone();
     let trusted_devices = state.trusted_devices.clone();
     let transfer_history = state.transfer_history.clone();
-    let active_receive_cancel = state.active_receive_cancel.clone();
+    let active_receive = state.active_receive.clone();
     let local_bridge_runtime = state.local_bridge_runtime.clone();
     let local_device_identity = state.device_identity.clone();
     let local_identity = state.device_identity.public_identity();
@@ -224,13 +210,13 @@ pub fn start_receive_once(
         config,
         transfer_status: transfer_status.clone(),
         receive_transfer_status,
-        receive_connection_guard: Arc::new(Mutex::new(())),
+        receive_connection_guard: state.receive_connection_guard.clone(),
         receive_status,
         pending_receive_offer,
         pending_pairing_request,
         trusted_devices,
         transfer_history,
-        active_receive_cancel,
+        active_receive,
         last_receive_report,
         local_bridge_runtime,
         local_identity,
@@ -340,15 +326,6 @@ pub fn start_receive_once(
 #[tauri::command(async)]
 pub fn stop_receive_once(state: State<'_, AppState>) -> Result<(), String> {
     let receive_was_active = is_receive_transfer_active(&state.receive_transfer_status);
-    if let Some(cancel) = state
-        .active_receive_cancel
-        .lock()
-        .map_err(|error| error.to_string())?
-        .clone()
-    {
-        cancel.store(true, Ordering::SeqCst);
-    }
-
     let session = state
         .receive_session
         .lock()
@@ -356,6 +333,14 @@ pub fn stop_receive_once(state: State<'_, AppState>) -> Result<(), String> {
         .take();
     if let Some(session) = session {
         session.cancel.store(true, Ordering::SeqCst);
+    }
+    if let Some(active) = state
+        .active_receive
+        .lock()
+        .map_err(|error| error.to_string())?
+        .as_ref()
+    {
+        active.stop();
     }
 
     let pending = state
@@ -602,6 +587,9 @@ pub(crate) fn is_receive_transfer_active(
         })
         .is_some_and(|(direction, phase)| {
             direction == "receive"
-                && matches!(phase.as_str(), "accepted" | "transferring" | "verifying")
+                && matches!(
+                    phase.as_str(),
+                    "accepted" | "auto_accepted" | "transferring" | "verifying"
+                )
         })
 }

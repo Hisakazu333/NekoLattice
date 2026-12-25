@@ -41,7 +41,7 @@ export function sortEntries(entries: RemoteEntry[]): RemoteEntry[] {
   });
 }
 
-export const isPlainFile = (entry: RemoteEntry) => !entry.is_directory && !entry.is_symlink;
+export const isPlainFile = (entry: RemoteEntry) => !entry.is_directory && !entry.is_symlink && entry.is_file !== false;
 
 /** 名字不能为空、不能是 . 或 ..，也不能带路径分隔符 */
 export function validName(name: string): boolean {

@@ -387,6 +387,7 @@ export interface ReceiveResumeSummaryDto {
 }
 
 export interface PendingReceiveOfferDto {
+  security_mode: TransferSecurityMode;
   decision_id: number;
   transfer_id: string;
   root_name: string;
@@ -413,6 +414,12 @@ export interface PendingPairingRequestDto {
 }
 
 export interface TransferStatusDto {
+  receive?: {
+    id: number;
+    sender_device_id: string | null;
+    sender_device_name: string | null;
+    host: string;
+  };
   direction: "send" | "receive" | string;
   phase: string;
   root_name: string | null;

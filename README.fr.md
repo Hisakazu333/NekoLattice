@@ -82,7 +82,7 @@ Traits pleins : chemins existants ; pointillés : intégrations prévues. L'espa
 
 Bureau : Tauri 2, React 19, TypeScript, Vite, Tailwind CSS. Local Bridge, Adapter et sidecar Rust assurent l'intégration locale. Modules Rust : `nekolattice-protocol` (messages, identité, sessions), `nekolattice-core` (domaine), `nekolattice-network` (TCP/iroh, trames), `nekolattice-service` (orchestration, débit, préparation du texte), `nekolattice-storage` (écriture, vérification, reprise, historique, bundles), `remote_access` (opérations distantes expérimentales).
 
-TCP sur LAN par défaut. iroh `direct` traverse le NAT sans relais public, avec des échecs possibles en NAT restrictif ; `relay` transmet du texte chiffré via n0, mais les métadonnées de connexion sont visibles ; `off`, par défaut, désactive uniquement la réception inter-réseaux. Relais auto-hébergé et transport mobile prévus.
+TCP sur LAN par défaut. iroh `direct` traverse le NAT sans relais public, avec des échecs possibles en NAT restrictif ; `relay` transmet du texte chiffré via n0, mais les métadonnées de connexion sont visibles ; `off`, par défaut, désactive uniquement la réception inter-réseaux. Relais auto-hébergé et transport mobile prévus. Même avec un code direct, les anciennes versions de l’émetteur peuvent contacter n0 et révéler l’adresse IP et l’heure de connexion.
 
 Identité stable, clés Ed25519 à long terme et empreintes, X25519, HKDF-SHA256, liaison d'identité signée, AEAD et fenêtre anti-rejeu. Les sessions de confiance vérifient la clé enregistrée ; les trames de fichiers lient ID de transfert, chemin et offset. SHA-256 et `.nekodrop-part` permettent la reprise. Le mode historique en clair ne permet que la réception manuelle de fichiers ordinaires, sans identité de confiance ni import sensible. Stockage des clés dans OS Keychain / Credential Manager et rotation restent à terminer.
 
@@ -107,6 +107,8 @@ permissions.json permissions and import declarations
 
 > [!IMPORTANT]
 > L'espace de travail distant est désactivé par défaut. L'ordinateur cible n'écoute sur le port TCP 45822 qu'après que son utilisateur l'a activé dans les Réglages, et refuse toute requête de fichier tant que cet utilisateur n'a pas choisi un dossier partagé avec son propre sélecteur de dossiers ; l'appairage seul n'accorde aucun accès et le poste de contrôle ne peut ni choisir ni voir d'autres chemins. Les messages chiffrés authentifiés `AgentCommand` / `AgentResult` permettent les opérations sur fichiers dans le dossier partagé ; édition texte limitée à 256 KiB. Le terminal distant est un interrupteur séparé : il s'exécute avec les droits de l'utilisateur cible, sans validation par commande ni restriction au dossier partagé. Ne l'activez que pour des appareils totalement fiables et n'exposez jamais ce port sur Internet. Les pipes stdin/stdout ne sont pas un PTY : pas d'applications plein écran comme vim/top ni de redimensionnement. Le contrôle distant iroh n'est pas intégré. Permissions fines, isolation et audit sont nécessaires.
+
+La version du client disponible dans le dépôt permet d’envoyer ou de télécharger un fichier à la fois via le sélecteur système. Le client relit le fichier pour vérifier son empreinte SHA-256 et refuse d’écraser un fichier existant. Désactiver le partage, changer de dossier ou retirer le dossier partagé révoque l’accès au terminal.
 
 ### NekoLattice MCP (prévu)
 

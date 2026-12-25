@@ -55,6 +55,20 @@ test("window follows prototype A: sidebar by place, toolbar, page, settings over
   assert.match(toolbarSource, /setPaletteOpen/);
 });
 
+test("Send keeps code and pairing available offline and defers the picker until navigation is approved", () => {
+  const palette = read("../src/shell/Palette.tsx");
+  const pairPage = read("../src/pages/PairPage.tsx");
+  assert.match(toolbarSource, /if \(device\) \{ void pickAndSend\(ctx, device\); return; \}[\s\S]*?openPaletteForSend\(\)/);
+  assert.match(appSource, /setPaletteOpen\(true, ctx\.t\("发送文件给"\)\)/);
+  assert.match(palette, /q === nav\.paletteSeed.*return commands\.filter\(c => c\.sendChoice\)/);
+  const routes = [...palette.matchAll(/go\("(pair-code|pair)"\),\s*\{[^}]*sendChoice: true/g)];
+  assert.deepEqual(routes.map((match) => match[1]), ["pair-code", "pair"]);
+  assert.match(appSource, /case "pair-code": return <PairPage [^>]*startWithCode/);
+  assert.match(pairPage, /startWithCode \? "code" : "near"/);
+  assert.ok(palette.includes('nav.go(`dev:${d.id}`, () => void pickAndSend(ctx, target))'));
+  assert.match(navSource, /leave\(\(\) => \{[\s\S]*?setPage\(dest\);[\s\S]*?onProceed\?\.\(\);/);
+});
+
 test("theme tokens come from the prototype in light and dark", () => {
   assert.match(tokensSource, /--accent: #2A7DF0/);
   assert.match(tokensSource, /--accent: #6FB0FB/);
@@ -77,6 +91,34 @@ test("surfaces and text stay neutral; blue is left to signals", () => {
     }
   }
   assert.ok([...tokensSource.matchAll(/--main: #/g)].length >= 2, "light and dark each set their own surface");
+});
+
+test("destructive confirmations stay readable in both themes and small labels are at least 12px", () => {
+  const shell = read("../src/styles/lattice/shell.css");
+  const proto = read("../../../docs/prototypes/desktop-panel-a.html");
+  const rule = shell.match(/\.btn--danger-solid \{[^\n]+/)[0];
+  assert.match(rule, /color: var\(--on-primary\).+background: var\(--danger\)/);
+  assert.ok(proto.includes(rule));
+  const values = name => [...tokensSource.matchAll(new RegExp("--" + name + ": #([0-9a-f]{6})", "gi"))].map(match => match[1]);
+  function luminance(color) {
+    return [0, 2, 4].reduce((sum, index, i) => {
+      const v = Number.parseInt(color.slice(index, index + 2), 16) / 255;
+      return sum + [0.2126, 0.7152, 0.0722][i] * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    }, 0);
+  }
+  for (const [text, background, floor] of [["on-primary", "danger", 4.5], ["text", "main", 7], ["text-2", "card", 7], ["text-3", "main", 4.5]]) {
+    const fg = values(text), bg = values(background);
+    assert.equal(fg.length, 2);
+    assert.equal(bg.length, 2);
+    for (let i = 0; i < 2; i++) {
+      const [lo, hi] = [fg[i], bg[i]].map(luminance).sort((a, b) => a - b);
+      assert.ok((hi + 0.05) / (lo + 0.05) >= floor, text + " on " + background);
+    }
+  }
+  for (const file of ["shell", "groups", "pages", "panels", "overlays", "guide"]) {
+    const css = read("../src/styles/lattice/" + file + ".css");
+    assert.doesNotMatch(css, /font-size:\s*(?:[1-9]|10|11)px/);
+  }
 });
 
 test("device page puts the drop area first, then incoming, route and grants", () => {

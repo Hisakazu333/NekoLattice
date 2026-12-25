@@ -63,15 +63,17 @@ export function ReceiveRunCard() {
   const { t } = ctx;
   const status = ctx.receiveTransferStatus;
   if (!status) return null;
-  const root = status.root_name ?? "";
-  const offer = ctx.acceptedOffer;
-  const from = offer?.sender_device_id ? deviceName(ctx, offer.sender_device_id) : offer?.sender_device_name || t("对方");
+  const root = status.root_name || status.current_file || "";
+  const source = status.receive;
+  const trusted = ctx.trustedDevices.find(item => item.device_id === source?.sender_device_id);
+  const host = source?.host === "iroh" ? t("跨网") : source?.host;
+  const from = trusted ? trustedName(trusted) : source?.sender_device_name || host || t("对方");
   const pct = progressPercent(status);
   return (
     <div className="card">
       <div className="card-h">
         <h2>{t("正在接收")}</h2>
-        <button type="button" className="btn btn--plain" disabled={ctx.busy === "cancel-transfer"} onClick={() => void ctx.cancelCurrentTransfer("receive")}>{t("取消")}</button>
+        <button type="button" className="btn btn--plain" disabled={!source || ctx.busy === "cancel-transfer"} onClick={() => void ctx.cancelCurrentTransfer("receive")}>{t("取消")}</button>
       </div>
       <div className="xfer">
         <Thumb name={root} group={status.file_count > 1} />

@@ -83,7 +83,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [receiveReport, setReceiveReport] = useState<ReceiveReportDto | null>(null);
   const promptRevision = useRef(0);
   const responding = useRef(new Set<number>());
-  const [acceptedOffer, setAcceptedOffer] = useState<PendingReceiveOfferDto | null>(null);
   const [pairingTarget, setPairingTarget] = useState<DeviceDto | null>(null);
   const [pendingReceiveOffer, setPendingReceiveOffer] = useState<PendingReceiveOfferDto | null>(null);
   const [pendingPairingRequest, setPendingPairingRequest] = useState<PendingPairingRequestDto | null>(null);
@@ -437,9 +436,6 @@ const {
         setSendTransferStatus(current => keepIfEqual(current, send));
       } else if (!send) setSendTransferStatus(null);
       setReceiveTransferStatus((current) => keepIfEqual(current, nextSnapshot.receive_transfer_status ?? null));
-      if (nextSnapshot.pending_receive_offer || !isTransferActivePhase(nextSnapshot.receive_transfer_status?.phase ?? "")) {
-        setAcceptedOffer(null);
-      }
       setDiscoveryStatus((current) => keepIfEqual(current, nextSnapshot.discovery_status));
     } finally {
       realtimeRefreshInFlight.current = false;
@@ -569,10 +565,10 @@ const {
     setError(null);
     try {
       if (direction === "receive") {
-        await invokeCommand<void>("stop_receive_once");
-        setReceiveSession(null);
-        setPendingReceiveOffer(null);
-        setReceiveStatus("正在取消接收");
+        const id = receiveTransferStatus?.receive?.id;
+        if (id == null) return false;
+        await invokeCommand<void>("cancel_current_receive", { id });
+        promptRevision.current++;
         setToast("正在取消接收");
       } else {
         await invokeCommand<void>("cancel_current_transfer");
@@ -733,7 +729,6 @@ const {
       });
       promptRevision.current++;
       setPendingReceiveOffer(current => current?.decision_id === offer.decision_id ? null : current);
-      setAcceptedOffer(accept ? offer : null);
       setToast(accept ? "已接受传输" : "已拒绝传输");
       return true;
     } catch (nextError) {
@@ -796,7 +791,6 @@ const {
     receiveStatus,
     receiveReport,
     pendingReceiveOffer,
-    acceptedOffer,
     pairingTarget,
     pendingPairingRequest,
     transferStatus,

@@ -49,7 +49,7 @@ export function Sidebar({ shares }: { shares: RemoteShare[] }) {
     : asking ? t("有应用申请授权")
       : grantedApps ? t("{n} 个已授权", { n: grantedApps }) : null;
 
-  const current = (id: PageId) => !nav.prefsOpen && (nav.page === id || (id === "history" && nav.page.startsWith("history:")));
+  const current = (id: PageId) => !nav.prefsOpen && (nav.page === id || (id === "pair" && nav.page === "pair-code") || (id === "history" && nav.page.startsWith("history:")));
   const item = (id: PageId, inner: ReactNode, cls?: string, dropId?: string) => (
     <button
       key={id}

@@ -52,6 +52,7 @@ function PageView({ page, shares }: { page: PageId; shares: RemoteShare[] }) {
     case "access": return <AccessPage />;
     case "caps": return <CapsPage />;
     case "pair": return <PairPage key="pair" />;
+    case "pair-code": return <PairPage key="pair-code" startWithCode />;
     case "remote": return <RemotePage />;
     default: return <SelfPage />;
   }

@@ -82,7 +82,7 @@ Las líneas continuas indican rutas existentes y las discontinuas, integración 
 
 Escritorio: Tauri 2, React 19, TypeScript, Vite, Tailwind CSS. Local Bridge, Adapter y sidecar Rust permiten integración local. Módulos de Rust: `nekolattice-protocol` (mensajes, identidad, sesiones), `nekolattice-core` (dominio), `nekolattice-network` (TCP/iroh, tramas), `nekolattice-service` (orquestación, límites de velocidad, preparación de texto), `nekolattice-storage` (escritura, verificación, reanudación, historial, paquetes), `remote_access` (operaciones remotas experimentales).
 
-TCP en LAN por defecto. iroh `direct` atraviesa NAT sin relé público, puede fallar en NAT restrictivo; `relay` reenvía datos cifrados mediante n0, con metadatos de conexión visibles; `off` desactiva por defecto solo la recepción entre redes. Relé propio y transporte móvil previstos.
+TCP en LAN por defecto. iroh `direct` atraviesa NAT sin relé público, puede fallar en NAT restrictivo; `relay` reenvía datos cifrados mediante n0, con metadatos de conexión visibles; `off` desactiva por defecto solo la recepción entre redes. Relé propio y transporte móvil previstos. Los emisores antiguos pueden contactar con n0 incluso con un código directo y revelar la dirección IP y la hora de conexión.
 
 Identidad estable, clave pública Ed25519 a largo plazo y huella, X25519, HKDF-SHA256, vinculación de identidad firmada, AEAD y ventana antirrepetición. Las sesiones de confianza comprueban la clave guardada; las tramas de archivo vinculan ID de transferencia, ruta y desplazamiento. SHA-256 y `.nekodrop-part` para reanudar. El modo antiguo en texto claro solo admite recepción manual de archivos ordinarios, sin identidad de confianza ni permisos de importación de paquetes sensibles. Almacenamiento en OS Keychain / Credential Manager y rotación de claves pendientes.
 
@@ -107,6 +107,8 @@ Solo loopback: `POST /bridge/request`. Acciones: `devices.list`, `bundle.detail`
 
 > [!IMPORTANT]
 > El espacio remoto está desactivado de forma predeterminada. El equipo de destino solo escucha en TCP 45822 después de que su usuario lo active en Ajustes, y rechaza toda solicitud de archivos hasta que ese usuario elija una carpeta compartida con su propio selector de carpetas; emparejar no concede acceso por sí solo y el lado que controla no puede elegir ni ver otras rutas. Los mensajes cifrados autenticados `AgentCommand` / `AgentResult` permiten operar archivos dentro de la carpeta compartida; edición de texto hasta 256 KiB. El terminal remoto es un interruptor aparte: se ejecuta con los privilegios del usuario de destino, sin aprobación por comando y sin la restricción de la carpeta compartida. Actívalo solo para dispositivos de plena confianza y no expongas el puerto a Internet. Las tuberías stdin/stdout no son PTY: no admiten vim/top a pantalla completa ni cambio de tamaño de terminal. El control remoto mediante iroh no está implementado. Se requieren permisos granulares, aislamiento y auditoría.
+
+El código actual del cliente de escritorio permite subir y descargar archivos de uno en uno con el selector del sistema. El cliente vuelve a leer el archivo para verificar su SHA-256 y evita sobrescribir archivos existentes. Desactivar el uso compartido, cambiar la carpeta o dejar de compartirla revoca el acceso a la terminal.
 
 ### NekoLattice MCP (previsto)
 

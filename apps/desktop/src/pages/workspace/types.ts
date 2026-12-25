@@ -5,6 +5,8 @@ export interface RemoteEntry {
   /** 相对共享文件夹的路径，用 / 分隔 */
   path: string;
   is_directory: boolean;
+  /** False for sockets, devices and other special entries. */
+  is_file?: boolean;
   is_symlink: boolean;
   size: number;
   modified_at_ms: number | null;

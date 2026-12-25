@@ -8,7 +8,7 @@ import { useAppContext } from "../context/AppContext";
 import type { AppContextType } from "../context/appContextTypes";
 import { copyTextToClipboard, errorMessage } from "../context/helpers";
 import { toggleReceive } from "../shell/actions";
-import { runHostShare, useHostShare } from "../shell/hostShare";
+import { availableFolder, refreshHostShare, runHostShare, useHostShare } from "../shell/hostShare";
 import { fmt, groupFingerprint, osLabel, selfArt, trustedName, when } from "../shell/model";
 import { useNav, type PaneId } from "../shell/nav";
 import type { TransferDto } from "../types";
@@ -143,15 +143,19 @@ function ShareTile() {
   const ctx = useAppContext();
   const nav = useNav();
   const { t } = ctx;
-  const host = useHostShare();
+  const { host, busy, shared: label, failed, unavailable } = useHostShare();
   const on = host?.enabled ?? false;
-  const label = host?.shared_root_label;
-  const lit = useLit(on);
+  const lit = useLit(!!label);
 
   const run = async (command: Parameters<typeof runHostShare>[0], args: Record<string, unknown> | undefined, done: string | null) => {
     try {
-      await runHostShare(command, args);
-      if (done) nav.toast(t(done));
+      const next = await runHostShare(command, args);
+      if (!next) return;
+      if (next.enabled && (next.error || !next.listening)) {
+        nav.toast(t(next.error || "共享没有启动"), { tone: "error", icon: "alert" });
+      } else if (done) {
+        nav.toast(t(next.enabled && !availableFolder(next) ? "还没选文件夹" : done));
+      }
     } catch (error) {
       ctx.setError(errorMessage(error));
     }
@@ -165,19 +169,21 @@ function ShareTile() {
         <Switch
           on={on}
           label={t("共享文件夹")}
-          disabled={!host}
+          disabled={!host || busy}
           onChange={(next) => void run("set_remote_access_enabled", { enabled: next }, next ? "共享文件夹已开启" : "共享文件夹已关闭")}
         />
       </header>
-      <div className="stile-big">{on ? (label ? t("「{name}」", { name: label }) : t("还没选文件夹")) : t("没有共享")}</div>
+      <div className="stile-big">{failed ? t("无法读取共享状态") : unavailable ? t("共享没有启动")
+        : on ? (label ? t("「{name}」", { name: label }) : t("还没选文件夹")) : t("没有共享")}</div>
       <div className="stile-sub">
-        {on
+        {failed ? null : unavailable ? t(host?.error || "共享没有启动") : on
           ? (label ? t(host?.terminal_enabled ? "可信设备能打开和修改 · 远程终端已开放" : "可信设备能打开和修改") : t("选一个文件夹后，可信设备才能打开"))
           : t("可信设备看不到这台电脑上的任何文件")}
       </div>
       <footer className="stile-foot">
+        {failed && <button type="button" className="btn" onClick={() => void refreshHostShare()}>{t("重试")}</button>}
         {on && (
-          <button type="button" className={cx("btn", !label && "btn--primary")} onClick={() => void run("select_remote_access_shared_root", { title: t("选择要共享给可信设备的文件夹") }, null)}>
+          <button type="button" disabled={busy} className={cx("btn", !label && "btn--primary")} onClick={() => void run("select_remote_access_shared_root", { title: t("选择要共享给可信设备的文件夹") }, null)}>
             {t(label ? "换一个文件夹…" : "选择文件夹…")}
           </button>
         )}

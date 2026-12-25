@@ -53,6 +53,26 @@ pub struct ActiveReceiveSession {
     pub cancel: Arc<AtomicBool>,
 }
 
+/// One accepted offer belongs to one local socket, independent of the listener.
+#[derive(Debug)]
+pub struct ActiveReceive {
+    pub cancelled: AtomicBool,
+    pub stream: Option<std::net::TcpStream>,
+    pub source: std::sync::OnceLock<ReceiveSource>,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct ReceiveSource {
+    pub id: u64,
+    pub sender_device_id: Option<String>,
+    pub sender_device_name: Option<String>,
+    pub host: String,
+    #[serde(skip)]
+    pub root_name: String,
+    #[serde(skip)]
+    pub file_count: usize,
+}
+
 #[derive(Debug, Clone)]
 pub struct PendingReceiveFile {
     pub manifest_path: String,
@@ -77,6 +97,7 @@ pub enum ReceiveDecision {
 #[derive(Debug, Clone)]
 pub struct PendingReceiveOffer {
     pub decision_id: u64,
+    pub security_mode: nekolattice_service::TransferSecurityMode,
     pub transfer_id: String,
     pub root_name: String,
     pub file_count: usize,
@@ -260,7 +281,8 @@ pub struct AppState {
     pub pending_receive_offer: Arc<Mutex<Option<PendingReceiveOffer>>>,
     pub pending_pairing_request: Arc<Mutex<Option<PendingPairingRequest>>>,
     pub active_send_cancel: Arc<Mutex<Option<Arc<AtomicBool>>>>,
-    pub active_receive_cancel: Arc<Mutex<Option<Arc<AtomicBool>>>>,
+    pub active_receive: Arc<Mutex<Option<Arc<ActiveReceive>>>>,
+    pub receive_connection_guard: Arc<Mutex<()>>,
     pub transfer_status: Arc<Mutex<Option<TransferStatusState>>>,
     pub send_transfer_status: Arc<Mutex<Option<TransferStatusState>>>,
     pub receive_transfer_status: Arc<Mutex<Option<TransferStatusState>>>,
@@ -292,7 +314,8 @@ impl AppState {
             pending_receive_offer: Arc::new(Mutex::new(None)),
             pending_pairing_request: Arc::new(Mutex::new(None)),
             active_send_cancel: Arc::new(Mutex::new(None)),
-            active_receive_cancel: Arc::new(Mutex::new(None)),
+            active_receive: Arc::new(Mutex::new(None)),
+            receive_connection_guard: Arc::new(Mutex::new(())),
             transfer_status: Arc::new(Mutex::new(None)),
             send_transfer_status: Arc::new(Mutex::new(None)),
             receive_transfer_status: Arc::new(Mutex::new(None)),

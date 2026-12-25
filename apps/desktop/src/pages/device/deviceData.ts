@@ -38,11 +38,10 @@ export function sendTo(
 
 /** 只把当前已确认的来件关联到设备。历史中同名的失败记录不能用来推断来源。 */
 export function receivingFrom(
-  ctx: Pick<AppContextType, "receiveTransferStatus" | "acceptedOffer">, id: string
+  ctx: Pick<AppContextType, "receiveTransferStatus">, id: string
 ): TransferStatusDto | null {
   const status = ctx.receiveTransferStatus;
-  if (!isActiveTransfer(status) || ctx.acceptedOffer?.sender_device_id !== id) return null;
-  return status.root_name === ctx.acceptedOffer.root_name ? status : null;
+  return isActiveTransfer(status) && status.receive?.sender_device_id === id ? status : null;
 }
 
 /** 路径只留最后两级，例如 下载/NekoLattice */

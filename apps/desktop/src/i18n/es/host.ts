@@ -1,5 +1,11 @@
 /* Español · 宿主（Rust）报的错和说明；带 {占位} 的会反过来匹配拼好的句子 */
 export const host: Record<string, string> = {
+  "共享状态已改变，请重新确认": "El uso compartido cambió. Revisa la configuración",
+  "该接收任务已结束或变更": "La recepción terminó o cambió",
+  "收件或清理正在进行，请稍后再试": "Recepción o limpieza en curso. Inténtalo más tarde.",
+  "无法更新续传清理记录": "No se pudo actualizar la lista de archivos reanudables",
+  "文件或共享位置已改变，请刷新后重试": "El archivo o la carpeta compartida ha cambiado. Actualiza e inténtalo de nuevo.",
+  "工作区已有文件正在传输": "Ya hay una transferencia en el espacio de trabajo",
   "设备身份已变更，已停止发送": "Envío detenido porque cambió la identidad del dispositivo",
   "设备身份已变更，请核对后先解除原配对": "La identidad del dispositivo ha cambiado. Verifícala antes de desvincularlo.",
   "不支持的记录保留期": "Periodo de conservación no válido",

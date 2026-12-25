@@ -82,7 +82,7 @@ Durchgezogene Linien stehen für vorhandene Pfade, gestrichelte für geplante In
 
 Desktop: Tauri 2, React 19, TypeScript, Vite, Tailwind CSS. Local Bridge, Adapter und Rust-Sidecar dienen lokalen Aufrufen. Rust-Module: `nekolattice-protocol` (Nachrichten, Identität, Sitzungen), `nekolattice-core` (Domänenmodelle), `nekolattice-network` (TCP/iroh, Frames), `nekolattice-service` (Sende-/Empfangsabläufe, Drosselung, Text-Staging), `nekolattice-storage` (Schreiben, Prüfung, Wiederaufnahme, Verlauf, Bundles), `remote_access` (experimentelle Fernoperationen).
 
-LAN-TCP ist Standard. iroh `direct` nutzt QUIC NAT-Traversal ohne öffentliches Relay; restriktives NAT kann scheitern. `relay` leitet Chiffretext über n0 weiter; Verbindungsmetadaten sind sichtbar. `off` deaktiviert standardmäßig nur netzübergreifenden Empfang. Eigenes Relay und mobiler Transport sind geplant.
+LAN-TCP ist Standard. iroh `direct` nutzt QUIC NAT-Traversal ohne öffentliches Relay; restriktives NAT kann scheitern. `relay` leitet Chiffretext über n0 weiter; Verbindungsmetadaten sind sichtbar. `off` deaktiviert standardmäßig nur netzübergreifenden Empfang. Eigenes Relay und mobiler Transport sind geplant. Ältere Sender können auch bei einem Direktcode n0 kontaktieren. Dabei sind IP-Adresse und Verbindungszeit für n0 sichtbar.
 
 Stabile Geräte-ID, langfristige Ed25519-Schlüssel und Fingerabdrücke, X25519, HKDF-SHA256, signierte Identitätsbindung, AEAD-Frames und Replay-Fenster. Vertrauenssitzungen prüfen gespeicherte Schlüssel; Dateiframes binden Transfer-ID, Pfad und Offset. SHA-256 und `.nekodrop-part` zur Wiederaufnahme. Legacy-Klartext nur für manuell angenommene gewöhnliche Dateien, ohne Vertrauensidentität oder sensible Bundle-Importrechte. OS Keychain / Credential Manager und Schlüsselrotation sind noch nicht fertig.
 
@@ -107,6 +107,8 @@ Nur Loopback: `POST /bridge/request`. Aktionen: `devices.list`, `bundle.detail`,
 
 > [!IMPORTANT]
 > Der Remote-Workspace ist standardmäßig ausgeschaltet. Der Zielrechner lauscht erst auf TCP-Port 45822, nachdem sein Benutzer ihn in den Einstellungen einschaltet, und lehnt jede Dateianfrage ab, bis dieser Benutzer mit der eigenen Ordnerauswahl einen freigegebenen Ordner wählt; Pairing allein gewährt keinen Zugriff, und die steuernde Seite kann keine anderen Pfade wählen oder sehen. Authentifizierte verschlüsselte `AgentCommand` / `AgentResult`-Nachrichten ermöglichen Dateioperationen im freigegebenen Ordner; Textbearbeitung bis 256 KiB. Das Remote-Terminal ist ein eigener Schalter: Es läuft mit Rechten des Zielbenutzers, ohne Freigabe pro Befehl und ohne Beschränkung auf den freigegebenen Ordner. Nur für vollständig vertrauenswürdige Geräte einschalten; den Port niemals öffentlich freigeben. stdin/stdout-Pipes statt PTY: keine Vollbildprogramme wie vim/top oder Größenänderung. iroh-Fernsteuerung fehlt. Feingranulare Rechte, Isolation und Audit sind Voraussetzungen für Agentenintegration.
+
+Der aktuelle Desktop-Quellstand unterstützt den Up- und Download einzelner Dateien über die Systemauswahl. Die SHA-256-Prüfung erfolgt durch erneutes Lesen. Gleichnamige Dateien bleiben erhalten. Das Abschalten der Freigabe oder das Ändern oder Entfernen des Ordners entzieht den Terminalzugriff.
 
 ### NekoLattice MCP (geplant)
 

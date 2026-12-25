@@ -1,5 +1,14 @@
 /* Português (Brasil) · 设置页 */
 export const prefs: Record<string, string> = {
+  "带续传后缀的文件": "Arquivos com extensão de retomada",
+  "可清理": "Disponíveis para limpeza",
+  "清理": "Limpar",
+  "清理 {size} 的续传文件？": "Excluir {size} de arquivos parciais?",
+  "清理后需要从头接收，不能撤销": "Será necessário receber os arquivos desde o início. Não é possível desfazer.",
+  "仅清理本机创建且未被修改的断点文件": "Só arquivos parciais criados por este app e não modificados",
+  "启动时检查当前收件目录": "Verifica a pasta de recebimento ao iniciar",
+  "自动清理 {days} 天没续传的文件？": "Excluir arquivos parciais após {days} dias sem retomar?",
+  "已清理 {removed} / {total}": "{removed} de {total} removidos",
   "最多保留 {n} 条记录": "Até {n} registro|Até {n} registros",
   "不按天清理": "Sem limite de tempo",
   "30 天": "30 dias",
@@ -62,7 +71,7 @@ export const prefs: Record<string, string> = {
   "收到的文件": "Arquivos recebidos",
   "打开所在文件夹": "Abrir pasta de destino",
   "续传临时文件": "Temporários de retomada",
-  "以后": "Futuro",
+  "7 天": "7 dias",
   "占用统计": "Espaço usado",
   "自动清理续传临时文件": "Limpar os temporários de retomada automaticamente",
   "{when}在线": "Visto {when}",

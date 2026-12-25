@@ -16,7 +16,8 @@ import { QueueRunCard, ReceiveRunCard, SendRunCard } from "./tasks/RunCards";
 
 /** 发来东西的设备：可信设备用它的页面数据，没配对的就用来件里自报的名字和指纹 */
 function senderView(devices: DeviceView[], offer: PendingReceiveOfferDto | ReceiveReportDto, t: Translate): DeviceView {
-  const known = devices.find((item) => item.id === offer.sender_device_id);
+  const known = offer.security_mode === "authenticated_encrypted_session"
+    && devices.find((item) => item.id === offer.sender_device_id);
   if (known) return known;
   return {
     id: offer.sender_device_id ?? `offer:${offer.transfer_id}`,

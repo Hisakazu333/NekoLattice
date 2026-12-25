@@ -55,6 +55,42 @@ fn service_sends_selected_directory_and_receiver_writes_verified_files() {
 }
 
 #[test]
+fn a_new_zero_byte_file_and_an_already_present_one_both_transfer_over_tcp() {
+    let dir = unique_temp_dir("service-empty-file");
+    let source_root = dir.join("source").join("drop");
+    let receive_dir = dir.join("receive");
+    fs::create_dir_all(source_root.join("folder")).unwrap();
+    fs::create_dir_all(&receive_dir).unwrap();
+    fs::write(source_root.join("folder/empty.txt"), []).unwrap();
+    let dest = receive_dir.join("drop/folder/empty.txt");
+    for _ in 0..2 {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let endpoint = Endpoint::tcp("127.0.0.1", listener.local_addr().unwrap().port());
+        let receiver = thread::spawn({
+            let receive_dir = receive_dir.clone();
+            move || accept_transfer(&listener, &receive_dir)
+        });
+        let sent = send_paths(&endpoint, std::slice::from_ref(&source_root));
+        let received = receiver.join().unwrap();
+        if sent.is_err() || received.is_err() {
+            fs::remove_dir_all(&dir).unwrap();
+        }
+        let received = received.unwrap();
+        assert_eq!(sent.unwrap().sent_files.len(), 1);
+        assert_eq!(received.files.len(), 1);
+        assert!(received.files[0].verified);
+        assert_eq!(received.files[0].bytes_written, 0);
+        assert_eq!(
+            received.files[0].sha256,
+            nekolattice_storage::sha256_file(&dest).unwrap().value
+        );
+        assert_eq!(fs::metadata(&dest).unwrap().len(), 0);
+        assert!(!dest.with_file_name("empty.txt.nekodrop-part").exists());
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn service_resumes_transfer_from_existing_partial_file() {
     let dir = unique_temp_dir("service-resume");
     let source_root = dir.join("source").join("drop");
@@ -84,6 +120,94 @@ fn service_resumes_transfer_from_existing_partial_file() {
     assert!(!receive_dir.join("drop/sample.txt.nekodrop-part").exists());
 
     fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn resumed_receive_progress_counts_all_chunks_once_on_plain_and_encrypted_connections() {
+    for encrypted in [false, true] {
+        let dir = unique_temp_dir("cumulative-progress");
+        let source = dir.join("src/drop");
+        let dest = dir.join("received");
+        fs::create_dir_all(&source).unwrap();
+        fs::create_dir_all(dest.join("drop")).unwrap();
+        let data = vec![49_u8; 512 * 1024 + 31];
+        let prefix = 8192;
+        for name in ["a.bin", "b.bin"] {
+            fs::write(source.join(name), &data).unwrap();
+            fs::write(
+                dest.join(format!("drop/{name}.nekodrop-part")),
+                &data[..prefix],
+            )
+            .unwrap();
+        }
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let endpoint = Endpoint::tcp("127.0.0.1", listener.local_addr().unwrap().port());
+        let receiver = thread::spawn({
+            let dest = dest.clone();
+            move || {
+                let (mut stream, _) = listener.accept().unwrap();
+                let mut progress = Vec::new();
+                let result = accept_incoming_stream_with_encrypted_control_and_cancel(
+                    &mut stream,
+                    &dest,
+                    &test_identity("receiver", "Receiver"),
+                    |_| true,
+                    |_| panic!("unexpected pairing"),
+                    |event| {
+                        if let TransferProgressEvent::Receiving(update) = event {
+                            progress.push(update);
+                        }
+                    },
+                    || false,
+                );
+                (result, progress)
+            }
+        });
+        let sent = if encrypted {
+            send_plan_with_encrypted_control_and_cancel(
+                &endpoint,
+                create_transfer_plan(&[source]).unwrap(),
+                &test_identity("sender", "Sender"),
+                |_| {},
+                || false,
+            )
+        } else {
+            send_paths(&endpoint, &[source])
+        };
+        let (result, progress) = receiver.join().unwrap();
+        let sent = sent.unwrap();
+        let IncomingSessionReport::Transfer(report) = result.unwrap() else {
+            panic!("expected transfer");
+        };
+        assert_eq!(report.files.len(), 2);
+        assert_eq!(sent.sent_files.len(), 2);
+        for file in &report.files {
+            assert!(file.verified);
+            assert_eq!(
+                file.sha256,
+                nekolattice_storage::sha256_file(&file.path).unwrap().value
+            );
+        }
+        fs::remove_dir_all(dir).unwrap();
+        assert!(progress.len() > 4);
+        assert_eq!(progress[0].bytes_transferred, 2 * prefix as u64);
+        assert!(progress
+            .windows(2)
+            .all(|pair| pair[0].bytes_transferred <= pair[1].bytes_transferred));
+        for value in &progress {
+            let completed = (value.file_index - 1) * (data.len() - prefix);
+            let net_bytes = value.file_bytes_transferred - prefix as u64;
+            assert_eq!(
+                value.bytes_transferred,
+                (prefix * 2 + completed) as u64 + net_bytes
+            );
+            assert_eq!(value.total_bytes, 2 * data.len() as u64);
+        }
+        assert_eq!(
+            progress.last().unwrap().bytes_transferred,
+            2 * data.len() as u64
+        );
+    }
 }
 
 #[test]

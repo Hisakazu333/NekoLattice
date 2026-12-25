@@ -1,5 +1,11 @@
 /* English · 宿主（Rust）报的错和说明；带 {占位} 的会反过来匹配拼好的句子 */
 export const host: Record<string, string> = {
+  "共享状态已改变，请重新确认": "Sharing changed. Check the settings again",
+  "该接收任务已结束或变更": "This transfer has ended or changed",
+  "收件或清理正在进行，请稍后再试": "Receiving or cleaning up. Try again later.",
+  "无法更新续传清理记录": "Couldn’t update the list of resumable files",
+  "文件或共享位置已改变，请刷新后重试": "The file or shared folder changed. Refresh and try again.",
+  "工作区已有文件正在传输": "A workspace transfer is already in progress",
   "设备身份已变更，已停止发送": "Sending stopped because the device identity changed",
   "设备身份已变更，请核对后先解除原配对": "The device identity has changed. Verify it before removing the old pairing.",
   "不支持的记录保留期": "Unsupported history retention period",

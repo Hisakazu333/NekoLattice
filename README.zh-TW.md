@@ -82,7 +82,7 @@ flowchart TD
 
 桌面：Tauri 2、React 19、TypeScript、Vite、Tailwind CSS。Local Bridge、Adapter 及 Rust sidecar 提供本機接入。Rust 模組：`nekolattice-protocol`（信封、身分、工作階段）、`nekolattice-core`（領域模型）、`nekolattice-network`（TCP/iroh、訊框）、`nekolattice-service`（收發編排、限速、文字暫存）、`nekolattice-storage`（寫入、校驗、續傳、歷史、Bundle）、`remote_access`（實驗遠端操作）。
 
-LAN TCP 預設；iroh `direct` 不用公共中繼，嚴格 NAT 可能失敗；`relay` 經 n0 傳送密文但連線中繼資料可見；`off` 預設停用跨網路收件。自建中繼與行動傳輸尚未接入。
+LAN TCP 預設；iroh `direct` 不用公共中繼，嚴格 NAT 可能失敗；`relay` 經 n0 傳送密文但連線中繼資料可見；`off` 預設停用跨網路收件。自建中繼與行動傳輸尚未接入。 舊版傳送端即使使用直連碼，仍可能連線至 n0，讓中繼看到 IP 和連線時間。
 
 Ed25519 長期公鑰與指紋、X25519、HKDF-SHA256、簽章身分綁定、AEAD 訊框及重放視窗；可信工作階段驗證儲存公鑰，檔案訊框綁定傳輸 ID、路徑與偏移。SHA-256 校驗與 `.nekodrop-part` 續傳。舊明文僅普通檔案手動接收，不授予可信身分或敏感 Bundle 匯入權。OS Keychain / Credential Manager 私鑰儲存及金鑰輪替未完成。
 
@@ -107,6 +107,8 @@ permissions.json permissions and import declarations
 
 > [!IMPORTANT]
 > 遠端工作區預設關閉。目標電腦的使用者在設定中開啟後才會監聽 TCP 45822；在該使用者以本機資料夾選擇器選定共享資料夾之前，一切檔案請求都會被拒絕。配對本身不授予任何存取權，控制端無法指定或看到其他路徑。認證加密 `AgentCommand` / `AgentResult` 支援共享資料夾內的檔案操作，文字編輯上限 256 KiB。遠端終端機是單獨開關：以目標使用者權限執行，沒有逐命令批准，不受共享資料夾限制，只對完全可信的裝置開啟，勿向公網暴露此連接埠。stdin/stdout 管線非 PTY，不支援 vim/top 等全螢幕應用及終端機尺寸調整，亦未接入 iroh 遠端操作。需完善細粒度權限、隔離與稽核。
+
+目前桌面原始碼支援單檔上傳與下載。使用系統選擇器、回讀驗證 SHA-256，不覆寫同名檔案。關閉共享、更換或移除資料夾時會撤銷終端機權限。
 
 ### NekoLattice MCP（規劃）
 

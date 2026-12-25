@@ -82,7 +82,7 @@ flowchart TD
 
 데스크톱: Tauri 2, React 19, TypeScript, Vite, Tailwind CSS. Local Bridge, Adapter, Rust sidecar는 로컬 연동을 담당합니다. Rust 모듈: `nekolattice-protocol`(메시지·신원·세션), `nekolattice-core`(도메인), `nekolattice-network`(TCP/iroh·프레임), `nekolattice-service`(전송 조정·속도 제한·텍스트 스테이징), `nekolattice-storage`(쓰기·검증·재개·이력·번들), `remote_access`(실험 원격 작업).
 
-LAN TCP가 기본입니다. iroh `direct`는 공개 릴레이 없이 NAT 통과(제한적인 NAT에서 실패 가능), `relay`는 n0에서 암호문을 전달하되 연결 메타데이터가 노출됩니다. 기본값 `off`는 네트워크 간 수신만 끕니다. 자체 릴레이 및 모바일 전송은 계획입니다.
+LAN TCP가 기본입니다. iroh `direct`는 공개 릴레이 없이 NAT 통과(제한적인 NAT에서 실패 가능), `relay`는 n0에서 암호문을 전달하되 연결 메타데이터가 노출됩니다. 기본값 `off`는 네트워크 간 수신만 끕니다. 자체 릴레이 및 모바일 전송은 계획입니다. 이전 버전의 송신기는 직접 연결 코드로도 n0에 연결해 IP 주소와 연결 시각을 노출할 수 있습니다.
 
 장기 Ed25519 공개키·지문, X25519, HKDF-SHA256, 서명된 신원 바인딩, AEAD 프레임 및 재전송 방지 창을 사용합니다. 신뢰 세션은 저장된 키를 확인하며 파일 프레임은 전송 ID·경로·오프셋에 결합됩니다. SHA-256 검증과 `.nekodrop-part` 재개를 지원합니다. 기존 평문은 일반 파일 수동 수신만 허용하고 신뢰 신원이나 민감 번들 가져오기 권한을 주지 않습니다. OS Keychain / Credential Manager 키 저장과 키 교체는 미완료입니다.
 
@@ -107,6 +107,8 @@ permissions.json permissions and import declarations
 
 > [!IMPORTANT]
 > 원격 작업 공간은 기본적으로 꺼져 있습니다. 대상 컴퓨터 사용자가 설정에서 켠 뒤에만 TCP 45822에서 대기하며, 그 사용자가 자신의 폴더 선택기로 공유 폴더를 고르기 전까지 모든 파일 요청을 거부합니다. 페어링만으로는 접근 권한이 생기지 않으며, 제어하는 쪽은 다른 경로를 지정하거나 볼 수 없습니다. 인증 암호화 `AgentCommand` / `AgentResult`로 공유 폴더 안의 파일을 조작하며 텍스트 편집은 256 KiB까지입니다. 원격 터미널은 별도 스위치로, 대상 사용자 권한으로 실행되고 명령별 승인이나 공유 폴더 제한이 없습니다. 완전히 신뢰하는 기기에만 켜고 이 포트를 인터넷에 노출하지 마세요. stdin/stdout 파이프는 PTY가 아니므로 vim/top 등 전체 화면 프로그램과 크기 변경을 지원하지 않습니다. iroh 원격 제어 미구현. 세분화 권한, 격리, 감사가 필요합니다.
+
+현재 데스크톱 소스에서는 시스템 선택 창으로 파일을 하나씩 올리거나 내려받을 수 있습니다. 전송한 파일을 다시 읽어 SHA-256을 검증하며 같은 이름의 파일을 덮어쓰지 않습니다. 공유를 끄거나 공유 폴더를 변경 또는 해제하면 터미널 권한이 취소됩니다.
 
 ### NekoLattice MCP(계획)
 

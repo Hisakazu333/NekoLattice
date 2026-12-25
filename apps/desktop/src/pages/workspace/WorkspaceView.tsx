@@ -24,8 +24,8 @@ import { WsUnavailable } from "./WsUnavailable";
 export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceView; rootLabel: string }) {
   const { t } = useAppContext();
   const { go, toast, setLeaveGuard, closePrefs, setPaletteOpen } = useNav();
-  const ws = useWorkspace({ deviceId: device.id, deviceName: device.name, online: device.online, t, toast });
-  const { guard, hasUnsaved } = ws;
+  const ws = useWorkspace({ deviceId: device.id, deviceName: device.name, fingerprint: device.fingerprint, online: device.online, t, toast });
+  const { guard, guardClose } = ws;
   // 侧栏、命令面板、后退换页面时，有没保存的修改就先在预览栏问一下
   useEffect(() => {
     setLeaveGuard(guard);
@@ -44,12 +44,12 @@ export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceV
     let disposed = false;
     let unlisten: (() => void) | undefined;
     void win.onCloseRequested((event) => {
-      if (!hasUnsaved()) return;
+      if (!guardClose()) return;
       event.preventDefault();
       guard(() => { void win.destroy(); });
     }).then((stop) => { if (disposed) stop(); else unlisten = stop; }).catch(() => undefined);
     return () => { disposed = true; unlisten?.(); };
-  }, [guard, hasUnsaved]);
+  }, [guard, guardClose]);
   const root = ws.rootLabel || rootHint || t("共享文件夹");
   const [termOpen, setTermOpen] = useState(false);
   /** 对方没有允许远程终端：按钮换成原型的「终端未开放」 */
@@ -112,6 +112,7 @@ export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceV
 
   const openMenu = (event: MouseEvent, entry: RemoteEntry) => {
     event.preventDefault();
+    if (ws.busy || ws.confirm || !device.online) return;
     setMenu({
       x: event.clientX,
       y: event.clientY,
@@ -119,7 +120,7 @@ export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceV
       items: [
         entry.is_directory
           ? { icon: "folderOpen", label: t("打开"), run: () => ws.navigate(entry.path) }
-          : { icon: "down", label: t("下载到这台电脑"), run: () => undefined, disabled: true, title: t("规划中") },
+          : { icon: "down", label: t("下载到这台电脑"), run: () => void ws.copy(entry), disabled: !ws.downloadAllowed(entry) },
         { icon: "copy", label: t("复制路径"), run: () => copyPath(entry) },
         { icon: "pen", label: t("重命名…"), run: () => ws.beginRename(entry), disabled: ws.busy || !device.online },
         "-",
@@ -142,7 +143,7 @@ export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceV
                 <Ic name="terminal" />{t("终端")}
               </button>
             )}
-          <button type="button" className="btn" onClick={leave}>{t("断开")}</button>
+          <button type="button" className="btn" disabled={ws.busy} onClick={leave}>{t("断开")}</button>
         </div>
       </div>
       {!device.online && (

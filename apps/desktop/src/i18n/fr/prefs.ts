@@ -1,5 +1,14 @@
 /* Français · 设置页 */
 export const prefs: Record<string, string> = {
+  "带续传后缀的文件": "Fichiers portant le suffixe de reprise",
+  "可清理": "Fichiers à nettoyer",
+  "清理": "Nettoyer",
+  "清理 {size} 的续传文件？": "Supprimer {size} de fichiers partiels ?",
+  "清理后需要从头接收，不能撤销": "La réception reprendra depuis le début. Cette action est irréversible.",
+  "仅清理本机创建且未被修改的断点文件": "Uniquement les fichiers partiels créés par l’application et non modifiés",
+  "启动时检查当前收件目录": "Vérifie le dossier de réception au démarrage",
+  "自动清理 {days} 天没续传的文件？": "Supprimer les fichiers partiels après {days} jours sans reprise ?",
+  "已清理 {removed} / {total}": "{removed} sur {total} supprimés",
   "最多保留 {n} 条记录": "{n} entrée maximum|{n} entrées maximum",
   "不按天清理": "Sans limite de durée",
   "30 天": "30 jours",
@@ -62,7 +71,7 @@ export const prefs: Record<string, string> = {
   "收到的文件": "Fichiers reçus",
   "打开所在文件夹": "Ouvrir le dossier parent",
   "续传临时文件": "Fichiers temporaires de reprise",
-  "以后": "Plus tard",
+  "7 天": "7 jours",
   "占用统计": "Espace utilisé",
   "自动清理续传临时文件": "Supprimer automatiquement les fichiers temporaires de reprise",
   "{when}在线": "Vu {when}",

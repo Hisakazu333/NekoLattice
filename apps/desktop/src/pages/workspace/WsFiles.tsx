@@ -6,7 +6,7 @@ import { cx } from "../../ui/lattice";
 import { fmt } from "../../shell/model";
 import type { Workspace } from "./useWorkspace";
 import type { RemoteEntry, Translate } from "./types";
-import { kindOf, stamp } from "./utils";
+import { isPlainFile, kindOf, stamp } from "./utils";
 
 const FolderGlyph = () => (
   <svg className="fic" viewBox="0 0 24 20" aria-hidden="true"><use href="#art-folder" /></svg>
@@ -41,7 +41,7 @@ export function WsFiles({ ws, t, onContext }: {
             key={entry.path}
             type="button"
             className={cx("ws-row", ws.selected?.path === entry.path && "is-sel")}
-            disabled={entry.is_symlink}
+            disabled={ws.busy || !ws.online || (!entry.is_directory && !isPlainFile(entry))}
             title={entry.is_symlink ? t("符号链接暂不支持打开") : undefined}
             onClick={() => open(entry)}
             onContextMenu={(event) => onContext(event, entry)}

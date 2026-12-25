@@ -203,12 +203,7 @@ pub(crate) fn desktop_realtime_snapshot(
         .map_err(|error| error.to_string())?
         .as_ref()
         .map(transfer_status_to_dto);
-    let receive_transfer_status = state
-        .receive_transfer_status
-        .lock()
-        .map_err(|error| error.to_string())?
-        .as_ref()
-        .map(transfer_status_to_dto);
+    let receive_transfer_status = receive_snapshot(state)?;
     let device_count = state
         .nearby_devices
         .lock()
