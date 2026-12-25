@@ -8,7 +8,7 @@ Send files, folders and text between Macs and Windows PCs. On a local network, t
 
 ## Install
 
-Install the app on both computers. The project was called **NekoDrop** when [v0.1.1](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.1.1) shipped.
+Install [v0.1.1](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.1.1) on both computers. This release still uses the name **NekoDrop** and has a Simplified Chinese interface.
 
 | Computer | Installer |
 | --- | --- |
@@ -22,13 +22,13 @@ Install the app on both computers. The project was called **NekoDrop** when [v0.
 
 ## Send a file
 
-1. Open the app on both computers and turn on receiving. Check the destination folder on the receiving computer.
-2. Select the other computer and request pairing. Compare the codes on both screens before accepting.
-3. Drop a file on the other computer’s name. Check the filename and size on the receiving computer, then accept the transfer.
+1. Connect both computers to the same local network. On the receiver, turn on receiving and copy the LAN connection code (局域网连接码) from Settings (设置). Share it privately.
+2. On the sender, choose **通过连接码发送** (send by code), paste the code and pick a file. In v0.1.1 a selected device takes priority over the code. Hover over Send and proceed only if the tooltip says **通过连接码发送**.
+3. Check the sender, filename and size on the receiver, then click **接收** (accept). Settings shows the destination folder.
 
-Can't see the other computer? Copy its **connection code** from Settings and paste it into the sender's app. The development build calls this a *receive code*. Sending by code doesn't pair the devices.
+Using a code doesn't pair the computers. If they're already paired, you can drop a file on the other computer's name in the sidebar.
 
-For computers on different networks, enable cross-network receiving on the destination and share its code privately. If you use a public n0 relay, it forwards encrypted data and can see connection metadata such as IP addresses and timing.
+On different networks, turn on cross-network receiving and use the receiver's cross-network code. A v0.1.1 sender may contact n0 even when the receiver selects direct mode. Public relays forward ciphertext and can see IP addresses and connection times.
 
 ## In the development build
 

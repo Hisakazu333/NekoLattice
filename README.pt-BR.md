@@ -8,7 +8,7 @@ Envie arquivos, pastas e texto entre Macs e PCs com Windows. Na mesma rede local
 
 ## Instalação
 
-Instale o aplicativo nos dois computadores. Quando a [v0.1.1](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.1.1) foi lançada, o projeto ainda se chamava **NekoDrop**.
+Instale a [v0.1.1](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.1.1) nos dois computadores. Essa versão se chama **NekoDrop** e a interface está em chinês simplificado.
 
 | Computador | Instalador |
 | --- | --- |
@@ -22,13 +22,13 @@ Instale o aplicativo nos dois computadores. Quando a [v0.1.1](https://github.com
 
 ## Envie um arquivo
 
-1. Abra o aplicativo e ative o recebimento nos dois computadores. Confira onde o arquivo será salvo no destino.
-2. Selecione o outro computador e solicite o pareamento. Aceite somente se as duas telas exibirem o mesmo código.
-3. Arraste o arquivo até o nome do outro computador na barra lateral. No destino, confira o nome e o tamanho do arquivo e aceite a transferência.
+1. Conecte os dois computadores à mesma rede local. No destino, ative o recebimento e copie o código de conexão da rede local (局域网连接码) em Configurações (设置). Compartilhe o código em particular.
+2. Na origem, escolha **通过连接码发送** (enviar por código), cole o código e selecione um arquivo. Na v0.1.1, o dispositivo selecionado tem prioridade. Passe o mouse sobre o botão de envio e só clique se a dica mostrar **通过连接码发送**.
+3. No destino, confira o remetente, o nome e o tamanho do arquivo. Clique em **接收** (aceitar). A pasta de destino aparece em Configurações.
 
-O computador não aparece? Copie o código de conexão nas configurações do destinatário e cole no computador que vai enviar o arquivo. Esse envio não cria um pareamento.
+O código não faz o pareamento. Se os computadores já estiverem pareados, arraste o arquivo para o nome do outro computador na barra lateral.
 
-Se os computadores estiverem em redes diferentes, ative o recebimento entre redes no destino e compartilhe o código em particular. O relay público da n0 encaminha apenas dados criptografados, mas consegue ver endereços IP e horários de conexão.
+Se as redes forem diferentes, ative o recebimento entre redes no destino e use o código correspondente. Mesmo que o destinatário escolha a conexão direta, o remetente com a v0.1.1 pode se conectar à n0. Os relays públicos encaminham apenas dados criptografados, mas veem endereços IP e horários de conexão.
 
 ## Versão em desenvolvimento
 

@@ -8,7 +8,7 @@ Envía archivos, carpetas y texto entre Mac y PC con Windows. En la misma red lo
 
 ## Instalación
 
-Instala la aplicación en ambos equipos. Cuando se publicó la [v0.1.1](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.1.1), el proyecto aún se llamaba **NekoDrop**.
+Instala la [v0.1.1](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.1.1) en ambos equipos. Esta versión se llama **NekoDrop** y su interfaz está en chino simplificado.
 
 | Equipo | Instalador |
 | --- | --- |
@@ -22,13 +22,13 @@ Instala la aplicación en ambos equipos. Cuando se publicó la [v0.1.1](https://
 
 ## Enviar un archivo
 
-1. Abre la aplicación y activa la recepción en ambos equipos. Comprueba la carpeta de destino en el que recibirá el archivo.
-2. Selecciona el otro equipo y solicita el emparejamiento. Acepta solo si ambas pantallas muestran el mismo código.
-3. Arrastra el archivo al nombre del otro equipo en la barra lateral. En el destino, comprueba el nombre y el tamaño del archivo y acepta la transferencia.
+1. Conecta los dos equipos a la misma red local. En el de destino, activa la recepción y copia el código de conexión de la red local (局域网连接码) en Ajustes (设置). Compártelo en privado.
+2. En el equipo de origen, elige **通过连接码发送** (enviar por código), pega el código y selecciona un archivo. En la v0.1.1, el dispositivo seleccionado tiene prioridad. Coloca el puntero sobre el botón de envío y continúa solo si aparece **通过连接码发送**.
+3. En el equipo de destino, comprueba quién envía el archivo, su nombre y su tamaño. Pulsa **接收** (aceptar). La carpeta de destino se indica en Ajustes.
 
-¿No aparece el otro equipo? Copia el código de conexión de sus ajustes y pégalo en el equipo que envía el archivo. Así puedes hacer un envío sin emparejarlos.
+El código no empareja los equipos. Si ya están emparejados, puedes arrastrar el archivo al nombre del otro equipo en la barra lateral.
 
-Si están en redes distintas, activa la recepción entre redes en el destino y comparte el código en privado. El servicio público de retransmisión de n0 solo reenvía datos cifrados, pero puede ver las direcciones IP y las horas de conexión.
+Para usar redes distintas, activa la recepción entre redes en el destino y utiliza el código correspondiente. El emisor de la v0.1.1 puede contactar con n0 aunque el receptor elija la conexión directa. Los servidores públicos de retransmisión solo reenvían datos cifrados, pero ven las direcciones IP y las horas de conexión.
 
 ## Versión de desarrollo
 

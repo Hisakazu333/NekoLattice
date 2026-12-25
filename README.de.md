@@ -8,7 +8,7 @@ Mit NekoLattice schickst du Dateien, Ordner und Text direkt zwischen Macs und Wi
 
 ## Installation
 
-Installiere die App auf beiden Rechnern. Bei der Veröffentlichung von [v0.1.1](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.1.1) hieß das Projekt noch **NekoDrop**.
+Installiere [v0.1.1](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.1.1) auf beiden Rechnern. Diese Version heißt **NekoDrop** und hat eine chinesische Benutzeroberfläche.
 
 | Rechner | Installationsdatei |
 | --- | --- |
@@ -22,13 +22,13 @@ Installiere die App auf beiden Rechnern. Bei der Veröffentlichung von [v0.1.1](
 
 ## Eine Datei senden
 
-1. Öffne die App auf beiden Rechnern und schalte den Empfang ein. Prüfe den Zielordner auf dem empfangenden Rechner.
-2. Wähle den anderen Rechner aus und fordere die Kopplung an. Bestätige sie nur, wenn auf beiden Bildschirmen derselbe Code steht.
-3. Ziehe die Datei in der Seitenleiste auf den Namen des anderen Rechners. Prüfe dort Dateinamen und Größe und nimm die Übertragung an.
+1. Verbinde beide Rechner mit demselben lokalen Netzwerk. Aktiviere den Empfang auf dem Zielrechner. Kopiere den LAN-Verbindungscode (局域网连接码) aus den Einstellungen (设置) und gib ihn nur an den Absender weiter.
+2. Wähle auf dem anderen Rechner **通过连接码发送** (per Code senden). Füge den Code ein und wähle eine Datei. In v0.1.1 hat ein ausgewähltes Gerät Vorrang. Halte den Mauszeiger über die Sendetaste und sende nur, wenn der Hinweis **通过连接码发送** anzeigt.
+3. Prüfe am Zielrechner Absender, Dateinamen und Größe. Klicke auf **接收** (annehmen). Den Zielordner findest du in den Einstellungen.
 
-Fehlt der andere Rechner in der Liste? Kopiere seinen Verbindungscode aus den Einstellungen und füge ihn beim Sender ein. Damit kannst du die Datei ohne Kopplung schicken.
+Ein Code koppelt die Rechner nicht. Sind sie schon gekoppelt, kannst du die Datei auf den Gerätenamen in der Seitenleiste ziehen.
 
-Bei getrennten Netzwerken muss der Empfänger den netzübergreifenden Empfang einschalten und seinen Code vertraulich weitergeben. Ein öffentliches n0-Relay leitet nur verschlüsselte Daten weiter, sieht aber IP-Adressen und Verbindungszeiten.
+Bei getrennten Netzwerken aktiviere auf dem Zielrechner den netzübergreifenden Empfang und verwende den zugehörigen Code. Auch im Direktmodus des Empfängers kann der Sender mit v0.1.1 Kontakt zu n0 aufnehmen. Öffentliche Relays leiten nur verschlüsselte Daten weiter, sehen aber IP-Adressen und Verbindungszeiten.
 
 ## Entwicklungsversion
 

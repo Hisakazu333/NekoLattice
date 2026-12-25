@@ -8,7 +8,7 @@ Transférez des fichiers, des dossiers et du texte entre Mac et PC Windows. Sur 
 
 ## Installation
 
-Installez l’application sur les deux ordinateurs. À la sortie de la [v0.1.1](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.1.1), le projet s’appelait encore **NekoDrop**.
+Installez la [v0.1.1](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.1.1) sur les deux ordinateurs. Cette version porte le nom **NekoDrop** et son interface est en chinois simplifié.
 
 | Ordinateur | Fichier à télécharger |
 | --- | --- |
@@ -22,13 +22,13 @@ Installez l’application sur les deux ordinateurs. À la sortie de la [v0.1.1](
 
 ## Envoyer un fichier
 
-1. Ouvrez l’application et activez la réception sur les deux ordinateurs. Vérifiez le dossier de destination sur celui qui recevra le fichier.
-2. Sélectionnez l’autre ordinateur et demandez l’appairage. Acceptez uniquement si les deux écrans affichent le même code.
-3. Déposez le fichier sur le nom du destinataire dans la barre latérale. Sur l’autre ordinateur, vérifiez le nom et la taille du fichier, puis acceptez le transfert.
+1. Connectez les deux ordinateurs au même réseau local. Sur celui qui recevra le fichier, activez la réception et copiez le code de connexion locale (局域网连接码) dans les réglages (设置). Transmettez-le en privé.
+2. Sur l’autre ordinateur, choisissez **通过连接码发送** (envoi par code), collez le code et sélectionnez un fichier. Dans la v0.1.1, un appareil sélectionné est prioritaire. Survolez le bouton d’envoi et ne cliquez que si l’infobulle indique **通过连接码发送**.
+3. À la réception, vérifiez l’expéditeur, le nom du fichier et sa taille, puis cliquez sur **接收** (accepter). Le dossier de destination figure dans les réglages.
 
-L’autre ordinateur n’apparaît pas ? Copiez le code de connexion dans ses réglages et collez-le sur l’ordinateur qui envoie le fichier. Cet envoi ponctuel n’appaire pas les appareils.
+Le code n’appaire pas les ordinateurs. S’ils sont déjà appairés, faites glisser le fichier sur le nom de l’autre ordinateur dans la barre latérale.
 
-Sur des réseaux différents, activez la réception interréseaux côté destinataire et transmettez le code en privé. Si vous utilisez un relais public n0, il ne transmet que des données chiffrées, mais voit les adresses IP et les horaires des connexions.
+Sur des réseaux différents, activez la réception interréseaux côté destinataire et utilisez le code correspondant. Même si le destinataire choisit le mode direct, la v0.1.1 de l’expéditeur peut contacter n0. Les relais publics ne transmettent que des données chiffrées, mais voient les adresses IP et les heures de connexion.
 
 ## Version de développement
 

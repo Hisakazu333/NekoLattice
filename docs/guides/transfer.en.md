@@ -30,29 +30,38 @@ Find the same filename in the checksum list. The 64 hexadecimal characters must 
 
 ## Send a PDF from a Mac to a Windows PC
 
-1. On Windows, enable receiving and check the destination folder and free space. Open the app on the Mac and allow local network access.
-2. Select the PC on the Mac. For a computer you use regularly, request pairing. Confirm only if both screens show the same code.
-3. Drop the PDF on the PC’s name. When a request appears on Windows, check the sender, filename and size before accepting.
-4. Wait for verification, then open the destination folder. If you organize files by sender, look in the subfolder named after the Mac.
-
-Pairing lets the app recognize a device on its next connection. Automatic acceptance requires a separate setting on the receiver. Pairing never shares a folder.
-
-## If the other computer doesn't appear
-
-Check that the computers can reach each other. Guest Wi-Fi often isolates devices. If only discovery fails, try a one-time transfer by code.
+Join the same local network and allow the app to access it. On Windows, turn on receiving and check the destination folder and available space. You can send a file by code without pairing. The development build calls this a *receive code*.
 
 | Action | NekoDrop v0.1.1 | NekoLattice development build |
 | --- | --- | --- |
-| Copy on the receiver | Settings → LAN connection code (局域网连接码) | Pair a new device → Receive code → My receive code → LAN |
-| Paste on the sender | Send via connection code (通过连接码发送) | Pair a new device → Receive code |
+| Copy on Windows | Settings (设置) → LAN connection code (局域网连接码) | Pair a new device → Receive code → My receive code → LAN |
+| Paste on the Mac | Send by code (通过连接码发送) | Pair a new device → Receive code |
 
-Copy a fresh code after changing networks, changing the port or restarting the receiver. On a LAN you can also enter the receiver’s `IP:port`, replacing the example `192.0.2.12:45821` with the real address. Keep codes out of public issues.
+Share the Windows code privately with the Mac and paste it into the app.
+
+- In **v0.1.1**, select the PDF and hover over Send. Proceed only if the tooltip says **通过连接码发送**. [A selected device takes priority over the code](https://github.com/Hisakazu333/NekoLattice/blob/638aba7a5676418f1da47d683103e0f2a40dc816/apps/desktop/src/context/AppContext.tsx). Stop if the tooltip names another computer or says the file will be queued.
+- In the **development build**, check the destination and click **Choose files…**. Confirming the selection in the file picker starts the transfer.
+
+On Windows, check the sender, filename and size. Click **接收** (accept) and wait for verification. If you organize files by sender, look in the subfolder named after the Mac.
+
+Copy a fresh code after changing networks or ports, or restarting the receiver. On a LAN you can also enter the receiver's `IP:port`. Replace the example address in `192.0.2.12:45821` with the actual one. Keep codes out of public issues.
+
+## Pair computers you use regularly
+
+Once paired, drop a file on the other computer’s name in the sidebar to send it. Pairing saves the device identity. Automatic acceptance and folder sharing each require separate permission.
+
+- In the **development build**, open **Pair a new device**, select the nearby computer and click **Pair**. Accept only if the codes on both screens match.
+- In **v0.1.1**, open Devices (设备) and click Pair (配对). The sender may show the code only after pairing. If you can’t compare both codes before accepting or if they differ, decline and send by connection code instead.
+
+If the device doesn't appear, check that receiving is on at both ends. Guest Wi-Fi often isolates devices. If only discovery fails, try sending by code.
 
 ## Send across networks
 
 On the receiver, turn on cross-network receiving in Settings. Try a direct connection first. If it fails, decide whether to allow a relay. Copy the cross-network code from Settings in v0.1.1 or **My receive code** in the development build. Send it privately and paste it on the sender as above.
 
-Public n0 relays forward ciphertext and can see IP addresses and connection times. The [remote workspace](../dev/REMOTE_WORKSPACE.md) only works on the LAN. Keep its port off the public internet.
+The [v0.1.1 sender](https://github.com/Hisakazu333/NekoLattice/blob/638aba7a5676418f1da47d683103e0f2a40dc816/crates/nekodrop-network/src/iroh_transport.rs) may contact n0 even when the receiver selects direct mode. Public relays forward ciphertext and can see IP addresses and connection times. To keep transfers on your local network, use the LAN code.
+
+The [remote workspace](../dev/REMOTE_WORKSPACE.md) only works on the LAN. Keep its port off the public internet.
 
 ## If a transfer stops
 
