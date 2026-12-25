@@ -46,6 +46,9 @@
   .grid2 { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
   .grid2 > .col { display: contents; }
   .grid2 .decide { order: -1; }
+  /* 单列时先看到投递区、当前传输和连接状态，长记录排在它们之后。 */
+  .grid2 .device-history { order: 1; }
+  .grid2 .route ~ * { order: 2; }
   .narrow .hero { --art: 150px; grid-template-columns: 150px minmax(0, 1fr); }
   .narrow .hero-art { width: 150px; height: 100px; }
   .app-req { grid-template-columns: minmax(0, 1fr) auto; }
@@ -57,7 +60,7 @@
 }
 @media (max-width: 980px) {
   .window { grid-template-columns: 220px minmax(0, 1fr); }
-  .search { width: 160px; }
+  .search { max-width: 232px; }
 }
 /* 桌面窗口最窄 940px（tauri.conf.json），这里只照顾浏览器预览拉得更窄时内容不挤坏 */
 @media (max-width: 760px) {

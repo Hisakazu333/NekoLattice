@@ -171,9 +171,8 @@ section + section > .section-title { margin-top: 26px; }
 .route-seg i + i { top: 6px; }
 @keyframes route-pass { from { left: 0; } to { left: calc(100% - 6px); } }
 .route-address { text-align: center; margin-top: 10px; color: var(--text-2); font-size: 12px; overflow-wrap: anywhere; user-select: text; }
-.route-mode { border-top: 1px solid var(--sep); margin-top: 12px; padding-top: 8px; }
-.route-mode .btn { margin-left: -10px; }
-.route-mode p { font-size: 12px; color: var(--text-2); margin-top: 4px; }
+.route .card-h { flex-wrap: wrap; row-gap: 2px; }
+.route .card-h .btn { padding-inline: 6px; height: 24px; font-size: 12px; }
 
 /* 设备页：hero 里的在线状态、解除配对的就地确认、这台电脑对它的规则 */
 .hero-status { display: inline-flex; align-items: center; gap: 6px; }

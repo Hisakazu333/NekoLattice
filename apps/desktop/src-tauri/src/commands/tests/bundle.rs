@@ -4,6 +4,53 @@ use super::fixtures::*;
 use super::*;
 
 #[test]
+fn packing_the_same_folder_twice_keeps_both_queued_copies() {
+    let dir = unique_bundle_temp_dir("desktop-bundle-snapshots");
+    let staging_root = dir.join("bundle_staging");
+    let source = dir.join("source");
+    fs::create_dir_all(&source).unwrap();
+    fs::create_dir_all(&staging_root).unwrap();
+    fs::write(source.join("design.txt"), "v1").unwrap();
+    assert!(bundles::check_manual_bundle_source(&source, &staging_root).is_ok());
+    assert!(bundles::check_manual_bundle_source(&dir, &staging_root).is_err());
+    assert!(
+        bundles::check_manual_bundle_source(&source.join("design.txt"), &staging_root).is_err()
+    );
+    let pack = || {
+        create_manual_bundle_directory(ManualBundleCreateRequest {
+            source_path: source.clone(),
+            output_root: staging_root.clone(),
+            bundle_id: manual_bundle_id("同名资料包", &BundleType::Workspace).unwrap(),
+            bundle_type: BundleType::Workspace,
+            display_name: "同名资料包".to_string(),
+            source_app: "Studio".to_string(),
+            sender: BundleSender {
+                device_id: "test-device".into(),
+                device_name: "Studio".into(),
+                fingerprint: "ff".repeat(32),
+            },
+            created_at: current_utc_timestamp(),
+            permissions: Some(manual_bundle_permissions(&BundleType::Workspace)),
+        })
+        .unwrap()
+        .staging_path
+    };
+    let first = pack();
+    fs::write(source.join("design.txt"), "v2").unwrap();
+    let second = pack();
+    assert_ne!(first, second);
+    assert_eq!(
+        fs::read_to_string(first.join("files/design.txt")).unwrap(),
+        "v1"
+    );
+    assert_eq!(
+        fs::read_to_string(second.join("files/design.txt")).unwrap(),
+        "v2"
+    );
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
 fn staged_bundle_dto_marks_saved_status() {
     let dir = unique_bundle_temp_dir("desktop-bundle-list");
     let staging_root = dir.join("bundle_staging");

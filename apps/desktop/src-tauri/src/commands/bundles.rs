@@ -61,6 +61,7 @@ pub fn create_manual_bundle(
     fs::create_dir_all(&output_root)
         .map_err(|error| format!("无法创建资料包输出目录 {}: {error}", output_root.display()))?;
 
+    check_manual_bundle_source(&source_path, &output_root)?;
     let identity = state.device_identity.public_identity();
     let sender = BundleSender {
         device_id: identity.device_id,
@@ -68,9 +69,9 @@ pub fn create_manual_bundle(
         fingerprint: identity.public_key_fingerprint,
     };
     let created = create_manual_bundle_directory(ManualBundleCreateRequest {
-        source_path: source_path.clone(),
+        source_path,
         output_root,
-        bundle_id: manual_bundle_id(&display_name, &bundle_type, &source_path),
+        bundle_id: manual_bundle_id(&display_name, &bundle_type)?,
         bundle_type,
         display_name,
         source_app,
@@ -90,6 +91,24 @@ pub fn create_manual_bundle(
         file_count: manifest.summary.file_count,
         total_bytes: manifest.summary.total_bytes,
     })
+}
+
+// The source may be dragged from Finder as well as chosen in a folder dialog.
+// Never let a recursive walk include its own output or other pending packs.
+pub(super) fn check_manual_bundle_source(
+    source: &std::path::Path,
+    output: &std::path::Path,
+) -> Result<(), String> {
+    let source = fs::canonicalize(source).map_err(|_| "请选择可读取的来源文件夹".to_owned())?;
+    if !source.is_dir() {
+        return Err("请选择可读取的来源文件夹".into());
+    }
+    let output = fs::canonicalize(output)
+        .map_err(|error| format!("无法创建资料包输出目录 {}: {error}", output.display()))?;
+    if output.starts_with(&source) {
+        return Err("来源文件夹不能包含资料包输出目录".into());
+    }
+    Ok(())
 }
 
 pub(crate) fn received_root_name(report: &TransferReceiveReport) -> String {

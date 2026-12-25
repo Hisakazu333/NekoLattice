@@ -47,7 +47,6 @@
 .bundle-editor .mono { direction: rtl; text-align: left; }
 .send-dialog .card-h h2 { font-size: 16px; }
 .send-dialog .card-h { margin-bottom: 14px; }
-.send-dialog .card-h .btn--icon { margin-right: -4px; }
 .picked-code { margin-top: 12px; overflow-wrap: anywhere; }
 .picked-code .input { width: 100%; }
 .picked-code .gd-foot { text-align: left; line-height: 1.5; }
