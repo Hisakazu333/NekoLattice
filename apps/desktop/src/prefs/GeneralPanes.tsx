@@ -70,9 +70,14 @@ export function GeneralPane() {
       </Group>
       <details className="shortcut-list">
         <summary>{t("快捷键")}</summary>
-        <div className="list">{Object.entries(shortcuts).map(([key, label]) =>
-          <div key={key}><span>{t(label)}</span><kbd>{keyLabel(key.toUpperCase())}</kbd></div>
-        )}</div>
+        <div className="list">
+          {Object.entries(shortcuts).map(([key, label]) =>
+            <div key={key}><span>{t(label)}</span><kbd>{keyLabel(key.toUpperCase())}</kbd></div>
+          )}
+          <div><span>{t("输入或粘贴文字")}</span><kbd>{keyLabel("V")}</kbd></div>
+          <div><span>{t("发送")}</span><kbd>{keyLabel("Enter")}</kbd></div>
+          <div><span>{t("收起草稿")}</span><kbd>Esc</kbd></div>
+        </div>
       </details>
       <Group title={t("启动")}>
         <LaunchRow />

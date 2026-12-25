@@ -78,7 +78,16 @@ export function Palette({ shares }: { shares: RemoteShare[] }) {
       setInboxOpen(nav.prefsOpen || !inboxOpen);
     }, { kw: "收件箱 接收端 收件 归档 限速 inbox inspector" });
     add("设置", t("语言"), t("通用"), <Ic name="globe" />, () => nav.openPrefs("general"), { kw: "language locale" });
-    add("设置", t("快捷键"), t("通用"), <Ic name="info" />, () => nav.openPrefs("general"), { kw: "帮助 shortcuts help" });
+    add("设置", t("快捷键"), t("通用"), <Ic name="info" />, () => {
+      nav.openPrefs("general");
+      requestAnimationFrame(() => {
+        const keys = document.querySelector<HTMLDetailsElement>("#prefs .shortcut-list");
+        if (!keys) return;
+        keys.open = true;
+        keys.querySelector("summary")?.focus({ preventScroll: true });
+        keys.scrollIntoView({ block: "nearest" });
+      });
+    }, { kw: "帮助 shortcuts help" });
     const dark = ctx.appearance === "dark";
     add("操作", t(dark ? "切换到浅色外观" : "切换到深色外观"), "", <Ic name={dark ? "sun" : "moon"} />, () => setThemePref(dark ? "light" : "dark", ctx.setAppearance), { kw: "外观 主题 dark light 深色 浅色" });
     PANES.forEach(([k, label, icon]) => add("设置", t(label), t("设置"), icon === "logo" ? <LogoMark size={20} radius={5} /> : <Ic name={icon as IconName} />, () => nav.openPrefs(k), { kw: k === "workspace" ? `${t("远程工作区")} ${t("隔离终端")} ${t("访问记录")} ${t("设备权限")}` : "设置 偏好" }));

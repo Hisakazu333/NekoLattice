@@ -140,5 +140,6 @@ export const shell: Record<string, string> = {
   "设备名称或地址": "Nome ou endereço",
   "没有匹配的设备": "Nenhum dispositivo encontrado",
   "资料包单独发送，共 {n} 批": "Pacotes enviados separadamente · Total de envios: {n}",
-  "请拖入一个文件夹": "Solte uma pasta aqui"
+  "请拖入一个文件夹": "Solte uma pasta aqui",
+  "切换草稿": "Trocar rascunho"
 };

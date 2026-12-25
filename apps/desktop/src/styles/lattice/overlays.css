@@ -21,6 +21,10 @@
 }
 .send-dialog::backdrop { background: rgba(20, 20, 20, .24); }
 .send-dialog .card-h h2 { overflow-wrap: anywhere; }
+.window:has(.send-dialog[open]) .toast.is-error { display: none; }
+.dialog-alert { display: flex; align-items: center; gap: 8px; background: var(--danger-bg); color: var(--danger); border-radius: 10px; padding: 5px 6px 5px 12px; margin: 6px 0; }
+.dialog-alert span { flex: 1; min-width: 0; overflow-wrap: anywhere; max-height: 5em; overflow: auto; }
+.draft-next { margin-top: 8px; }
 .send-dialog .confirm-actions { margin-top: 16px; align-items: center; }
 .send-dialog .state-bad { margin-top: 10px; overflow-wrap: anywhere; }
 .picked-info { color: var(--text-2); font-size: 12px; margin-right: auto; }

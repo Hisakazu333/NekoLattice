@@ -17,7 +17,7 @@ export function Toasts() {
   }, [ctxToast, nav, setToast, t]);
 
   useEffect(() => {
-    if (!error || document.querySelector(".send-dialog[open]")) return;
+    if (!error) return;
     nav.toast(t(error), { icon: "alert", tone: "error" });
     setError(null);
   }, [error, nav, setError, t]);

@@ -38,6 +38,8 @@ On different networks, turn on cross-network receiving and use the receiver's cr
 
 This screenshot uses example devices. Studio PC has granted Work Mac access to the `Design` folder. You can send files without sharing a folder.
 
+Press `⌘N` or `Ctrl+N` to [send a note with your files](docs/guides/transfer.en.md#send-a-note-with-your-files). Choose **Receive panel** in the toolbar to keep incoming requests and progress visible as you switch pages.
+
 The experimental [remote workspace](docs/dev/REMOTE_WORKSPACE.md) works on the LAN. The host chooses a folder and grants access to each device separately. By default, access is read-only and ends when the host quits the app. An isolated terminal requires separate approval.
 
 ### Run from source

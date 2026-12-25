@@ -89,6 +89,11 @@ function Editor({ draft }: { draft: SendDraft }) {
 
   return (
     <SendDialog key="editor" title={t("新传输")} closeLabel={t("收起草稿")} close={composer.minimize} locked={picking}>
+      {composer.waitingCount > 0 && (
+        <button type="button" className="btn draft-next" onClick={composer.nextDraft} disabled={picking}>
+          <Ic name="pen" size="sm" />{t("切换草稿")} · {composer.waitingCount + 1}
+        </button>
+      )}
       <div className="draft-target">
         <Seg<"near" | "code"> label={t("怎么连")} value={byCode ? "code" : "near"} onChange={way =>
           patch(switchTarget(draft, way))}

@@ -69,6 +69,14 @@ npm run build
 node --test "apps/desktop/test/*.test.*" "scripts/*.test.mjs"
 ```
 
+本机装有 Chrome 和 Python 的 `playwright` 包时，可在 `npm run build` 之后运行桌面交互测试。
+
+```sh
+python3 apps/desktop/test/browser/check_desktop.py
+```
+
+脚本在浏览器中拦截请求，从 `apps/desktop/dist` 读取页面，用独立样本模拟 Tauri 命令。覆盖清单、资料包、收件码、记录、共享开关、快捷键和减少动效。测试不会读取本机配对列表或向设备发送文件。原生文件选择器、系统拖放和真实收发仍需用 Tauri 验证。
+
 Rust 检查覆盖整个工作区。
 
 ```sh

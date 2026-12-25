@@ -13,6 +13,7 @@ export function useComposerDomain(t: Translate, setError: (message: string | nul
   const current = useRef<SendDraft | null>(null);
   // A failed send can return while a second draft is being edited. Never overwrite either.
   const waiting = useRef<SendDraft[]>([]);
+  const [waitingCount, setWaitingCount] = useState(0);
   const [visible, setVisible] = useState(false);
   const [replacement, setReplacement] = useState<SendDraft | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -154,15 +155,26 @@ export function useComposerDomain(t: Translate, setError: (message: string | nul
   }
 
   function restore(previous: SendDraft) {
-    if (current.current) waiting.current.push(previous);
-    else {
+    if (current.current) {
+      waiting.current.push(previous);
+      setWaitingCount(waiting.current.length);
+    } else {
       replace(previous);
       setVisible(false);
     }
   }
 
+  function nextDraft() {
+    const next = waiting.current.shift();
+    if (!next) return;
+    if (current.current && hasDraft(current.current)) waiting.current.push(current.current);
+    replace(next);
+    setWaitingCount(waiting.current.length);
+  }
+
   function discard() {
     replace(waiting.current.shift() ?? null);
+    setWaitingCount(waiting.current.length);
     setVisible(false);
   }
 
@@ -172,7 +184,7 @@ export function useComposerDomain(t: Translate, setError: (message: string | nul
     retry: () => void scan(current.current?.paths ?? []),
     keep: () => setReplacement(null),
     replaceDraft: () => replace(replacement),
-    discard,
+    discard, waitingCount, nextDraft,
     setBundleSource, chooseManualBundleSourceDir, createManualBundleForSend
   };
 }

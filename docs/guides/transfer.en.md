@@ -40,11 +40,21 @@ Join the same local network and allow the app to access it. On Windows, turn on 
 Share the Windows code privately with the Mac and paste it into the app.
 
 - In **v0.1.1**, select the PDF and hover over Send. Proceed only if the tooltip says **通过连接码发送**. [A selected device takes priority over the code](https://github.com/Hisakazu333/NekoLattice/blob/638aba7a5676418f1da47d683103e0f2a40dc816/apps/desktop/src/context/AppContext.tsx). Stop if the tooltip names another computer or says the file will be queued.
-- In the **development build**, check the destination and click **Choose files…**. Confirming the selection in the file picker starts the transfer.
+- In the **development build**, click **Choose files…** and select the PDF. Back in **New transfer**, check the receive code and attachment, then click **Send**. If a transfer is already running, click **Queue**.
 
 On Windows, check the sender, filename and size. Click **接收** (accept) and wait for verification. If you organize files by sender, look in the subfolder named after the Mac.
 
 Copy a fresh code after changing networks or ports, or restarting the receiver. On a LAN you can also enter the receiver's `IP:port`. Replace the example address in `192.0.2.12:45821` with the actual one. Keep codes out of public issues.
+
+## Send a note with your files
+
+In the development build, press `⌘N` or `Ctrl+N` to open **New transfer**. Select an online paired device or switch to **Receive code**. Type a note and add files or folders. You can also send the note on its own. It arrives as a UTF-8 text file.
+
+- Pasting text on the home page or an online device page opens a draft. Press `Esc` to minimize it and click **Draft** in the toolbar to return. **Cancel** discards the current draft. Save any text you want to keep before quitting the app.
+- Drop files into the draft to add them. Dropping files directly on an online device in the sidebar or its drop target sends them immediately.
+- Each bundle travels separately so the receiver can import it. If you cancel a batch or a send fails, reopen the draft to retry the remaining items.
+
+Open **Receive panel** in the toolbar with `⌘\` or `Ctrl+\` to review incoming files, copy a receive code or set a speed limit. To find an earlier file, filter **History** by incoming transfers and open the menu next to the file. Check the path before opening it.
 
 ## Pair computers you use regularly
 
