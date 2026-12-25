@@ -44,9 +44,13 @@ test("window follows prototype A: sidebar by place, toolbar, page, settings over
   assert.match(activity, /正在传/);
   assert.match(activity, /<ReceiveRunCard/);
   assert.match(activity, /<SendRunCard/);
-  for (const label of ["这台电脑", "传输", "进行中", "记录", "设备", "在附近 · 未配对", "配对新设备", "共享位置", "远程工作区", "AI 与应用", "算力与工具", "设置"]) {
+  for (const label of ["这台电脑", "传输", "进行中", "记录", "设备", "在附近 · 未配对", "配对新设备", "共享位置", "远程工作区", "AI 与应用", "设置"]) {
     assert.match(sidebarSource, new RegExp(`t\\("${label}"\\)`));
   }
+  // 规划项不占用主导航，仍能在用户明确搜索时看到说明。
+  assert.doesNotMatch(sidebarSource, /item\("caps"|算力与工具/);
+  assert.match(read("../src/shell/Palette.tsx"), /t\("算力与工具"\), t\("规划中"\).*go\("caps"\).*onlyQuery: true/);
+  assert.match(read("../src/pages/CapsPage.tsx"), /t\("算力与工具"\).*PlannedTag/);
   // 待决定的徽标来自真实的来件和配对请求
   assert.match(modelSource, /ctx\.pendingReceiveOffer \? 1 : 0/);
   assert.match(modelSource, /ctx\.pendingPairingRequest \? 1 : 0/);

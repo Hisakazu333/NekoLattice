@@ -5,16 +5,29 @@ use super::fixtures::{trusted_record_with_public_key, unique_bundle_temp_dir};
 use super::*;
 use crate::device_identity::LocalDeviceIdentity;
 use crate::remote_access::{
-    file_copy::{CopyJobs, WorkspaceCopy},
     RemoteAccessHost, RemoteAccessRequest as Req, RemoteAccessResponse as Res,
 };
 use nekolattice_core::RemoteAccessHostConfig;
 use nekolattice_protocol::workspace::{AccessLevel, WorkspaceCall};
-use nekolattice_service::workspace::{Decision, Lifetime};
+use nekolattice_service::workspace::{
+    copy::{CopyJobs, WorkspaceCopy},
+    Decision, Lifetime,
+};
 use nekolattice_storage::sha256_file;
 
 #[test]
 fn workspace_copy_uploads_and_downloads_binary_through_pinned_tcp() {
+    round_trip(false);
+}
+
+#[test]
+fn workspace_copy_recovers_a_lost_write_ack_and_a_real_tcp_eof_without_restarting() {
+    round_trip(true);
+}
+
+fn round_trip(interrupt: bool) {
+    use nekolattice_service::workspace::copy::ExchangeError;
+    use std::cell::Cell;
     let local = LocalDeviceIdentity::generate_for_tests();
     let remote = LocalDeviceIdentity::generate_for_tests();
     let client = local.public_identity();
@@ -64,16 +77,51 @@ fn workspace_copy_uploads_and_downloads_binary_through_pinned_tcp() {
     )
     .unwrap();
     let grant_id = host.status(&config).permissions.grants[0].id.clone();
+    let lost_write = Cell::new(false);
+    let lost_read = Cell::new(false);
+    let writes = Cell::new(0);
+    let reads_at_zero = Cell::new(0);
     let request = |op| {
-        exchange(
-            address,
-            &local,
-            peer.clone(),
-            WorkspaceCall::WorkspaceV2 {
-                grant_id: Some(grant_id.clone()),
-                request: op,
-            },
-        )
+        let send = |dest, op| {
+            exchange(
+                dest,
+                &local,
+                peer.clone(),
+                WorkspaceCall::WorkspaceV2 {
+                    grant_id: Some(grant_id.clone()),
+                    request: op,
+                },
+            )
+        };
+        let fail_ack = if let Req::WriteFile { offset, .. } = &op {
+            writes.set(writes.get() + 1);
+            interrupt && *offset > 0 && !lost_write.replace(true)
+        } else {
+            false
+        };
+        if let Req::ReadFile { offset, path, .. } = &op {
+            if path == "dir/片段.bin" {
+                if *offset == 0 {
+                    reads_at_zero.set(reads_at_zero.get() + 1);
+                } else if interrupt && !lost_read.replace(true) {
+                    // This one client connection is cut before the handshake
+                    // finishes. The subsequent attempt uses the real host again.
+                    let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+                    let addr = listener.local_addr().unwrap();
+                    let cut = std::thread::spawn(move || drop(listener.accept().unwrap()));
+                    let err = send(addr, op).unwrap_err();
+                    cut.join().unwrap();
+                    assert!(matches!(err, ExchangeError::Disconnected(_)));
+                    return Err(err);
+                }
+            }
+        }
+        let response = send(address, op)?;
+        if fail_ack {
+            assert_eq!(response, Res::Ack);
+            return Err(ExchangeError::Disconnected("lost ack".into()));
+        }
+        Ok(response)
     };
     let jobs = CopyJobs::default();
     let name = "片段.bin";
@@ -111,6 +159,9 @@ fn workspace_copy_uploads_and_downloads_binary_through_pinned_tcp() {
     copy.download(&f.path, f.size, f.modified_unix_ms, &downloads)
         .unwrap();
     assert_eq!(sha256_file(&downloads.join(name)).unwrap(), expected);
+    assert_eq!(writes.get(), 2, "no duplicate payloads");
+    assert_eq!(reads_at_zero.get(), 2, "one read and one verification");
+    assert_eq!((lost_write.get(), lost_read.get()), (interrupt, interrupt));
     // Loss of trust must also stop the very next chunk.
     trusted.lock().unwrap().clear();
     assert!(request(Req::ReadFile {

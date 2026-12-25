@@ -21,6 +21,26 @@ fn identity(path: &Path) -> Result<(u64, u64), String> {
     Ok((info.dev(), info.ino()))
 }
 
+/// Compare an already-open file with the named object before reusing a
+/// partial. A path and an equal length alone are not evidence of ownership.
+pub(super) fn matches_handle(path: &Path, handle: &File) -> Result<bool, String> {
+    #[cfg(unix)]
+    let expected = {
+        use std::os::unix::fs::MetadataExt;
+        let metadata = handle.metadata().map_err(display_io_error)?;
+        (metadata.dev(), metadata.ino())
+    };
+    #[cfg(windows)]
+    let expected = {
+        let info = windows_info(handle)?;
+        (
+            info.dwVolumeSerialNumber.into(),
+            (u64::from(info.nFileIndexHigh) << 32) | u64::from(info.nFileIndexLow),
+        )
+    };
+    Ok(expected == identity(path)?)
+}
+
 #[cfg(windows)]
 fn windows_info(
     file: &File,

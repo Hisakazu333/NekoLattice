@@ -156,9 +156,3 @@ export type CrossMode = "off" | "direct" | "relay";
 export function crossMode(snapshotMode: string | undefined): CrossMode {
   return snapshotMode === "direct" || snapshotMode === "relay" ? snapshotMode : "off";
 }
-
-/** 指纹按 4 位一组显示 */
-export function groupFingerprint(fp: string): string {
-  const clean = (fp || "").replace(/[^0-9a-z]/gi, "").toUpperCase();
-  return clean.slice(0, 16).replace(/(.{4})(?=.)/g, "$1 ");
-}

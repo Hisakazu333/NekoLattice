@@ -256,5 +256,9 @@ export const host: Record<string, string> = {
   "隔离终端正在使用中": "The isolated terminal is in use",
   "目标电脑未允许远程终端": "That computer doesn’t allow terminal requests",
   "请选择共享文件夹里的子文件夹": "Choose a subfolder inside the shared folder",
-  "设置未能保存，已停止本次共享。重启后请检查共享设置": "Couldn’t save the settings. Sharing stopped for this session. Check sharing after restarting."
+  "设置未能保存，已停止本次共享。重启后请检查共享设置": "Couldn’t save the settings. Sharing stopped for this session. Check sharing after restarting.",
+  "传输等待超时，请重新选择文件": "The transfer timed out. Select the file again.",
+  "工作区传输已满，请先完成或取消一项任务": "Workspace transfer limit reached. Finish or cancel a task first.",
+  "未收到保存确认，请先检查目标文件": "Save not confirmed. Check the destination file first.",
+  "对方版本不支持上传续传，请升级后重试": "Update the other device to resume uploads, then try again."
 };

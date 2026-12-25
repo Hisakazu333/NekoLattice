@@ -5,6 +5,7 @@ import { selfArt, useDeviceViews, type DeviceView, type Tr } from "../shell/mode
 import { useNav } from "../shell/nav";
 import { useHostShare } from "../shell/hostShare";
 import { RequestAccess } from "./workspace/RequestAccess";
+import { GrantTime } from "../ui/GrantTime";
 import { levelLabel } from "../shell/workspaceAccess";
 import { useDeviceShare } from "../shell/remoteShares";
 import type { ShareState } from "../shell/shareProbe";
@@ -74,6 +75,7 @@ function DeviceRow({ device }: { device: DeviceView }) {
           {open && <Ic name="folderOpen" size="xs" />}
           {device.online ? gapText(share, device.name, t) : t("暂未发现设备。请确认双方在同一局域网，并在对方电脑上打开收件")}
         </span>
+        {open && <span><GrantTime lifetime={share.lifetime} end={share.end} /></span>}
         {theirs && <span className="remote-how">{t("对方电脑 › 设置 › 本机共享")}</span>}
       </div>
       <Wire state={!device.online ? "is-off" : open ? "is-open" : "is-wait"} just={just} />

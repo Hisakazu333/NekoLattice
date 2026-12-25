@@ -239,5 +239,19 @@ export const prefs: Record<string, string> = {
   "搜索设备、文件或指纹": "Gerät, Datei oder Fingerabdruck suchen",
   "筛选访问结果": "Nach Zugriffsergebnis filtern",
   "全部结果": "Alle Ergebnisse",
-  "本机共享": "Lokale Freigabe"
+  "本机共享": "Lokale Freigabe",
+  "撤销后失效": "Bis zum Widerruf",
+  "剩余 {time}": "Noch {time}",
+  "剩余 {n} 天": "Noch {n} Tag|Noch {n} Tage",
+  "立即重试": "Jetzt erneut versuchen",
+  "下载": "Download",
+  "断点保留 {time}": "Fortsetzen für weitere {time} möglich",
+  "正在准备…": "Wird vorbereitet…",
+  "共享端退出应用时失效": "Bis die App auf dem Host beendet wird",
+  "对方未提供有效期": "Keine Laufzeit vom Host gemeldet",
+  "共享端退出应用时失效，关窗口留在后台不算退出。": "Der Zugriff endet, wenn die App auf dem Host beendet wird. Läuft sie im Hintergrund weiter, bleibt der Zugriff erhalten.",
+  "授权后 1 小时自动失效。": "Läuft eine Stunde nach der Freigabe ab.",
+  "重启后仍有效。": "Bleibt nach einem Neustart aktiv.",
+  "撤销授权、更换共享文件夹、关闭共享或解除配对后立即失效。": "Widerruf, Wechsel des freigegebenen Ordners, Ausschalten der Freigabe oder Aufheben der Kopplung beenden den Zugriff sofort.",
+  "详细信息": "Details"
 };

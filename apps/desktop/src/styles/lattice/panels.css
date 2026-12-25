@@ -75,7 +75,10 @@
 .btn.is-on:hover:not(:disabled) { background: var(--primary-hover); }
 .ws-relay { display: flex; align-items: center; justify-content: space-between; gap: 12px; overflow-wrap: anywhere; flex: none; padding: 8px 20px; font-size: 12px; color: var(--text); background: var(--warn-bg); border-bottom: 1px solid var(--sep); }
 .ws-tools { display: flex; align-items: center; gap: 12px; height: 46px; padding: 0 20px; flex: none; border-bottom: 1px solid var(--sep); }
+.ws-tools.ws-copy { width: 100%; height: 38px; font-size: 12px; color: var(--text-2); text-align: left; }
+.ws-copy:hover { background: var(--fill); }
 .ws-copy > span { display: inline-flex; flex: none; align-items: center; gap: 8px; font-size: 12px; color: var(--text-2); }
+.ws-copy > span:last-child { color: var(--accent-text); }
 .ws-copy > b { flex: 1; min-width: 0; font-weight: 550; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .ws-copy .bar { width: min(18%, 168px); flex: none; }
 .crumbs { display: flex; align-items: center; gap: 2px; min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
@@ -113,6 +116,9 @@
 .kv dd { margin: 0; min-width: 0; }
 .pv-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .pv-actions > .btn { width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; height: auto; min-height: 30px; padding-block: 6px; }
+.pv-details { color: var(--text-2); font-size: 12px; }
+.pv-details summary { cursor: pointer; padding: 5px 0; }
+.pv-details summary:hover { color: var(--text); }
 .pv-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .pv-row > .btn { flex: 1 0 auto; }
 .pv-note { font-size: 12px; line-height: 1.55; color: var(--text-2); }

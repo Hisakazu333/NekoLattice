@@ -19,6 +19,7 @@ import { WsFiles } from "./WsFiles";
 import { WsPreview } from "./WsPreview";
 import { WsTerminal } from "./WsTerminal";
 import { WsContextMenu, type CtxItem, type CtxMenu } from "./WsContextMenu";
+import { WorkspaceTerm } from "../../ui/GrantTime";
 import { WsUnavailable } from "./WsUnavailable";
 
 export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceView; rootLabel: string }) {
@@ -123,13 +124,14 @@ export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceV
       <div className="ws-bar">
         <Art id={device.art} />
         <div className="ws-who"><strong title={device.name}>{device.name}</strong><span>{device.online ? t("局域网") : t("离线")}</span></div>
-        <span className="cap"><Ic name="lock" size="sm" />{t(ws.level)}</span>
+        {ws.grantId && !ws.revoked
+          ? <WorkspaceTerm level={t(ws.level)} lifetime={ws.lifetime} end={ws.end} terminalOff={termOff} />
+          : <span className="cap"><Ic name="lock" size="sm" />{t(ws.level)}</span>}
         <div className="ws-bar-actions">
-          {!termOpen && !ws.revoked && (termOff
-            ? <span className="tag" title={t("对方没有开放远程终端")}>{t("终端未开放")}</span>
-            : <button type="button" className="btn" disabled={!ws.grantId} onClick={() => void term.start()}>
-                <Ic name="terminal" />{t("申请终端")}
-              </button>
+          {!termOpen && !ws.revoked && !termOff && (
+            <button type="button" className="btn" disabled={!ws.grantId} onClick={() => void term.start()}>
+              <Ic name="terminal" />{t("申请终端")}
+            </button>
           )}
           <button type="button" className="btn" disabled={ws.busy} onClick={leave}>{t("退出工作区")}</button>
         </div>

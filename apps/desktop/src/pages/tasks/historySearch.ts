@@ -29,6 +29,7 @@ export function matchesTransfer(query: string, item: TransferDto, peer: string, 
   const state = transferStateText(item);
   const mode = securityText(item.security_mode);
   return matchesHistory(query, [
+    item.id?.startsWith("workspace-") ? t("工作区") : null,
     item.root_name, item.peer_name, peer, item.target_host, item.status,
     state, t(state), mode, mode && t(mode), item.direction, t(item.direction === "send" ? "发给 {name}" : "来自 {name}", { name: peer })
   ]);

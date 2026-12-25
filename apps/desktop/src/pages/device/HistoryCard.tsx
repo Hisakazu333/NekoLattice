@@ -20,11 +20,6 @@ export function HistoryCard({ device, history }: { device: DeviceView; history: 
         <h2>{t("往来")}<span className="count">{history.length}</span></h2>
         <button type="button" className="btn btn--plain" onClick={() => nav.go("history")}>{t("全部")}</button>
       </div>
-      {history.length === 0 && (
-        <div className="resolved" style={{ padding: "6px 0 4px" }}>
-          <Ic name="clock" size="sm" />{t("还没有和 {name} 互发过", { name: device.name })}
-        </div>
-      )}
       {history.slice(0, SHOWN).map((transfer) => {
         const out = transfer.direction === "send";
         const name = transfer.root_name || t("未命名传输");

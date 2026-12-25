@@ -5,13 +5,14 @@
 export type ShareGap = "off" | "folder" | "unreachable" | "other";
 
 import type { WorkspaceReply } from "../pages/workspace/types";
-import type { AccessLevel, RequestReceipt } from "./workspaceAccess";
+import { grantDeadline } from "./timeLeft.ts";
+import type { AccessLevel, RequestReceipt, Lifetime } from "./workspaceAccess";
 
 export type ShareState =
   | { phase: "loading" }
   | { phase: "none"; gap: ShareGap; reason: string }
   | { phase: "locked"; pending: RequestReceipt | null; retryAt: number }
-  | { phase: "open"; label: string; level: AccessLevel; grantId: string; terminal: boolean };
+  | { phase: "open"; label: string; level: AccessLevel; grantId: string; terminal: boolean; lifetime?: Lifetime; end: number | null };
 
 export type ShareMap = Readonly<Record<string, ShareState>>;
 
@@ -60,7 +61,13 @@ export function createShareStore(ask: (deviceId: string) => Promise<WorkspaceRep
         put(id, { phase: "locked", pending: label.pending, retryAt: label.retry_after_ms ? Date.now() + label.retry_after_ms : 0 });
       } else if (label.kind === "granted" && label.grant_id && label.root_label
         && ["read", "read_write", "read_write_delete"].includes(label.level)) {
-        put(id, { phase: "open", label: label.root_label, level: label.level, grantId: label.grant_id, terminal: label.terminal_enabled === true });
+        const end = grantDeadline(label);
+        if (end !== null && end <= Date.now() || end === null && label.lifetime === "hour") {
+          put(id, { phase: "locked", pending: null, retryAt: 0 });
+          return;
+        }
+        put(id, { phase: "open", label: label.root_label, level: label.level, grantId: label.grant_id,
+          terminal: label.terminal_enabled === true, lifetime: label.lifetime, end });
       } else {
         put(id, { phase: "none", gap: "other", reason: "请将两台电脑都升级到支持分设备授权的版本" });
       }
@@ -86,6 +93,13 @@ export function createShareStore(ask: (deviceId: string) => Promise<WorkspaceRep
       return () => { listeners.delete(listener); };
     },
     setOnline,
+    expire(at: number) {
+      for (const [id, value] of Object.entries(states)) {
+        if (value.phase === "open" && value.end !== null && at >= value.end) {
+          put(id, { phase: "locked", pending: null, retryAt: 0 });
+        }
+      }
+    },
     probe,
     probeAll: async () => { await Promise.all(Object.keys(states).map(id => probe(id))); }
   };

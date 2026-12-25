@@ -256,5 +256,9 @@ export const host: Record<string, string> = {
   "隔离终端正在使用中": "O terminal isolado está em uso",
   "目标电脑未允许远程终端": "O outro computador não permite pedidos de terminal",
   "请选择共享文件夹里的子文件夹": "Escolha uma subpasta da pasta compartilhada",
-  "设置未能保存，已停止本次共享。重启后请检查共享设置": "Não foi possível salvar as configurações. O compartilhamento parou nesta sessão. Confira as configurações após reiniciar."
+  "设置未能保存，已停止本次共享。重启后请检查共享设置": "Não foi possível salvar as configurações. O compartilhamento parou nesta sessão. Confira as configurações após reiniciar.",
+  "传输等待超时，请重新选择文件": "O tempo de espera da transferência acabou. Selecione o arquivo novamente.",
+  "工作区传输已满，请先完成或取消一项任务": "Limite de transferências do espaço de trabalho atingido. Conclua ou cancele uma tarefa.",
+  "未收到保存确认，请先检查目标文件": "Não foi possível confirmar o salvamento. Confira o arquivo de destino.",
+  "对方版本不支持上传续传，请升级后重试": "Atualize o outro dispositivo para retomar envios e tente de novo."
 };

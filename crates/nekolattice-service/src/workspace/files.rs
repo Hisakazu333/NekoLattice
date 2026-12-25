@@ -1,9 +1,11 @@
 //! Enforce levels on the target, including every chunk. A read/write upload
 //! may only clean up the staging directory this exact grant created.
 use super::*;
-use nekolattice_protocol::workspace::{UploadCheckpoint, MAX_FILE_CHUNK_BYTES, MAX_FILE_READ_BYTES};
-use sha2::{Digest, Sha256};
+use nekolattice_protocol::workspace::{
+    UploadCheckpoint, MAX_FILE_CHUNK_BYTES, MAX_FILE_READ_BYTES,
+};
 use nekolattice_storage::workspace::{is_upload_payload, PayloadId, CONFLICT};
+use sha2::{Digest, Sha256};
 
 pub(super) struct Upload {
     grant: String,
@@ -19,8 +21,14 @@ impl Upload {
     fn checkpoint(&self) -> UploadCheckpoint {
         let sha256 = hex::encode(self.hash.clone().finalize());
         match &self.published {
-            Some(destination) => UploadCheckpoint::Published { destination: destination.clone(), sha256 },
-            None => UploadCheckpoint::Staging { written: self.written.as_ref().map(|w| w.0), sha256 },
+            Some(destination) => UploadCheckpoint::Published {
+                destination: destination.clone(),
+                sha256,
+            },
+            None => UploadCheckpoint::Staging {
+                written: self.written.as_ref().map(|w| w.0),
+                sha256,
+            },
         }
     }
 
@@ -222,7 +230,11 @@ impl RemoteAccessRuntime {
             Request::InspectUpload { path } if is_upload_payload(&path) => {
                 let folder = path.strip_suffix("/payload").ok_or(DENIED)?;
                 // Never disclose the existence of another grant's staging area.
-                let checkpoint = match self.uploads.iter().find(|u| u.grant == grant.id && u.folder == folder) {
+                let checkpoint = match self
+                    .uploads
+                    .iter()
+                    .find(|u| u.grant == grant.id && u.folder == folder)
+                {
                     Some(u) => {
                         u.verify(fs)?;
                         u.checkpoint()

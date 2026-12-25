@@ -1,20 +1,20 @@
 /* 这台电脑：别的设备看到的样子，以及这台电脑现在对外开放了什么。
-   hero 是名字（可以就地改）、系统和设备指纹；三张卡是收件、共享文件夹、AI 与应用，开关都接宿主真实命令；
+   hero 是名字（可以就地改）、系统和设备指纹；三行状态是收件、共享文件夹、AI 与应用，收件开关常驻侧栏底部；
    下面是最近收到的文件，点「打开」直接在访达 / 资源管理器里定位。
-   可信设备在侧栏里，这里不重复；算力与工具还没做，入口只在侧栏。 */
+   可信设备在侧栏里，这里不重复。 */
 import { activeGrants } from "./access/grants";
 import { useState } from "react";
 import { useAppContext } from "../context/AppContext";
 import type { AppContextType } from "../context/appContextTypes";
-import { copyTextToClipboard, errorMessage } from "../context/helpers";
-import { toggleReceive } from "../shell/actions";
-import { availableFolder, refreshHostShare, runHostShare, useHostShare } from "../shell/hostShare";
-import { fmt, groupFingerprint, osLabel, selfArt, trustedName, when } from "../shell/model";
+import { Fingerprint } from "../ui/Fingerprint";
+import { errorMessage } from "../context/helpers";
+import { refreshHostShare, runHostShare, useHostShare } from "../shell/hostShare";
+import { fmt, osLabel, selfArt, trustedName, when } from "../shell/model";
 import { useNav, type PaneId } from "../shell/nav";
 import type { TransferDto } from "../types";
 import { SecurityLabel } from "./tasks/transferMenu";
 import { Art, Ic, Pix, Thumb } from "../ui/icons";
-import { Switch, cx, useJust } from "../ui/lattice";
+import { cx, useJust } from "../ui/lattice";
 import { isOk } from "./device/deviceData";
 
 const RECENT = 5;
@@ -23,12 +23,13 @@ function TileIc({ icon, live = false }: { icon: string; live?: boolean }) {
   return <span className={cx("tile ctile", live && "is-live")}><Pix name={icon} /></span>;
 }
 
-function More({ pane }: { pane: PaneId }) {
+function More({ pane, name }: { pane: PaneId; name: string }) {
   const nav = useNav();
   const { t } = useAppContext();
   return (
-    <button type="button" className="btn btn--plain stile-more" onClick={() => nav.openPrefs(pane)}>
-      {t("设置")}<Ic name="chev" size="sm" />
+    <button type="button" className="btn btn--icon btn--plain stile-more"
+      title={t("设置")} aria-label={name + " · " + t("设置")} onClick={() => nav.openPrefs(pane)}>
+      <Ic name="chev" size="sm" />
     </button>
   );
 }
@@ -55,7 +56,6 @@ export function SelfPage() {
 
 function SelfHero() {
   const ctx = useAppContext();
-  const nav = useNav();
   const { t } = ctx;
   const [editing, setEditing] = useState(false);
   const identity = ctx.snapshot?.device_identity;
@@ -66,12 +66,6 @@ function SelfHero() {
     if (save && next && next !== saved) void ctx.saveDeviceName();
     else ctx.setDeviceNameInput(saved);
     setEditing(false);
-  };
-  const copyFingerprint = () => {
-    if (!identity) return;
-    copyTextToClipboard(identity.public_key_fingerprint)
-      .then(() => nav.toast(t("已复制这台电脑的设备指纹")))
-      .catch((error) => ctx.setError(errorMessage(error)));
   };
 
   return (
@@ -104,9 +98,7 @@ function SelfHero() {
           {identity ? osLabel(identity.platform) : ""}
         </div>
         {identity?.public_key_fingerprint && (
-          <button type="button" className="fp fp-btn" title={t("复制")} onClick={copyFingerprint}>
-            {t("设备指纹")} <span className="mono">{groupFingerprint(identity.public_key_fingerprint)}</span>
-          </button>
+          <Fingerprint collapsible value={identity.public_key_fingerprint} success={t("已复制这台电脑的设备指纹")} />
         )}
       </div>
     </div>
@@ -117,23 +109,20 @@ function ReceiveTile() {
   const ctx = useAppContext();
   const { t } = ctx;
   const on = ctx.receiveSession !== null;
-  const busy = ctx.busy === "receive" || ctx.busy === "stop-receive";
   const lit = useLit(on);
   const dir = ctx.receiveDir || ctx.snapshot?.receive_dir || "";
   const policy = ctx.receivePolicy === "block_all" ? t("拒收所有来件")
     : ctx.receivePolicy === "auto_accept_trusted" ? t("可信设备发来的直接收下") : t("可信设备发来的先问你");
   return (
     <article className={cx("stile", !on && "is-off") + lit}>
-      <header className="stile-h">
-        <TileIc icon="down" />
+      <TileIc icon="down" />
+      <div className="stile-main">
         <h2>{t("收件")}</h2>
-        <Switch on={on} label={t("收件")} disabled={busy} onChange={() => void toggleReceive(ctx)} />
-      </header>
-      <div className="stile-big">{t(on ? "正在收件" : "收件已关")}</div>
-      <div className="stile-sub">{on ? policy : t("别的设备现在发不过来")}</div>
+        <div className="stile-sub">{on ? policy : t("收件已关")}</div>
+      </div>
       <footer className="stile-foot">
         <button type="button" className="btn" disabled={!dir} onClick={() => void ctx.openPath(dir)}>{t("打开保存位置")}</button>
-        <More pane="transfer" />
+        <More pane="transfer" name={t("收件")} />
       </footer>
     </article>
   );
@@ -148,14 +137,12 @@ function ShareTile() {
   const granted = host?.grants.length ?? 0;
   const lit = useLit(!!label && granted > 0);
 
-  const run = async (command: Parameters<typeof runHostShare>[0], args: Record<string, unknown> | undefined, done: string | null) => {
+  const select = async () => {
     try {
-      const next = await runHostShare(command, args);
+      const next = await runHostShare("select_remote_access_shared_root", { title: t("选择要共享给可信设备的文件夹") });
       if (!next) return;
       if (next.enabled && (next.error || !next.listening)) {
         nav.toast(t(next.error || "共享没有启动"), { tone: "error", icon: "alert" });
-      } else if (done) {
-        nav.toast(t(next.enabled && !availableFolder(next) ? "还没选文件夹" : done));
       }
     } catch (error) {
       ctx.setError(errorMessage(error));
@@ -165,32 +152,19 @@ function ShareTile() {
 
   return (
     <article className={cx("stile", !on && "is-off") + lit}>
-      <header className="stile-h">
-        <TileIc icon="folderOpen" />
-        <h2>{t("共享文件夹")}</h2>
-        <Switch
-          on={on}
-          label={t("共享文件夹")}
-          disabled={!host || busy}
-          onChange={(next) => void run("set_remote_access_enabled", { enabled: next }, next ? "共享文件夹已开启" : "共享文件夹已关闭")}
-        />
-      </header>
-      <div className="stile-big">{failed ? t("无法读取共享状态") : unavailable ? t("共享没有启动")
-        : on ? (label ? t("「{name}」", { name: label }) : t("还没选文件夹")) : t("没有共享")}</div>
-      <div className="stile-sub">
-        {failed ? null : unavailable ? t(host?.error || "共享没有启动") : on
-          ? (label ? t("已授权 {n} 台设备", { n: granted }) : t("未选择：远程设备无法访问任何文件"))
-          : t("可信设备看不到这台电脑上的任何文件")}
+      <TileIc icon="folderOpen" />
+      <div className="stile-main">
+        <h2>{t("共享文件夹")}{on && label && <> · <bdi>{label}</bdi></>}</h2>
+        <div className="stile-sub">
+          {failed ? t("无法读取共享状态") : unavailable ? t(host?.error || "共享没有启动")
+            : !on ? t("没有共享") : label ? t("已授权 {n} 台设备", { n: granted }) : t("未选择：远程设备无法访问任何文件")}
+        </div>
       </div>
       <footer className="stile-foot">
-        {failed && <button type="button" className="btn" onClick={() => void refreshHostShare()}>{t("重试")}</button>}
-        {on && label && <button className="btn" onClick={() => nav.openPrefs("workspace")}>{t("设备权限")}</button>}
-        {on && !label && (
-          <button type="button" disabled={busy} className="btn btn--primary" onClick={() => void run("select_remote_access_shared_root", { title: t("选择要共享给可信设备的文件夹") }, null)}>
-            {t("选择文件夹…")}
-          </button>
-        )}
-        <More pane="workspace" />
+        {failed ? <button type="button" className="btn" onClick={() => void refreshHostShare()}>{t("重试")}</button>
+          : on && !label && !unavailable
+            ? <button type="button" disabled={busy} className="btn" onClick={() => void select()}>{t("选择文件夹…")}</button>
+            : <button type="button" className="btn" onClick={() => nav.openPrefs("workspace")}>{t(on && label ? "设备权限" : "设置")}</button>}
       </footer>
     </article>
   );
@@ -215,12 +189,13 @@ function BridgeTile() {
 
   return (
     <article className={cx("stile", !active && "is-off")}>
-      <header className="stile-h">
-        <TileIc icon="bot" live={active && attn} />
+      <TileIc icon="bot" live={active && attn} />
+      <div className="stile-main">
         <h2>{t("AI 与应用")}</h2>
-      </header>
-      <div className={cx("stile-big", active && attn && "is-attn")}>{big}</div>
-      <div className="stile-sub">{active ? t("只接受这台电脑上的应用") : status?.last_error ? t(status.last_error) : null}</div>
+        <div className={cx("stile-sub", active && attn && "is-attn")}>
+          {!active && status?.last_error ? t(status.last_error) : big}
+        </div>
+      </div>
       <footer className="stile-foot">
         <button type="button" className={cx("btn", attn && "btn--accent")} onClick={() => nav.go(attn ? "activity" : "access")}>
           {t(attn ? "去决定" : "管理")}

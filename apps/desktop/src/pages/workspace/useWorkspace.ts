@@ -6,6 +6,8 @@
    - 对方那边把正在改的文件删了或改了名，刷新目录时也保留这份修改（保存会按原路径重新建）。 */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { canDelete, canWrite, levelLabel } from "../../shell/workspaceAccess";
+import { grantDeadline } from "../../shell/timeLeft";
+import { useExpired } from "../../ui/useDeadline";
 import { useDeviceShare } from "../../shell/remoteShares";
 import type { WorkspaceReply } from "./types";
 import { checkRemoteCopy, copyFileName } from "./saveCheck";
@@ -34,9 +36,11 @@ const FAIL: ToastOptions = { tone: "error", icon: "alert" };
 export function useWorkspace({ deviceId, deviceName, fingerprint, online: connected, t, toast }: Options) {
   const share = useDeviceShare(deviceId, connected);
   const permission = useRef<RemoteWorkspaceInfo | null>(null);
-  const [grant, setGrant] = useState<RemoteWorkspaceInfo | null>(null);
+  const [grant, setGrant] = useState<(RemoteWorkspaceInfo & { end: number | null }) | null>(null);
+  const end = share.phase === "open" && share.grantId === grant?.grant_id ? share.end : grant?.end;
+  const expired = useExpired(end);
   const [revokedOnce, latchRevocation] = useState(false);
-  const revoked = revokedOnce || !!grant && (share.phase === "locked"
+  const revoked = revokedOnce || expired || !!grant && (share.phase === "locked"
     || (share.phase === "open" && share.grantId !== grant.grant_id)
     || (share.phase === "none" && ["folder", "off"].includes(share.gap)));
   const unavailable = !!grant && connected && share.phase === "none" && !revoked;
@@ -171,7 +175,7 @@ export function useWorkspace({ deviceId, deviceName, fingerprint, online: connec
         if (!active || !onlineRef.current) return;
         if (info.kind !== "granted" || !info.grant_id) throw new Error("文件夹授权已失效，请重新申请");
         permission.current = info;
-        setGrant(info);
+        setGrant({ ...info, end: grantDeadline(info) });
         setRootLabel(info.root_label);
         void openDir(info.current_path);
       })
@@ -422,7 +426,7 @@ export function useWorkspace({ deviceId, deviceName, fingerprint, online: connec
     ? { name: file.path.split("/").pop() || file.path, path: file.path, is_directory: false, is_symlink: false, size: file.size, modified_at_ms: null }
     : null);
   return {
-    rootLabel,
+    rootLabel, lifetime: grant?.lifetime, end,
     grantId: grant?.grant_id,
     terminalAllowed: online && (share.phase === "open" ? share.terminal === true : !!grant?.terminal_enabled),
     writable, deletable, revoked, unavailable,
@@ -444,7 +448,7 @@ export function useWorkspace({ deviceId, deviceName, fingerprint, online: connec
     fileError,
     saving,
     saveError,
-    busy: busy || saving || !!transfer.copying,
+    busy: busy || saving,
     ...transfer,
     guardClose,
     edit,

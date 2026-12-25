@@ -1,8 +1,9 @@
 /* 工具栏：后退 / 前进、页面标题和一行状态、⌘K 搜索、发送。副标题只写当前状态，不写口号。 */
 import { useAppContext } from "../context/AppContext";
+import { useWorkspaceCount } from "../context/workspaceTasks";
 import { Ic } from "../ui/icons";
 import { useNav } from "./nav";
-import { buildDevices, crossMode, osLabel, pendingCount, runningCount, unpairedNearby } from "./model";
+import { buildDevices, osLabel, pendingCount, runningCount, unpairedNearby } from "./model";
 import type { RemoteShare } from "./remoteShares";
 import { keyLabel } from "./Sidebar";
 import { pickAndSend } from "./actions";
@@ -11,9 +12,9 @@ export function Toolbar({ shares, onSend }: { shares: RemoteShare[]; onSend: () 
   const ctx = useAppContext();
   const nav = useNav();
   const { t } = ctx;
-  const devices = buildDevices(ctx.trustedDevices, ctx.nearbyDevices);
   const pending = pendingCount(ctx);
-  const running = runningCount(ctx);
+  const copies = useWorkspaceCount();
+  const running = runningCount(ctx) + copies;
 
   let title = "";
   let sub = "";
@@ -21,29 +22,19 @@ export function Toolbar({ shares, onSend }: { shares: RemoteShare[]; onSend: () 
     title = t("设置");
     sub = ctx.appVersion ? `NekoLattice ${ctx.appVersion}` : "NekoLattice";
   } else if (nav.page.startsWith("dev:")) {
-    const device = devices.find((d) => `dev:${d.id}` === nav.page);
-    title = device?.name ?? t("设备");
-    sub = device ? `${device.os}${device.online ? "" : ` · ${t("离线")}`}` : "";
+    title = t("设备");
   } else if (nav.page.startsWith("near:")) {
     const device = unpairedNearby(ctx.trustedDevices, ctx.nearbyDevices).find((d) => `near:${d.id}` === nav.page);
     title = device?.name ?? t("配对新设备");
     sub = device ? `${osLabel(device.platform)} · ${t("在附近 · 未配对")}` : "";
   } else if (nav.page.startsWith("ws:")) {
-    const id = nav.page.slice(3);
-    const share = shares.find((s) => s.deviceId === id);
-    title = share?.rootLabel ?? t("共享文件夹");
-    const device = devices.find(d => d.id === id);
-    sub = device ? t("{name} 的共享文件夹", { name: device.name }) : t("找不到这台设备");
+    title = t("远程工作区");
   } else {
-    const receiving = ctx.receiveSession !== null;
-    const cross = ctx.receiveSession?.irohConnectionCode ? crossMode(ctx.snapshot?.iroh_receive_mode) : "off";
-    const selfSub = !receiving ? t("收件已关")
-      : cross === "off" ? t("收件已开 · 局域网") : t("收件已开 · 局域网和跨网");
-    const activitySub = pending ? t("{n} 项等你决定", { n: pending }) : running ? t("{n} 项在传", { n: running }) : "";
+    const activitySub = pending ? t("{n} 项等你决定", { n: pending }) : running ? t(copies ? "{n} 项" : "{n} 项在传", { n: running }) : "";
     const bridge = ctx.localBridgeStatus;
     const titles: Record<string, [string, string]> = {
       welcome: [t("开始使用"), ""],
-      self: [ctx.snapshot?.device_name || t("这台电脑"), selfSub],
+      self: [t("这台电脑"), ""],
       activity: [t("进行中"), activitySub],
       history: [t("记录"), ""],
       access: [t("AI 与应用"), bridge?.active ? t("只接受这台电脑上的应用") : t("没有运行")],
@@ -55,6 +46,9 @@ export function Toolbar({ shares, onSend }: { shares: RemoteShare[]; onSend: () 
     [title, sub] = titles[nav.page.startsWith("history:") ? "history" : nav.page] ?? ["", ""];
   }
 
+  // A workspace upload targets a particular grant. Don't offer a second,
+  // unrelated send action next to it or to the device drop zone.
+  const showSend = !nav.prefsOpen && ["self", "history", "remote", "activity"].includes(nav.page.split(":")[0]);
   return (
     <header className="toolbar">
       <div className="nav-btns">
@@ -66,7 +60,7 @@ export function Toolbar({ shares, onSend }: { shares: RemoteShare[]; onSend: () 
         <button type="button" className="search" aria-haspopup="dialog" onClick={() => nav.setPaletteOpen(true)}>
           <Ic name="search" size="sm" /><span>{t("搜索或跳转")}</span><kbd>{keyLabel("K")}</kbd>
         </button>
-        <button type="button" className="btn btn--primary" id="sendBtn" onClick={onSend}><Ic name="send" />{t("发送")}</button>
+        {showSend && <button type="button" className="btn btn--primary" id="sendBtn" onClick={onSend}><Ic name="send" />{t("发送")}</button>}
       </div>
     </header>
   );

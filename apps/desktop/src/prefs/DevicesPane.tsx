@@ -3,10 +3,11 @@
 import { useState } from "react";
 import { useAppContext } from "../context/AppContext";
 import { useNav } from "../shell/nav";
-import { ago, groupFingerprint, useDeviceViews, type DeviceView } from "../shell/model";
+import { Fingerprint } from "../ui/Fingerprint";
+import { ago, useDeviceViews, type DeviceView } from "../shell/model";
 import { Art, Ic } from "../ui/icons";
 import { Group, Row } from "../ui/lattice";
-import { ConfirmRow, useCopy } from "./parts";
+import { ConfirmRow } from "./parts";
 
 function TrustedRow({ device, confirming, onConfirm }: {
   device: DeviceView; confirming: boolean; onConfirm: (open: boolean) => void;
@@ -35,12 +36,13 @@ function TrustedRow({ device, confirming, onConfirm }: {
     );
   }
   return (
-    <div className="row">
+    <div className="row device-pin-row">
       <div className="row-lead">
         <Art id={device.art} />
         <div className="row-main">
           <strong>{device.name}</strong>
-          <span>{status} · {t("指纹")} <span className="mono">{groupFingerprint(device.fingerprint).slice(0, 9)}</span></span>
+          <span>{status}</span>
+          <Fingerprint value={device.fingerprint} compact />
         </div>
       </div>
       <div className="confirm-actions">
@@ -54,7 +56,6 @@ function TrustedRow({ device, confirming, onConfirm }: {
 export function DevicesPane() {
   const ctx = useAppContext();
   const nav = useNav();
-  const copy = useCopy();
   const { t } = ctx;
   const devices = useDeviceViews(ctx);
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -78,8 +79,7 @@ export function DevicesPane() {
       </Group>
       <Group title={t("这台电脑的身份")}>
         <div className="row">
-          <div className="row-main"><strong>{t("设备指纹")}</strong><span className="mono">{fingerprint ? groupFingerprint(fingerprint) : "—"}</span></div>
-          <button type="button" className="btn" disabled={!fingerprint} onClick={() => copy(fingerprint, "已复制设备指纹")}><Ic name="copy" size="sm" />{t("复制")}</button>
+          {fingerprint ? <Fingerprint value={fingerprint} /> : <span>{t("设备指纹")} · —</span>}
         </div>
       </Group>
     </>

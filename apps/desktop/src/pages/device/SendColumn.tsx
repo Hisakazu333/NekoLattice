@@ -26,7 +26,7 @@ export function SendColumn({ device, history }: { device: DeviceView; history: T
       {bundleOpen && device.nearby && <BundleSendCard target={device.nearby} name={device.name} onClose={() => setBundleOpen(false)} />}
       <XferCard device={device} />
       <QueueCard device={device} />
-      <HistoryCard device={device} history={history} />
+      {history.length > 0 && <HistoryCard device={device} history={history} />}
     </>
   );
 }
@@ -62,7 +62,7 @@ function DropZone({ device, onBundle, onText }: { device: DeviceView; onBundle: 
         <p>{before}<kbd>{keyLabel("V")}</kbd>{after}</p>
       </div>
       <div className="confirm-actions">
-        <button type="button" className="btn" onClick={() => void pickAndSend(ctx, target)}>{t("选择文件…")}</button>
+        <button type="button" className="btn btn--primary" onClick={() => void pickAndSend(ctx, target)}>{t("选择文件…")}</button>
         <button
           type="button"
           className="btn btn--icon"

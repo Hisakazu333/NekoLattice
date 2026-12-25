@@ -256,5 +256,9 @@ export const host: Record<string, string> = {
   "隔离终端正在使用中": "Das isolierte Terminal wird bereits verwendet",
   "目标电脑未允许远程终端": "Dieser Computer erlaubt keine Terminalanfragen",
   "请选择共享文件夹里的子文件夹": "Wähle einen Unterordner des freigegebenen Ordners aus",
-  "设置未能保存，已停止本次共享。重启后请检查共享设置": "Die Einstellungen konnten nicht gespeichert werden. Die Freigabe wurde für diese Sitzung gestoppt. Bitte nach dem Neustart prüfen."
+  "设置未能保存，已停止本次共享。重启后请检查共享设置": "Die Einstellungen konnten nicht gespeichert werden. Die Freigabe wurde für diese Sitzung gestoppt. Bitte nach dem Neustart prüfen.",
+  "传输等待超时，请重新选择文件": "Zeitlimit für die Übertragung erreicht. Wähle die Datei erneut aus.",
+  "工作区传输已满，请先完成或取消一项任务": "Zu viele Übertragungen im Arbeitsbereich. Schließe erst eine Aufgabe ab oder brich sie ab.",
+  "未收到保存确认，请先检查目标文件": "Speichern nicht bestätigt. Prüfe zuerst die Zieldatei.",
+  "对方版本不支持上传续传，请升级后重试": "Aktualisiere das andere Gerät, um Uploads fortsetzen zu können, und versuche es erneut."
 };

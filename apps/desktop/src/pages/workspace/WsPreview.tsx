@@ -75,12 +75,12 @@ export function WsPreview({ ws, deviceName, rootLabel, t }: Props) {
       )}
       {!ws.revoked && <>
         <div className="pv-actions">
-          {ws.file && ws.writable && (
+          {ws.file && ws.writable && (ws.dirty || ws.saving) && (
             <button type="button" className="btn btn--primary" disabled={!ws.dirty || ws.busy || !ws.online || !!ws.confirm} onClick={() => void ws.save()}>
               {ws.saving ? t("正在保存…") : ws.saveError ? t("再保存一次") : t("保存")}
             </button>
           )}
-          <button type="button" className={ws.file ? "btn" : "btn btn--primary"}
+          <button type="button" className={ws.dirty ? "btn" : "btn btn--primary"}
             disabled={!ws.downloadAllowed(sel)} title={ws.dirty ? t("先保存修改，再下载") : undefined}
             onClick={() => void ws.copy(sel)}>
             <Ic name="down" />{t("下载到这台电脑")}
@@ -90,11 +90,14 @@ export function WsPreview({ ws, deviceName, rootLabel, t }: Props) {
             {ws.deletable && <button type="button" className="btn btn--danger" disabled={ws.busy || ws.missing || !!ws.confirm} onClick={() => ws.askDelete(sel)}>{t("删除…")}</button>}
           </div>}
         </div>
-        <dl className="kv">
-          <dt>{t("位置")}</dt><dd>{where}</dd>
-          <dt>{t("修改")}</dt><dd>{stamp(sel.modified_at_ms, t)}</dd>
-          <dt>{t("权限")}</dt><dd>{t(ws.level)}</dd>
-        </dl>
+        <details className="pv-details">
+          <summary>{t("详细信息")}</summary>
+          <dl className="kv">
+            <dt>{t("位置")}</dt><dd>{where}</dd>
+            <dt>{t("修改")}</dt><dd>{stamp(sel.modified_at_ms, t)}</dd>
+            <dt>{t("权限")}</dt><dd>{t(ws.level)}</dd>
+          </dl>
+        </details>
       </>}
     </aside>
   );

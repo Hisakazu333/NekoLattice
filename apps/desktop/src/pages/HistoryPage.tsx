@@ -142,7 +142,7 @@ function FileRow({ transfer, peer, rowProps, more }: {
         <span className="t">{name}</span>
         <span className="m">
           <span className="dir"><Ic name={out ? "up" : "down"} /></span>
-          <span className="log-meta">{t(out ? "发给 {name}" : "来自 {name}", { name: peer })} · {meta}</span>
+          <span className="log-meta">{transfer.id.startsWith("workspace-") && <>{t("工作区")} · </>}{t(out ? "发给 {name}" : "来自 {name}", { name: peer })} · {meta}</span>
           <SecurityLabel transfer={transfer} />
         </span>
       </div>

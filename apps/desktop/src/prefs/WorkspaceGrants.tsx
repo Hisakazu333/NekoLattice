@@ -1,4 +1,7 @@
-import { useEffect, useState } from "react";
+import { Fingerprint } from "../ui/Fingerprint";
+import { GrantConditions, GrantTime } from "../ui/GrantTime";
+import { useDeadline } from "../ui/useDeadline";
+import { useState } from "react";
 import { useAppContext } from "../context/AppContext";
 import { useAccessDecision } from "../shell/AccessNotice";
 import { type HostShare } from "../shell/hostShare";
@@ -10,12 +13,8 @@ interface Props { host: HostShare; busy: boolean }
 
 function Countdown({ end }: { end: number }) {
   const { t } = useAppContext();
-  const [now, tick] = useState(Date.now);
-  useEffect(() => {
-    const timer = window.setInterval(() => tick(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-  return <span className="mono">{t("{n} 秒", { n: Math.max(0, Math.ceil((end - now) / 1000)) })}</span>;
+  const { now, expired } = useDeadline(end);
+  return <span className="mono">{expired ? t("已过期") : t("{n} 秒", { n: Math.ceil((end - now) / 1000) })}</span>;
 }
 
 export function WorkspaceRequests({ host, busy }: Props) {
@@ -37,7 +36,7 @@ export function WorkspaceRequests({ host, busy }: Props) {
         }
         return <div key={r.request_id} className="row stack grant-edit">
           <div className="grant-who"><strong><bdi>{r.name}</bdi> · {t(r.grant_id ? "隔离终端" : "访问申请")}</strong><Countdown end={r.expires_at_ms} /></div>
-          <span className="mono grant-pin">{r.fingerprint}</span>
+          <Fingerprint value={r.fingerprint} compact />
           {r.grant_id && <p>{t("独立容器，无外网、无本机文件。空闲 5 分钟或满 30 分钟断开。")}</p>}
           <div className="confirm-actions">
             <button className="btn" disabled={busy} onClick={() => void decide({ action: "decline", request_id: r.request_id })}>{t("拒绝")}</button>
@@ -67,7 +66,7 @@ export function WorkspaceGrants({ host, busy }: Props) {
 }
 
 function GrantRow({ host, busy, device, request }: Props & { device: TrustedDeviceDto; request?: PendingRequest }) {
-  const { t, locale } = useAppContext();
+  const { t } = useAppContext();
   const decide = useAccessDecision();
   const name = device.alias || device.device_name;
   const grant = grantFor(host, device.device_id, device.public_key_fingerprint);
@@ -76,10 +75,11 @@ function GrantRow({ host, busy, device, request }: Props & { device: TrustedDevi
   const [lifetime, setLifetime] = useState<Lifetime>(grant?.lifetime ?? "session");
   const [folder, setFolder] = useState<"root" | "pick">(grant && grant.folder !== host.shared_root ? "pick" : "root");
   const [confirm, setConfirm] = useState(false);
-  const deadline = grant?.expires_at_ms ? new Date(grant.expires_at_ms).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }) : "";
+  const { expired } = useDeadline(request?.expires_at_ms);
   const sensitive = level === "read_write_delete" || lifetime === "standing";
 
   const apply = async () => {
+    if (request && Date.now() >= request.expires_at_ms) return;
     if (sensitive && !confirm) { setConfirm(true); return; }
     setConfirm(false);
     const result = await decide({
@@ -93,7 +93,7 @@ function GrantRow({ host, busy, device, request }: Props & { device: TrustedDevi
 
   if (!edit) return (
     <Row title={<bdi>{name}</bdi>} className="grant-row" sub={grant ? <>
-      {t(levelLabel[grant.level])} · {deadline ? t("到 {time}", { time: deadline }) : t(lifetimeLabel[grant.lifetime])}
+      {t(levelLabel[grant.level])} · <GrantTime lifetime={grant.lifetime} end={grant.expires_at_ms} />
       <span className="mono grant-path">{grant.folder}</span>
     </> : t("未授权")}>
       <div className="confirm-actions">
@@ -113,7 +113,7 @@ function GrantRow({ host, busy, device, request }: Props & { device: TrustedDevi
       <strong><bdi>{name}</bdi>{request && <> · {t("申请{level}", { level: t(levelLabel[request.level]) })}</>}</strong>
       {request && <Countdown end={request.expires_at_ms} />}
     </div>
-    <span className="mono grant-pin">{device.public_key_fingerprint}</span>
+    <Fingerprint value={device.public_key_fingerprint} compact />
     {request?.reason && <blockquote><bdi>{request.reason}</bdi></blockquote>}
     <div className="grant-option">
       <span>{t("共享文件夹")}</span>
@@ -129,6 +129,7 @@ function GrantRow({ host, busy, device, request }: Props & { device: TrustedDevi
       <span>{t("有效期")}</span>
       <Seg label={t("有效期")} items={LIFETIMES.map(l => [l, t(lifetimeLabel[l])] as const)} value={lifetime} onChange={setLifetime} disabled={busy || confirm} />
     </div>
+    <p className="grant-conditions"><GrantConditions lifetime={lifetime} /></p>
     {confirm && <p role="alert">{t("{name} · {level} · {term}", { name, level: t(levelLabel[level]), term: t(lifetimeLabel[lifetime]) })}</p>}
     <div className="confirm-actions">
       <button className="btn" disabled={busy} onClick={() => {
@@ -137,7 +138,7 @@ function GrantRow({ host, busy, device, request }: Props & { device: TrustedDevi
         else setEdit(false);
       }}>{t(request && !confirm ? "拒绝" : "取消")}</button>
       <button className={confirm ? "btn btn--danger-solid" : "btn btn--primary"}
-        disabled={busy || (!!request && Date.now() >= request.expires_at_ms)} onClick={() => void apply()}>
+        disabled={busy || expired} onClick={() => void apply()}>
         {t(confirm ? "确认授权" : folder === "pick" ? "选择并授权…" : "授权")}
       </button>
     </div>

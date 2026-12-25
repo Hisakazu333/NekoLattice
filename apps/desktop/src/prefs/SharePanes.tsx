@@ -84,7 +84,11 @@ export function WorkspacePane() {
             <div className="row">
               <div className="row-lead">
                 <FolderTile />
-                <div className="row-main"><strong>{host.shared_root_label || host.shared_root}</strong><span className="mono">{host.shared_root}</span></div>
+                <div className="row-main">
+              <strong>{host.shared_root_label || host.shared_root}</strong>
+              {host.shared_root_label && host.shared_root_label !== host.shared_root &&
+                <span className="mono">{host.shared_root}</span>}
+            </div>
               </div>
               <div className="confirm-actions">
                 <button type="button" className="btn" disabled={working} onClick={() => void run("select_remote_access_shared_root", { title: t("选择要共享给可信设备的文件夹") }, null)}>{t("更换…")}</button>

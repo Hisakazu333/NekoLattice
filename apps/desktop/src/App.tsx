@@ -2,6 +2,7 @@
    左边侧栏负责位置导航，右边是工具栏 + 当前页面；设置是盖在主区上的一页，不另开窗口。 */
 import { useEffect, useRef } from "react";
 import { isTauriRuntime } from "./tauri";
+import { useWorkspaceTaskMonitor } from "./context/workspaceTasks";
 import { AppProvider, useAppContext } from "./context/AppContext";
 import type { ComposerMode } from "./context/helpers";
 import { ArtSprite } from "./ui/icons";
@@ -60,6 +61,7 @@ function PageView({ page, shares }: { page: PageId; shares: RemoteShare[] }) {
 }
 
 function Shell() {
+  useWorkspaceTaskMonitor();
   const ctx = useAppContext();
   const nav = useNav();
   const onlineTrusted = useDeviceViews(ctx).filter(device => device.online).map(device => device.id);

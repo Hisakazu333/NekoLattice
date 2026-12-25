@@ -27,5 +27,7 @@ test("the progress bar waits for verification before reporting completion", () =
   const percent = (phase, bytes, total = 10) => copyPercent({ phase, bytes, total, name: "a" });
   assert.equal(percent("pick", 0), null);
   assert.equal(percent("transfer", 0, 0), null);
-  assert.deepEqual([percent("transfer", 3), percent("transfer", 10), percent("verify", 2), percent("verify", 10), percent("publish", 10)], [15, 50, 60, 99, 100]);
+  assert.deepEqual([percent("transfer", 3), percent("transfer", 10), percent("verify", 2), percent("verify", 10), percent("publish", 10)], [15, 50, 60, 99, 99]);
+  assert.equal(copyPercent({ phase: "publish", state: "completed", bytes: 10, total: 10, name: "a" }), 100);
+  assert.equal(copyPercent({ phase: "publish", state: "completed", bytes: 0, total: 0, name: "empty" }), 100);
 });

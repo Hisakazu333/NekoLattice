@@ -259,7 +259,7 @@ export async function copyTextToClipboard(text: string): Promise<void> {
   field.value = text;
   field.readOnly = true;
   field.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
-  document.body.append(field);
+  (previous?.closest("dialog[open]") ?? document.body).append(field);
   try {
     field.focus({ preventScroll: true });
     field.select();

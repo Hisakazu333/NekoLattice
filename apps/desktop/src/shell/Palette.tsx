@@ -2,6 +2,7 @@
 import { activeGrants } from "../pages/access/grants";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAppContext } from "../context/AppContext";
+import { useWorkspaceCount } from "../context/workspaceTasks";
 import { Art, FolderIc, Ic, LogoMark, Thumb, type IconName } from "../ui/icons";
 import { PANES, useNav } from "./nav";
 import { ago, buildDevices, osLabel, pendingCount, runningCount, unpairedNearby, when } from "./model";
@@ -26,6 +27,7 @@ export function Palette({ shares }: { shares: RemoteShare[] }) {
   const ctx = useAppContext();
   const nav = useNav();
   const { t } = ctx;
+  const copies = useWorkspaceCount();
   const [q, setQ] = useState(nav.paletteSeed);
   const [sel, setSel] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -49,7 +51,7 @@ export function Palette({ shares }: { shares: RemoteShare[] }) {
       const owner = devices.find((d) => d.id === share.deviceId)?.name ?? "";
       add("共享位置", share.rootLabel, t("{name} 的共享文件夹", { name: owner }), <FolderIc />, () => go(`ws:${share.deviceId}`), { kw: "文件夹 共享 远程 终端 terminal" });
     });
-    add("能力", t("算力与工具"), t("规划中"), <Ic name="chip" />, () => go("caps"), { kw: "算力 推理 分布式 模型 GPU 显卡 inference compute 工具 能力" });
+    add("能力", t("算力与工具"), t("规划中"), <Ic name="chip" />, () => go("caps"), { onlyQuery: true, kw: "算力 推理 分布式 模型 GPU 显卡 inference compute 工具 能力" });
     add("接入", t("AI 与应用"), t("{n} 个应用已授权", { n: activeGrants(ctx.localBridgeAuthorizations).length }), <Ic name="bot" />, () => go("access"), { kw: "claude mcp agent ai 授权 撤销 接入 bridge" });
     devices.filter((d) => d.nearby).forEach((d) => add("操作", t("发送文件给 {name}…", { name: d.name }), "", <Ic name="send" />, () => {
       const target = d.nearby;
@@ -58,9 +60,9 @@ export function Palette({ shares }: { shares: RemoteShare[] }) {
     add("操作", t("用收件码"), t("无需配对，发送一次"), <Ic name="link" />, () => go("pair-code"),
       { kw: "发送 收件码 连接码 send code", sendChoice: true });
     const pending = pendingCount(ctx);
-    const running = runningCount(ctx);
+    const running = runningCount(ctx) + copies;
     add("任务", t("等你决定"), pending ? t("{n} 项待处理", { n: pending }) : t("没有待处理"), <Ic name="inbox" />, () => go("activity"), { kw: "请求 决定 授权 审批" });
-    add("任务", t("正在运行"), running ? t("{n} 项", { n: running }) : t("没有"), <Ic name="pulse" />, () => go("running"), { kw: "进度 取消 队列 任务" });
+    add("任务", t("正在运行"), running ? t("{n} 项", { n: running }) : t("没有"), <Ic name="pulse" />, () => go("running"), { kw: `${t("进行中")} ${t("传输")} ${t("工作区")} 进度 取消 队列 任务` });
     add("任务", t("记录"), t("文件往来和 AI 调用"), <Ic name="clock" />, () => go("history"), { kw: "历史 往来 审计 日志 log" });
     add("操作", t(ctx.receiveSession ? "关闭收件" : "打开收件"), t("这台电脑"), <Ic name="inbox" />, () => void toggleReceive(ctx), { kw: "收件 接收" });
     if (ctx.connectionCode || ctx.receiveSession) {
@@ -78,7 +80,7 @@ export function Palette({ shares }: { shares: RemoteShare[] }) {
         { onlyQuery: true, kw: `${transferStateText(item)} ${t(transferStateText(item))}` });
     });
     return cmds;
-  }, [ctx, shares, nav]);
+  }, [ctx, shares, nav, copies]);
 
   const needle = q.trim().toLowerCase();
   const results = useMemo(() => {

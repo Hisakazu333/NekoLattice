@@ -1,8 +1,8 @@
 /* 别的设备发来的配对请求：两边核对同一串配对码，一致再接受。配对页和「等你决定」都用这张卡。 */
 import { useAppContext } from "../../context/AppContext";
-import { groupFingerprint, osLabel } from "../../shell/model";
+import { osLabel } from "../../shell/model";
 import type { PendingPairingRequestDto } from "../../types";
-import { Ic } from "../../ui/icons";
+import { Fingerprint } from "../../ui/Fingerprint";
 import { useJust } from "../../ui/lattice";
 import { PixelCode } from "../../ui/PixelCode";
 
@@ -20,10 +20,7 @@ export function IncomingPairCard({ request }: { request: PendingPairingRequestDt
           <span>{osLabel(request.platform)}</span>
           <span>·</span>
           <span className="num">{request.host}</span>
-          <span>·</span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
-            <Ic name="lock" size="xs" />{t("指纹")} <span className="mono">{groupFingerprint(request.public_key_fingerprint)}</span>
-          </span>
+          <Fingerprint value={request.public_key_fingerprint} compact />
         </div>
         <div className="auth-code"><span>{t("对方屏幕上应该是")}</span><PixelCode value={request.pairing_code} /></div>
         <div className="actions">

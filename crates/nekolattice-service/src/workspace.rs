@@ -1,6 +1,7 @@
 //! Authorization point for the target. All filesystem and PTY actions pass here,
 //! including upload chunks. Only local settings can call decide().
 mod consent;
+pub mod copy;
 mod files;
 #[cfg(test)]
 mod policy_tests;

@@ -7,6 +7,7 @@ import { useNav } from "../shell/nav";
 import { Ic, Pix, Spinner } from "../ui/icons";
 import { AlwaysTag, PlannedTag, Seg, Switch, cx } from "../ui/lattice";
 import { BridgeAuthCard } from "./tasks/DecideCards";
+import { useExpired } from "../ui/useDeadline";
 import { activeGrants, clientKey } from "./access/grants";
 import { AppCard } from "./access/AppCard";
 
@@ -20,6 +21,8 @@ export function AccessPage() {
   const address = status ? `http://${status.bind_host}:${status.port}` : "";
   const asking = status?.pending_authorization ?? null;
   const grants = activeGrants(ctx.localBridgeAuthorizations);
+  const ends = grants.flatMap(a => [...a.expireByScope.values()]).filter((v): v is number => v != null);
+  useExpired(ends.length ? Math.min(...ends) + 1 : null);
   useEffect(() => { if (asking || !active) setAdding(false); }, [asking, active]);
 
   return (

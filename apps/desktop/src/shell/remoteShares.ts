@@ -26,6 +26,23 @@ export const refreshDeviceShare = (id: string) => store.probe(id, true);
 export function useRemoteShares(onlineIds: string[], eager: boolean): RemoteShare[] {
   const states = useSyncExternalStore(store.subscribe, store.get);
   const key = [...onlineIds].sort().join(",");
+  const earliest = Math.min(...Object.values(states).map(s => s.phase === "open" && s.end !== null ? s.end : Infinity));
+  useEffect(() => {
+    if (!Number.isFinite(earliest)) return;
+    let timer = 0;
+    const expire = () => {
+      window.clearTimeout(timer);
+      const now = Date.now();
+      if (now >= earliest) store.expire(now);
+      else timer = window.setTimeout(expire, Math.min(86_400_000, earliest - now + 1));
+    };
+    expire();
+    document.addEventListener("visibilitychange", expire);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", expire);
+    };
+  }, [earliest]);
 
   useEffect(() => {
     if (!isTauriRuntime()) return;

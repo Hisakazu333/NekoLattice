@@ -68,14 +68,15 @@ export function useTransferMenu() {
   };
 
   const itemsFor = (transfer: TransferDto): CtxItem[] => [
-    { icon: "folderOpen", label: t("打开位置"), run: () => void ctx.openTransferLocation(transfer), disabled: ctx.busy === "open" },
-    ...(transfer.direction === "send"
+    ...(!transfer.id.startsWith("workspace-") || transfer.receive_dir
+      ? [{ icon: "folderOpen", label: t("打开位置"), run: () => void ctx.openTransferLocation(transfer), disabled: ctx.busy === "open" } as const] : []),
+    ...(transfer.direction === "send" && !transfer.id.startsWith("workspace-")
       ? [{ icon: "send", label: t("重新发送"), run: () => resend(transfer), disabled: ctx.busy !== null || !transfer.source_paths.length } as const]
       : []),
     ...(isTextSnippet(transfer)
       ? [{ icon: "copy", label: t("复制文本到剪贴板"), run: () => void copyText(transfer) } as const]
       : []),
-    "-",
+    ...(!transfer.id.startsWith("workspace-") || transfer.receive_dir ? ["-" as const] : []),
     { icon: "trash", label: t("删除记录"), run: () => void ctx.deleteTransfer(transfer), danger: true }
   ];
 

@@ -41,8 +41,14 @@ pub enum Lifetime {
 #[serde(tag = "state", rename_all = "snake_case")]
 pub enum UploadCheckpoint {
     Missing,
-    Staging { written: Option<u64>, sha256: String },
-    Published { destination: String, sha256: String },
+    Staging {
+        written: Option<u64>,
+        sha256: String,
+    },
+    Published {
+        destination: String,
+        sha256: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -281,12 +287,23 @@ mod tests {
         let legacy = json!({"kind":"granted","grant_id":"id","level":"read",
             "expires_at_ms":null,"terminal_enabled":false,"root_label":"Shared","current_path":"."});
         let reply: RemoteAccessResponse = from_value(legacy.clone()).unwrap();
-        assert!(matches!(&reply, RemoteAccessResponse::Granted(g) if g.lifetime.is_none() && g.server_time_ms.is_none()));
+        assert!(
+            matches!(&reply, RemoteAccessResponse::Granted(g) if g.lifetime.is_none() && g.server_time_ms.is_none())
+        );
         assert_eq!(to_value(reply).unwrap(), legacy);
         let opened = json!({"kind":"workspace_opened","root_label":"Shared","current_path":"."});
-        assert!(matches!(from_value::<RemoteAccessResponse>(opened).unwrap(),
-            RemoteAccessResponse::WorkspaceOpened { copy_resume: false, .. }));
-        for (lifetime, name) in [(Lifetime::Session, "session"), (Lifetime::Hour, "hour"), (Lifetime::Standing, "standing")] {
+        assert!(matches!(
+            from_value::<RemoteAccessResponse>(opened).unwrap(),
+            RemoteAccessResponse::WorkspaceOpened {
+                copy_resume: false,
+                ..
+            }
+        ));
+        for (lifetime, name) in [
+            (Lifetime::Session, "session"),
+            (Lifetime::Hour, "hour"),
+            (Lifetime::Standing, "standing"),
+        ] {
             assert_eq!(to_value(lifetime).unwrap(), name);
         }
     }

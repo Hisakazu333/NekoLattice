@@ -3,7 +3,8 @@
 import { useAppContext } from "../../context/AppContext";
 import { ago } from "../../shell/model";
 import { useNav } from "../../shell/nav";
-import { expiresAt, type ClientGrant } from "./grants";
+import { AppExpiry } from "./AppExpiry";
+import { type ClientGrant } from "./grants";
 import { Ic, Pix } from "../../ui/icons";
 import { PlannedTag, Seg } from "../../ui/lattice";
 
@@ -45,8 +46,7 @@ export function AppCard({ auth }: { auth: ClientGrant }) {
           const until = auth.expireByScope.get(scope);
           return (
             <div className="perm" key={scope}>
-              <span>{t(label)}{granted && <small className="grant-until">{until
-                ? t("有效至 {time}", { time: expiresAt(until, ctx.locale) }) : t("不过期")}</small>}</span>
+              <span>{t(label)}{granted && <small className="grant-until"><AppExpiry until={until ?? null} /></small>}</span>
               <span className={`risk risk--${risk}`} title={t(tip)}>{t(effect)}</span>
               <Seg
                 label={`${auth.display_name} · ${t(label)}`}

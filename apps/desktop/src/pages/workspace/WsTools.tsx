@@ -1,38 +1,21 @@
 /* 位置栏和右侧按钮：照原型 wsPage() 的 .ws-tools / .crumbs。
-   传输期间，位置栏原地显示文件名、已完成的字节进度和取消操作。 */
+   位置栏保留可用。下方显示当前授权的任务入口，任务跟随窗口。 */
 import { Fragment } from "react";
 import { Ic, Spinner } from "../../ui/icons";
 import type { Workspace } from "./useWorkspace";
 import type { Translate } from "./types";
 import { segmentsOf } from "./utils";
-import { copyPercent } from "./copy";
+import { copyPercent, copyPhase } from "./copy";
+import { useNav } from "../../shell/nav";
 
 export function WsTools({ ws, rootLabel, t }: { ws: Workspace; rootLabel: string; t: Translate }) {
-  const progress = ws.copying;
-  if (progress) {
-    const percent = copyPercent(progress);
-    const phase = progress.cancelling ? t("正在取消…") : progress.phase === "pick"
-      ? t(progress.upload ? "选择要上传的文件" : "选择下载位置")
-      : progress.phase === "verify" || progress.phase === "publish" ? t("正在校验…")
-      : t(progress.upload ? "正在上传…" : "正在下载…");
-    return (
-      <div className="ws-tools ws-copy">
-        <span role="status"><Spinner />{phase}</span>
-        <b title={progress.name}>{progress.name}</b>
-        {percent !== null && <>
-          <div className="bar" role="progressbar" aria-label={phase} aria-valuenow={percent}>
-            <i style={{ width: percent + "%" }} />
-          </div>
-          <span className="mono">{percent}%</span>
-        </>}
-        {progress.phase !== "pick" && progress.phase !== "publish" &&
-          <button type="button" className="btn" disabled={progress.cancelling} onClick={() => void ws.cancelCopy()}>{t("取消")}</button>}
-      </div>
-    );
-  }
+  const { go } = useNav();
+  const first = ws.tasks[0];
+  const percent = first && copyPercent(first);
   const segments = segmentsOf(ws.path);
   const here = segments[segments.length - 1];
   return (
+    <>
     <div className="ws-tools">
       <nav className="crumbs" aria-label={t("位置")}>
         {here ? (
@@ -65,5 +48,17 @@ export function WsTools({ ws, rootLabel, t }: { ws: Workspace; rootLabel: string
         <button type="button" className="btn" disabled={ws.copyDisabled || !ws.writable} onClick={() => void ws.copy()}><Ic name="up" />{t("上传…")}</button>
       </div>}
     </div>
+    {first && <button type="button" className="ws-tools ws-copy" onClick={() => go("activity")}>
+      <span><Ic name={first.upload ? "up" : "down"} size="sm" />{t(copyPhase(first))}</span>
+      <b dir="auto">{first.name}</b>
+      {percent != null && <>
+        <span aria-hidden="true" className={first.state === "running" ? "bar" : "bar is-still"}>
+          <i style={{ width: percent + "%" }} />
+        </span>
+        <span className="mono">{percent}%</span>
+      </>}
+      <span>{t("进行中")}{ws.tasks.length > 1 && <b className="count">{ws.tasks.length}</b>}<Ic name="chev" size="xs" /></span>
+    </button>}
+    </>
   );
 }

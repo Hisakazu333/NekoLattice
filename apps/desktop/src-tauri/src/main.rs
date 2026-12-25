@@ -21,7 +21,7 @@ pub fn run() {
     let app_state = AppState::new().expect("failed to initialize NekoLattice app state");
     tauri::Builder::default()
         .manage(app_state)
-        .manage(remote_access::file_copy::CopyJobs::default())
+        .manage(nekolattice_service::workspace::copy::CopyJobs::default())
         .invoke_handler(tauri::generate_handler![
             commands::get_app_snapshot,
             commands::get_desktop_realtime_snapshot,
@@ -77,8 +77,8 @@ pub fn run() {
             commands::remote_access_get_workspace,
             commands::remote_access_list_directory,
             commands::remote_access_copy_file,
-            commands::workspace_copy_status,
-            commands::cancel_workspace_copy,
+            commands::workspace_copy_tasks,
+            commands::control_workspace_copy,
             commands::remote_access_read_file,
             commands::remote_access_write_file,
             commands::remote_access_create_directory,

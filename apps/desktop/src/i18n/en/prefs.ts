@@ -239,5 +239,19 @@ export const prefs: Record<string, string> = {
   "搜索设备、文件或指纹": "Search devices, files or fingerprints",
   "筛选访问结果": "Filter access results",
   "全部结果": "All results",
-  "本机共享": "Local sharing"
+  "本机共享": "Local sharing",
+  "撤销后失效": "Until revoked",
+  "剩余 {time}": "{time} left",
+  "剩余 {n} 天": "{n} day left|{n} days left",
+  "立即重试": "Retry now",
+  "下载": "Download",
+  "断点保留 {time}": "Resume within {time}",
+  "正在准备…": "Preparing…",
+  "共享端退出应用时失效": "Until the host quits the app",
+  "对方未提供有效期": "Duration not reported by host",
+  "共享端退出应用时失效，关窗口留在后台不算退出。": "Access ends when the host quits the app. Closing the window leaves it running in the background.",
+  "授权后 1 小时自动失效。": "Expires one hour after approval.",
+  "重启后仍有效。": "Stays active after a restart.",
+  "撤销授权、更换共享文件夹、关闭共享或解除配对后立即失效。": "Revoking access, changing the shared folder, turning off sharing or unpairing ends access immediately.",
+  "详细信息": "Details"
 };

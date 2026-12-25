@@ -48,7 +48,7 @@ test("a folder shared after the device came online shows up on the next round", 
   assert.equal(store.get().d1.gap, "unreachable");
   state.answer = "项目资料";
   await store.probeAll();
-  assert.deepEqual(store.get().d1, { phase: "open", label: "项目资料", level: "read", grantId: "v2-A", terminal: false });
+  assert.deepEqual(store.get().d1, { phase: "open", label: "项目资料", level: "read", grantId: "v2-A", terminal: false, lifetime: undefined, end: null });
   // 真的有人定时去问，停在总览页时问得更勤，窗口回到前面马上问
   assert.match(shares, /window\.setTimeout\(\(\) => void round\(\), eager \? EAGER_MS : CALM_MS\)/);
   assert.match(shares, /addEventListener\("focus", wake\)/);

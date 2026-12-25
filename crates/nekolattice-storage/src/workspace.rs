@@ -10,6 +10,8 @@ use nekolattice_protocol::workspace::{
 };
 
 mod atomic_write;
+mod local_copy;
+pub use local_copy::{DownloadFile, UploadSource};
 pub mod journal;
 mod versioned;
 pub use versioned::{content_version, CONFLICT};

@@ -1,4 +1,5 @@
 use super::*;
+use nekolattice_service::workspace::{copy::ExchangeError, Peer};
 use std::net::{TcpStream, ToSocketAddrs};
 use std::time::Duration;
 
@@ -280,15 +281,42 @@ pub(super) fn request_pinned_remote_access(
     expected_fingerprint: Option<&str>,
     request: WorkspaceCall,
 ) -> Result<RemoteAccessResponse, String> {
+    workspace_exchange(state, device_id, expected_fingerprint, None, request)
+        .map_err(ExchangeError::message)
+}
+
+pub(super) fn workspace_exchange(
+    state: &AppState,
+    device_id: &str,
+    expected_fingerprint: Option<&str>,
+    pinned: Option<&Peer>,
+    request: WorkspaceCall,
+) -> Result<RemoteAccessResponse, ExchangeError> {
     let (endpoint, peer) = endpoint_and_peer_for_device_id(state, device_id)?;
+    if let Some(pin) = pinned {
+        let trusted = state
+            .trusted_devices
+            .lock()
+            .map_err(|error| error.to_string())?;
+        if !trusted.iter().any(|d| {
+            d.device_id == device_id && pin.matches(&crate::remote_access::workspace_peer(d))
+        }) || peer.trusted_public_key.as_deref() != Some(&pin.public_key)
+        {
+            return Err(ExchangeError::Rejected(
+                nekolattice_service::workspace::REVOKED.into(),
+            ));
+        }
+    }
     if let Some(expected) = expected_fingerprint {
         if expected.is_empty() || peer.trusted_public_key_fingerprint.as_deref() != Some(expected) {
-            return Err("可信设备身份校验失败：签名指纹不匹配".into());
+            return Err(ExchangeError::Rejected(
+                "可信设备身份校验失败：签名指纹不匹配".into(),
+            ));
         }
     }
     let address = (endpoint.host.as_str(), REMOTE_ACCESS_PORT)
         .to_socket_addrs()
-        .map_err(|error| format!("无法解析远程设备地址：{error}"))?
+        .map_err(|error| ExchangeError::Disconnected(format!("无法解析远程设备地址：{error}")))?
         .next()
         .ok_or_else(|| "远程设备没有可连接的地址".to_string())?;
     exchange(address, &state.device_identity, peer, request)
@@ -299,10 +327,12 @@ pub(super) fn exchange(
     identity: &crate::device_identity::LocalDeviceIdentity,
     peer: TransferPeer,
     request: WorkspaceCall,
-) -> Result<RemoteAccessResponse, String> {
-    let mut stream =
+) -> Result<RemoteAccessResponse, ExchangeError> {
+    let stream =
         TcpStream::connect_timeout(&address, REMOTE_ACCESS_CONNECT_TIMEOUT).map_err(|error| {
-            format!("无法连接远程工作区（目标电脑可能未在设置中开启远程工作区）：{error}")
+            ExchangeError::Disconnected(format!(
+                "无法连接远程工作区（目标电脑可能未在设置中开启远程工作区）：{error}"
+            ))
         })?;
     stream
         .set_nodelay(true)
@@ -313,6 +343,7 @@ pub(super) fn exchange(
     stream
         .set_write_timeout(Some(REMOTE_ACCESS_READ_TIMEOUT))
         .map_err(|error| error.to_string())?;
+    let mut stream = crate::remote_access::Connection::new(stream);
     let local_identity = identity.public_identity();
     let local_device_identity = identity.clone();
     let mut session = AuthenticatedSession::connect_initiator(
@@ -320,12 +351,16 @@ pub(super) fn exchange(
         &local_identity,
         move |binding| local_device_identity.sign_session_identity_binding(binding),
         move |identity, binding| verify_peer_matches_transfer_peer(&peer, identity, binding),
-    )?;
-    session.write_payload(&mut stream, MessageKind::AgentCommand, &request)?;
-    let response: RemoteAccessResponse =
-        session.read_payload_once(&mut stream, MessageKind::AgentResult)?;
+    )
+    .map_err(|e| stream.classify(e))?;
+    session
+        .write_payload(&mut stream, MessageKind::AgentCommand, &request)
+        .map_err(|e| stream.classify(e))?;
+    let response: RemoteAccessResponse = session
+        .read_payload_once(&mut stream, MessageKind::AgentResult)
+        .map_err(|e| stream.classify(e))?;
     match response {
-        RemoteAccessResponse::Error { message } => Err(message),
+        RemoteAccessResponse::Error { message } => Err(ExchangeError::Rejected(message)),
         response => Ok(response),
     }
 }

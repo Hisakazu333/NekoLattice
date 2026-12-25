@@ -1,10 +1,11 @@
 /* 侧栏：按「用户要去哪」排。这台电脑 → 传输（进行中、记录）→ 设备（可信设备、附近没配对的、配对新设备）
-   → 共享位置（远程工作区一直在，下面列出能打开的文件夹）→ 分隔线下是 AI 与应用、算力与工具、设置；底部是收件开关。
+   → 共享位置（远程工作区一直在，下面列出能打开的文件夹）→ 分隔线下是 AI 与应用、设置；底部是收件开关。
    数量只在有东西时出现：没有就不写「无」「今天 0」这类占位。
    拖文件到在线设备行上会直接发给它（data-device-drop-id，由 AppContext 的拖放处理）。 */
 import { activeGrants } from "../pages/access/grants";
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { useAppContext } from "../context/AppContext";
+import { useWorkspaceCount } from "../context/workspaceTasks";
 import { Art, FolderIc, Ic, Ring, type IconName } from "../ui/icons";
 import { cx, useJust } from "../ui/lattice";
 import { motionOn, useNav, type PageId } from "./nav";
@@ -37,7 +38,7 @@ export function Sidebar({ shares }: { shares: RemoteShare[] }) {
   const showGuide = ctx.trustedDevices.length === 0 || nav.page === "welcome";
   const guideDone = stepsDone(guideStep(guideFacts(ctx)));
   const pending = pendingCount(ctx);
-  const running = runningCount(ctx);
+  const running = runningCount(ctx) + useWorkspaceCount();
   const badgeJust = useJust(pending);
   const receiving = ctx.receiveSession !== null;
   const sending = isActiveTransfer(ctx.sendTransferStatus) ? ctx.sendTransferStatus : null;
@@ -96,7 +97,7 @@ export function Sidebar({ shares }: { shares: RemoteShare[] }) {
       <nav className="side-scroll" id="side" ref={navRef}>
         {showGuide && item("welcome", <><Glyph name="spark" /><span className="label">{t("开始使用")}</span><span className="trail num">{guideDone} / {GUIDE_STEPS.length}</span></>)}
         <div className="side-h">{t("这台电脑")}</div>
-        {item("self", <><Art id={selfArt(ctx.snapshot?.device_identity.platform)} /><span className="label">{ctx.snapshot?.device_name || t("这台电脑")}<small>{t(receiving ? "收件已开" : "收件已关")}</small></span></>)}
+        {item("self", <><Art id={selfArt(ctx.snapshot?.device_identity.platform)} /><span className="label">{ctx.snapshot?.device_name || t("这台电脑")}</span></>)}
         <div className="side-h">{t("传输")}</div>
         {item("activity", <><Glyph name="pulse" /><span className="label">{t("进行中")}</span>{activityTrail}</>)}
         {item("history", <><Glyph name="clock" /><span className="label">{t("记录")}</span></>)}
@@ -131,7 +132,6 @@ export function Sidebar({ shares }: { shares: RemoteShare[] }) {
         })}
         <div className="side-sep" />
         {item("access", <><Glyph name="bot" /><span className="label">{t("AI 与应用")}{bridgeSub && <small className={asking ? "is-attn" : undefined}>{bridgeSub}</small>}</span></>)}
-        {item("caps", <><Glyph name="chip" /><span className="label">{t("算力与工具")}<small>{t("规划中")}</small></span></>, "is-quiet")}
         <button type="button" className="side-item" aria-current={nav.prefsOpen ? "page" : undefined} onClick={() => nav.openPrefs("general")}>
           <Glyph name="gear" /><span className="label">{t("设置")}</span><kbd>{keyLabel(",")}</kbd>
         </button>

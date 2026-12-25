@@ -1,9 +1,11 @@
 //! Interrupted copies, concurrent changes and cleanup against the real file operations.
 use super::*;
+mod resume;
+use crate::workspace::{Decision, Lifetime, Peer, RemoteAccessRuntime};
 use nekolattice_core::RemoteAccessHostConfig;
 use nekolattice_protocol::workspace::{AccessLevel, WorkspaceCall};
-use nekolattice_service::workspace::{Decision, Lifetime, Peer, RemoteAccessRuntime};
 use std::cell::Cell;
+use std::{fs, path::PathBuf};
 
 struct Fixture {
     base: PathBuf,
@@ -63,7 +65,7 @@ impl Fixture {
         }
     }
 
-    fn request(&mut self, op: Request) -> Result<Response, String> {
+    fn request(&mut self, op: Request) -> Result<Response, ExchangeError> {
         match self.runtime.handle(
             &self.peer,
             WorkspaceCall::WorkspaceV2 {
@@ -71,7 +73,7 @@ impl Fixture {
                 request: op,
             },
         ) {
-            Response::Error { message } => Err(message),
+            Response::Error { message } => Err(message.into()),
             value => Ok(value),
         }
     }
@@ -251,7 +253,7 @@ fn cancellation_truncation_invalid_chunks_or_moving_sources_leave_no_local_file(
                         "path" => *path = "elsewhere".into(),
                         "size" => *total_bytes = 3,
                         "new" if reads.get() == 2 => bytes[2] = 0,
-                        "disk" => return Err("read failed".into()),
+                        "disk" => return Err(ExchangeError::Rejected("read failed".into())),
                         "late" if reads.get() == 2 => {
                             fs::write(local.join("file"), b"other").unwrap()
                         }

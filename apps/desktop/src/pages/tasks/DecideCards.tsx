@@ -7,7 +7,8 @@ import { bundleCanUseImportStrategy, bundleImportStatusView, bundleTypeLabel } f
 import { fmt, trustedName } from "../../shell/model";
 import { useNav } from "../../shell/nav";
 import { PERMS } from "../access/AppCard";
-import { expiresAt } from "../access/grants";
+import { AppExpiry } from "../access/AppExpiry";
+import { useExpired } from "../../ui/useDeadline";
 import type { AuthorizationPrompt, LocalBridgePendingActionDto, ReceivedBundleDto } from "../../types";
 import { Ic } from "../../ui/icons";
 
@@ -20,7 +21,8 @@ export function BridgeAuthCard({ request, showAccess = false }: { request: Autho
   const scopes = [...new Set(request.scopes)];
   const matched = PERMS.filter(([scope]) => scopes.includes(scope));
   const normalized = code.trim().toUpperCase().replace(/^([0-9A-F]{3})([0-9A-F]{3})$/, "$1-$2");
-  const valid = /^[0-9A-F]{3}-[0-9A-F]{3}$/.test(normalized) && matched.length === scopes.length && scopes.length > 0 && !busy;
+  const expired = useExpired(request.expires_at_ms);
+  const valid = !expired && /^[0-9A-F]{3}-[0-9A-F]{3}$/.test(normalized) && matched.length === scopes.length && scopes.length > 0 && !busy;
   return (
     <article className="card decide">
       <div className="decide-h"><span className="dot dot--live" />{t("{name} 申请授权", { name: request.display_name })}</div>
@@ -30,7 +32,7 @@ export function BridgeAuthCard({ request, showAccess = false }: { request: Autho
       }}>
         <div className="decide-meta">
           <bdi className="mono" title={t("名称由应用自己声明，按 ID 区分")}>{request.client_id}</bdi>
-          <span>{t("有效至 {time}", { time: expiresAt(request.expires_at_ms, ctx.locale) })}</span>
+          <AppExpiry until={request.expires_at_ms} />
         </div>
         <div className="requested-scopes">
           {matched.map(([scope, label, risk, effect, tip]) => (

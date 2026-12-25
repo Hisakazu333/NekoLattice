@@ -1,4 +1,5 @@
-pub(crate) mod file_copy;
+mod connection;
+pub(crate) use connection::Connection;
 mod host;
 mod host_control;
 #[cfg(test)]

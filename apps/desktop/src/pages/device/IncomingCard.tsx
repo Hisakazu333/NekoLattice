@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useAppContext } from "../../context/AppContext";
 import { lastPathSegment } from "../../context/helpers";
-import { fmt, groupFingerprint, type DeviceView } from "../../shell/model";
+import { Fingerprint } from "../../ui/Fingerprint";
+import { fmt, type DeviceView } from "../../shell/model";
 import { progressPercent } from "../../transferProgress";
 import type { PendingReceiveOfferDto, TransferStatusDto } from "../../types";
 import { Ic, Thumb } from "../../ui/icons";
@@ -116,14 +117,7 @@ function OfferBody({ offer, device }: { offer: PendingReceiveOfferDto; device: D
       <div className="decide-meta">
         <span className="num">{fmt(offer.total_bytes)}</span>
         {!fp && <SecurityLabel transfer={offer} />}
-        {fp && (
-          <>
-            <span>·</span>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
-              <Ic name="lock" size="xs" />{t("指纹")} <span className="mono">{groupFingerprint(fp)}</span>
-            </span>
-          </>
-        )}
+        {fp && <Fingerprint value={fp} compact />}
         {mismatch && <span className="state-bad"><Ic name="alert" size="xs" />{t("和配对时的指纹不一致")}</span>}
         {resume && resume.partial_file_count > 0 && <span>{t("可续传 {n} 个文件", { n: resume.partial_file_count })}</span>}
         {resume && resume.completed_file_count > 0 && <span>{t("跳过 {n} 个已完成文件", { n: resume.completed_file_count })}</span>}

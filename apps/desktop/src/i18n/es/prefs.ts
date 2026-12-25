@@ -239,5 +239,19 @@ export const prefs: Record<string, string> = {
   "搜索设备、文件或指纹": "Buscar dispositivo, archivo o huella",
   "筛选访问结果": "Filtrar por resultado de acceso",
   "全部结果": "Todos los resultados",
-  "本机共享": "Compartir en este equipo"
+  "本机共享": "Compartir en este equipo",
+  "撤销后失效": "Hasta que se revoque",
+  "剩余 {time}": "Quedan {time}",
+  "剩余 {n} 天": "Queda {n} día|Quedan {n} días",
+  "立即重试": "Reintentar ahora",
+  "下载": "Descarga",
+  "断点保留 {time}": "Reanuda en {time}",
+  "正在准备…": "Preparando…",
+  "共享端退出应用时失效": "Hasta que el anfitrión salga de la aplicación",
+  "对方未提供有效期": "El anfitrión no indica la duración",
+  "共享端退出应用时失效，关窗口留在后台不算退出。": "El acceso termina al salir de la aplicación en el equipo anfitrión. Cerrar la ventana y dejarla en segundo plano mantiene el acceso.",
+  "授权后 1 小时自动失效。": "Caduca una hora después de conceder el acceso.",
+  "重启后仍有效。": "Sigue activo tras reiniciar.",
+  "撤销授权、更换共享文件夹、关闭共享或解除配对后立即失效。": "El acceso termina de inmediato si lo revocas, cambias la carpeta compartida, desactivas el uso compartido o desvinculas los dispositivos.",
+  "详细信息": "Detalles"
 };

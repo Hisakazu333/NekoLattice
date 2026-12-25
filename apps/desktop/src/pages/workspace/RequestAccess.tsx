@@ -5,6 +5,7 @@ import type { DeviceView } from "../../shell/model";
 import { useNav } from "../../shell/nav";
 import { refreshDeviceShare } from "../../shell/remoteShares";
 import type { ShareState } from "../../shell/shareProbe";
+import { Fingerprint } from "../../ui/Fingerprint";
 import { LEVELS, levelLabel, type AccessLevel, type RequestReceipt } from "../../shell/workspaceAccess";
 import { invokeCommand } from "../../tauri";
 import { Seg } from "../../ui/lattice";
@@ -67,7 +68,7 @@ export function RequestAccess({ device, share }: Props) {
       onCancel={e => { if (busy) e.preventDefault(); }}>
       <form onSubmit={event => { event.preventDefault(); void send(); }}>
         <h2>{t("向 {name} 申请访问", { name: device.name })}</h2>
-        <span className="mono grant-pin">{device.fingerprint}</span>
+        <Fingerprint value={device.fingerprint} compact />
         <Seg label={t("权限")} value={level} items={LEVELS.map(v => [v, t(levelLabel[v])] as const)} onChange={setLevel} disabled={busy} />
         <input maxLength={120} disabled={busy} value={reason} onChange={e => setReason(e.target.value)}
           placeholder={t("说明用途（可选）")} aria-label={t("说明用途（可选）")} />

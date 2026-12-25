@@ -20,7 +20,7 @@ export interface RemoteDirectory {
 }
 
 /** 共享文件夹由对方在自己的设置里选，这里只拿到名称，拿不到对方的绝对路径。 */
-import type { AccessLevel, RequestReceipt } from "../../shell/workspaceAccess";
+import type { AccessLevel, RequestReceipt, Lifetime } from "../../shell/workspaceAccess";
 
 export interface RemoteWorkspaceInfo {
   kind: "granted";
@@ -28,6 +28,8 @@ export interface RemoteWorkspaceInfo {
   level: AccessLevel;
   terminal_enabled: boolean;
   expires_at_ms: number | null;
+  lifetime?: Lifetime;
+  server_time_ms?: number;
   root_label: string;
   current_path: string;
 }

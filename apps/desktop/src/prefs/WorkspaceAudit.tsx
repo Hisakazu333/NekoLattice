@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useAppContext } from "../context/AppContext";
 import { errorMessage } from "../context/helpers";
 import { useAccessDecision } from "../shell/AccessNotice";
+import { Fingerprint } from "../ui/Fingerprint";
+import { fingerprintDisplay } from "../ui/fingerprintFormat";
 import { operations, outcomes, levelLabel, type AccessEvent } from "../shell/workspaceAccess";
 import { invokeCommand } from "../tauri";
 import { Group, Row, Select } from "../ui/lattice";
@@ -81,8 +83,8 @@ export function WorkspaceAudit({ count, busy }: { count: number; busy: boolean }
         {(e.path || e.previous_path) && <span className="mono grant-path">
           {e.previous_path && <><bdi>{e.previous_path}</bdi> → </>}<bdi>{e.path}</bdi>
         </span>}
-        <details><summary>{new Date(e.at_ms).toLocaleString(locale)} · {e.fingerprint.slice(0, 12)}…</summary>
-          <span className="mono grant-pin">{e.fingerprint}</span>
+        <details><summary>{new Date(e.at_ms).toLocaleString(locale)} · <bdi className="mono">{fingerprintDisplay(e.fingerprint).summary}</bdi></summary>
+          <Fingerprint value={e.fingerprint} compact />
         </details>
       </div>
     ))}

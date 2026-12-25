@@ -19,7 +19,7 @@
 /* 像素图标：换页时、刚打开时逐格点亮；正在等的状态慢慢闪 */
 .content:not(.is-same) .page .ctile rect, .lit .ctile rect { animation: px-in 240ms steps(2, end) both; animation-delay: calc(var(--d, 0) * 24ms + 140ms); }
 .ctile.is-live rect, .content:not(.is-same) .page .ctile.is-live rect { animation: px-live 2.4s var(--ease) infinite; animation-delay: calc(var(--d, 0) * 90ms); }
-.lit .stile-big, .lit .stile-sub { animation: rise var(--d2) var(--ease) both; }
+.lit .stile-sub { animation: rise var(--d2) var(--ease) both; }
 /* 状态变化的那一下：新的勾、徽标弹一下，新内容浮上来 */
 .badge.just, .toast > .i { animation: pop 420ms var(--ease) both; }
 .toast > .i { animation-delay: 60ms; }
@@ -48,15 +48,9 @@
   .grid2 .decide { order: -1; }
   .narrow .hero { --art: 150px; grid-template-columns: 150px minmax(0, 1fr); }
   .narrow .hero-art { width: 150px; height: 100px; }
-  .tiles { grid-template-columns: minmax(0, 1fr); }
-  .tiles > .stile--plan { grid-template-columns: auto minmax(0, 1fr); }
   .app-req { grid-template-columns: minmax(0, 1fr) auto; }
   .access-ch, .app-later { grid-template-columns: minmax(0, 1fr); }
   .app-req > .confirm-actions { grid-column: 1 / -1; justify-content: flex-start; }
-  .stile--plan > .btn { grid-column: 2; justify-self: start; }
-  .stile { min-height: 0; padding-bottom: 10px; }
-  .stile-h { margin-bottom: 8px; }
-  .stile-foot { padding-top: 10px; }
   .ws-body { grid-template-columns: minmax(0, 1fr) 232px; }
   .ws-head, .ws-row { grid-template-columns: minmax(0, 1fr) 116px 68px; }
   .ws-head > :nth-child(4), .ws-row > :nth-child(4) { display: none; }

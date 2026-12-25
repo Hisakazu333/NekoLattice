@@ -1,10 +1,11 @@
-/* 一台可信设备的页面。上面是 hero（插画、名字、在线状态、指纹、发送 / 打开共享 / 更多），
+/* 一台可信设备的页面。上面是 hero（插画、名字、在线状态、指纹、更多），
    左栏「发给它」（投递区、正在传、排队、往来），右栏是它发来的东西、它开放给你的、这台电脑对它的规则。
    解除配对从「更多」进，在 hero 下面就地确认。数据全部来自 AppContext 和宿主命令。 */
 import { useState } from "react";
 import { useAppContext } from "../context/AppContext";
 import { useDeviceViews, type DeviceView } from "../shell/model";
 import { useNav } from "../shell/nav";
+import { GrantTime } from "../ui/GrantTime";
 import { grantFor, levelLabel } from "../shell/workspaceAccess";
 import { useHostShare } from "../shell/hostShare";
 import { useDeviceShare } from "../shell/remoteShares";
@@ -49,13 +50,13 @@ function DeviceBody({ device }: { device: DeviceView }) {
 
   return (
     <div className="page">
-      <DeviceHero device={device} share={share} onAskUnpair={() => setUnpairAsk(true)} />
+      <DeviceHero device={device} onAskUnpair={() => setUnpairAsk(true)} />
       {unpairAsk && <UnpairConfirm device={device} onCancel={() => setUnpairAsk(false)} />}
       <div className="grid2">
         <div className="col"><SendColumn device={device} history={history} /></div>
         <div className="col">
           <IncomingCard device={device} receiving={receiving} />
-          <OpenToYouCard device={device} share={share} />
+          {device.online && <OpenToYouCard device={device} share={share} />}
           <RulesCard device={device} />
         </div>
       </div>
@@ -139,7 +140,7 @@ function RulesCard({ device }: { device: DeviceView }) {
           <strong>{t("你的共享文件夹")}</strong>
           <span>
             {failed ? t("无法读取共享状态") : unavailable ? t("共享没有启动") : shared
-              ? grant ? <>{t(levelLabel[grant.level])} · <bdi>{grant.folder}</bdi></> : t("未授权")
+              ? grant ? <>{t(levelLabel[grant.level])} · <bdi>{grant.folder}</bdi> · <GrantTime lifetime={grant.lifetime} end={grant.expires_at_ms} /></> : t("未授权")
               : t("没有共享文件夹")}
           </span>
         </div>

@@ -1,30 +1,26 @@
-/* 设备页 hero：插画、名字（悬停出铅笔，就地改备注名）、系统和在线状态、设备指纹（点了复制），
-   发送 / 打开共享 / 更多。离线时插画变灰。解除配对从「更多」进，确认放在 hero 下面。 */
+/* 设备身份与管理菜单。发送操作集中在投递区，共享文件夹只有一个打开入口。 */
 import { useRef, useState } from "react";
 import { useAppContext } from "../../context/AppContext";
 import { copyTextToClipboard, errorMessage } from "../../context/helpers";
-import { pickAndSend } from "../../shell/actions";
-import { ago, groupFingerprint, type DeviceView } from "../../shell/model";
+import { Fingerprint } from "../../ui/Fingerprint";
+import { ago, type DeviceView } from "../../shell/model";
 import { useNav } from "../../shell/nav";
 import { Art, Ic } from "../../ui/icons";
 import { cx } from "../../ui/lattice";
 import { CtxMenu, type CtxItem } from "./CtxMenu";
-import type { ShareState } from "../../shell/shareProbe";
 
 export interface DeviceHeroProps {
   device: DeviceView;
-  share: ShareState;
   onAskUnpair: () => void;
 }
 
-export function DeviceHero({ device, share, onAskUnpair }: DeviceHeroProps) {
+export function DeviceHero({ device, onAskUnpair }: DeviceHeroProps) {
   const ctx = useAppContext();
   const nav = useNav();
   const { t } = ctx;
   const [renaming, setRenaming] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
-  const target = device.nearby;
 
   const copyFingerprint = () => {
     copyTextToClipboard(device.fingerprint)
@@ -34,7 +30,6 @@ export function DeviceHero({ device, share, onAskUnpair }: DeviceHeroProps) {
 
   const items: CtxItem[] = [
     { icon: "pen", label: t("重命名…"), run: () => setRenaming(true) },
-    { icon: "folderOpen", label: t("发送文件夹…"), run: () => { if (target) void pickAndSend(ctx, target, "folders"); }, disabled: !target },
     { icon: "copy", label: t("复制设备指纹"), run: copyFingerprint },
     "-",
     { icon: "x", label: t("解除配对…"), run: onAskUnpair, danger: true }
@@ -52,7 +47,7 @@ export function DeviceHero({ device, share, onAskUnpair }: DeviceHeroProps) {
     : <><span className="dot" />{seen ? t("离线 · {ago}在线", { ago: seen }) : t("离线")}</>;
 
   return (
-    <div className={cx("hero", !device.online && "is-off")}>
+    <div className={cx("hero device-hero", !device.online && "is-off")}>
       <div className="hero-art"><Art id={device.art} className="" /></div>
       <div>
         {renaming ? <RenameInput device={device} onDone={() => setRenaming(false)} /> : (
@@ -67,37 +62,12 @@ export function DeviceHero({ device, share, onAskUnpair }: DeviceHeroProps) {
           {device.os && <>{device.os} · </>}
           <span className={cx("hero-status", device.online && "is-on")}>{status}</span>
         </div>
-        <button type="button" className="fp fp-btn" title={t("复制设备指纹")} onClick={copyFingerprint}>
-          {t("设备指纹")} <span className="mono">{groupFingerprint(device.fingerprint)}</span> <Ic name="copy" size="xs" />
-        </button>
-        <div className="hero-actions">
-          <button
-            type="button"
-            className="btn btn--primary"
-            disabled={!target}
-            title={target ? undefined : t("{name} 离线，上线后才能发", { name: device.name })}
-            onClick={() => { if (target) void pickAndSend(ctx, target); }}
-          >
-            {t("发送文件…")}
-          </button>
-          {share.phase === "open" && (
-            <button type="button" className="btn" disabled={!device.online} onClick={() => nav.go(`ws:${device.id}`)}>
-              <Ic name="folderOpen" size="sm" />{t("打开「{name}」", { name: share.label })}
-            </button>
-          )}
-          <button
-            type="button"
-            className="btn btn--icon"
-            aria-label={t("更多")}
-            aria-haspopup="menu"
-            aria-expanded={menu !== null}
-            ref={moreRef}
-            onClick={toggleMenu}
-          >
-            <Ic name="more" />
-          </button>
-        </div>
+        <Fingerprint collapsible value={device.fingerprint} success={t("已复制 {name} 的设备指纹", { name: device.name })} />
       </div>
+      <button type="button" className="btn btn--icon hero-more" aria-label={t("更多")}
+        aria-haspopup="menu" aria-expanded={menu !== null} ref={moreRef} onClick={toggleMenu}>
+        <Ic name="more" />
+      </button>
       {menu && (
         <CtxMenu
           title={device.name}

@@ -1,6 +1,9 @@
 /* 进行中：原来的「等你决定」和「正在运行」合成一页。
    上面是真实在等你的事（来件、配对请求、应用申请授权、应用想执行的动作、待导入的资料包），
    下面是正在发、正在收、排队等发的传输。都没有时按现在的来件规则说清楚接下来会发生什么，并给出能做的事。 */
+import { useWorkspaceTasks } from "../context/workspaceTasks";
+import { liveCopy } from "./workspace/copy";
+import { WorkspaceRunCard } from "./tasks/WorkspaceRunCard";
 import { isPendingInboxBundle } from "../bundleState";
 import { useAppContext } from "../context/AppContext";
 import type { Translate } from "../i18n";
@@ -64,7 +67,11 @@ export function ActivityPage() {
   const showReceived = !offer && !showReceive && recentSender && ctx.receiveTransferStatus?.phase === "completed"
     && ctx.receiveTransferStatus.root_name === report?.root_name;
   const queued = ctx.sendQueue.filter((entry) => !entry.inFlight);
-  const moving = showSend || showReceive || showReceived || queued.length > 0;
+  const copies = useWorkspaceTasks();
+  const copying = copies.some(liveCopy);
+  const moving = showSend || showReceive || showReceived || queued.length > 0 || copies.length > 0;
+  const groupTitle = showReceive || isActiveTransfer(send) ? "正在传" : copying ? "传输"
+    : queued.length ? "排队等发" : copies.some(row => row.state === "failed" || row.state === "cancelled") ? "传输" : "完成";
 
   if (decisions.length === 0 && !moving) {
     const sub = ctx.receiveSession === null ? t("收件关着，别的设备现在发不过来。")
@@ -95,11 +102,12 @@ export function ActivityPage() {
       )}
       {moving && (
         <section>
-          <h2 className="section-title">{t(showReceive || isActiveTransfer(send) ? "正在传" : queued.length ? "排队等发" : "完成")}</h2>
+          {decisions.length > 0 && <h2 className="section-title">{t(groupTitle)}</h2>}
           <div className="run-stack">
             {showSend && <SendRunCard />}
             {showReceive && <ReceiveRunCard />}
             {showReceived && recentSender && <IncomingCard device={recentSender} receiving={null} />}
+            {copies.map(task => <WorkspaceRunCard key={task.id} task={task} />)}
             {queued.length > 0 && <QueueRunCard />}
           </div>
         </section>
