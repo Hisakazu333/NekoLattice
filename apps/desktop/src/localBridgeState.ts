@@ -30,6 +30,7 @@ export function localBridgeRuntimeStatusLine(status: LocalBridgeRuntimeStatusDto
 export function localBridgeScopeLabel(scope: LocalBridgePermissionScope) {
   if (scope === "device.read") return "设备";
   if (scope === "transfer.status.read") return "传输";
+  if (scope === "workspace.changes.read") return "工作区变更通知";
   if (scope === "bundle.read") return "资料包";
   if (scope === "bundle.send") return "发送";
   if (scope === "bundle.import.request") return "导入";

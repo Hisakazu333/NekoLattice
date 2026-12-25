@@ -443,3 +443,5 @@ fn set_local_bridge_runtime_status(
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+pub(crate) use tests::post_test_request;

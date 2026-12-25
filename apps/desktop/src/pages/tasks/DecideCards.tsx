@@ -36,7 +36,12 @@ export function BridgeAuthCard({ request, showAccess = false }: { request: Autho
         </div>
         <div className="requested-scopes">
           {matched.map(([scope, label, risk, effect, tip]) => (
-            <div key={scope} title={t(tip)}><span>{t(label)}</span><span className={`risk risk--${risk}`}>{t(effect)}</span></div>
+            <div key={scope} title={t(tip)}>
+              <span>{t(label)}
+                {scope === "workspace.changes.read" && <small className="grant-until">{t(tip)}</small>}
+              </span>
+              <span className={`risk risk--${risk}`}>{t(effect)}</span>
+            </div>
           ))}
         </div>
         <label className="auth-code">

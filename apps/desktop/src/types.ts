@@ -60,6 +60,7 @@ export type LocalBridgeClientState = "anonymous" | "identified" | string;
 export type LocalBridgePermissionScope =
   | "device.read"
   | "transfer.status.read"
+  | "workspace.changes.read"
   | "bundle.read"
   | "bundle.send"
   | "bundle.import.request";

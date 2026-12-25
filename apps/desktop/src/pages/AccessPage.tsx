@@ -61,7 +61,7 @@ export function AccessPage() {
       <div className="group-h access-h"><h2>{t("始终不允许")}</h2></div>
       <div className="never">
         <span><Ic name="x" size="xs" />{t("执行命令和远程终端")}</span>
-        <span><Ic name="x" size="xs" />{t("读取本机文件路径")}</span>
+        <span><Ic name="x" size="xs" />{t("查看完整的本机路径")}</span>
         <span><Ic name="x" size="xs" />{t("写别的应用的目录")}</span>
       </div>
     </div>

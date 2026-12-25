@@ -47,8 +47,12 @@ impl EventAccess {
                 }
             }
         }
-        (access.bundles || access.transfers || access.send || access.import
-            || access.workspace_since.is_some()).then_some(access)
+        (access.bundles
+            || access.transfers
+            || access.send
+            || access.import
+            || access.workspace_since.is_some())
+        .then_some(access)
     }
 
     fn allows(
@@ -58,24 +62,31 @@ impl EventAccess {
         action_request_id: Option<&str>,
     ) -> bool {
         if let Some(id) = action_request_id {
-            if !matches!(event, LocalBridgeEvent::ActionUpdated(action) if action.request_id == id) {
+            if !matches!(event, LocalBridgeEvent::ActionUpdated(action) if action.request_id == id)
+            {
                 return false;
             }
         }
         match event {
             LocalBridgeEvent::BundleReceived(_) => self.bundles,
             LocalBridgeEvent::TransferUpdated(_) => self.transfers,
-            LocalBridgeEvent::WorkspaceChanged(event) => self.workspace_since
+            LocalBridgeEvent::WorkspaceChanged(event) => self
+                .workspace_since
                 .is_some_and(|start| u128::from(event.change.changed_at_ms) >= start),
-            LocalBridgeEvent::BundleSendPreflight(event) => self.send
-                && event.client_id == client.client_id && event.client_app_kind == client.app_kind,
+            LocalBridgeEvent::BundleSendPreflight(event) => {
+                self.send
+                    && event.client_id == client.client_id
+                    && event.client_app_kind == client.app_kind
+            }
             LocalBridgeEvent::ActionUpdated(event) => {
                 let allowed = match event.action_kind.as_str() {
                     "bundle.send" => self.send,
                     "bundle.import" | "bundle.rollback" => self.import,
                     _ => false,
                 };
-                allowed && event.client_id == client.client_id && event.client_app_kind == client.app_kind
+                allowed
+                    && event.client_id == client.client_id
+                    && event.client_app_kind == client.app_kind
             }
         }
     }
@@ -87,9 +98,13 @@ pub(super) fn local_bridge_event_snapshot(
     events: &[LocalBridgeEvent],
     now_ms: u128,
 ) -> Result<LocalBridgeResponseDto, String> {
-    let (Some(access), Some(client)) = (EventAccess::for_poll(request, records, now_ms), request.client.as_ref()) else {
+    let (Some(access), Some(client)) = (
+        EventAccess::for_poll(request, records, now_ms),
+        request.client.as_ref(),
+    ) else {
         return Ok(local_bridge_pending_confirmation_response(
-            request.request_id.clone(), request.client.clone(),
+            request.request_id.clone(),
+            request.client.clone(),
         ));
     };
     let after_event_id = request.after_event_id.as_deref();
@@ -148,7 +163,11 @@ pub(super) fn local_bridge_event_snapshot(
         visible_last_event_id,
         visible_event_count,
     };
-    Ok(local_bridge_events_response(request.request_id.clone(), request.client.clone(), page))
+    Ok(local_bridge_events_response(
+        request.request_id.clone(),
+        request.client.clone(),
+        page,
+    ))
 }
 
 fn local_bridge_event_id(event: &LocalBridgeEvent) -> &str {

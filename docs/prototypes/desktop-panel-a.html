@@ -1628,6 +1628,7 @@ const runningCount = () => (state.xfer.phase === 'active' ? 1 : 0)
 const PERMS = {
   device: ['查看设备', 'read', '只读', '看到可信设备的名称和在线状态'],
   status: ['查看传输状态', 'read', '只读', '看到传输进度和结果'],
+  workspace: ['工作区变更通知', 'read', '只读', '显示共享文件夹内的相对路径和操作，不含文件内容'],
   bundle: ['查看资料包内容', 'read', '只读', '看到导入区里资料包的清单'],
   send: ['发送资料包', 'write', '会发出', '会把资料包发到可信设备上'],
   import: ['导入和撤回资料包', 'write', '会写入', '会把资料包写进 NekoLattice 导入区，或撤回导入']
@@ -1638,7 +1639,7 @@ const TIER = { read: '只读', write: '会改动', high: '高危' };
 const tier = (k) => `<span class="tier tier--${k}">${TIER[k]}</span>`;
 const CLIENTS = [
   { id: 'claude', name: 'Claude Code', cid: 'claude-code', kind: 'Agent', icon: 'bot', last: '2 分钟前', exp: '还剩 6 天', grants: { device: 'yes', status: 'yes', bundle: 'no', send: 'no', import: 'no' } },
-  { id: 'writer', name: '写作助手', cid: 'writer-script', kind: '通用', icon: 'pen', last: '昨天', exp: '还剩 2 天', grants: { device: 'yes', status: 'yes', bundle: 'yes', send: 'yes', import: 'yes' } }
+  { id: 'writer', name: '写作助手', cid: 'writer-script', kind: '通用', icon: 'pen', last: '昨天', exp: '还剩 2 天', grants: { device: 'yes', status: 'yes', workspace: 'yes', bundle: 'yes', send: 'yes', import: 'yes' } }
 ];
 /* 「添加应用」演示：应用自己发来申请，这里只给接入地址、等申请、核对授权码 */
 const ADD_SAMPLES = [
@@ -1659,7 +1660,7 @@ function folderAccess(id) {
   const mine = state.folders.filter((f) => levelOf(f, id) !== 'off');
   return mine.length ? mine.map((f) => `${esc(fname(f))} · ${LEVEL_NAME[levelOf(f, id)]}`).join('，') : '不能访问';
 }
-const grantOf = (c, k) => (c.id === 'claude' && k === 'send' && state.agent === 'pending' && !c.revoked ? 'req' : c.grants[k]);
+const grantOf = (c, k) => (c.id === 'claude' && k === 'send' && state.agent === 'pending' && !c.revoked ? 'req' : c.grants[k] ?? 'no');
 const grantedCount = () => (state.firstRun ? 0 : CLIENTS.filter((c) => !c.revoked && Object.values(c.grants).some((v) => v === 'yes' || v === 'ask')).length);
 const needsOk = () => (state.firstRun ? [] : state.queue.filter((it) => !it.ok && CLIENTS.find((c) => c.name === it.by)?.grants.send === 'ask'));
 
@@ -2487,7 +2488,7 @@ function accessPage() {
   const h = state.host;
   const channels = `<div class="ch is-on"><span class="icon-tile ctile">${pix('bot')}</span>
     <div class="row-main"><strong>本机接入</strong><span class="mono">127.0.0.1:45921</span></div><span class="tag">始终开启</span></div>`;
-  const never = [['执行命令和远程终端'], ['发给没配对的设备'], ['读取本机文件路径'], ['写别的应用的目录']].map(([t]) => `<span>${ic('x', 'xs')}${t}</span>`).join('');
+  const never = [['执行命令和远程终端'], ['发给没配对的设备'], ['查看完整的本机路径'], ['写别的应用的目录']].map(([t]) => `<span>${ic('x', 'xs')}${t}</span>`).join('');
   return `<div class="page narrow">
     ${channels}
     <div class="group-h access-h"><h2>应用</h2><span class="count">${CLIENTS.length}</span><div class="access-h-act"><button type="button" class="btn btn--plain" data-action="log-ai">调用记录</button><button type="button" class="btn" data-action="add-app" ${h.bridge && !state.addApp ? '' : 'disabled'} ${h.bridge ? '' : 'title="先打开本机接入"'}>${ic('plus', 'sm')}添加应用</button></div></div>

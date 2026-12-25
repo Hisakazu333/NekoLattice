@@ -108,7 +108,9 @@ pub(crate) fn publish_workspace_change(
     if !records.iter().any(|record| {
         record.granted_at_ms <= at
             && local_bridge_authorization_is_active(record, at)
-            && record.scopes.contains(&LocalBridgePermissionScope::WorkspaceChangesRead)
+            && record
+                .scopes
+                .contains(&LocalBridgePermissionScope::WorkspaceChangesRead)
     }) {
         return Ok(());
     }
@@ -138,21 +140,35 @@ pub(super) fn poll_local_bridge_events(
         let now = started_ms.saturating_add(started.elapsed().as_millis());
         let response = local_bridge_event_snapshot(request, &records, &events, now)?;
         let remaining = timeout.saturating_sub(started.elapsed());
-        if !allow_wait || remaining.is_zero() || response.status != "ok"
-            || !response.events.is_empty() || response.events_cursor_state == "missing" {
+        if !allow_wait
+            || remaining.is_zero()
+            || response.status != "ok"
+            || !response.events.is_empty()
+            || response.events_cursor_state == "missing"
+        {
             return Ok((response, now));
         }
         // Wake at expiry even if no producer adds another event.
-        let until_expiry = records.iter()
-            .filter(|r| request.client.as_ref().is_some_and(|c| local_bridge_authorization_matches_client(r, c)))
+        let until_expiry = records
+            .iter()
+            .filter(|r| {
+                request
+                    .client
+                    .as_ref()
+                    .is_some_and(|c| local_bridge_authorization_matches_client(r, c))
+            })
             .filter_map(|r| r.expires_at_ms)
             .filter(|end| *end >= now)
             .min()
             .map(|end| Duration::from_millis((end - now).min(30_000) as u64 + 1))
             .unwrap_or(remaining);
         drop(records);
-        drop(runtime.events_signal.wait_timeout(events, remaining.min(until_expiry))
-            .map_err(|e| e.to_string())?);
+        drop(
+            runtime
+                .events_signal
+                .wait_timeout(events, remaining.min(until_expiry))
+                .map_err(|e| e.to_string())?,
+        );
     }
 }
 

@@ -56,10 +56,16 @@ impl RemoteAccessHost {
 
     /// Attach the local observer before the first listener starts. A failure
     /// to deliver a notification must not retry an already committed write.
-    pub(crate) fn with_bridge(self, bridge: Arc<crate::app_state::LocalBridgeRuntimeState>) -> Self {
-        self.runtime.lock().unwrap_or_else(|e| e.into_inner()).on_change(move |change| {
-            let _ = crate::commands::publish_workspace_change(&bridge, change);
-        });
+    pub(crate) fn with_bridge(
+        self,
+        bridge: Arc<crate::app_state::LocalBridgeRuntimeState>,
+    ) -> Self {
+        self.runtime
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .on_change(move |change| {
+                let _ = crate::commands::publish_workspace_change(&bridge, change);
+            });
         self
     }
 

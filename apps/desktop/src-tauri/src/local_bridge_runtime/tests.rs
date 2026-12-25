@@ -1,5 +1,32 @@
 use super::*;
 
+/// One real loopback request with an isolated runtime and an ephemeral port.
+pub(crate) fn post_test_request(
+    runtime: &Arc<LocalBridgeRuntimeState>,
+    body: serde_json::Value,
+) -> serde_json::Value {
+    let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    let mut stream = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .unwrap();
+    let context = Arc::new(LocalBridgeRuntimeContext {
+        trusted_devices: Arc::default(),
+        transfer_status: Arc::default(),
+        runtime: runtime.clone(),
+    });
+    let (peer, _) = listener.accept().unwrap();
+    let worker = thread::spawn(move || handle_local_bridge_connection(peer, context));
+    let body = body.to_string();
+    write!(stream, "POST /bridge/request HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}", body.len()).unwrap();
+    let mut reply = String::new();
+    stream.read_to_string(&mut reply).unwrap();
+    worker.join().unwrap();
+    let (headers, data) = reply.split_once("\r\n\r\n").unwrap();
+    assert!(headers.starts_with("HTTP/1.1 200"), "{reply}");
+    serde_json::from_str(data).unwrap()
+}
+
 #[test]
 fn local_bridge_bind_address_is_loopback_only() {
     let address = local_bridge_bind_address(45921).unwrap();
