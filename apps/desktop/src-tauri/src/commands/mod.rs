@@ -67,7 +67,7 @@ use local_bridge_dtos::{
     local_bridge_pending_action_result_to_dto, local_bridge_pending_action_to_dto,
     local_bridge_runtime_status_to_dto,
 };
-use local_bridge_events::{local_bridge_event_id, local_bridge_events_after};
+use local_bridge_events::local_bridge_event_snapshot;
 use local_bridge_responses::{
     local_bridge_action_results_response, local_bridge_authorized_runtime_pending_response,
     local_bridge_client_metadata, local_bridge_events_response,

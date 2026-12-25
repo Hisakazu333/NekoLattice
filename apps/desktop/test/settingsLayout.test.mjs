@@ -81,3 +81,14 @@ test("local bridge surface stays wired through the context", () => {
   assert.match(accessSource, /<BridgeAuthCard key=\{asking\.decision_id\}/);
   assert.match(approval, /confirmLocalBridgeAuthorization\(request\.decision_id,/);
 });
+
+test("a wrong code stays with its prompt and is cleared when the user edits it", () => {
+  // Both access and activity render this card. A toast would outlive the prompt on retry.
+  const card = decideSource.slice(decideSource.indexOf("export function BridgeAuthCard"), decideSource.indexOf("const ACTION_LABEL"));
+  assert.match(bridgeSource, /message === "授权码不匹配"\) return "code_mismatch"[\s\S]*?setError\(message\)/);
+  assert.match(card, /result !== "code_mismatch".*field\.value !== code/);
+  assert.match(card, /aria-invalid=\{mismatch \|\| undefined\} aria-describedby=\{mismatch \? errorId : undefined\}/);
+  assert.match(card, /mismatch && <span id=\{errorId\}[^>]*role="alert".*授权码不匹配/);
+  assert.match(card, /onChange=.*setMismatch\(false\)/);
+  assert.match(card, /!mismatch.*test\(normalized\)/);
+});

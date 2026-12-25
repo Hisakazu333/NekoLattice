@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   macos:
@@ -134,12 +134,19 @@ jobs:
 
   publish:
     name: Publish GitHub Release
+    permissions:
+      contents: write
     needs: [macos, macos-intel, windows]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout (for release notes file)
+      - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
 
       - name: Download macOS DMG (Apple Silicon)
         uses: actions/download-artifact@v4
@@ -159,32 +166,22 @@ jobs:
           name: windows-installer
           path: dist
 
-      - name: Generate SHA-256 checksums
-        run: |
-          cd dist
-          sha256sum * > SHA256SUMS.txt
-          cat SHA256SUMS.txt
+      - name: Verify tag, release notes and installers
+        run: node scripts/check-release.mjs "$GITHUB_REF_NAME" dist
 
-      - name: Pick release notes
-        run: |
-          TAG="${GITHUB_REF_NAME#v}"
-          if [ -f "docs/release-notes/v${TAG}.md" ]; then
-            cp "docs/release-notes/v${TAG}.md" RELEASE_NOTES.md
-            echo "using hand-written notes for v${TAG}"
-          else
-            printf '# NekoLattice %s\n\nNotes pending. See [commits](https://github.com/Hisakazu333/NekoLattice/commits/main) for details.' "${GITHUB_REF_NAME}" > RELEASE_NOTES.md
-            echo "no hand-written notes found for v${TAG}"
-          fi
+      - name: Generate SHA-256 checksums
+        working-directory: dist
+        run: sha256sum *.dmg *.exe > SHA256SUMS.txt
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          body_path: RELEASE_NOTES.md
+          body_path: docs/release-notes/${{ github.ref_name }}.md
           fail_on_unmatched_files: true
           files: |
             dist/NekoLattice_*_aarch64.dmg
             dist/NekoLattice_*_x64.dmg
-            dist/*.exe
+            dist/NekoLattice_*_x64-setup.exe
             dist/SHA256SUMS.txt
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

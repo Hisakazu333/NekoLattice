@@ -16,6 +16,10 @@ struct PersistedLocalBridgeAuthorizationRecord {
     display_name: String,
     app_kind: Option<String>,
     scopes: Vec<LocalBridgePermissionScope>,
+    // Older v1 readers reject unknown enum variants in scopes, but ignore
+    // extra fields. Keep their list readable if a user returns to v0.1.1.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    workspace_changes_read: bool,
     granted_at_ms: u128,
     #[serde(default)]
     last_used_at_ms: Option<u128>,
@@ -131,21 +135,35 @@ fn authorization_from_persisted(
             record.schema_version
         ));
     }
+    let mut scopes = record.scopes;
+    if record.workspace_changes_read
+        && !scopes.contains(&LocalBridgePermissionScope::WorkspaceChangesRead)
+    {
+        scopes.push(LocalBridgePermissionScope::WorkspaceChangesRead);
+    }
     Ok(LocalBridgeAuthorizationRecord {
         client_id: record.client_id,
         display_name: record.display_name,
         app_kind: record.app_kind,
-        scopes: record.scopes,
+        scopes,
         granted_at_ms: record.granted_at_ms,
+        workspace_after_id: None,
         last_used_at_ms: record.last_used_at_ms.unwrap_or(record.granted_at_ms),
         expires_at_ms: record.expires_at_ms,
     })
 }
 
 fn authorization_to_persisted(
-    record: LocalBridgeAuthorizationRecord,
+    mut record: LocalBridgeAuthorizationRecord,
 ) -> PersistedLocalBridgeAuthorizationRecord {
+    let workspace_changes_read = record
+        .scopes
+        .contains(&LocalBridgePermissionScope::WorkspaceChangesRead);
+    record
+        .scopes
+        .retain(|scope| *scope != LocalBridgePermissionScope::WorkspaceChangesRead);
     PersistedLocalBridgeAuthorizationRecord {
+        workspace_changes_read,
         schema_version: LOCAL_BRIDGE_AUTHORIZATIONS_SCHEMA_VERSION,
         client_id: record.client_id,
         display_name: record.display_name,
@@ -192,6 +210,32 @@ mod tests {
         assert_eq!(value[0]["schema_version"], 1);
         assert_eq!(value[0]["last_used_at_ms"], 1_000);
 
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn workspace_opt_in_preserves_the_v1_scope_list_on_disk() {
+        use LocalBridgePermissionScope::{DeviceRead, WorkspaceChangesRead};
+        let dir = unique_temp_dir("workspace-scope-v1");
+        let path = dir.join("auth.json");
+        let records = vec![
+            local_bridge_authorization(
+                "editor",
+                &[DeviceRead, WorkspaceChangesRead],
+                100,
+                Some(5000),
+            ),
+            local_bridge_authorization("watcher", &[WorkspaceChangesRead], 50, Some(5000)),
+        ];
+        save_local_bridge_authorizations_at(&path, &records, 200).unwrap();
+        let bytes = fs::read(&path).unwrap();
+        let legacy: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(legacy[0]["scopes"], serde_json::json!(["device.read"]));
+        assert_eq!(legacy[1]["scopes"], serde_json::json!([]));
+        assert_eq!(
+            load_local_bridge_authorizations_at(&path, 300).unwrap(),
+            records
+        );
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -289,6 +333,7 @@ mod tests {
             app_kind: Some("generic".to_string()),
             scopes: scopes.to_vec(),
             granted_at_ms,
+            workspace_after_id: None,
             last_used_at_ms: granted_at_ms,
             expires_at_ms,
         }

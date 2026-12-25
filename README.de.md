@@ -20,6 +20,8 @@ Installiere [v0.1.1](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.
 > Lade die App nur von [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) in diesem Repository herunter. Die Dateien für v0.1.1 sind unsigniert. Vergleiche die Prüfsumme mit dem passenden Eintrag in `SHA256SUMS.txt`.
 > `neko-drop[.]com` gibt sich als Projektseite aus. Führe keine Dateien von dort aus und umgehe keine Systemwarnungen. Siehe [#270](https://github.com/Hisakazu333/NekoLattice/issues/270).
 
+NekoDrop v0.1.1 sucht nicht automatisch nach Updates. Lies vor dem Wechsel zu NekoLattice die [Hinweise zum Upgrade auf v0.2.0](docs/release-notes/v0.2.0.md#upgrading-from-nekodrop) (Englisch).
+
 ## Eine Datei senden
 
 1. Verbinde beide Rechner mit demselben lokalen Netzwerk. Aktiviere den Empfang auf dem Zielrechner. Kopiere den LAN-Verbindungscode (局域网连接码) aus den Einstellungen (设置) und gib ihn nur an den Absender weiter.

@@ -10,6 +10,7 @@ import { Ic, Pix } from "../../ui/icons";
 export const PERMS = [
   ["device.read", "查看设备", "read", "只读", "看到可信设备的名称和在线状态"],
   ["transfer.status.read", "查看传输状态", "read", "只读", "看到传输进度和结果"],
+  ["workspace.changes.read", "工作区变更通知", "read", "只读", "显示共享文件夹内的相对路径和操作，不含文件内容"],
   ["bundle.read", "查看资料包内容", "read", "只读", "看到导入区里资料包的清单"],
   ["bundle.send", "发送资料包", "write", "会发出", "会把资料包发到可信设备上"],
   ["bundle.import.request", "导入和撤回资料包", "write", "会写入", "会把资料包写进 NekoLattice 导入区，或撤回导入"]

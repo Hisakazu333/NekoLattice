@@ -20,6 +20,8 @@ Mac과 Windows PC 사이에서 파일, 폴더, 텍스트를 주고받습니다. 
 > 이 저장소의 [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases)에서만 다운로드하세요. v0.1.1 설치 파일에는 서명이 없습니다. 같은 버전의 `SHA256SUMS.txt`와 해시를 비교하세요.
 > `neko-drop[.]com`은 사칭 사이트입니다. 이곳에서 받은 프로그램을 실행하거나 운영체제 경고를 무시하지 마세요. 자세한 내용은 [#270](https://github.com/Hisakazu333/NekoLattice/issues/270)을 참고하세요.
 
+NekoDrop v0.1.1은 업데이트를 자동으로 확인하지 않습니다. NekoLattice로 전환하기 전에 [v0.2.0 업그레이드 안내](docs/release-notes/v0.2.0.md#upgrading-from-nekodrop)(영문)를 읽어 주세요.
+
 ## 파일 보내기
 
 1. 두 컴퓨터를 같은 로컬 네트워크에 연결하세요. 받는 쪽에서 수신을 켜고 설정(设置)에서 LAN 연결 코드(局域网连接码)를 복사해 보내는 사람에게만 알려 주세요.

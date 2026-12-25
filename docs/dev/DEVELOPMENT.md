@@ -100,3 +100,12 @@ npm run security:audit
 在对应系统上打包。脚本把本次结果放到 `release/desktop/` 下按时间命名的目录。macOS 的 `--dmg` 模式会移除构建目录里重复的 `.app` 副本。Windows 参数见 [package-windows.ps1](../../scripts/package-windows.ps1)。
 
 本地构建不会创建 GitHub Release。发布前由所有者更新 `Cargo.toml`、`apps/desktop/src-tauri/tauri.conf.json` 和 `apps/desktop/package.json`，补充[更新日志](../../CHANGELOG.md)及中英文[发布说明](../release-notes/)，核对版本、提交、测试平台、安装包和 SHA-256。分支规则见[项目治理](../../GOVERNANCE.md)。
+
+打标签前，在仓库根目录用实际版本代替下面的示例。第一条命令核对桌面端、锁文件、Rust 各包版本与发布说明。若已有三份安装包，把它们单独放在一个目录中，再用第二条命令检查文件名和大小。
+
+```sh
+node scripts/check-release.mjs v0.2.0
+node scripts/check-release.mjs v0.2.0 ./installers
+```
+
+[发布工作流](../../.github/workflows/release.yml)在生成 `SHA256SUMS.txt` 前运行同一检查。缺少说明、版本不符、缺包、文件为空或混入其他文件都会中止发布。检查通过后仍要在目标系统上试装。

@@ -10,7 +10,7 @@
 - 想让另一台电脑直接浏览或编辑文件，可以[共享一个文件夹](dev/REMOTE_WORKSPACE.md)。两端都需要支持远程工作区的开发版。
 - 要给对方一份带清单的项目副本，请看[发送和撤回资料包](guides/bundles.md)。
 
-[版本记录](../CHANGELOG.md) · [v0.1.1 发布说明](release-notes/v0.1.1.md)
+[版本记录](../CHANGELOG.md) · [v0.2.0 升级说明](release-notes/v0.2.0.md) · [v0.1.1 发布说明](release-notes/v0.1.1.md)
 
 ## 参与开发
 

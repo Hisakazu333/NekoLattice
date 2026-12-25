@@ -1,5 +1,6 @@
 //! Authorization point for the target. All filesystem and PTY actions pass here,
 //! including upload chunks. Only local settings can call decide().
+mod changes;
 mod consent;
 pub mod copy;
 mod files;
@@ -57,6 +58,7 @@ pub struct RemoteAccessRuntime {
     last_exit: Option<terminals::ExitReceipt>,
     activity: HashMap<String, u64>,
     uploads: Vec<files::Upload>,
+    on_change: Option<Box<dyn Fn(nekolattice_protocol::WorkspaceChange) + Send + Sync>>,
 }
 
 impl std::fmt::Debug for RemoteAccessRuntime {

@@ -329,6 +329,18 @@ async fn verify_isolation(client: &Docker, id: &str) -> Result<()> {
     Ok(())
 }
 
+async fn start_container(client: &Docker, id: &str) -> Result<()> {
+    // The ordinary engine timeout is shorter than a cold Docker Desktop start.
+    // Give this request the setup budget without delaying revoke or cleanup.
+    client
+        .clone()
+        .with_timeout(SETUP)
+        .start_container(id, None)
+        .await
+        .map_err(|_| UNAVAILABLE)?;
+    Ok(())
+}
+
 async fn interact(
     client: &Docker,
     id: &str,
@@ -347,10 +359,7 @@ async fn interact(
         .await
         .map_err(|_| UNAVAILABLE)?
         .map_err(|_| UNAVAILABLE)?;
-    client
-        .start_container(id, None)
-        .await
-        .map_err(|_| UNAVAILABLE)?;
+    start_container(client, id).await?;
     // Docker Desktop can leave an attached shell alive after the app dies.
     // Only the target can renew this 12 s lease. Closing or losing either
     // stream ends the session. The outer 30 min cap is independent.

@@ -1,6 +1,6 @@
 /* 「等你决定」里本机接入和资料包的卡片：应用申请授权（输入应用给出的授权码）、应用想执行的动作、
    收到待导入的资料包。按钮都接 AppContext 里已有的本机接入 / 资料包命令。 */
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useAppContext } from "../../context/AppContext";
 import { lastPathSegment } from "../../context/helpers";
 import { bundleCanUseImportStrategy, bundleImportStatusView, bundleTypeLabel } from "../../bundleState";
@@ -17,18 +17,33 @@ export function BridgeAuthCard({ request, showAccess = false }: { request: Autho
   const nav = useNav();
   const { t } = ctx;
   const [code, setCode] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const errorId = useId();
+  const [mismatch, setMismatch] = useState(false);
   const busy = ctx.busy === "open";
   const scopes = [...new Set(request.scopes)];
   const matched = PERMS.filter(([scope]) => scopes.includes(scope));
   const normalized = code.trim().toUpperCase().replace(/^([0-9A-F]{3})([0-9A-F]{3})$/, "$1-$2");
   const expired = useExpired(request.expires_at_ms);
-  const valid = !expired && /^[0-9A-F]{3}-[0-9A-F]{3}$/.test(normalized) && matched.length === scopes.length && scopes.length > 0 && !busy;
+  const valid = !expired && !mismatch && /^[0-9A-F]{3}-[0-9A-F]{3}$/.test(normalized) && matched.length === scopes.length && scopes.length > 0 && !busy;
+
+  async function authorize() {
+    const result = await ctx.confirmLocalBridgeAuthorization(request.decision_id, normalized);
+    const field = input.current;
+    if (result !== "code_mismatch" || !field || field.value !== code) return;
+    setMismatch(true);
+    if (field.form?.contains(document.activeElement) || document.activeElement === document.body) {
+      field.focus();
+      field.select();
+    }
+  }
+
   return (
     <article className="card decide">
       <div className="decide-h"><span className="dot dot--live" />{t("{name} 申请授权", { name: request.display_name })}</div>
       <form className="decide-body" onSubmit={event => {
         event.preventDefault();
-        if (valid) void ctx.confirmLocalBridgeAuthorization(request.decision_id, normalized);
+        if (valid) void authorize();
       }}>
         <div className="decide-meta">
           <bdi className="mono" title={t("名称由应用自己声明，按 ID 区分")}>{request.client_id}</bdi>
@@ -36,14 +51,21 @@ export function BridgeAuthCard({ request, showAccess = false }: { request: Autho
         </div>
         <div className="requested-scopes">
           {matched.map(([scope, label, risk, effect, tip]) => (
-            <div key={scope} title={t(tip)}><span>{t(label)}</span><span className={`risk risk--${risk}`}>{t(effect)}</span></div>
+            <div key={scope} title={t(tip)}>
+              <span>{t(label)}
+                {scope === "workspace.changes.read" && <small className="grant-until">{t(tip)}</small>}
+              </span>
+              <span className={`risk risk--${risk}`}>{t(effect)}</span>
+            </div>
           ))}
         </div>
         <label className="auth-code">
           <span>{t("授权码")}</span>
-          <input className="input input--text num" aria-label={t("授权码")} placeholder={t("输入它显示的授权码")}
+          <input ref={input} className="input input--text num" aria-label={t("授权码")} placeholder={t("输入它显示的授权码")}
+            aria-invalid={mismatch || undefined} aria-describedby={mismatch ? errorId : undefined}
             autoComplete="off" spellCheck={false} value={code}
-            onChange={event => setCode(event.currentTarget.value)} />
+            onChange={event => { setCode(event.currentTarget.value); setMismatch(false); }} />
+          {mismatch && <span id={errorId} className="code-error" role="alert">{t("授权码不匹配")}</span>}
         </label>
         <div className="actions">
           <button type="button" className="btn" disabled={busy}

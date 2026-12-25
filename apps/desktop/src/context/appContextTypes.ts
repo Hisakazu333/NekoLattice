@@ -141,7 +141,7 @@ export interface AppContextType {
 
   // 本地桥方法 / Local Bridge Methods
   runLocalBridgeSelfCheck: () => Promise<void>;
-  confirmLocalBridgeAuthorization: (decisionId: number, code: string | null) => Promise<void>;
+  confirmLocalBridgeAuthorization: (decisionId: number, code: string | null) => Promise<"code_mismatch" | void>;
   removeLocalBridgePendingAction: (action: LocalBridgePendingActionDto) => Promise<void>;
   respondLocalBridgePendingAction: (action: LocalBridgePendingActionDto, accept: boolean) => Promise<void>;
   revokeLocalBridgeAuthorization: (auth: LocalBridgeAuthorizationDto, scope: string) => Promise<void>;

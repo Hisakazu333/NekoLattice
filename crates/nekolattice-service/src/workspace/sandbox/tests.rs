@@ -1,5 +1,43 @@
 use super::*;
 
+// Exercise Bollard's real Unix transport without requiring a running daemon.
+// A cold container can take longer than a normal engine operation.
+#[cfg(unix)]
+#[test]
+fn a_slow_container_start_has_its_own_deadline() {
+    use tokio::{io::AsyncReadExt, net::UnixListener};
+
+    scheduler().unwrap().block_on(async {
+        let unique = super::super::token().unwrap();
+        let path = std::env::temp_dir().join(format!("nl-{}.sock", &unique[..16]));
+        let listener = UnixListener::bind(&path).unwrap();
+        let client =
+            Docker::connect_with_local(path.to_str().unwrap(), 1, API_DEFAULT_VERSION).unwrap();
+        let server = async {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let mut buf = [0; 1024];
+            let mut read = 0;
+            while !buf[..read].windows(4).any(|part| part == b"\r\n\r\n") {
+                let n = stream.read(&mut buf[read..]).await.unwrap();
+                assert!(n > 0);
+                read += n;
+            }
+            let request = String::from_utf8_lossy(&buf[..read]);
+            assert!(request.starts_with("POST ") && request.contains("/containers/cold/start"));
+            tokio::time::sleep(Duration::from_millis(1200)).await;
+            let _ = stream
+                .write_all(b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n")
+                .await;
+        };
+        let (result, served) =
+            tokio::join!(start_container(&client, "cold"), timeout(SETUP, server));
+        std::fs::remove_file(path).unwrap();
+        served.unwrap();
+        assert_eq!(result, Ok(()));
+        assert_eq!(client.timeout(), Duration::from_secs(1));
+    });
+}
+
 #[test]
 fn profile_never_mounts_the_host_or_uses_the_network() {
     let container = profile();
@@ -100,8 +138,8 @@ fn local_container_self_destructs_if_the_target_disappears() {
         // Drop only the Docker streams, as if the app was killed. Do not run
         // the normal Pty::drop + forced removal path before inspecting the lease.
         let ready = tokio::select! {
-            _ = interact(&client, &id, rx, &output) => false,
-            ready = timeout(SETUP, active) => ready.is_ok(),
+            result = interact(&client, &id, rx, &output) => Err(format!("early exit: {result:?}")),
+            ready = timeout(SETUP, active) => ready.map_err(|_| "startup timed out".to_owned()),
         };
         let gone = timeout(Duration::from_secs(20), async {
             loop {
@@ -129,7 +167,10 @@ fn local_container_self_destructs_if_the_target_disappears() {
                 )
                 .await;
         }
-        assert!(ready, "the test must lose an active shell");
+        assert!(
+            ready.is_ok(),
+            "the test must lose an active shell: {ready:?}"
+        );
         assert!(gone.is_ok(), "no PTY should outlive its target's lease");
     })
 }

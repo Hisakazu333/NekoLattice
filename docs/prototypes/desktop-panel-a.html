@@ -600,6 +600,9 @@ kbd { font-family: var(--font); font-size: 12px; color: var(--text-2); padding: 
 .never .i { color: var(--danger); }
 .auth-code { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 10px; margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--fill); }
 .auth-code span { font-size: 12px; color: var(--text-2); }
+.auth-code .input { width: min(100%, 368px); min-width: 0; }
+.auth-code .input[aria-invalid="true"] { outline: 2px solid var(--danger); }
+.auth-code .code-error { grid-column: 2; color: var(--danger); margin-top: 4px; overflow-wrap: anywhere; }
 .auth-code .pxcode { justify-self: end; }
 .requested-scopes { display: grid; margin-top: 10px; }
 .requested-scopes > div { display: flex; gap: 12px; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid var(--sep); }
@@ -1028,6 +1031,8 @@ kbd { font-family: var(--font); font-size: 12px; color: var(--text-2); padding: 
 .demo .pill button { height: 26px; padding: 0 12px; border-radius: 99px; }
 .demo .pill button[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 3px var(--sh1), 0 0 0 .5px var(--card-edge); font-weight: 600; }
 .demo .label { font-weight: 600; }
+.app-req > [data-auth-check] { grid-column: 1 / -1; display: grid; gap: 12px; }
+.app-req > [data-auth-check] .auth-code { margin-top: 0; }
 
 /* ── 动效：只给「变化」做动画 ──
    像素图标亮起时沿对角线一格一格点亮；一直闪的只有「正在等」的状态（等应用发来申请、等你授权）。
@@ -1628,6 +1633,7 @@ const runningCount = () => (state.xfer.phase === 'active' ? 1 : 0)
 const PERMS = {
   device: ['查看设备', 'read', '只读', '看到可信设备的名称和在线状态'],
   status: ['查看传输状态', 'read', '只读', '看到传输进度和结果'],
+  workspace: ['工作区变更通知', 'read', '只读', '显示共享文件夹内的相对路径和操作，不含文件内容'],
   bundle: ['查看资料包内容', 'read', '只读', '看到导入区里资料包的清单'],
   send: ['发送资料包', 'write', '会发出', '会把资料包发到可信设备上'],
   import: ['导入和撤回资料包', 'write', '会写入', '会把资料包写进 NekoLattice 导入区，或撤回导入']
@@ -1638,7 +1644,7 @@ const TIER = { read: '只读', write: '会改动', high: '高危' };
 const tier = (k) => `<span class="tier tier--${k}">${TIER[k]}</span>`;
 const CLIENTS = [
   { id: 'claude', name: 'Claude Code', cid: 'claude-code', kind: 'Agent', icon: 'bot', last: '2 分钟前', exp: '还剩 6 天', grants: { device: 'yes', status: 'yes', bundle: 'no', send: 'no', import: 'no' } },
-  { id: 'writer', name: '写作助手', cid: 'writer-script', kind: '通用', icon: 'pen', last: '昨天', exp: '还剩 2 天', grants: { device: 'yes', status: 'yes', bundle: 'yes', send: 'yes', import: 'yes' } }
+  { id: 'writer', name: '写作助手', cid: 'writer-script', kind: '通用', icon: 'pen', last: '昨天', exp: '还剩 2 天', grants: { device: 'yes', status: 'yes', workspace: 'yes', bundle: 'yes', send: 'yes', import: 'yes' } }
 ];
 /* 「添加应用」演示：应用自己发来申请，这里只给接入地址、等申请、核对授权码 */
 const ADD_SAMPLES = [
@@ -1659,7 +1665,7 @@ function folderAccess(id) {
   const mine = state.folders.filter((f) => levelOf(f, id) !== 'off');
   return mine.length ? mine.map((f) => `${esc(fname(f))} · ${LEVEL_NAME[levelOf(f, id)]}`).join('，') : '不能访问';
 }
-const grantOf = (c, k) => (c.id === 'claude' && k === 'send' && state.agent === 'pending' && !c.revoked ? 'req' : c.grants[k]);
+const grantOf = (c, k) => (c.id === 'claude' && k === 'send' && state.agent === 'pending' && !c.revoked ? 'req' : c.grants[k] ?? 'no');
 const grantedCount = () => (state.firstRun ? 0 : CLIENTS.filter((c) => !c.revoked && Object.values(c.grants).some((v) => v === 'yes' || v === 'ask')).length);
 const needsOk = () => (state.firstRun ? [] : state.queue.filter((it) => !it.ok && CLIENTS.find((c) => c.name === it.by)?.grants.send === 'ask'));
 
@@ -1770,6 +1776,17 @@ function offerCard() {
     <div class="nums" data-bind="onums">${done ? '<span>存在 下载/NekoLattice/Studio</span>' : `<b>${Math.floor(o.p)}%</b><span>38.6 MB/s</span>`}</div>
     ${done ? '<div class="actions" style="grid-template-columns:1fr"><button type="button" class="btn" data-action="toast" data-msg="会打开 下载/NekoLattice/Studio">打开文件夹</button></div>' : ''}</div></div>`;
 }
+function authorizationForm(id, actions, sample = '418-205', action = 'agent') {
+  const code = sample.replace(' ', '-');
+  return `<form data-auth-check="${code}" data-approval="${action}">
+    <label class="auth-code">
+      <span>授权码 · 示例 ${code}</span>
+      <input class="input input--text num" aria-label="授权码" placeholder="输入它显示的授权码" autocomplete="off" spellcheck="false">
+      <span id="${id}" class="code-error" role="alert" hidden>授权码不匹配</span>
+    </label>
+    <div class="${actions}"><button type="button" class="btn" data-action="${action}-no">拒绝</button><button type="submit" class="btn btn--primary" disabled>一致，授权</button></div>
+  </form>`;
+}
 function agentCard() {
   const j = just('agent', state.agent);
   if (state.agent === 'allowed') return `<div class="card decide${j}"><div class="resolved" style="color:var(--ok)">${ic('checkCircle', 'sm')}已授权 Claude Code 发送资料包 · 7 天</div></div>`;
@@ -1777,8 +1794,7 @@ function agentCard() {
   return `<div class="card decide${j}"><div class="decide-h"><span class="dot dot--live"></span>Claude Code 申请授权<span class="time">2 分钟前</span></div><div class="decide-body">
     <div class="decide-title">允许它发送资料包</div>
     <div class="decide-meta"><span class="mono">${CLIENTS[0].cid}</span><span>·</span><span>周报.md → MacBook Air</span><span>·</span><span>7 天有效</span><span class="risk risk--write">会发出</span></div>
-    <div class="auth-code"><span>核对授权码</span><b class="num">418 205</b></div>
-    <div class="actions"><button type="button" class="btn" data-action="agent-no">拒绝</button><button type="button" class="btn btn--primary" data-action="agent-yes">一致，授权</button></div></div></div>`;
+    ${authorizationForm('pending-code-error', 'actions')}</div></div>`;
 }
 function historyCard(d, title = '往来') {
   return `<div class="card"><div class="card-h"><h2>${title}<span class="count">${d.history.length}</span></h2><button type="button" class="btn btn--plain" data-page-link="history">全部</button></div>
@@ -2453,8 +2469,7 @@ function appCard(c) {
     const g = grantOf(c, k);
     if (g === 'req') {
       return `<div class="app-req"><div class="row-main"><strong>${t}<span class="risk risk--${r}" title="${tip}">${eff}</span></strong><span>申请中 · 周报.md → MacBook Air · 7 天</span></div>
-        <div class="code"><span>授权码</span><b class="num">418 205</b></div>
-        <div class="confirm-actions"><button type="button" class="btn" data-action="agent-no">拒绝</button><button type="button" class="btn btn--primary" data-action="agent-yes">一致，授权</button></div></div>`;
+        ${authorizationForm('app-code-error', 'confirm-actions')}</div>`;
     }
     return !g || g === 'no' || c.revoked ? '' : `<div class="perm"><span>${t}</span>
       <span class="risk risk--${r}" title="${tip}">${eff}</span>
@@ -2476,8 +2491,7 @@ function addPanel() {
     const s = a.s;
     return `<article class="app-card app-add"><header class="app-h"><span class="icon-tile ctile">${pix(s.icon)}</span><div class="row-main"><strong>${esc(s.name)}<span class="tag">${s.kind}</span></strong><span><span class="mono">${s.cid}</span> · 刚刚发来申请</span></div>${cancel}</header>
       <div class="app-req"><div class="row-main"><strong>${PERMS.device[0]}、${PERMS.status[0]}<span class="risk risk--read">只读</span></strong><span>申请中 · 7 天</span></div>
-        <div class="code"><span>授权码</span><b class="num">${s.code}</b></div>
-        <div class="confirm-actions"><button type="button" class="btn" data-action="add-app-no">拒绝</button><button type="button" class="btn btn--primary" data-action="add-app-yes">一致，授权</button></div></div></article>`;
+        ${authorizationForm('add-code-error', 'confirm-actions', s.code, 'add-app')}</div></article>`;
   }
   return `<article class="app-card app-add"><header class="app-h"><span class="icon-tile ctile is-live">${pix('plus')}</span><div class="row-main"><strong>添加应用</strong><span class="app-wait">${spin()}等应用发来申请</span></div>${cancel}</header>
     <div class="perm"><span>接入地址</span><span class="mono">http://127.0.0.1:45921</span><button type="button" class="btn btn--plain" data-action="toast" data-msg="已复制接入地址">${ic('copy', 'sm')}复制</button></div>
@@ -2487,7 +2501,7 @@ function accessPage() {
   const h = state.host;
   const channels = `<div class="ch is-on"><span class="icon-tile ctile">${pix('bot')}</span>
     <div class="row-main"><strong>本机接入</strong><span class="mono">127.0.0.1:45921</span></div><span class="tag">始终开启</span></div>`;
-  const never = [['执行命令和远程终端'], ['发给没配对的设备'], ['读取本机文件路径'], ['写别的应用的目录']].map(([t]) => `<span>${ic('x', 'xs')}${t}</span>`).join('');
+  const never = [['执行命令和远程终端'], ['发给没配对的设备'], ['查看完整的本机路径'], ['写别的应用的目录']].map(([t]) => `<span>${ic('x', 'xs')}${t}</span>`).join('');
   return `<div class="page narrow">
     ${channels}
     <div class="group-h access-h"><h2>应用</h2><span class="count">${CLIENTS.length}</span><div class="access-h-act"><button type="button" class="btn btn--plain" data-action="log-ai">调用记录</button><button type="button" class="btn" data-action="add-app" ${h.bridge && !state.addApp ? '' : 'disabled'} ${h.bridge ? '' : 'title="先打开本机接入"'}>${ic('plus', 'sm')}添加应用</button></div></div>
@@ -3093,7 +3107,33 @@ window.addEventListener('drop', (e) => {
   Object.assign(state.xfer, { name: files.length === 1 ? files[0].name : `${files[0].name} 等 ${files.length} 项`, size: Math.max(total, 24 * MB), to: zone.dataset.drop, p: 2, phase: 'active' });
   render(); toast(`开始发送给 ${DEVICES[zone.dataset.drop].name}`);
 });
+document.addEventListener('submit', (e) => {
+  const form = e.target;
+  if (!form.matches('[data-auth-check]')) return;
+  e.preventDefault();
+  const input = form.querySelector('input');
+  const submit = form.querySelector('[type=submit]');
+  if (submit.disabled) return;
+  if (input.value.trim().replace('-', '') === form.dataset.authCheck.replace('-', '')) {
+    return ACTIONS[form.dataset.approval + '-yes']();
+  }
+  const error = form.querySelector('.code-error');
+  error.hidden = false;
+  input.setAttribute('aria-invalid', 'true');
+  input.setAttribute('aria-describedby', error.id);
+  submit.disabled = true;
+  input.focus();
+  input.select();
+});
 document.addEventListener('input', (e) => {
+  const form = e.target.closest('[data-auth-check]');
+  if (form) {
+    form.querySelector('.code-error').hidden = true;
+    e.target.removeAttribute('aria-invalid');
+    e.target.removeAttribute('aria-describedby');
+    form.querySelector('[type=submit]').disabled = !/^[0-9a-f]{3}-?[0-9a-f]{3}$/i.test(e.target.value.trim());
+    return;
+  }
   if (e.target.id === 'palInput') { state.pal.q = e.target.value; state.pal.i = 0; renderPalList(); return; }
   if (e.target.id === 'prefsFind') {
     state.paneQuery = e.target.value;

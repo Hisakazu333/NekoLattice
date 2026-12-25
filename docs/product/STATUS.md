@@ -56,6 +56,7 @@
 - 支持浏览、新建、改名、编辑和另行授权的删除。文本上限 256 KiB，保存前检查版本。冲突时可比较、另存、采用远端版本或确认覆盖。
 - 单文件上传和下载进入「进行中」。切页不取消。支持暂停、继续和取消。断线重试最长 10 分钟，须保持进程、授权及文件有效。上传恢复要求共享方支持断点确认。见[恢复测试](../../crates/nekolattice-service/src/workspace/copy/tests/resume.rs)和 [TCP 回环](../../apps/desktop/src-tauri/src/commands/tests/workspace_copy.rs)。
 - 共享方保留最近 500 条访问记录。隔离终端每次都要批准，仅在本机 Docker 和指定镜像可用时运行。支持窗口尺寸调整和 Ctrl+C，无宿主目录挂载或外网访问。
+- 本机编辑器可以单独申请[工作区变更通知](../dev/ADAPTER_SPEC.md#监听远程修改)。保存、上传、新建目录、改名和删除成功后可取回操作和相对路径。[上传回环测试](../../apps/desktop/src-tauri/src/commands/tests/workspace_copy.rs)覆盖中断续传和通知去重。
 - 已在同一台 Mac 上用两个独立客户端测试。[#296](https://github.com/Hisakazu333/NekoLattice/issues/296) 涉及的实体双机验证和 [#297](https://github.com/Hisakazu333/NekoLattice/issues/297) 的其他需求仍需分别跟踪。
 
 ## 应用接入
@@ -70,5 +71,5 @@
 
 - 没有官方 Linux 桌面安装包、手机端互传、系统级 Windows 防火墙配置、自建中继、云账号或云盘服务。
 - 长期密钥尚未接入系统钥匙串，未提供密钥轮换或签名自动更新。
-- 工作区不支持多共享根、跨网访问或应用重启后恢复任务。Local Bridge 暂无长连接订阅或工作区事件。
+- 工作区不支持多共享根、跨网访问或应用重启后恢复任务。Local Bridge 仅提供轮询，不保留跨重启的事件历史。
 - MCP 服务与客户端、NekoPapa 和 NekoBuddy 的实际接入、跨设备自动任务、NekoState 同步、算力和工具共享仍属[设计讨论](VISION.md)。桌面端只在明确搜索「算力与工具」时展示规划。

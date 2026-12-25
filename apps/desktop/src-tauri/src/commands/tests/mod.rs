@@ -34,6 +34,7 @@ mod bridge_pending_actions;
 mod bridge_queue;
 mod bridge_read_scope;
 mod bridge_send_execution;
+mod bridge_workspace_changes;
 mod bundle;
 mod device_trust;
 mod history;

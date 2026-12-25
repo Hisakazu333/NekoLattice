@@ -20,6 +20,8 @@ Install [v0.1.1](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.1.1)
 > Download only from this repository's [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases). The v0.1.1 installers are unsigned. [Check the file](docs/guides/transfer.en.md#verify-the-installer) against `SHA256SUMS.txt` from the same release.
 > Avoid `neko-drop[.]com`. [Issue #270](https://github.com/Hisakazu333/NekoLattice/issues/270) reports an impersonation site distributing an unverified installer. Don't run it or bypass OS warnings.
 
+NekoDrop v0.1.1 does not check for updates. Read the [v0.2.0 upgrade notes](docs/release-notes/v0.2.0.md#upgrading-from-nekodrop) before switching to NekoLattice.
+
 ## Send a file
 
 1. Connect both computers to the same local network. On the receiver, turn on receiving and copy the LAN connection code (局域网连接码) from Settings (设置). Share it privately.

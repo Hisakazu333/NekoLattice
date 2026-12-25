@@ -121,14 +121,7 @@ impl RemoteAccessRuntime {
                 .iter()
                 .find(|v| {
                     v.outcome == Outcome::Allowed
-                        && matches!(
-                            v.operation,
-                            Operation::Save
-                                | Operation::Upload
-                                | Operation::CreateDirectory
-                                | Operation::Delete
-                                | Operation::Rename
-                        )
+                        && super::changes::change_kind(v.operation).is_some()
                 })
                 .cloned(),
         }

@@ -139,6 +139,9 @@ impl RemoteAccessRuntime {
                 path.as_deref(),
                 previous.as_deref(),
             )?;
+            if outcome == Outcome::Allowed {
+                self.notify_change(grant, op, path.as_deref(), previous.as_deref());
+            }
         }
         result
     }

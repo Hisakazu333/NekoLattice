@@ -20,6 +20,8 @@
 > 只從本專案的 [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) 下載。v0.1.1 安裝檔未簽署，請先核對同一版本的 `SHA256SUMS.txt`。
 > `neko-drop[.]com` 是仿冒網站。請勿執行該站提供的程式，也不要略過系統警告。詳見 [#270](https://github.com/Hisakazu333/NekoLattice/issues/270)。
 
+NekoDrop v0.1.1 不會自動檢查更新。改用 NekoLattice 前，請先閱讀 [v0.2.0 升級說明](docs/release-notes/v0.2.0.md#从-nekodrop-升级)。
+
 ## 第一次傳檔
 
 1. 兩台電腦連上同一個區域網路。在接收端開啟收件，從設定複製區域網路連線碼（「局域网连接码」），私下傳給對方。

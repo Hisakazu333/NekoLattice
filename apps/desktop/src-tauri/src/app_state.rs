@@ -146,6 +146,9 @@ pub struct LocalBridgeAuthorizationRecord {
     pub app_kind: Option<String>,
     pub scopes: Vec<LocalBridgePermissionScope>,
     pub granted_at_ms: u128,
+    // Last workspace event already queued when the user approved. The queue
+    // and this boundary are both process-local and start empty on restart.
+    pub workspace_after_id: Option<String>,
     pub last_used_at_ms: u128,
     pub expires_at_ms: Option<u128>,
 }
@@ -296,10 +299,15 @@ impl AppState {
     pub fn new() -> Result<Self, String> {
         let device_identity = load_or_create_device_identity()?;
         let trusted_devices = load_trusted_devices()?;
-        let remote_access_host = Arc::new(RemoteAccessHost::lan(&device_identity));
         let transfer_history = load_transfer_history()?;
         let config = load_app_config(&device_identity.device_name())?;
-        let local_bridge_authorizations = load_local_bridge_authorizations(now_ms())?;
+        let local_bridge_runtime = Arc::new(LocalBridgeRuntimeState {
+            authorizations: Mutex::new(load_local_bridge_authorizations(now_ms())?),
+            ..LocalBridgeRuntimeState::default()
+        });
+        let remote_access_host = Arc::new(
+            RemoteAccessHost::lan(&device_identity).with_bridge(local_bridge_runtime.clone()),
+        );
 
         Ok(Self {
             config: Arc::new(Mutex::new(config)),
@@ -322,10 +330,7 @@ impl AppState {
             receive_transfer_status: Arc::new(Mutex::new(None)),
             last_receive_report: Arc::new(Mutex::new(None)),
             remote_access_host,
-            local_bridge_runtime: Arc::new(LocalBridgeRuntimeState {
-                authorizations: Mutex::new(local_bridge_authorizations),
-                ..LocalBridgeRuntimeState::default()
-            }),
+            local_bridge_runtime,
         })
     }
 }

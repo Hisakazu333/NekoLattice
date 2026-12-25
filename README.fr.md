@@ -20,6 +20,8 @@ Installez la [v0.1.1](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0
 > Téléchargez l’application uniquement depuis les [versions publiées sur GitHub](https://github.com/Hisakazu333/NekoLattice/releases). Les fichiers de la v0.1.1 ne sont pas signés. Comparez leur empreinte avec celle de `SHA256SUMS.txt` pour cette version.
 > Le site `neko-drop[.]com` usurpe le nom du projet. N’exécutez pas les fichiers qu’il propose et ne contournez pas les alertes du système. Voir [#270](https://github.com/Hisakazu333/NekoLattice/issues/270).
 
+NekoDrop v0.1.1 ne vérifie pas les mises à jour. Avant de passer à NekoLattice, consultez le [guide de migration vers la v0.2.0](docs/release-notes/v0.2.0.md#upgrading-from-nekodrop) (en anglais).
+
 ## Envoyer un fichier
 
 1. Connectez les deux ordinateurs au même réseau local. Sur celui qui recevra le fichier, activez la réception et copiez le code de connexion locale (局域网连接码) dans les réglages (设置). Transmettez-le en privé.

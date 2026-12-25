@@ -20,6 +20,8 @@ Mac と Windows PC の間で、ファイルやフォルダー、テキストを�
 > 配布元はこのリポジトリの [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) のみです。v0.1.1 は未署名のため、同じリリースの `SHA256SUMS.txt` と照合してください。
 > `neko-drop[.]com` は偽サイトです。そこで入手したファイルを実行したり、OS の警告を無視したりしないでください。詳しくは [#270](https://github.com/Hisakazu333/NekoLattice/issues/270) をご覧ください。
 
+NekoDrop v0.1.1 は更新を自動で確認しません。NekoLattice に移行する前に、[v0.2.0 へのアップグレード手順](docs/release-notes/v0.2.0.md#upgrading-from-nekodrop)（英語）をご覧ください。
+
 ## ファイルを送る
 
 1. 2 台を同じ LAN に接続します。受信側で受信を有効にし、設定（设置）から LAN 接続コード（局域网连接码）をコピーして、送信者だけに伝えます。

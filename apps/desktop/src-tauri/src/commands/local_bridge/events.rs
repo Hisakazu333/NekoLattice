@@ -1,5 +1,8 @@
 use super::super::*;
 use super::*;
+use nekolattice_protocol::{
+    LocalBridgePollEventsRequest, LocalBridgeWorkspaceChangedEvent, WorkspaceChange,
+};
 
 pub(crate) const LOCAL_BRIDGE_EVENT_QUEUE_LIMIT: usize = 256;
 
@@ -95,57 +98,83 @@ pub(crate) fn local_bridge_transfer_phase_from_status(
     }
 }
 
-#[allow(clippy::too_many_arguments)] // _at 参数化测试辅助的既有签名风格
-pub(crate) fn wait_for_local_bridge_events(
+pub(crate) fn publish_workspace_change(
     runtime: &LocalBridgeRuntimeState,
-    request: nekolattice_protocol::LocalBridgePollEventsRequest,
-    trusted_devices: &[TrustedDeviceRecord],
-    transfer_status: Option<&TransferStatusState>,
-    staging_root: &std::path::Path,
-    import_root: &std::path::Path,
-    authorizations: &[LocalBridgeAuthorizationRecord],
-    now_ms: u128,
-    timeout: Duration,
-) -> Result<LocalBridgeResponseDto, String> {
-    let mut events = runtime.events.lock().map_err(|error| error.to_string())?;
-    let baseline_last_event_id = events.last().map(local_bridge_event_id).map(str::to_string);
-    let deadline = Instant::now()
-        .checked_add(timeout)
-        .unwrap_or_else(Instant::now);
-    while events.last().map(local_bridge_event_id).map(str::to_string) == baseline_last_event_id {
-        let remaining = deadline.saturating_duration_since(Instant::now());
-        if remaining.is_zero() {
-            break;
-        }
-        match runtime.events_signal.wait_timeout(events, remaining) {
-            Ok((next_events, wait_result)) => {
-                events = next_events;
-                if wait_result.timed_out() {
-                    break;
-                }
-            }
-            Err(error) => return Err(error.to_string()),
-        }
+    change: WorkspaceChange,
+) -> Result<(), String> {
+    // Do not retain filenames if no local app has permission to see them.
+    let at = u128::from(change.changed_at_ms);
+    let records = runtime.authorizations.lock().map_err(|e| e.to_string())?;
+    if !records.iter().any(|record| {
+        record.granted_at_ms <= at
+            && local_bridge_authorization_is_active(record, at)
+            && record
+                .scopes
+                .contains(&LocalBridgePermissionScope::WorkspaceChangesRead)
+    }) {
+        return Ok(());
     }
-    let events = events.clone();
-    let action_results = runtime
-        .pending_action_results
-        .lock()
-        .map_err(|error| error.to_string())?
-        .clone();
-
-    handle_validated_local_bridge_request_with_auth_at(
-        LocalBridgeRequest::PollEvents(request),
-        trusted_devices,
-        transfer_status,
-        staging_root,
-        import_root,
-        authorizations,
-        &events,
-        &[],
-        &action_results,
-        now_ms,
+    push_local_bridge_runtime_event(
+        runtime,
+        LocalBridgeEvent::WorkspaceChanged(LocalBridgeWorkspaceChangedEvent {
+            event_id: format!("workspace:{at}:{}", next_event_seq()),
+            change,
+        }),
     )
+}
+
+// Always lock authorizations before the event queue. Wait with only the
+// queue locked so a concurrent revoke or write cannot be lost between
+// taking the snapshot and registering the waiter.
+pub(super) fn poll_local_bridge_events(
+    runtime: &LocalBridgeRuntimeState,
+    request: &LocalBridgePollEventsRequest,
+    allow_wait: bool,
+    started_ms: u128,
+) -> Result<(LocalBridgeResponseDto, u128), String> {
+    let started = Instant::now();
+    let timeout = Duration::from_millis(request.timeout_ms.unwrap_or(0).min(30_000));
+    loop {
+        let records = runtime.authorizations.lock().map_err(|e| e.to_string())?;
+        let events = runtime.events.lock().map_err(|e| e.to_string())?;
+        let now = started_ms.saturating_add(started.elapsed().as_millis());
+        let response = local_bridge_event_snapshot(request, &records, &events, now)?;
+        let remaining = timeout.saturating_sub(started.elapsed());
+        if !allow_wait
+            || remaining.is_zero()
+            || response.status != "ok"
+            || !response.events.is_empty()
+            || response.events_cursor_state == "missing"
+        {
+            return Ok((response, now));
+        }
+        // Wake at expiry even if no producer adds another event.
+        let until_expiry = records
+            .iter()
+            .filter(|r| {
+                request
+                    .client
+                    .as_ref()
+                    .is_some_and(|c| local_bridge_authorization_matches_client(r, c))
+            })
+            .filter_map(|r| r.expires_at_ms)
+            .filter(|end| *end >= now)
+            .min()
+            .map(|end| Duration::from_millis((end - now).min(30_000) as u64 + 1))
+            .unwrap_or(remaining);
+        drop(records);
+        drop(
+            runtime
+                .events_signal
+                .wait_timeout(events, remaining.min(until_expiry))
+                .map_err(|e| e.to_string())?,
+        );
+    }
+}
+
+pub(super) fn wake_event_polls(runtime: &LocalBridgeRuntimeState) {
+    let _queue = runtime.events.lock().unwrap_or_else(|e| e.into_inner());
+    runtime.events_signal.notify_all();
 }
 
 /// 同毫秒内两次同 phase 的进度事件会产生重复 event_id，导致长轮询唤醒

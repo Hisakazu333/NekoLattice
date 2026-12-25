@@ -54,6 +54,21 @@ impl RemoteAccessHost {
         }
     }
 
+    /// Attach the local observer before the first listener starts. A failure
+    /// to deliver a notification must not retry an already committed write.
+    pub(crate) fn with_bridge(
+        self,
+        bridge: Arc<crate::app_state::LocalBridgeRuntimeState>,
+    ) -> Self {
+        self.runtime
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .on_change(move |change| {
+                let _ = crate::commands::publish_workspace_change(&bridge, change);
+            });
+        self
+    }
+
     /// 局域网监听地址（所有网卡的固定端口）。
     pub fn lan(identity: &LocalDeviceIdentity) -> Self {
         let journal = crate::device_identity::app_config_dir()

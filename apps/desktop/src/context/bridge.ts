@@ -115,7 +115,10 @@ export function useBridgeDomain(deps: BridgeDeps) {
       setLocalBridgeStatus(current => current?.pending_authorization?.decision_id === decisionId
         ? { ...current, pending_authorization_client: null, pending_authorization: null } : current);
     } catch (nextError) {
-      setError(errorMessage(nextError));
+      const message = errorMessage(nextError);
+      // An invalid code belongs to this prompt. A global toast would survive a successful retry.
+      if (code !== null && message === "授权码不匹配") return "code_mismatch" as const;
+      setError(message);
     } finally {
       await Promise.allSettled([refreshLocalBridgeStatus(), refreshLocalBridgeAuthorizations()]);
       deciding.current = false;

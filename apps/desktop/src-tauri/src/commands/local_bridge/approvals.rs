@@ -62,13 +62,25 @@ pub(crate) fn confirm_local_bridge_runtime_authorization_at(
         .as_ref()
         .filter(|item| item.decision_id == decision_id && item.expires_at_ms >= now_ms)
         .ok_or_else(|| STALE.to_string())?;
-    let authorization =
+    let mut authorization =
         confirm_pending_local_bridge_authorization(pending, authorization_code, now_ms)
             .map_err(|_| "授权码不匹配".to_string())?;
     let mut records = runtime
         .authorizations
         .lock()
         .map_err(|error| error.to_string())?;
+    // Publishing holds the same locks in the same order. A timestamp alone
+    // cannot distinguish two changes in the millisecond of approval.
+    if authorization
+        .scopes
+        .contains(&LocalBridgePermissionScope::WorkspaceChangesRead)
+    {
+        let events = runtime.events.lock().map_err(|error| error.to_string())?;
+        authorization.workspace_after_id = events.iter().rev().find_map(|event| match event {
+            LocalBridgeEvent::WorkspaceChanged(change) => Some(change.event_id.clone()),
+            _ => None,
+        });
+    }
     let mut next = records.clone();
     next.push(authorization.clone());
     persist(&next)?;
@@ -158,6 +170,7 @@ pub(crate) fn revoke_local_bridge_authorization_at(
     }
     save_local_bridge_authorizations_at(authorizations_path, &next, now_ms)?;
     *records = next;
+    super::events::wake_event_polls(runtime);
     Ok(true)
 }
 
