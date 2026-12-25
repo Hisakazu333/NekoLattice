@@ -1,20 +1,29 @@
 ---
 name: "Bug report / 问题报告"
-about: "报告可复现的缺陷（非私下安全漏洞）"
+about: "Report a reproducible bug / 报告可以复现的问题"
 title: "[Bug] "
 labels: bug
 ---
 
-## 版本与环境 / Environment
+<!-- Security issue? Please use https://github.com/Hisakazu333/NekoLattice/blob/main/SECURITY.md instead. -->
+<!-- 未公开的安全问题请按 SECURITY.md 私下报告。 -->
 
-- NekoDrop 版本或 commit:
-- 发送端与接收端系统:
-- 网络模式（TCP / iroh direct / relay）:
+## What went wrong? / 遇到了什么问题？
 
-## 复现步骤 / Steps
+<!-- What did you expect to happen? What happened instead? -->
+<!-- 写下预期结果和实际结果。如果有报错，请保留原文。 -->
 
-## 预期与实际 / Expected vs actual
+## Steps to reproduce / 复现步骤
 
-## 日志与截图 / Evidence
+1.
+2.
+3.
 
-请先脱敏。不要上传私钥、token、个人文件、可疑安装包或未公开漏洞细节。安全漏洞请使用仓库 SECURITY.md 所述私下流程。
+## Environment / 环境
+
+- App version or commit / 版本或提交
+- Sender and receiver OS / 两台电脑的系统
+- LAN, direct or relay / 局域网、跨网直连或中继
+
+<!-- Remove private paths, addresses, connection codes and credentials from logs or screenshots.
+请先遮住路径、地址、连接码与凭据。不要上传个人文件或可疑安装包。 -->

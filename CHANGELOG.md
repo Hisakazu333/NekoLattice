@@ -1,30 +1,40 @@
-# 变更日志
+# 更新日志
 
-本项目的显著变更记录遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
+[所有发布版本](https://github.com/Hisakazu333/NekoLattice/releases) · [完整提交历史](https://github.com/Hisakazu333/NekoLattice/commits/)
 
 ## [Unreleased]
 
-### Added
+下面的变化来自开发分支。已发布的 [v0.1.1](docs/release-notes/v0.1.1.md) 仍使用旧名称和界面。
 
-- 收件箱「允许 / 拒绝」真正区分语义：新增 `respond_local_bridge_pending_action` 命令，允许立即执行动作，拒绝记录 declined 结果（2026-10-03）。
+### 新增
 
-### Fixed
+- 桌面端提供十种语言、浅色和深色主题以及减少动态效果的选项。
+- 「远程工作区」支持按设备和文件夹授权、浏览、编辑、上传、下载和本地访问记录。隔离终端需要单独批准和本机 Docker 环境。仅限局域网，仍在试验。
+- 工作区上传和下载可在「进行中」暂停、继续和取消。断线时自动尝试恢复，单次等待最长 10 分钟。退出应用后不会恢复这些任务。
+- 可按需统计收件目录的空间占用，检查中断文件，选择清理范围和历史保留期限。
+- 本机应用请求支持单独允许或拒绝。可查看已授权权限、到期时间及调用记录。
 
-- 传输期间 UI 冻结：58 个 Tauri 命令全部改为异步执行（blocking 线程池），不再占用主线程（2026-10-03）。
-- 网络读写无超时导致的线程挂死与取消失效：连接后默认 60 秒停滞超时，等待对方人工决定时放宽到 330 秒（2026-10-03）。
-- 断点残留 partial 文件永久阻塞同路径接收；校验和不匹配保留损坏 partial 毒化续传（2026-10-03）。
-- 有待处理请求时轮询每 1.2 秒强制切换页面劫持用户输入（2026-10-03）。
-- 接收会话并发启动竞态（泄漏监听端口）、传输列表与扫描乱序覆盖、离线设备仍作为发送目标、TitleBar 监听器每渲染重挂（2026-10-03）。
-- 本地桥接授权码改为 CSPRNG 生成，不再可由请求方推导（2026-10-03）。
-- bundle JSON 持久化改为 temp + fsync + rename 原子写（2026-10-03）。
+### 变更
 
-### Changed
+- NekoDrop 更名为 NekoLattice。现有数据目录、配对记录和连接码仍沿用旧标识。[迁移说明](docs/dev/BRAND_MIGRATION.md)
+- 收件开关移到侧栏底部。设备页集中显示投递区和共享文件夹。指纹分组显示，可复制完整原值。
+- 远程访问默认关闭。旧版开启状态不会自动迁移。配对后仍需单独批准目录权限。
+- 仓库保留 `main` 和 `develop` 两条长期分支。日常 PR 提交到 `develop`。[贡献指南](CONTRIBUTING.zh-CN.md)
 
-- 分支模型简化为 `main / develop / <type>-<topic>` 三段式；旧分支（desktop-develop、docs-develop、dev/hisakazu）已合并或归档为 `archive/adapter-workspace-20260716` 标签（2026-10-03）。
-- 文档目录按读者重组为 `docs/product`、`docs/dev`、`docs/archive` 等分组；贡献指南全面重写（2026-10-03）。
+### 修复
 
-## 早期里程碑
+- 将耗时桌面命令移出界面线程，修复传输时窗口卡住及等待对端时无法取消的问题。
+- 修复重复开启收件、列表刷新乱序、离线设备仍可投送、待确认请求反复抢走当前页面和窗口监听器重复注册的问题。
+- 修复中断文件阻挡同名接收，以及校验失败后继续使用错误数据的问题。
+- 本机应用授权码改用系统安全随机数。资料包记录通过临时文件刷盘后替换，降低写入中断造成记录损坏的风险。
 
-- 2026-07：首个 release 快照（图标、打包脚本、generic-adapter 样例迭代）。
-- 2026-08~09：桌面端全新工具化 UI 框架；传输体验与错误提示完善；macOS 应用签名；发现在线状态稳定化。
-- 2026-06：NekoLink 协议核心（X25519 + HKDF + AEAD 会话、ed25519 身份绑定、回放窗口）、bundle 体系与 local bridge 地基。
+## [0.1.1] — 2026-10-03
+
+新增跨网收件、文本发送、发送队列、暂停和续传、限速、设备别名、按设备归档、版本提示及 Intel Mac 安装包。见[发布说明](docs/release-notes/v0.1.1.md)。
+
+## 早期版本
+
+2026 年 6 月开始实现 NekoLink 会话、设备身份、资料包与本机接入。7 月发布预览构建并加入通用 Adapter 示例。8 至 9 月调整了桌面界面、设备发现和传输错误处理。早期设计见[历史记录](docs/archive/README.md)。
+
+[Unreleased]: https://github.com/Hisakazu333/NekoLattice/compare/v0.1.1...develop
+[0.1.1]: https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.1.1

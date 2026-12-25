@@ -1,22 +1,21 @@
 ---
 name: "Feature proposal / 功能提案"
-about: "讨论新的功能、协议与技术方向"
+about: "Suggest a feature / 建议一项新功能"
 title: "[Proposal] "
 labels: enhancement
 ---
 
-## 用户场景 / Use case
+## What are you trying to do? / 你想做什么？
 
-## 问题与目标 / Problem and goal
+<!-- Which devices are involved? Where do you get stuck today? -->
+<!-- 涉及哪几台设备？现在做到哪一步会卡住？ -->
 
-## 方案及替代方案 / Design and alternatives
+## What should change? / 希望怎么改？
 
-## 影响范围 / Impact
+<!-- A short example is enough. Mention a workaround if you use one. -->
+<!-- 用一个例子描述改完后的操作。如果现在有替代办法，也请写出来。 -->
 
-涉及模块、平台、权限、协议兼容性、失败与恢复。
+## How would we test it? / 怎样测试？
 
-## 验收标准 / Acceptance criteria
-
-## 是否愿意参与实现 / Willing to contribute
-
-较大功能先讨论范围，得到维护者确认后再实现。VISION 中的方向不等于已确定的开发任务。
+<!-- Include older clients or new permissions if they matter. Let us know if you want to help. -->
+<!-- 如涉及旧版本、权限或失败后的恢复，说明预期行为。也可以说说你想参与哪部分。 -->
