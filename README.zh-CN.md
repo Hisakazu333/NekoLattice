@@ -20,6 +20,8 @@
 > 只从本仓库的 [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) 下载。v0.1.1 安装包未签名，安装前请对照同一版本的 `SHA256SUMS.txt` [核对文件](docs/guides/transfer.md#校验安装包)。
 > `neko-drop[.]com` 是仿冒站点，请勿运行它提供的程序或绕过系统警告。详见 [#270](https://github.com/Hisakazu333/NekoLattice/issues/270)。
 
+NekoDrop v0.1.1 不会自动检查更新。换用 NekoLattice 前，请先看 [v0.2.0 升级说明](docs/release-notes/v0.2.0.md#从-nekodrop-升级)。
+
 ## 传第一个文件
 
 1. 两台电脑连上同一个局域网。在接收方打开收件，从「设置」复制**局域网连接码**，私下发给对方。
