@@ -1,94 +1,20 @@
-# Large File Scan Status Design
+# What to show before the first byte leaves the computer
 
-Date: 2026-06-11
+11 June 2026 · Design note · [Original design](https://github.com/Hisakazu333/NekoLattice/blob/664597e625d4a02571f3da28bce8c0bad22d0d81/docs/archive/superpowers/specs/2026-06-11-large-file-scan-status-design.md)
 
-## Goal
+A sender selects a folder and waits. The app is walking the tree and hashing each file, but the recipient has no offer to accept yet. A transfer bar at 0% makes that wait look like a stalled connection.
 
-Make large file and folder preparation visible before transfer starts. Today `create_transfer_plan` performs metadata traversal and SHA-256 hashing synchronously. For large folders or large media files, the desktop UI can look stuck even though the backend is working. This iteration turns that invisible preparation into a clear "preparing transfer" state with real counts and byte totals.
+The design called this step *preparation*. The window could show the path being read, how many files and folders had been found, and how many bytes those files contained. There was no denominator for a percentage until traversal finished.
 
-## Non-Goals
+| Phase | What the sender knows |
+| --- | --- |
+| `started` | A new selection replaced the previous plan. |
+| `scanning` | The walker found another entry. Totals can still grow. |
+| `hashing` | The current file has been identified and its contents are being read. |
+| `completed` | The plan is ready. No transfer speed can be inferred yet. |
 
-- Do not change the TCP file transfer protocol.
-- Do not add encrypted sessions, iroh, Relay, P2P, or background queues.
-- Do not replace final transfer progress, speed, ETA, or history.
-- Do not skip SHA-256 hashing; integrity remains required.
-- Do not move file scanning or hashing into React.
+The manifest builder would report changes to the transfer service. The desktop host could then forward them as `transfer_scan_progress`. The display would clear on success, failure or a new selection. Filesystem errors would still be returned by the command.
 
-## Recommended Approach
+This kept path traversal and SHA-256 in Rust. It also left the TCP frames, transfer progress, speed, ETA and history unchanged. A slow disk could now be distinguished from a slow network.
 
-Add progress callbacks to the existing storage manifest builder, surface those callbacks through the service layer, and emit a Tauri event while the scan runs. The front end listens for the event and renders a preparation status near the composer.
-
-This keeps ownership clean:
-
-- `nekodrop-storage` owns filesystem traversal, metadata, and hashing.
-- `nekodrop-service` owns transfer-plan construction API shape.
-- `apps/desktop/src-tauri` owns Tauri command/event bridging.
-- `apps/desktop/src` only renders the current scan status.
-
-## Data Model
-
-Introduce a scan progress model with these fields:
-
-- `phase`: `started`, `scanning`, `hashing`, `completed`
-- `current_path`: current filesystem path or manifest path
-- `files_found`: number of files discovered so far
-- `directories_found`: number of directories discovered so far
-- `bytes_found`: cumulative file bytes discovered so far
-
-Errors continue to flow through the existing command error path. The UI clears scan status when a scan succeeds, fails, or a new scan starts.
-
-## Backend Flow
-
-`create_source_plan_from_paths_with_progress(paths, on_progress)` performs the same work as the current function but reports progress:
-
-1. Validate that at least one path is selected.
-2. Emit `started`.
-3. During traversal, emit `scanning` as files and directories are discovered.
-4. Before hashing each file, emit `hashing` with the current manifest path and cumulative totals.
-5. Build the same `TransferSourcePlan` as today.
-6. Emit `completed`.
-
-The existing `create_source_plan_from_paths` remains as a convenience wrapper using a no-op callback so sidecar and tests do not need to change.
-
-## Desktop Command Flow
-
-Keep existing command names to avoid a large front-end rewrite:
-
-- `create_transfer_plan(paths)` emits `transfer_scan_progress` events while it runs.
-- `create_transfer_plan_from_text(paths_text)` does the same.
-
-The event payload mirrors the backend progress model using snake_case fields, matching existing DTO conventions.
-
-## Frontend Flow
-
-React adds a `scanStatus` state and subscribes to `transfer_scan_progress` on mount. During `scanPaths`:
-
-- set busy state to `scan`
-- clear previous plan and report
-- show "正在准备传输"
-- render discovered file count and accumulated size as progress details
-- show current path while scanning or hashing
-
-The UI must not show a fake percentage because the full total is unknown until the scan finishes. Counts and byte totals are honest and enough to prove the app is working.
-
-## Error Handling
-
-- Filesystem and hash errors remain command errors shown by the existing error banner.
-- The front end clears scan status in `finally` only after success or error has been rendered.
-- If a stale event arrives after scan completion, it can update the transient status but should not affect the selected `TransferPlanDto`.
-
-## Tests
-
-Use TDD:
-
-1. Add storage tests that verify progress events are emitted for directory traversal and file hashing.
-2. Add desktop command tests for DTO conversion if a helper is introduced.
-3. Run `cargo test -p nekodrop-storage` during the first loop.
-4. Run `cargo test --workspace`, `npm run build`, `npm audit --omit=dev`, and `git diff --check` before commit.
-
-## Success Criteria
-
-- Selecting a large file/folder gives immediate visible preparation feedback.
-- Scan progress includes real file count, directory count, cumulative bytes, and current path.
-- Existing transfer plans, SHA-256 values, file counts, and total bytes remain unchanged.
-- The final transfer behavior and protocol remain compatible with the current release.
+[Implementation and test fixture](../plans/2026-06-11-large-file-scan-status.md) · [Transfer test matrix](../../../testing/LARGE_FILE_TRANSFER_MATRIX.md)
