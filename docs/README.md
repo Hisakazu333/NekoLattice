@@ -4,7 +4,7 @@
 
 ## 使用桌面端
 
-第一次使用？从[在两台电脑之间传文件](guides/transfer.md)开始，按步骤校验安装包、配对和发送文件。也有[英文版](guides/transfer.en.md)。
+[在两台电脑之间传文件](guides/transfer.md)（[English](guides/transfer.en.md)）介绍了如何校验安装包、配对和发送文件。找不到另一台电脑时，可以先试试连接码。
 
 - [从 NekoDrop 升级](dev/BRAND_MIGRATION.md)时，可以保留原来的配对和记录。
 - 想让另一台电脑直接浏览或编辑文件，可以[共享一个文件夹](dev/REMOTE_WORKSPACE.md)。两端都需要支持远程工作区的开发版。
@@ -30,4 +30,4 @@
 [功能状态](product/STATUS.md) 按当前分支记录可用功能和限制。已发布版本以 [Releases](https://github.com/Hisakazu333/NekoLattice/releases) 为准。
 
 - [项目范围](product/PRODUCT.md) · [路线图](product/ROADMAP.md) · [设计讨论](product/VISION.md)
-- [2026 年 10 月审计记录](dev/audit-2026-10-03.md) · [历史设计和实现笔记](archive/README.md)
+- [2026 年 6 月安装包测试](testing/results/2026-06-12-830e4d8-codex.md) · [2026 年 10 月审计记录](dev/audit-2026-10-03.md)

@@ -59,7 +59,7 @@ npm run security:audit
 ## 提交 PR
 
 1. 一个主题用一个分支。用 `git status` 和 `git diff --check` 确认改动，只暂存这次需要的文件。
-2. 提交标题采用 [Conventional Commits](https://www.conventionalcommits.org/zh-hans/)，中英文都可以，例如 `fix(network): 断线重连后恢复下载`。
+2. 提交标题采用 [Conventional Commits](https://www.conventionalcommits.org/zh-hans/v1.0.0/)，中英文都可以，例如 `fix(network): 断线重连后恢复下载`。
 3. 推送到自己的 Fork。打开 PR 后核对目标为 **Hisakazu333/NekoLattice 的 `develop`**。尚在开发的改动可以先开 Draft。
 4. 关联 Issue，写明怎么复现、怎么验证、哪些平台没试过。功能变更更新[功能状态](docs/product/STATUS.md)，涉及下载、安全或平台支持时同步[各语言 README](docs/dev/README_TRANSLATIONS.md)。
 

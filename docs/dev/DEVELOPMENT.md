@@ -64,7 +64,10 @@ cargo run --locked -p nekolattice-sidecar -- receive-iroh lattice-test-inbox
 
 前端和脚本测试使用带引号的文件模式。Node 25 不能把测试目录直接当参数。
 
-[object Object]
+```sh
+npm run build
+node --test "apps/desktop/test/*.test.*" "scripts/*.test.mjs"
+```
 
 Rust 检查覆盖整个工作区。
 

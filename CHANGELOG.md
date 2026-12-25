@@ -34,7 +34,7 @@
 
 ## 早期版本
 
-2026 年 6 月开始实现 NekoLink 会话、设备身份、资料包与本机接入。7 月发布预览构建并加入通用 Adapter 示例。8 至 9 月调整了桌面界面、设备发现和传输错误处理。早期设计见[历史记录](docs/archive/README.md)。
+2026 年 6 月开始实现 NekoLink 会话、设备身份、资料包与本机接入。7 月发布预览构建并加入通用 Adapter 示例。8 至 9 月调整了桌面界面、设备发现和传输错误处理。
 
 [Unreleased]: https://github.com/Hisakazu333/NekoLattice/compare/v0.1.1...develop
 [0.1.1]: https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.1.1
