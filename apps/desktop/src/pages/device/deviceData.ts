@@ -7,18 +7,10 @@ import { isActiveTransfer } from "../../shell/model";
 /** 刚完成的传输在卡片上多留一会儿（原型的「刚刚送达」「已收到」） */
 export const DONE_WINDOW_MS = 2 * 60 * 1000;
 
-export function isOk(status: string): boolean {
-  return status === "succeeded" || status === "done" || status === "completed";
-}
+import { isOk } from "../../context/receivedText";
+export { isOk, isTextSnippet } from "../../context/receivedText";
 
-/** 状态标签的文字：标签本身和 ⌘K 按状态搜记录用同一份 */
-export function transferStateText(transfer: TransferDto): string {
-  if (isOk(transfer.status)) return "已校验";
-  if (transfer.status === "failed") return "失败";
-  if (transfer.status === "cancelled") return "已取消";
-  if (transfer.status === "declined") return "对方拒绝";
-  return "进行中";
-}
+export { transferStateText } from "../tasks/historySearch";
 
 /** 和这台设备的往来，新的在前 */
 export function peerTransfers(transfers: TransferDto[], id: string): TransferDto[] {
@@ -27,16 +19,14 @@ export function peerTransfers(transfers: TransferDto[], id: string): TransferDto
     .sort((a, b) => b.created_at_ms - a.created_at_ms);
 }
 
-/** 正在发的那一项发给谁：队列里正在执行的条目说了算；直接发送时看当前选中的设备（和侧栏进度环同一口径） */
-export function sendingTarget(ctx: Pick<AppContextType, "sendQueue" | "selectedDeviceId">): string | null {
-  const running = ctx.sendQueue.find((entry) => entry.inFlight);
-  if (running) return running.kind === "device" ? running.target : null;
-  return ctx.selectedDeviceId;
+/** 发送目标在宿主命令开始时确定，和用户随后点选的设备分开。 */
+export function sendingTarget(ctx: Pick<AppContextType, "sendTargetId">): string | null {
+  return ctx.sendTargetId ?? null;
 }
 
 /** 发给这台设备的那一项：正在进行，或者刚刚送达 */
 export function sendTo(
-  ctx: Pick<AppContextType, "sendQueue" | "selectedDeviceId" | "sendTransferStatus">,
+  ctx: Pick<AppContextType, "sendTargetId" | "sendTransferStatus">,
   id: string,
   now = Date.now()
 ): TransferStatusDto | null {
@@ -46,29 +36,13 @@ export function sendTo(
   return isActiveTransfer(status) ? status : null;
 }
 
-/** 正在收的那一项是不是这台设备发来的：在这一页上见过它的来件，或者记录里有它的未完成接收 */
+/** 只把当前已确认的来件关联到设备。历史中同名的失败记录不能用来推断来源。 */
 export function receivingFrom(
-  ctx: Pick<AppContextType, "receiveTransferStatus" | "transfers">,
-  id: string,
-  offeredRoots: ReadonlySet<string>
+  ctx: Pick<AppContextType, "receiveTransferStatus" | "acceptedOffer">, id: string
 ): TransferStatusDto | null {
   const status = ctx.receiveTransferStatus;
-  if (!isActiveTransfer(status)) return null;
-  const root = status.root_name ?? "";
-  if (offeredRoots.has(root)) return status;
-  const inRecord = ctx.transfers.some((item) => item.direction === "receive"
-    && item.peer_device_id === id
-    && item.root_name === root
-    && !isOk(item.status) && item.status !== "failed" && item.status !== "cancelled");
-  return inRecord ? status : null;
-}
-
-/** 收到的文字片段：单个 .txt 接收成功 */
-export function isTextSnippet(item: TransferDto): boolean {
-  return item.direction === "receive"
-    && isOk(item.status)
-    && item.file_count === 1
-    && (item.root_name ?? "").toLowerCase().endsWith(".txt");
+  if (!isActiveTransfer(status) || ctx.acceptedOffer?.sender_device_id !== id) return null;
+  return status.root_name === ctx.acceptedOffer.root_name ? status : null;
 }
 
 /** 路径只留最后两级，例如 下载/NekoLattice */

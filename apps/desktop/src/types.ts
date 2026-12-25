@@ -166,6 +166,14 @@ export interface LocalBridgePendingActionResultListDto {
   results: LocalBridgePendingActionResultDto[];
 }
 
+export interface AuthorizationPrompt {
+  decision_id: number;
+  client_id: string;
+  display_name: string;
+  scopes: LocalBridgePermissionScope[];
+  expires_at_ms: number;
+}
+
 export interface LocalBridgeRuntimeStatusDto {
   active: boolean;
   bind_host: string;
@@ -173,6 +181,7 @@ export interface LocalBridgeRuntimeStatusDto {
   request_path: string;
   max_request_bytes: number;
   pending_authorization_client: string | null;
+  pending_authorization?: AuthorizationPrompt | null;
   authorization_count: number;
   pending_action_count: number;
   last_error: string | null;
@@ -342,6 +351,8 @@ export interface ManualBundleCreateDto {
 }
 
 export interface ReceiveReportDto {
+  history_id: string;
+  verified: boolean;
   transfer_id: string;
   root_name: string;
   security_mode: TransferSecurityMode;
@@ -372,6 +383,7 @@ export interface ReceiveResumeSummaryDto {
 }
 
 export interface PendingReceiveOfferDto {
+  decision_id: number;
   transfer_id: string;
   root_name: string;
   file_count: number;
@@ -385,6 +397,7 @@ export interface PendingReceiveOfferDto {
 }
 
 export interface PendingPairingRequestDto {
+  decision_id: number;
   request_id: string;
   device_id: string;
   device_name: string;

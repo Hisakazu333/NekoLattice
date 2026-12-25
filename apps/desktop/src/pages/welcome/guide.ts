@@ -1,4 +1,13 @@
-/* 引导走到哪一步、中间那条线画成什么样，都从真实状态推出来。这里没有界面，也不引别的模块，方便单独测试。 */
+import type { TransferDto, TrustedDeviceDto } from "../../types";
+import { isOk } from "../../context/receivedText.ts";
+
+/** Only deliveries to the currently paired peer, after that pairing, count. */
+export function deliveredSincePairing(transfers: TransferDto[], peer?: TrustedDeviceDto | null) {
+  return !!peer && transfers.some(item => item.direction === "send" && item.peer_device_id === peer.device_id
+    && item.updated_at_ms >= peer.paired_at_ms && isOk(item.status));
+}
+
+/* 引导走到哪一步、中间那条线画成什么样，都从真实状态推出来。这里没有界面，方便单独测试。 */
 
 export const GUIDE_STEPS = ["receive", "find", "pair", "send"] as const;
 export type GuideStep = (typeof GUIDE_STEPS)[number] | "done";

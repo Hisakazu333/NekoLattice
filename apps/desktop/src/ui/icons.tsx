@@ -43,10 +43,11 @@ export function Spinner() {
 
 export function extOf(name: string): string {
   const m = /\.([a-z0-9]+)$/i.exec(name);
-  return m ? m[1].toUpperCase().slice(0, 4) : "TXT";
+  return m ? m[1].toUpperCase().slice(0, 4) : "";
 }
 
-export function Thumb({ name, size }: { name: string; size?: "sm" | "xs" }) {
+export function Thumb({ name, size, group }: { name: string; size?: "sm" | "xs"; group?: boolean }) {
+  if (group) return <FolderIc />;
   return <span className={size ? `thumb ${size}` : "thumb"} data-ext={extOf(name)} aria-hidden="true" />;
 }
 

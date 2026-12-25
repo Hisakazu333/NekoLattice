@@ -12,7 +12,11 @@ export function shouldRefreshDirectoryForMode(
     mode === "overview" ||
     mode === "send" ||
     mode === "devices" ||
-    mode === "transfers"
+    mode === "transfers" ||
+    // The sidebar and activity page still show peers, incoming files and bundles
+    // when settings, app permissions or a remote workspace is in front.
+    mode === "settings" ||
+    mode === "remote"
   );
 }
 

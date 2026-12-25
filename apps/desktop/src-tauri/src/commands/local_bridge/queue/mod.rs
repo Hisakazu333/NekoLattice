@@ -47,13 +47,13 @@ pub fn remove_local_bridge_pending_action(
 #[tauri::command(async)]
 pub fn respond_local_bridge_pending_action(
     state: State<'_, AppState>,
-    request_id: String,
+    reviewed: LocalBridgePendingActionDto,
     accept: bool,
 ) -> Result<LocalBridgePendingActionRespondDto, String> {
     let runtime = &state.local_bridge_runtime;
 
     if !accept {
-        let action = take_local_bridge_pending_action_by_request_id(runtime, &request_id)?;
+        let action = take_reviewed_action(runtime, &reviewed)?;
         let declined = action.is_some();
         if let Some(action) = action {
             // The protocol has no dedicated "declined" lifecycle status; the
@@ -92,7 +92,7 @@ pub fn respond_local_bridge_pending_action(
         });
     }
 
-    let action = take_local_bridge_pending_action_by_request_id(runtime, &request_id)?;
+    let action = take_reviewed_action(runtime, &reviewed)?;
     let Some(action) = action else {
         return Ok(LocalBridgePendingActionRespondDto {
             handled: false,

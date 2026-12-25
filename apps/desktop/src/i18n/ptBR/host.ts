@@ -1,5 +1,9 @@
 /* Português (Brasil) · 宿主（Rust）报的错和说明；带 {占位} 的会反过来匹配拼好的句子 */
 export const host: Record<string, string> = {
+  "授权请求已变更或过期，请重新核对": "A solicitação mudou ou expirou. Confira novamente.",
+  "授权码不匹配": "O código de autorização não confere",
+  "版本标签无效": "Tag de versão inválida",
+  "配对请求已变更或过期，请重新核对": "A solicitação de pareamento mudou ou expirou. Confira novamente.",
   "无法读取应用配置文件 {path}: {detail}": "Não foi possível ler o arquivo de ajustes {path}: {detail}",
   "应用配置文件格式无效 {path}: {detail}": "O arquivo de ajustes está danificado {path}: {detail}",
   "不支持的应用配置版本: {version}": "Versão de ajustes não compatível: {version}",

@@ -32,7 +32,10 @@ export function OpenToYouCard({ device, share }: { device: DeviceView; share: Sh
             ? t("{name} 离线，上线后才知道它开放了什么", { name: device.name })
             : share.phase === "loading"
               ? t("正在问 {name}…", { name: device.name })
-              : t("{name} 没有共享文件夹给你。它在自己的设置里选一个文件夹后，这里就能打开。", { name: device.name })}
+              : share.gap === "folder"
+                ? t("{name} 没有共享文件夹给你。它在自己的设置里选一个文件夹后，这里就能打开。", { name: device.name })
+                : share.gap === "off" ? t("还没打开共享")
+                  : share.gap === "unreachable" ? t("还没打开共享，或者被防火墙挡住了") : t(share.reason)}
         </div>
       )}
     </div>

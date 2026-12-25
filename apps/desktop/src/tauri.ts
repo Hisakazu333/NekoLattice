@@ -71,6 +71,7 @@ type CommandName =
   | "prune_local_bridge_authorizations"
   | "handle_local_bridge_request"
   | "confirm_local_bridge_authorization"
+  | "decline_local_bridge_authorization"
   | "remote_access_get_workspace"
   | "remote_access_list_directory"
   | "remote_access_read_file"

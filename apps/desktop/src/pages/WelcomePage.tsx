@@ -26,11 +26,12 @@ export function WelcomePage() {
   const { t } = ctx;
   const pairing = usePairing();
 
-  const facts = guideFacts(ctx);
-  const step = guideStep(facts);
-  const done = stepsDone(step);
   const trusted = buildDevices(ctx.trustedDevices, ctx.nearbyDevices);
-  const friend = trusted.find((device) => device.id === pairing.picked) ?? trusted.find((device) => device.online) ?? trusted[0] ?? null;
+  const friend = pairing.incoming || pairing.asking ? null
+    : trusted.find((device) => device.id === pairing.picked) ?? trusted.find((device) => device.online) ?? trusted[0] ?? null;
+  const facts = guideFacts(ctx, friend?.trusted ?? undefined);
+  const step = pairing.asking || pairing.incoming ? "pair" : guideStep(facts);
+  const done = stepsDone(step);
 
   const transfer = friend ? sendTo(ctx, friend.id) : null;
   const sending = isActiveTransfer(transfer) ? transfer : null;

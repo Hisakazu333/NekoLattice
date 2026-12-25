@@ -5,6 +5,7 @@
    - 对方离线时编辑器只读、不能保存和改动文件，修改留着，重新上线后列一遍目录就能接着保存；
    - 对方那边把正在改的文件删了或改了名，刷新目录时也保留这份修改（保存会按原路径重新建）。 */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { checkRemoteCopy } from "./saveCheck";
 import { invokeCommand } from "../../tauri";
 import type { ToastOptions } from "../../shell/nav";
 import type {
@@ -43,6 +44,9 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
   const [edit, setEdit] = useState<WsNameEdit | null>(null);
   const [confirm, setConfirm] = useState<WsConfirm | null>(null);
 
+  const writing = useRef(false);
+  const mutating = useRef(false);
+  const lastDirectory = useRef<RemoteDirectory | null>(null);
   const dirReq = useRef(0);
   const fileReq = useRef(0);
   /** 当前目录；还没列出过任何目录时是 null */
@@ -106,6 +110,9 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
       const result = await invokeCommand<RemoteDirectory>("remote_access_list_directory", { deviceId, path });
       if (id !== dirReq.current) return;
       const changed = result.path !== pathRef.current;
+      // Editing may have started after the user requested a different folder.
+      if (changed && (hasUnsaved() || writing.current)) return;
+      lastDirectory.current = result;
       pathRef.current = result.path;
       lastListAt.current = Date.now();
       setDir(result);
@@ -116,7 +123,7 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
       // 原型：没选中时默认选第一个文件；同一目录刷新时保留选中和正在编辑的内容。
       // 选中的文件在对方那边没了，但这里还有没保存的修改：也保留，不能悄悄丢掉
       const listed = selRef.current !== null && result.entries.some((entry) => entry.path === selRef.current);
-      const keep = !changed && selRef.current !== null && (listed || hasUnsaved());
+      const keep = !changed && selRef.current !== null && (listed || hasUnsaved() || writing.current);
       if (!keep) {
         resetFile();
         const first = sortEntries(result.entries).find(isPlainFile);
@@ -134,6 +141,7 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
   useEffect(() => {
     let active = true;
     pathRef.current = null;
+    lastDirectory.current = null;
     setFatal(null);
     setDir(null);
     setListing(true);
@@ -175,13 +183,17 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
 
   /** 有没保存的修改就先在预览栏问一下；返回 true 表示拦下来了，用户选「放弃修改」后才会 proceed */
   const guard = useCallback((proceed: () => void) => {
+    if (writing.current || mutating.current) {
+      toast(tRef.current(writing.current ? "正在保存…" : "进行中"), { icon: "info" });
+      return true;
+    }
     if (hasUnsaved()) {
       setConfirm({ kind: "discard", proceed });
       return true;
     }
     proceed();
     return false;
-  }, [hasUnsaved]);
+  }, [hasUnsaved, toast]);
 
   // 离线时不去问对方（顶上已经说明离线），点了也不会把正在看的文件换掉
   const navigate = useCallback((path: string) => {
@@ -191,17 +203,40 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
 
   const select = useCallback((entry: RemoteEntry) => {
     if (!onlineRef.current || (entry.path === selRef.current && fileRef.current)) return;
-    guard(() => { void selectFile(entry); });
+    guard(() => {
+      dirReq.current++;
+      setListing(false);
+      void selectFile(entry);
+    });
   }, [guard, selectFile]);
 
-  const save = useCallback(async () => {
+  const save = useCallback(async (reviewed?: RemoteTextFile) => {
     const current = fileRef.current;
     const content = draftRef.current;
     if (!current || content === current.content || !onlineRef.current) return;
+    if (writing.current || mutating.current) return;
+    if (new TextEncoder().encode(content).byteLength > MAX_TEXT_BYTES) {
+      setSaveError("单个文本文件编辑上限为 256 KiB");
+      return;
+    }
     const id = fileReq.current;
+    writing.current = true;
     setSaving(true);
     setSaveError(null);
     try {
+      const directory = lastDirectory.current;
+      const wasMissing = !!directory && !directory.truncated && !directory.entries.some(entry => entry.path === current.path);
+      const conflict = await checkRemoteCopy(
+        current, wasMissing,
+        () => invokeCommand<RemoteDirectory>("remote_access_list_directory", { deviceId, path: pathRef.current }),
+        () => invokeCommand<RemoteTextFile>("remote_access_read_file", { deviceId, path: current.path }),
+        reviewed
+      );
+      if (id !== fileReq.current || !onlineRef.current) return;
+      if (conflict) {
+        setConfirm({ kind: "conflict", remote: conflict });
+        return;
+      }
       await invokeCommand<void>("remote_access_write_file", { deviceId, path: current.path, content });
       if (id !== fileReq.current) return;
       const latest = fileRef.current ?? current;
@@ -212,6 +247,7 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
       // 不刷新编辑器：修改原样留着，失败原因留在保存按钮上方，可以再保存一次
       if (id === fileReq.current) setSaveError(errText(cause));
     } finally {
+      writing.current = false;
       if (id === fileReq.current) setSaving(false);
     }
   }, [deviceId, deviceName, openDir, putFile, toast]);
@@ -219,6 +255,8 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
   /** 改动对方文件的操作：成功后提示并刷新当前目录，失败就提示原因 */
   const mutate = useCallback(async (work: () => Promise<void>, done: string, opts?: ToastOptions) => {
     if (!onlineRef.current) return;
+    if (writing.current || mutating.current) return;
+    mutating.current = true;
     setBusy(true);
     try {
       await work();
@@ -227,12 +265,13 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
     } catch (cause) {
       toast(tRef.current(errText(cause)), FAIL);
     } finally {
+      mutating.current = false;
       setBusy(false);
     }
   }, [openDir, toast]);
 
   const submitName = useCallback(async (raw: string) => {
-    if (!edit || busy) return;
+    if (!edit || busy || writing.current || mutating.current) return;
     const name = raw.trim();
     if (edit.mode === "rename" && name === edit.entry.name) { setEdit(null); return; }
     if (!validName(name)) { toast(tRef.current("名称不能为空，也不能包含路径分隔符"), FAIL); return; }
@@ -267,16 +306,29 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
   const acceptConfirm = useCallback(() => {
     if (!confirm) return;
     if (confirm.kind === "delete") { void remove(confirm.entry); return; }
+    if (confirm.kind === "conflict") {
+      setConfirm(null);
+      void save(confirm.remote);
+      return;
+    }
     setConfirm(null);
     putDraft(fileRef.current?.content ?? "");
     confirm.proceed();
-  }, [confirm, putDraft, remove]);
+  }, [confirm, putDraft, remove, save]);
+
+  const useRemoteCopy = useCallback(() => {
+    if (confirm?.kind !== "conflict" || confirm.remote.path !== fileRef.current?.path) return;
+    putFile(confirm.remote);
+    putDraft(confirm.remote.content);
+    setSaveError(null);
+    setConfirm(null);
+  }, [confirm, putDraft, putFile]);
 
   const entries = dir ? sortEntries(dir.entries) : [];
   const listed = entries.find((entry) => entry.path === selPath) ?? null;
   /** 正在改的文件在对方那边已经没有了（被删或改名），只剩这里没保存的修改 */
-  const missing = !listed && file !== null && selPath === file.path;
-  const selected: RemoteEntry | null = listed ?? (missing && file
+  const missing = !dir?.truncated && !listed && file !== null && selPath === file.path;
+  const selected: RemoteEntry | null = listed ?? (file && selPath === file.path
     ? { name: file.path.split("/").pop() || file.path, path: file.path, is_directory: false, is_symlink: false, size: file.size, modified_at_ms: null }
     : null);
   return {
@@ -298,7 +350,7 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
     fileError,
     saving,
     saveError,
-    busy,
+    busy: busy || saving,
     edit,
     beginCreate: () => setEdit({ mode: "create" }),
     beginRename: (entry: RemoteEntry) => setEdit({ mode: "rename", entry }),
@@ -308,6 +360,7 @@ export function useWorkspace({ deviceId, deviceName, online, t, toast }: Options
     askDelete: (entry: RemoteEntry) => setConfirm({ kind: "delete", entry }),
     cancelConfirm: () => setConfirm(null),
     acceptConfirm,
+    useRemoteCopy,
     navigate,
     select,
     save,

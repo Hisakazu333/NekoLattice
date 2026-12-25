@@ -49,6 +49,24 @@ fn local_bridge_pending_actions_are_listed_as_safe_summaries() {
         Some("bundle_1234567890")
     );
     assert_eq!(actions[1].expected_bundle_type.as_deref(), Some("skill"));
+
+    let mut reviewed = actions[0].clone();
+    reviewed.client_id = "a-different-client".into();
+    assert!(take_reviewed_action(&runtime, &reviewed).unwrap().is_none());
+    reviewed = actions[0].clone();
+    reviewed.target_device_id = Some("device-b".into());
+    assert!(take_reviewed_action(&runtime, &reviewed).unwrap().is_none());
+    assert_eq!(
+        list_local_bridge_pending_actions_at(&runtime).unwrap(),
+        actions
+    );
+    let reviewed = serde_json::from_value(serde_json::to_value(&actions[0]).unwrap()).unwrap();
+    assert!(take_reviewed_action(&runtime, &reviewed).unwrap().is_some());
+    assert!(take_reviewed_action(&runtime, &reviewed).unwrap().is_none());
+    assert_eq!(
+        list_local_bridge_pending_actions_at(&runtime).unwrap(),
+        &actions[1..]
+    );
 }
 
 #[test]

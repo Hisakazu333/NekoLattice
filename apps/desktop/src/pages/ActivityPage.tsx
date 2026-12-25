@@ -1,22 +1,21 @@
 /* 进行中：原来的「等你决定」和「正在运行」合成一页。
    上面是真实在等你的事（来件、配对请求、应用申请授权、应用想执行的动作、待导入的资料包），
    下面是正在发、正在收、排队等发的传输。都没有时按现在的来件规则说清楚接下来会发生什么，并给出能做的事。 */
-import { useRef } from "react";
 import { isPendingInboxBundle } from "../bundleState";
 import { useAppContext } from "../context/AppContext";
 import type { Translate } from "../i18n";
 import { artFor, isActiveTransfer, osLabel, useDeviceViews, type DeviceView } from "../shell/model";
 import { useNav } from "../shell/nav";
-import type { PendingReceiveOfferDto } from "../types";
+import type { PendingReceiveOfferDto, ReceiveReportDto } from "../types";
 import { Empty } from "../ui/lattice";
-import { DONE_WINDOW_MS, receivingFrom } from "./device/deviceData";
+import { DONE_WINDOW_MS } from "./device/deviceData";
 import { IncomingCard } from "./device/IncomingCard";
 import { IncomingPairCard } from "./pair/IncomingPairCard";
 import { BridgeActionCard, BridgeAuthCard, BundleCard } from "./tasks/DecideCards";
 import { QueueRunCard, ReceiveRunCard, SendRunCard } from "./tasks/RunCards";
 
 /** 发来东西的设备：可信设备用它的页面数据，没配对的就用来件里自报的名字和指纹 */
-function senderView(devices: DeviceView[], offer: PendingReceiveOfferDto, t: Translate): DeviceView {
+function senderView(devices: DeviceView[], offer: PendingReceiveOfferDto | ReceiveReportDto, t: Translate): DeviceView {
   const known = devices.find((item) => item.id === offer.sender_device_id);
   if (known) return known;
   return {
@@ -40,33 +39,31 @@ export function ActivityPage() {
   const { t } = ctx;
   const devices = useDeviceViews(ctx);
   const offer = ctx.pendingReceiveOffer;
-  const offerDevice = useRef<DeviceView | null>(null);
-  const offered = useRef(new Set<string>());
-  if (offer) {
-    offerDevice.current = senderView(devices, offer, t);
-    offered.current.add(offer.root_name);
-  }
-  // 接收后卡片留在这里显示进度和结果，直到它离开「正在接收 / 刚收完」
-  const sender = offerDevice.current;
-  const receivingOffer = sender ? receivingFrom(ctx, sender.id, offered.current) : null;
+  const sender = offer ? senderView(devices, offer, t) : null;
+  const report = ctx.receiveReport;
+  const completed = report && ctx.transfers.find(item => item.id === report.history_id);
+  const recentSender = completed && Date.now() - completed.updated_at_ms < DONE_WINDOW_MS
+    ? senderView(devices, report, t) : null;
   const bundles = ctx.stagedBundles.filter(isPendingInboxBundle);
-  const askingClient = ctx.localBridgeStatus?.pending_authorization_client ?? null;
+  const askingClient = ctx.localBridgeStatus?.pending_authorization ?? null;
 
   const decisions = [
-    sender && (offer || receivingOffer) ? <IncomingCard key="offer" device={sender} receiving={receivingOffer} /> : null,
-    ctx.pendingPairingRequest ? <IncomingPairCard key="pair" request={ctx.pendingPairingRequest} /> : null,
-    askingClient ? <BridgeAuthCard key="auth" client={askingClient} /> : null,
-    ...ctx.localBridgePendingActions.map((action) => <BridgeActionCard key={`act-${action.request_id}`} action={action} />),
+    sender && offer ? <IncomingCard key={`offer:${offer.decision_id}`} device={sender} receiving={null} /> : null,
+    ctx.pendingPairingRequest ? <IncomingPairCard key={`pair:${ctx.pendingPairingRequest.decision_id}`} request={ctx.pendingPairingRequest} /> : null,
+    askingClient ? <BridgeAuthCard key={`auth:${askingClient.decision_id}`} request={askingClient} showAccess /> : null,
+    ...ctx.localBridgePendingActions.map((action) => <BridgeActionCard key={JSON.stringify([action.client_id, action.client_app_kind, action.request_id, action.requested_at_ms])} action={action} />),
     ...bundles.map((bundle) => <BundleCard key={`b-${bundle.bundle_id}`} bundle={bundle} />)
   ].filter(Boolean);
 
   const send = ctx.sendTransferStatus;
   const justSent = send?.phase === "completed" && Date.now() - send.updated_at_ms < DONE_WINDOW_MS;
   const showSend = justSent || isActiveTransfer(send);
-  // 来件卡片已经在显示这次接收的进度，就不再重复一张
-  const showReceive = isActiveTransfer(ctx.receiveTransferStatus) && !receivingOffer;
+  const showReceive = !offer && isActiveTransfer(ctx.receiveTransferStatus)
+    && ctx.receiveTransferStatus.phase !== "awaiting_approval";
+  const showReceived = !offer && !showReceive && recentSender && ctx.receiveTransferStatus?.phase === "completed"
+    && ctx.receiveTransferStatus.root_name === report?.root_name;
   const queued = ctx.sendQueue.filter((entry) => !entry.inFlight);
-  const moving = showSend || showReceive || queued.length > 0;
+  const moving = showSend || showReceive || showReceived || queued.length > 0;
 
   if (decisions.length === 0 && !moving) {
     const sub = ctx.receiveSession === null ? t("收件关着，别的设备现在发不过来。")
@@ -97,10 +94,11 @@ export function ActivityPage() {
       )}
       {moving && (
         <section>
-          <h2 className="section-title">{t("正在传")}</h2>
+          <h2 className="section-title">{t(showReceive || isActiveTransfer(send) ? "正在传" : queued.length ? "排队等发" : "完成")}</h2>
           <div className="run-stack">
             {showSend && <SendRunCard />}
             {showReceive && <ReceiveRunCard />}
+            {showReceived && recentSender && <IncomingCard device={recentSender} receiving={null} />}
             {queued.length > 0 && <QueueRunCard />}
           </div>
         </section>

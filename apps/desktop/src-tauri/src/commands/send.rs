@@ -28,8 +28,7 @@ pub fn create_transfer_plan_from_text(
 /// regular send pipeline so receivers get a normal file transfer.
 #[tauri::command(async)]
 pub fn stage_text_snippet(text: String) -> Result<String, String> {
-    let text = text.trim().to_string();
-    if text.is_empty() {
+    if text.trim().is_empty() {
         return Err("文本内容为空".to_string());
     }
     const MAX_TEXT_SNIPPET_BYTES: usize = 2 * 1024 * 1024;
@@ -46,20 +45,24 @@ pub fn stage_text_snippet(text: String) -> Result<String, String> {
 pub fn send_paths_to_code(
     state: State<'_, AppState>,
     connection_code: String,
-    paths_text: String,
+    paths_text: Option<String>,
+    paths: Option<Vec<String>>,
 ) -> Result<SendReportDto, String> {
     let (endpoint, peer) = endpoint_and_peer_from_connection_input(&connection_code)?;
-    send_paths_to_endpoint(&state, endpoint, paths_text, peer)
+    let paths = selected_send_paths(paths, paths_text)?;
+    send_paths_to_endpoint_with_history_id(&state, endpoint, paths, peer, None)
 }
 
 #[tauri::command(async)]
 pub fn send_paths_to_device(
     state: State<'_, AppState>,
     device_id: String,
-    paths_text: String,
+    paths_text: Option<String>,
+    paths: Option<Vec<String>>,
 ) -> Result<SendReportDto, String> {
     let (endpoint, peer) = endpoint_and_peer_for_device_id(&state, &device_id)?;
-    send_paths_to_endpoint(&state, endpoint, paths_text, peer)
+    let paths = selected_send_paths(paths, paths_text)?;
+    send_paths_to_endpoint_with_history_id(&state, endpoint, paths, peer, None)
 }
 
 #[tauri::command(async)]
@@ -79,7 +82,7 @@ pub fn resend_transfer(
     send_paths_to_endpoint_with_history_id(
         &state,
         endpoint,
-        record.source_paths.join("\n"),
+        string_paths_to_path_bufs(record.source_paths)?,
         peer,
         Some(record.id.clone()),
     )
@@ -91,23 +94,34 @@ pub fn open_transfer_location(
     transfer_id: String,
 ) -> Result<(), String> {
     let record = transfer_history_record_by_id(&state, &transfer_id)?;
-    let path = record
+    open_path_with_system(transfer_directory(&record)?)
+}
+
+/// Only ever hand a directory to the OS. This command can also run without
+/// a click, when the "open folder after receiving" preference is on.
+pub(super) fn transfer_directory(record: &TransferHistoryRecord) -> Result<PathBuf, String> {
+    if let Some(value) = record
         .received_paths
         .first()
         .or_else(|| record.source_paths.first())
-        .or(record.receive_dir.as_ref())
+    {
+        let path = expand_home_dir(value);
+        if let Some(dir) = path.parent().filter(|dir| dir.is_dir()) {
+            return Ok(dir.to_path_buf());
+        }
+        if record.receive_dir.is_none() {
+            return Err(format!("路径不存在：{}", path.display()));
+        }
+    }
+    let dir = record
+        .receive_dir
+        .as_ref()
         .map(|value| expand_home_dir(value))
         .ok_or_else(|| "这条历史没有可打开的位置".to_string())?;
-    let target = if path.exists() {
-        path
-    } else {
-        path.parent()
-            .filter(|parent| parent.exists())
-            .map(PathBuf::from)
-            .ok_or_else(|| format!("路径不存在：{}", path.display()))?
-    };
-
-    open_path_with_system(target)
+    if !dir.is_dir() {
+        return Err(format!("路径不存在：{}", dir.display()));
+    }
+    Ok(dir)
 }
 
 pub(crate) fn clear_active_send_cancel(
@@ -128,24 +142,36 @@ pub(crate) fn clear_active_send_cancel(
     }
 }
 
+// Native pickers and drops supply separate paths. A line break in a Unix file
+// name must never be interpreted as the start of another file to send.
+pub(super) fn selected_send_paths(
+    paths: Option<Vec<String>>,
+    legacy: Option<String>,
+) -> Result<Vec<PathBuf>, String> {
+    match paths {
+        Some(paths) => string_paths_to_path_bufs(paths),
+        None => parse_paths_text(legacy.as_deref().unwrap_or_default()),
+    }
+}
+
 pub(crate) fn send_paths_to_endpoint(
     state: &AppState,
     endpoint: Endpoint,
-    paths_text: String,
+    bundle_root: String,
     peer: TransferPeer,
 ) -> Result<SendReportDto, String> {
-    send_paths_to_endpoint_with_history_id(state, endpoint, paths_text, peer, None)
+    let paths = string_paths_to_path_bufs(vec![bundle_root])?;
+    send_paths_to_endpoint_with_history_id(state, endpoint, paths, peer, None)
 }
 
 pub(crate) fn send_paths_to_endpoint_with_history_id(
     state: &AppState,
     endpoint: Endpoint,
-    paths_text: String,
+    paths: Vec<PathBuf>,
     peer: TransferPeer,
     history_id_override: Option<String>,
 ) -> Result<SendReportDto, String> {
     validate_endpoint_for_desktop_send(&endpoint)?;
-    let paths = parse_paths_text(&paths_text)?;
     let source_paths = path_bufs_to_strings(&paths);
     let plan = create_service_transfer_plan(&paths).map_err(|error| error.to_string())?;
     let sender_identity = state.device_identity.public_identity();

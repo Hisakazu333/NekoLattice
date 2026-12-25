@@ -1,11 +1,13 @@
 /* 原型 accessPage()：「接入」。本机接入随应用常驻（只监听 127.0.0.1），没有开关，只显示真实地址；
    MCP 还没做，标「规划中」。应用卡片来自真实授权；申请中的应用要你输入它给出的授权码才算授权。 */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAppContext } from "../context/AppContext";
 import { copyTextToClipboard, errorMessage } from "../context/helpers";
 import { useNav } from "../shell/nav";
 import { Ic, Pix, Spinner } from "../ui/icons";
 import { AlwaysTag, PlannedTag, Seg, Switch, cx } from "../ui/lattice";
+import { BridgeAuthCard } from "./tasks/DecideCards";
+import { activeGrants, clientKey } from "./access/grants";
 import { AppCard } from "./access/AppCard";
 
 export function AccessPage() {
@@ -16,7 +18,9 @@ export function AccessPage() {
   const status = ctx.localBridgeStatus;
   const active = status?.active ?? false;
   const address = status ? `http://${status.bind_host}:${status.port}` : "";
-  const asking = status?.pending_authorization_client ?? null;
+  const asking = status?.pending_authorization ?? null;
+  const grants = activeGrants(ctx.localBridgeAuthorizations);
+  useEffect(() => { if (asking || !active) setAdding(false); }, [asking, active]);
 
   return (
     <div className="page narrow">
@@ -38,7 +42,7 @@ export function AccessPage() {
 
       <div className="group-h access-h">
         <h2>{t("应用")}</h2>
-        <span className="count">{ctx.localBridgeAuthorizations.length}</span>
+        <span className="count">{grants.length}</span>
         <div className="access-h-act">
           <button type="button" className="btn btn--plain" onClick={() => nav.go("history:ai")}>{t("调用记录")}</button>
           <button type="button" className="btn btn--plain" disabled={ctx.busy === "open"} onClick={() => void ctx.pruneLocalBridgeAuthorizations()}>{t("清理过期")}</button>
@@ -48,10 +52,10 @@ export function AccessPage() {
         </div>
       </div>
       <div className={cx("app-cards", !active && "is-paused")}>
-        {asking && <AskingCard client={asking} />}
+        {asking && <BridgeAuthCard key={asking.decision_id} request={asking} />}
         {adding && !asking && <AddPanel address={address} onCancel={() => setAdding(false)} />}
-        {ctx.localBridgeAuthorizations.map((auth) => <AppCard key={auth.client_id} auth={auth} />)}
-        {ctx.localBridgeAuthorizations.length === 0 && !asking && !adding && (
+        {grants.map((auth) => <AppCard key={clientKey(auth)} auth={auth} />)}
+        {grants.length === 0 && !asking && !adding && (
           <div className="resolved" style={{ padding: "6px 2px" }}><Ic name="bot" size="sm" />{t("还没有应用接入")}</div>
         )}
       </div>
@@ -68,40 +72,6 @@ export function AccessPage() {
         <span><Ic name="x" size="xs" />{t("写别的应用的目录")}</span>
       </div>
     </div>
-  );
-}
-
-/** 应用发来了授权申请：它会在自己那边显示一串授权码，你在这里输入，一致才授权 */
-function AskingCard({ client }: { client: string }) {
-  const ctx = useAppContext();
-  const { t } = ctx;
-  const code = ctx.localBridgeAuthorizationCode;
-  return (
-    <article className="app-card app-add">
-      <header className="app-h">
-        <span className="icon-tile ctile"><Pix name="bot" /></span>
-        <div className="row-main"><strong>{client}</strong><span><span className="mono">{client}</span> · {t("刚刚发来申请")}</span></div>
-        <span />
-      </header>
-      <form
-        className="app-req"
-        onSubmit={(event) => { event.preventDefault(); if (code.trim()) void ctx.confirmLocalBridgeAuthorization(); }}
-      >
-        <div className="row-main"><strong>{t("申请授权")}</strong><span>{t("输入它显示的授权码")}</span></div>
-        <label className="code">
-          <span>{t("授权码")}</span>
-          <input
-            className="input input--text num"
-            placeholder="XXX-XXX"
-            value={code}
-            onChange={(event) => ctx.setLocalBridgeAuthorizationCode(event.currentTarget.value)}
-          />
-        </label>
-        <div className="confirm-actions">
-          <button type="submit" className="btn btn--primary" disabled={!code.trim() || ctx.busy === "open"}>{t("一致，授权")}</button>
-        </div>
-      </form>
-    </article>
   );
 }
 

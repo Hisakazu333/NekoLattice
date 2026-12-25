@@ -76,6 +76,7 @@ pub enum ReceiveDecision {
 
 #[derive(Debug, Clone)]
 pub struct PendingReceiveOffer {
+    pub decision_id: u64,
     pub transfer_id: String,
     pub root_name: String,
     pub file_count: usize,
@@ -90,6 +91,7 @@ pub struct PendingReceiveOffer {
 
 #[derive(Debug, Clone)]
 pub struct PendingPairingRequest {
+    pub decision_id: u64,
     pub request_id: String,
     pub device_id: String,
     pub device_name: String,
@@ -129,6 +131,7 @@ pub struct LocalBridgeAuthorizationRecord {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PendingLocalBridgeAuthorization {
+    pub decision_id: u64,
     pub request_id: String,
     pub client: LocalBridgeClientIdentity,
     pub requested_scopes: Vec<LocalBridgePermissionScope>,
@@ -235,6 +238,13 @@ impl Default for LocalBridgeRuntimeStatusState {
     }
 }
 
+/// The peer's transfer ID and the local history row belong to separate namespaces.
+#[derive(Debug)]
+pub struct CompletedReceive {
+    pub history_id: String,
+    pub report: TransferReceiveReport,
+}
+
 #[derive(Debug)]
 pub struct AppState {
     pub config: Arc<Mutex<AppConfig>>,
@@ -254,7 +264,7 @@ pub struct AppState {
     pub transfer_status: Arc<Mutex<Option<TransferStatusState>>>,
     pub send_transfer_status: Arc<Mutex<Option<TransferStatusState>>>,
     pub receive_transfer_status: Arc<Mutex<Option<TransferStatusState>>>,
-    pub last_receive_report: Arc<Mutex<Option<TransferReceiveReport>>>,
+    pub last_receive_report: Arc<Mutex<Option<CompletedReceive>>>,
     pub local_bridge_runtime: Arc<LocalBridgeRuntimeState>,
     /// 远程工作区被控端：默认关闭，按本机设置启动或停止监听
     pub remote_access_host: Arc<RemoteAccessHost>,

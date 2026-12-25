@@ -1,4 +1,5 @@
 /* 命令面板（⌘K / Ctrl+K）：照原型 palCommands() / palResults()。设备、共享位置、任务、操作、设置、记录一处搜。 */
+import { activeGrants } from "../pages/access/grants";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAppContext } from "../context/AppContext";
 import { Art, FolderIc, Ic, LogoMark, Thumb, type IconName } from "../ui/icons";
@@ -49,7 +50,7 @@ export function Palette({ shares }: { shares: RemoteShare[] }) {
     });
     if (devices.length) {
       add("能力", t("算力与工具"), t("规划中"), <Ic name="chip" />, () => go("caps"), { kw: "算力 推理 分布式 模型 GPU 显卡 inference compute 工具 能力" });
-      add("接入", t("AI 与应用"), t("{n} 个应用已授权", { n: ctx.localBridgeAuthorizations.length }), <Ic name="bot" />, () => go("access"), { kw: "claude mcp agent ai 授权 撤销 接入 bridge" });
+      add("接入", t("AI 与应用"), t("{n} 个应用已授权", { n: activeGrants(ctx.localBridgeAuthorizations).length }), <Ic name="bot" />, () => go("access"), { kw: "claude mcp agent ai 授权 撤销 接入 bridge" });
     }
     devices.filter((d) => d.nearby).forEach((d) => add("操作", t("发送文件给 {name}…", { name: d.name }), "", <Ic name="send" />, () => {
       go(`dev:${d.id}`);

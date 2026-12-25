@@ -46,6 +46,7 @@ mod staged_bundles;
 mod transfer_dtos;
 mod transfer_feedback;
 mod transfer_targets;
+mod user_decisions;
 mod user_paths;
 pub use dto::*;
 
@@ -150,6 +151,7 @@ pub(crate) use remote_access::*;
 pub(crate) use remote_access_host::*;
 pub(crate) use send::*;
 pub(crate) use settings::*;
+pub(crate) use user_decisions::*;
 
 pub(crate) fn status_from_progress_event(
     direction: &str,

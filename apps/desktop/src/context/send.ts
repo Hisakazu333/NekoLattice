@@ -1,16 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  dequeueSend, enqueueSend, errorMessage, isCancelMessage, loadSendQueue, MAX_SEND_QUEUE,
+  retryableSendError, dequeueSend, enqueueSend, errorMessage, isCancelMessage, loadSendQueue, MAX_SEND_QUEUE,
   queuedSendLabel, resumeQueuedSend, saveSendQueue, uniquePaths, type BusyMode,
-  type ComposerMode, type QueuedSend, type QueuedSendKind
+  type QueuedSend, type QueuedSendKind
 } from "./helpers";
 import { invokeCommand } from "../tauri";
 import type { Translate } from "../i18n";
-import type { DeviceDto, SendReportDto } from "../types";
+import type { DeviceDto, SendReportDto, TransferDto } from "../types";
 
 export type SendOutcome = "succeeded" | "cancelled" | "failed" | "queued";
 
+interface ActiveSend {
+  entry: QueuedSend;
+  fromQueue: boolean;
+  pause?: Promise<boolean>;
+}
+
 interface SendDeps {
+  onSendStart: () => void;
   busy: BusyMode | null;
   transferPaths: string[];
   selectedDevice: DeviceDto | null;
@@ -19,7 +26,6 @@ interface SendDeps {
   setConnectionCodeOpen: (open: boolean) => void;
   setConnectionCode: (code: string) => void;
   setBusy: (busy: BusyMode | null) => void;
-  setMode: (mode: ComposerMode) => void;
   setError: (error: string | null) => void;
   setToast: (toast: string) => void;
   setSendReport: (report: SendReportDto | null) => void;
@@ -29,60 +35,102 @@ interface SendDeps {
 }
 
 export function useSendDomain({
-  busy, transferPaths, selectedDevice, connectionCode, setSelectedDeviceId, setConnectionCodeOpen,
-  setConnectionCode, setBusy, setMode, setError, setToast, setSendReport, refreshTransfers, cancelSend, t
+  busy, transferPaths, selectedDevice, connectionCode, onSendStart, setSelectedDeviceId, setConnectionCodeOpen,
+  setConnectionCode, setBusy, setError, setToast, setSendReport, refreshTransfers, cancelSend, t
 }: SendDeps) {
   const [sendQueue, setSendQueue] = useState(loadSendQueue);
   const queueRef = useRef(sendQueue);
   const queueFlushInFlight = useRef(false);
   const sendInFlightRef = useRef(false);
   const queueSeq = useRef(0);
-  const activeSendRef = useRef<Pick<QueuedSend, "kind" | "target" | "pathsText"> | null>(null);
+  const activeSendRef = useRef<ActiveSend | null>(null);
+  // undefined = no target from this UI, null = receive code. The selected peer can
+  // change while a different peer's transfer is still running.
+  const [sendTargetId, setSendTargetId] = useState<string | null | undefined>();
+  const [canPauseSend, setCanPauseSend] = useState(false);
 
-  // 共享发送内核：设备或连接码，直接发送与队列出队共用
-  // 返回执行结果供队列自动重试判定（不再吞掉失败状态）
-  async function runSend(
-    kind: QueuedSendKind,
-    target: string,
-    pathsText: string,
-    successToast: string
-  ): Promise<"succeeded" | "cancelled" | "failed"> {
-    activeSendRef.current = { kind, target, pathsText };
+  function beginSend(targetId: string | null, mode: "send" | "resend") {
     sendInFlightRef.current = true;
-    setBusy("send");
+    setSendTargetId(targetId);
+    setCanPauseSend(mode === "send");
+    setBusy(mode);
     setError(null);
     setSendReport(null);
+    onSendStart();
+  }
+
+  function endSend() {
+    activeSendRef.current = null;
+    sendInFlightRef.current = false;
+    setCanPauseSend(false);
+    setBusy(null);
+  }
+
+  async function runSend(entry: QueuedSend, successToast: string, fromQueue = false): Promise<SendOutcome> {
+    const { kind, target, pathsText, paths } = entry;
+    const active: ActiveSend = { entry, fromQueue };
+    activeSendRef.current = active;
+    beginSend(kind === "device" ? target : null, "send");
     try {
       const command = kind === "device" ? "send_paths_to_device" : "send_paths_to_code";
-      const args =
-        kind === "device"
-          ? { deviceId: target, pathsText }
-          : { connectionCode: target, pathsText };
+      const selection = paths ? { paths } : { pathsText };
+      const args = kind === "device"
+        ? { deviceId: target, ...selection }
+        : { connectionCode: target, ...selection };
       const report = await invokeCommand<SendReportDto>(command, args);
       setSendReport(report);
       setToast(t("{what}：{n} 个文件", { what: successToast, n: report.file_count }));
-      await refreshTransfers().catch(() => undefined);
       return "succeeded";
     } catch (nextError) {
-      setMode("send");
       const message = errorMessage(nextError);
       if (isCancelMessage(message)) {
+        // A successful cancel request alone is insufficient. Wait for the transfer
+        // itself to stop before publishing a resumable entry.
+        if (active.pause && await active.pause) {
+          const paused = { ...entry, inFlight: false, paused: true };
+          updateQueue(current => fromQueue
+            ? current.map(item => item.id === entry.id ? paused : item)
+            : enqueueSend(current, paused));
+          setToast(t("已暂停：{name}", { name: entry.label }));
+          return "queued";
+        }
         setToast("传输已取消");
-        await refreshTransfers().catch(() => undefined);
         return "cancelled";
       }
       setError(message);
-      await refreshTransfers().catch(() => undefined);
+      if (fromQueue && !active.pause && (entry.retryOf ?? 0) < 1 && retryableSendError(message)) {
+        updateQueue(current => enqueueSend(current.filter(row => row.id !== entry.id), {
+          ...entry, inFlight: false, retryOf: 1
+        }));
+        return "queued";
+      }
       return "failed";
     } finally {
-      activeSendRef.current = null;
-      sendInFlightRef.current = false;
-      setBusy(null);
+      setCanPauseSend(false);
+      await refreshTransfers().catch(() => undefined);
+      endSend();
+    }
+  }
+
+  async function resendTransfer(transfer: TransferDto) {
+    if (sendInFlightRef.current || busy !== null) return;
+    beginSend(transfer.peer_device_id, "resend");
+    try {
+      const report = await invokeCommand<SendReportDto>("resend_transfer", { transferId: transfer.id });
+      setSendReport(report);
+      setToast(t("重发完成：{n} 个文件", { n: report.file_count }));
+    } catch (error) {
+      const message = errorMessage(error);
+      if (isCancelMessage(message)) setToast("传输已取消");
+      else setError(message);
+    } finally {
+      await refreshTransfers().catch(() => undefined);
+      endSend();
     }
   }
 
   async function sendFilesToDevice(device: DeviceDto) {
-    await dispatchSend("device", device.id, transferPaths.join("\n"), t("已发送到 {name}", { name: device.name }));
+    await dispatchSend("device", device.id, transferPaths, t("已发送到 {name}", { name: device.name }));
   }
 
   async function sendCurrentTransfer(textSnippet?: string): Promise<SendOutcome> {
@@ -104,19 +152,19 @@ export function useSendDomain({
       }
     }
     const successToast = kind === "device" ? t("已发送到 {name}", { name: selectedDevice?.name ?? "" }) : t("发送完成");
-    return dispatchSend(kind, target, payload.join("\n"), successToast);
+    return dispatchSend(kind, target, payload, successToast);
   }
 
   // 统一发送入口：空闲直发，忙线入队（函数式更新避免快速连点覆盖）
   async function dispatchSend(
-    kind: QueuedSendKind, target: string, pathsText: string, successToast: string
+    kind: QueuedSendKind, target: string, paths: string[], successToast: string
   ): Promise<SendOutcome> {
-    if (!pathsText.trim()) {
+    if (!paths.length || paths.some(path => !path.trim())) {
       setError("未选择文件");
       return "failed";
     }
-    if (busy !== null || sendInFlightRef.current || queueFlushInFlight.current) {
-      const entry = queueEntry(kind, target, pathsText);
+    const entry = queueEntry(kind, target, paths);
+    if (busy !== null || sendInFlightRef.current || queueFlushInFlight.current || dequeueSend(queueRef.current).head) {
       if (!addToQueue(entry)) {
         setError(t("队列已满（最多 {n} 项）", { n: MAX_SEND_QUEUE }));
         return "failed";
@@ -124,12 +172,13 @@ export function useSendDomain({
       setToast(t("已加入队列：{name}", { name: entry.label }));
       return "queued";
     }
-    return runSend(kind, target, pathsText, successToast);
+    return runSend(entry, successToast);
   }
 
-  function queueEntry(kind: QueuedSendKind, target: string, pathsText: string): QueuedSend {
-    return { id: `queue-${Date.now()}-${++queueSeq.current}`, kind, target, pathsText,
-      label: queuedSendLabel(pathsText, t), enqueuedAtMs: Date.now() };
+  function queueEntry(kind: QueuedSendKind, target: string, paths: string[]): QueuedSend {
+    const pathsText = paths.join("\n");
+    return { id: `queue-${Date.now()}-${++queueSeq.current}`, kind, target, pathsText, paths,
+      label: queuedSendLabel(paths, t), enqueuedAtMs: Date.now() };
   }
 
   function updateQueue(update: (current: QueuedSend[]) => QueuedSend[]) {
@@ -140,19 +189,21 @@ export function useSendDomain({
   }
 
   function addToQueue(entry: QueuedSend) {
-    if (queueRef.current.length >= MAX_SEND_QUEUE) return false;
+    const active = activeSendRef.current;
+    const reserved = active?.pause && !active.fromQueue ? 1 : 0;
+    if (queueRef.current.length + reserved >= MAX_SEND_QUEUE) return false;
     updateQueue((current) => enqueueSend(current, entry));
     return true;
   }
 
   // 拖文件到侧栏设备行：跳过组合框状态，直接发往该设备
-  async function sendDroppedPathsTo(device: DeviceDto, paths: string[]) {
+  async function sendDroppedPathsTo(device: DeviceDto, paths: string[]): Promise<SendOutcome> {
     const payload = uniquePaths(paths);
-    if (payload.length === 0) return;
+    if (payload.length === 0) return "failed";
     setSelectedDeviceId(device.id);
     setConnectionCodeOpen(false);
     setConnectionCode("");
-    await dispatchSend("device", device.id, payload.join("\n"), t("已发送到 {name}", { name: device.name }));
+    return dispatchSend("device", device.id, payload, t("已发送到 {name}", { name: device.name }));
   }
 
   // 按对方的收件码发送（对方不在附近、走跨网时）：同样走队列
@@ -160,7 +211,7 @@ export function useSendDomain({
     const target = code.trim();
     const payload = uniquePaths(paths);
     if (!target || payload.length === 0) return null;
-    return dispatchSend("code", target, payload.join("\n"), t("发送完成"));
+    return dispatchSend("code", target, payload, t("发送完成"));
   }
 
   // 空闲时自动出队发送：执行前仅标记 inFlight，完成后再移出，防止崩溃丢失任务
@@ -172,37 +223,29 @@ export function useSendDomain({
     updateQueue((current) =>
       current.map((entry) => (entry.id === head.id ? { ...entry, inFlight: true } : entry))
     );
-    void runSend(head.kind, head.target, head.pathsText, t("队列发送完成（{name}）", { name: head.label }))
-      .then((outcome) => {
-        updateQueue((current) => {
-          const withoutHead = current.filter((entry) => entry.id !== head.id);
-          // 仅非取消失败且未超重试上限时自动重试一次
-          if (outcome === "failed" && (head.retryOf ?? 0) < 1) {
-            return enqueueSend(withoutHead, {
-              ...head,
-              inFlight: false,
-              retryOf: (head.retryOf ?? 0) + 1
-            });
-          }
-          return withoutHead;
-        });
-      })
-      .finally(() => {
+    void runSend(head, t("队列发送完成（{name}）", { name: head.label }), true)
+      .then(outcome => {
         queueFlushInFlight.current = false;
+        updateQueue(current => outcome === "queued"
+          ? [...current]
+          : current.filter(entry => entry.id !== head.id));
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [busy, sendQueue]);
 
   async function pauseCurrentTransfer() {
     const active = activeSendRef.current;
-    if (!active) return;
-    const entry = { ...queueEntry(active.kind, active.target, active.pathsText), paused: true };
-    if (!addToQueue(entry)) {
+    if (!active || active.pause || !canPauseSend) return;
+    if (!active.fromQueue && queueRef.current.length >= MAX_SEND_QUEUE) {
       setError(t("队列已满（最多 {n} 项），无法暂停回队", { n: MAX_SEND_QUEUE }));
       return;
     }
-    if (await cancelSend()) setToast(t("已暂停：{name}", { name: entry.label }));
-    else cancelQueuedSend(entry.id);
+    setCanPauseSend(false);
+    active.pause = cancelSend();
+    if (!(await active.pause) && activeSendRef.current === active) {
+      active.pause = undefined;
+      setCanPauseSend(true);
+    }
   }
 
   function resumeQueuedSendById(id: string) {
@@ -210,7 +253,7 @@ export function useSendDomain({
   }
 
   function cancelQueuedSend(id: string) {
-    updateQueue((current) => current.filter((entry) => entry.id !== id));
+    updateQueue((current) => current.filter((entry) => entry.inFlight || entry.id !== id));
   }
 
   function clearSendQueue() {
@@ -218,6 +261,6 @@ export function useSendDomain({
   }
 
 
-  return { sendQueue, sendInFlightRef, sendCurrentTransfer, sendFilesToDevice, sendDroppedPathsTo, sendPathsToCode,
+  return { sendQueue, sendTargetId, canPauseSend, resendTransfer, sendInFlightRef, sendCurrentTransfer, sendFilesToDevice, sendDroppedPathsTo, sendPathsToCode,
     pauseCurrentTransfer, resumeQueuedSendById, cancelQueuedSend, clearSendQueue };
 }

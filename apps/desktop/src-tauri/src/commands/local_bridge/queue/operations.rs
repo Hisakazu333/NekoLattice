@@ -79,6 +79,22 @@ pub(crate) fn list_local_bridge_pending_action_results_at(
         .collect())
 }
 
+/// A request id belongs to an app. Compare the entire public prompt while
+/// holding the queue lock so that a replaced or unrelated action cannot win.
+pub(crate) fn take_reviewed_action(
+    runtime: &LocalBridgeRuntimeState,
+    reviewed: &LocalBridgePendingActionDto,
+) -> Result<Option<LocalBridgePendingAction>, String> {
+    let mut actions = runtime
+        .pending_actions
+        .lock()
+        .map_err(|error| error.to_string())?;
+    let index = actions
+        .iter()
+        .position(|action| local_bridge_pending_action_to_dto(action, false) == *reviewed);
+    Ok(index.map(|idx| actions.remove(idx)))
+}
+
 pub(crate) fn take_local_bridge_pending_action_by_request_id(
     runtime: &LocalBridgeRuntimeState,
     request_id: &str,

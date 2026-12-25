@@ -10,7 +10,7 @@ const previewSource = read("../src/pages/workspace/WsPreview.tsx");
 const toolsSource = read("../src/pages/workspace/WsTools.tsx");
 
 test("a failed save keeps the edits and shows why next to the save button", () => {
-  const save = hookSource.match(/const save = useCallback\(async \(\) => \{[\s\S]*?\n {2}\}, \[/)?.[0];
+  const save = hookSource.match(/const save = useCallback\(async \(reviewed\?: RemoteTextFile\) => \{[\s\S]*?\n {2}\}, \[/)?.[0];
   assert.ok(save, "save should exist");
   const failure = save.match(/catch \(cause\) \{[\s\S]*?\}/)?.[0];
   assert.ok(failure);
@@ -23,8 +23,8 @@ test("a failed save keeps the edits and shows why next to the save button", () =
 
 test("going offline makes the editor read-only and keeps the draft until it is back", () => {
   assert.match(viewSource, /online: device\.online/);
-  assert.match(previewSource, /readOnly=\{!ws\.online\}/);
-  assert.match(previewSource, /disabled=\{!ws\.dirty \|\| ws\.saving \|\| !ws\.online\}/);
+  assert.match(previewSource, /readOnly=\{!ws\.online \|\| !!ws\.confirm\}/);
+  assert.match(previewSource, /disabled=\{!ws\.dirty \|\| ws\.busy \|\| !ws\.online \|\| !!ws\.confirm\}/);
   assert.match(toolsSource, /disabled=\{!ws\.dir \|\| ws\.busy \|\| !ws\.online/);
   // 离线时不发远程请求：保存、改动、换目录、换文件、焦点刷新都先看在线
   assert.match(hookSource, /content === current\.content \|\| !onlineRef\.current\) return;/);
@@ -38,8 +38,8 @@ test("going offline makes the editor read-only and keeps the draft until it is b
 });
 
 test("refreshing a folder never drops unsaved edits, even if the file is gone on the other side", () => {
-  assert.match(hookSource, /const keep = !changed && selRef\.current !== null && \(listed \|\| hasUnsaved\(\)\);/);
-  assert.match(hookSource, /const missing = !listed && file !== null && selPath === file\.path;/);
+  assert.match(hookSource, /const keep = !changed && selRef\.current !== null && \(listed \|\| hasUnsaved\(\) \|\| writing\.current\);/);
+  assert.match(hookSource, /const missing = !dir\?\.truncated && !listed && file !== null && selPath === file\.path;/);
   assert.match(previewSource, /ws\.missing && ws\.dirty/);
   assert.match(previewSource, /保存会按原来的位置重新建一个/);
 });
@@ -47,18 +47,20 @@ test("refreshing a folder never drops unsaved edits, even if the file is gone on
 test("leaving the workspace with unsaved edits asks first", () => {
   // 导航层：换页面、后退都先过当前页面挂的守卫
   assert.match(navSource, /export type LeaveGuard = \(proceed: \(\) => void\) => boolean;/);
-  assert.match(navSource, /const go = useCallback\(\(next: PageId\) => \{[\s\S]*?leave\(\(\) => \{/);
+  assert.match(navSource, /const go = useCallback\(\(target: PageId\) => \{[\s\S]*?leave\(\(\) => \{/);
   assert.match(navSource, /const back = useCallback\(\(\) => \{[\s\S]*?leave\(\(\) => \{/);
-  assert.match(navSource, /if \(guard && guard\(\(\) => \{ guardRef\.current = null; proceed\(\); \}\)\) return;/);
+  assert.match(navSource, /const forward = useCallback\(\(\) => \{[\s\S]*?leave\(\(\) => \{/);
+  assert.match(navSource, /if \(!guard\) \{ proceed\(\); return; \}/);
+  assert.match(navSource, /guard\(\(\) => \{\s+if \(guardRef\.current !== guard\) return;\s+guardRef\.current = null;\s+proceed\(\);\s+\}\);/);
   // 工作区挂上守卫，卸载时摘掉；守卫有修改时拦下并在预览栏确认
   assert.match(viewSource, /setLeaveGuard\(guard\);\n\s+return \(\) => setLeaveGuard\(null\);/);
-  const guard = hookSource.match(/const guard = useCallback\(\(proceed: \(\) => void\) => \{[\s\S]*?\}, \[hasUnsaved\]\);/)?.[0];
+  const guard = hookSource.match(/const guard = useCallback\(\(proceed: \(\) => void\) => \{[\s\S]*?\}, \[hasUnsaved, toast\]\);/)?.[0];
   assert.ok(guard);
   assert.match(guard, /if \(hasUnsaved\(\)\) \{\n\s+setConfirm\(\{ kind: "discard", proceed \}\);\n\s+return true;/);
   assert.match(guard, /proceed\(\);\n\s+return false;/);
   // 换文件、换目录、断开也走同一个确认
   assert.match(hookSource, /guard\(\(\) => \{ void openDir\(path\); \}\)/);
-  assert.match(hookSource, /guard\(\(\) => \{ void selectFile\(entry\); \}\)/);
+  assert.match(hookSource, /guard\(\(\) => \{\s+dirReq\.current\+\+;\s+setListing\(false\);\s+void selectFile\(entry\);\s+\}\)/);
   assert.match(viewSource, /const leave = \(\) => ws\.guard\(/);
 });
 
@@ -68,6 +70,6 @@ test("closing the window with unsaved edits asks first", () => {
   assert.ok(capabilities.permissions.includes("core:window:allow-destroy"));
   assert.match(viewSource, /win\.onCloseRequested\(\(event\) => \{\n\s+if \(!hasUnsaved\(\)\) return;\n\s+event\.preventDefault\(\);\n\s+guard\(\(\) => \{ void win\.destroy\(\); \}\);/);
   // 页面卸载时摘掉监听，晚到的注册也会立即摘掉
-  assert.match(viewSource, /\.then\(\(stop\) => \{ if \(disposed\) stop\(\); else unlisten = stop; \}\);/);
+  assert.match(viewSource, /\.then\(\(stop\) => \{ if \(disposed\) stop\(\); else unlisten = stop; \}\)\.catch\(/);
   assert.match(hookSource, /const hasUnsaved = useCallback\(/);
 });

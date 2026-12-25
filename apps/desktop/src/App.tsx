@@ -24,6 +24,7 @@ import { RemotePage } from "./pages/RemotePage";
 import { WorkspacePage } from "./pages/WorkspacePage";
 import { Prefs } from "./prefs/Prefs";
 import { useApplyLocalPrefs } from "./prefs/localPrefs";
+import { DropPicker } from "./shell/DropPicker";
 import { useDropHover } from "./shell/dropHover";
 import { useOpenAfterReceive } from "./shell/openAfterReceive";
 
@@ -91,6 +92,7 @@ function Shell() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || document.querySelector("dialog[open], [role=alertdialog]")) return;
       const mod = event.metaKey || event.ctrlKey;
       if (mod && event.key.toLowerCase() === "k") { event.preventDefault(); nav.setPaletteOpen(!nav.paletteOpen); return; }
       if (nav.paletteOpen) return;
@@ -108,9 +110,9 @@ function Shell() {
     <ArtSprite />
     <div className="window" id="win">
       <Sidebar shares={shares} />
-      <section className="main">
+      <section className="main" inert={nav.paletteOpen}>
         <Toolbar shares={shares} onSend={send} />
-        <div className={flush ? "content is-flush" : "content"} id="content">
+        <div className={flush ? "content is-flush" : "content"} id="content" inert={nav.prefsOpen || nav.paletteOpen}>
           {/* 桌面端读到设备名单之前先空着引导，免得配对过的人一闪而过 */}
           {nav.page === "welcome" && isTauriRuntime() && !directoryReady ? null : <PageView page={nav.page} shares={shares} />}
         </div>
@@ -118,6 +120,7 @@ function Shell() {
         <Toasts />
       </section>
       {nav.paletteOpen && <Palette shares={shares} />}
+      {ctx.selectedPaths.length > 0 && <DropPicker />}
     </div>
     </>
   );

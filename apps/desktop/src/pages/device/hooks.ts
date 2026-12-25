@@ -1,7 +1,7 @@
 /* 设备页的副作用：⌘V 粘贴文字直接发给这台设备。只调用宿主已有的命令。 */
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useAppContext } from "../../context/AppContext";
-import { errorMessage } from "../../context/helpers";
+import { dropBlocked, errorMessage } from "../../context/helpers";
 import { invokeCommand } from "../../tauri";
 import { useNav } from "../../shell/nav";
 import type { DeviceView } from "../../shell/model";
@@ -24,7 +24,7 @@ export function usePasteText(device: DeviceView | null) {
     const onPaste = (event: ClipboardEvent) => {
       const { ctx: app, nav: shell, device: current } = latest.current;
       const target = current?.nearby;
-      if (!current || !target || shell.prefsOpen || shell.paletteOpen) return;
+      if (!current || !target || shell.prefsOpen || shell.paletteOpen || dropBlocked() || event.defaultPrevented) return;
       if (event.target instanceof Element && event.target.closest(EDITABLE)) return;
       const text = event.clipboardData?.getData("text/plain") ?? "";
       if (!text.trim()) return;

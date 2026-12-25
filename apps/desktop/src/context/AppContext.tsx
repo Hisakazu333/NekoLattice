@@ -3,10 +3,12 @@ import {
   EMPTY_TRANSFER_METRICS, TransferMetrics, BusyMode, ComposerMode, AppearanceMode,
   ReceivePolicyMode, errorMessage, normalizeReceivePolicy, readInitialAppearance,
   portFromBindAddr, buildPathPayload, uniquePaths, keepIfEqual, resetTransferMetrics, APPEARANCE_STORAGE_KEY,
-  lastPathSegment, isCancelMessage, copyTextToClipboard,
+  lastPathSegment, copyTextToClipboard,
   readTextSnippetAutoCopy, writeTextSnippetAutoCopy,
-  deviceIdAtDropPosition, isTransferActivePhase
+  deviceIdAtDropPosition, dropBlocked, isTransferActivePhase
 } from "./helpers";
+import { parseReceivePortValue } from "./networkInput";
+import { createSnippetObserver } from "./receivedText";
 import { useSettingsDomain } from "./settings";
 import { useComposerDomain } from "./composer";
 import { useSendDomain } from "./send";
@@ -102,12 +104,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [receiveDiagnostics, setReceiveDiagnostics] = useState<ReceivePortDiagnosticsDto | null>(null);
   const [receiveStatus, setReceiveStatus] = useState<string | null>(null);
   const [receiveReport, setReceiveReport] = useState<ReceiveReportDto | null>(null);
+  const promptRevision = useRef(0);
+  const responding = useRef(new Set<number>());
+  const [acceptedOffer, setAcceptedOffer] = useState<PendingReceiveOfferDto | null>(null);
+  const [pairingTarget, setPairingTarget] = useState<DeviceDto | null>(null);
   const [pendingReceiveOffer, setPendingReceiveOffer] = useState<PendingReceiveOfferDto | null>(null);
   const [pendingPairingRequest, setPendingPairingRequest] = useState<PendingPairingRequestDto | null>(null);
   const [transferStatus, setTransferStatus] = useState<TransferStatusDto | null>(null);
   const [sendTransferStatus, setSendTransferStatus] = useState<TransferStatusDto | null>(null);
   const [receiveTransferStatus, setReceiveTransferStatus] = useState<TransferStatusDto | null>(null);
-  const [transfers, setTransfers] = useState<TransferDto[]>([]);
+  const [history, setTransfers] = useState<TransferDto[] | null>(null);
+  const transfers = history ?? [];
+  const [reportsReady, setReportsReady] = useState(false);
+  const lastCompletedReceive = useRef<string | null | undefined>(undefined);
   const [trustedDevices, setTrustedDevices] = useState<TrustedDeviceDto[]>([]);
   const [directoryReady, setDirectoryReady] = useState(false);
   const [selectedTransferId, setSelectedTransferId] = useState<string | null>(null);
@@ -124,7 +133,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [autoCopyTextSnippets, setAutoCopyTextSnippetsState] = useState(() =>
     readTextSnippetAutoCopy()
   );
-  const seenTextSnippetIds = useRef<Set<string> | null>(null);
+  const [snippetObserver] = useState(createSnippetObserver);
 
   const [dragActive, setDragActive] = useState(false);
   const [dragDropReady, setDragDropReady] = useState(false);
@@ -132,8 +141,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [transferMetrics, setTransferMetrics] = useState<TransferMetrics>(EMPTY_TRANSFER_METRICS);
-  const nearbyDevicesRef = useRef<DeviceDto[]>([]);
-  nearbyDevicesRef.current = nearbyDevices;
+  const sendStartedAt = useRef(0);
 
   const desktopRuntime = useMemo(() => isTauriRuntime(), []);
   const previousTransferStatus = useRef<TransferStatusDto | null>(null);
@@ -153,7 +161,7 @@ const {
     refreshSnapshot, chooseReceiveDir, resetReceiveDir, saveReceivePort,
     updateReceivePolicy, saveDeviceName, openPath,
   } = useSettingsDomain({
-    setBusy, setError, setToast, parseReceivePortValue, reopenReceive, receiveInFlight, t
+    setBusy, setError, setToast, reopenReceive, receiveInFlight, t
   });
 
   const {
@@ -164,7 +172,7 @@ const {
     createdManualBundle, setCreatedManualBundle,
     pickFiles, pickFolders, chooseManualBundleSourceDir, createManualBundleForSend,
     applyPickedPaths, removePath, clearQueue, scanPaths,
-  } = useComposerDomain({ setBusy, setError, setToast, setMode, setSendReport, t });
+  } = useComposerDomain({ setBusy, setError, setToast, setSendReport, t });
 
   const {
     stagedBundles, setStagedBundles,
@@ -177,7 +185,6 @@ const {
     localBridgePendingActions, setLocalBridgePendingActions,
     localBridgeActionResults, setLocalBridgeActionResults,
     localBridgeCheck, setLocalBridgeCheck,
-    localBridgeAuthorizationCode, setLocalBridgeAuthorizationCode,
     refreshLocalBridgeStatus, refreshLocalBridgeAuthorizations,
     refreshLocalBridgePendingActions, refreshLocalBridgeActionResults,
     runLocalBridgeSelfCheck, confirmLocalBridgeAuthorization,
@@ -206,13 +213,17 @@ const {
   const trimmedConnectionCode = connectionCode.trim();
 
   const {
-    sendQueue, sendInFlightRef, sendCurrentTransfer, sendFilesToDevice, sendDroppedPathsTo, sendPathsToCode,
+    sendQueue, sendInFlightRef, sendTargetId, canPauseSend, resendTransfer, sendCurrentTransfer, sendFilesToDevice, sendDroppedPathsTo, sendPathsToCode,
     pauseCurrentTransfer, resumeQueuedSendById, cancelQueuedSend, clearSendQueue
   } = useSendDomain({
     busy, transferPaths, selectedDevice,
     connectionCode: connectionCodeOpen ? trimmedConnectionCode : "",
     setSelectedDeviceId, setConnectionCodeOpen, setConnectionCode,
-    setBusy, setMode, setError, setToast, setSendReport, refreshTransfers, t,
+    setBusy, setError, setToast, setSendReport, refreshTransfers, t,
+    onSendStart: () => {
+      sendStartedAt.current = Date.now();
+      setSendTransferStatus(null);
+    },
     cancelSend: () => cancelCurrentTransfer("send")
   });
 
@@ -221,7 +232,7 @@ const {
   useEffect(() => {
     document.documentElement.dataset.theme = appearance;
     document.documentElement.classList.toggle("dark", appearance === "dark");
-    window.localStorage.setItem(APPEARANCE_STORAGE_KEY, appearance);
+    try { window.localStorage.setItem(APPEARANCE_STORAGE_KEY, appearance); } catch { /* memory only */ }
   }, [appearance]);
 
   useEffect(() => {
@@ -269,7 +280,7 @@ const {
       // 侧栏一直显示「等你决定」的数量和「AI 与应用」的授权数，本机接入的状态每轮都要刷新
       refreshLocalBridgeStatus().catch(() => undefined);
       refreshLocalBridgePendingActions().catch(() => undefined);
-      if (mode === "settings" || mode === "transfers") {
+      if (mode === "settings" || mode === "transfers" || shouldRefreshDirectory) {
         refreshLocalBridgeAuthorizations().catch(() => undefined);
         refreshLocalBridgeActionResults().catch(() => undefined);
       }
@@ -357,41 +368,32 @@ const {
     );
   }, [transferStatus]);
 
-  // 接收文本自动复制：新出现的"接收成功·单 txt"记录直接进剪贴板（可在设置关闭）。
-  // 首次运行先把既有历史标记为已见，避免启动时复制旧文本。
-  const autoCopyRef = useRef(autoCopyTextSnippets);
-  autoCopyRef.current = autoCopyTextSnippets;
+  useEffect(() => () => snippetObserver.cancel(), [snippetObserver]);
   useEffect(() => {
-    const snippetRecords = transfers.filter(
-      (transfer) =>
-        transfer.direction === "receive" &&
-        ["succeeded", "done", "completed"].includes(transfer.status) &&
-        transfer.file_count === 1 &&
-        (transfer.root_name ?? "").toLowerCase().endsWith(".txt")
-    );
-    if (seenTextSnippetIds.current == null) {
-      seenTextSnippetIds.current = new Set(snippetRecords.map((transfer) => transfer.id));
-      return;
-    }
-    const fresh = snippetRecords.filter((transfer) => !seenTextSnippetIds.current!.has(transfer.id));
-    for (const transfer of fresh) seenTextSnippetIds.current!.add(transfer.id);
-    if (fresh.length === 0 || !autoCopyRef.current) return;
-    const target = fresh[fresh.length - 1];
+    const pending = snippetObserver.observe(history, autoCopyTextSnippets);
+    if (!pending) return;
     void (async () => {
       try {
-        const text = await invokeCommand<string>("read_received_text", { transferId: target.id });
+        const text = await invokeCommand<string>("read_received_text", { transferId: pending.target.id });
+        if (!pending.current()) return;
         await copyTextToClipboard(text);
-        setToast(t("文本已自动复制（{name}）", { name: target.root_name }));
+        if (pending.current()) setToast(t("文本已自动复制（{name}）", { name: pending.target.root_name }));
       } catch {
-        // 读取或剪贴板失败时静默：手动复制按钮仍在历史页可用
+        // 系统可能拒绝后台剪贴板操作，仍可在记录页手动复制。
       }
     })();
-  }, [transfers]);
+  }, [history, autoCopyTextSnippets, snippetObserver, t]);
 
   function setTextSnippetAutoCopy(enabled: boolean) {
+    if (!enabled) snippetObserver.cancel();
     setAutoCopyTextSnippetsState(enabled);
     writeTextSnippetAutoCopy(enabled);
   }
+
+  const dropRef = useRef({ trustedNearbyDevices, applyPickedPaths, sendDroppedPathsTo, t });
+  React.useLayoutEffect(() => {
+    dropRef.current = { trustedNearbyDevices, applyPickedPaths, sendDroppedPathsTo, t };
+  });
 
   useEffect(() => {
     let unlisten: (() => void) | undefined;
@@ -403,25 +405,28 @@ const {
     }
 
     void bindWindowDragDrop({
-      onActiveChange: setDragActive,
+      onActiveChange: active => { if (!cancelled) setDragActive(active && !dropBlocked()); },
       onDrop: (paths, position) => {
-        // 命中侧栏设备行 → 直接发往该设备；否则按普通拖放进队列
+        if (cancelled || dropBlocked()) return;
+        const current = dropRef.current;
         const ratio = window.devicePixelRatio || 1;
         const deviceId = deviceIdAtDropPosition(position, ratio);
-        const device = deviceId ? nearbyDevicesRef.current.find((d) => d.id === deviceId) : null;
+        const device = deviceId ? current.trustedNearbyDevices.find((d) => d.id === deviceId) : null;
         if (device) {
-          void sendDroppedPathsTo(device, paths).catch((nextError) =>
+          void current.sendDroppedPathsTo(device, paths).catch((nextError) =>
             setError(errorMessage(nextError))
           );
           return;
         }
-        void applyPickedPathsRef.current(paths).catch((nextError) => setError(errorMessage(nextError)));
+        void current.applyPickedPaths(paths).catch((nextError) => setError(errorMessage(nextError)));
       },
       onError: (message) => {
+        if (cancelled) return;
         setDragDropReady(false);
-        setError(t("拖放初始化失败：{detail}", { detail: message }));
+        setError(dropRef.current.t("拖放初始化失败：{detail}", { detail: message }));
       }
     }).then((nextUnlisten) => {
+      if (!nextUnlisten) return;
       if (cancelled) {
         nextUnlisten();
         return;
@@ -451,16 +456,32 @@ const {
   async function refreshRealtimeState() {
     if (realtimeRefreshInFlight.current) return;
     realtimeRefreshInFlight.current = true;
+    const revision = promptRevision.current;
     try {
       const nextSnapshot = await invokeCommand<DesktopRealtimeSnapshotDto>("get_desktop_realtime_snapshot");
+      if (revision !== promptRevision.current) return;
+      const reportId = nextSnapshot.receive_report?.history_id ?? null;
+      // A short transfer can complete entirely between ticks. Fetch its local
+      // record straight away even when we never saw the active phase.
+      if (lastCompletedReceive.current !== undefined && reportId && reportId !== lastCompletedReceive.current) {
+        void refreshTransfers().catch(() => undefined);
+      }
+      lastCompletedReceive.current = reportId;
+      setReportsReady(true);
       setReceiveStatus((current) => keepIfEqual(current, nextSnapshot.receive_status));
       setReceiveSession((current) => keepIfEqual(current, nextSnapshot.receive_session));
       setReceiveReport((current) => keepIfEqual(current, nextSnapshot.receive_report));
       setPendingReceiveOffer((current) => keepIfEqual(current, nextSnapshot.pending_receive_offer));
       setPendingPairingRequest((current) => keepIfEqual(current, nextSnapshot.pending_pairing_request));
       setTransferStatus((current) => keepIfEqual(current, nextSnapshot.transfer_status));
-      setSendTransferStatus((current) => keepIfEqual(current, nextSnapshot.send_transfer_status ?? null));
+      const send = nextSnapshot.send_transfer_status;
+      if (send && send.updated_at_ms >= sendStartedAt.current) {
+        setSendTransferStatus(current => keepIfEqual(current, send));
+      } else if (!send) setSendTransferStatus(null);
       setReceiveTransferStatus((current) => keepIfEqual(current, nextSnapshot.receive_transfer_status ?? null));
+      if (nextSnapshot.pending_receive_offer || !isTransferActivePhase(nextSnapshot.receive_transfer_status?.phase ?? "")) {
+        setAcceptedOffer(null);
+      }
       setDiscoveryStatus((current) => keepIfEqual(current, nextSnapshot.discovery_status));
     } finally {
       realtimeRefreshInFlight.current = false;
@@ -482,24 +503,23 @@ const {
   async function refreshDirectoryState() {
     if (directoryRefreshInFlight.current) return;
     directoryRefreshInFlight.current = true;
-    const requestId = ++transfersRefreshSeq.current;
     try {
-      await invokeCommand<string[]>("prune_staged_bundles");
-      const [devices, trusted, nextTransfers, nextStagedBundles] = await Promise.all([
+      const results = await Promise.allSettled([
         invokeCommand<DeviceDto[]>("list_nearby_devices"),
         invokeCommand<TrustedDeviceDto[]>("list_trusted_devices"),
-        invokeCommand<TransferDto[]>("list_transfers"),
-        invokeCommand<ReceivedBundleDto[]>("list_staged_bundles")
+        refreshTransfers(),
+        invokeCommand<string[]>("prune_staged_bundles").catch(() => undefined)
+          .then(() => invokeCommand<ReceivedBundleDto[]>("list_staged_bundles"))
       ]);
-      setNearbyDevices((current) => keepIfEqual(current, devices));
-      setTrustedDevices((current) => keepIfEqual(current, trusted));
-      if (requestId === transfersRefreshSeq.current) {
-        setTransfers((current) => keepIfEqual(current, nextTransfers));
-      }
-      setStagedBundles((current) => keepIfEqual(current, nextStagedBundles));
-      lastDirectoryRefreshAt.current = Date.now();
-    } finally {
+      const [devices, trusted, , bundles] = results;
+      if (devices.status === "fulfilled") setNearbyDevices(current => keepIfEqual(current, devices.value));
+      if (trusted.status === "fulfilled") setTrustedDevices(current => keepIfEqual(current, trusted.value));
+      if (bundles.status === "fulfilled") setStagedBundles(current => keepIfEqual(current, bundles.value));
       setDirectoryReady(true);
+      lastDirectoryRefreshAt.current = Date.now();
+      const failure = results.find(result => result.status === "rejected");
+      if (failure) throw failure.reason;
+    } finally {
       directoryRefreshInFlight.current = false;
     }
   }
@@ -511,14 +531,6 @@ const {
     const nextTransfers = await invokeCommand<TransferDto[]>("list_transfers");
     if (requestId !== transfersRefreshSeq.current) return;
     setTransfers((current) => keepIfEqual(current, nextTransfers));
-  }
-
-  const applyPickedPathsRef = useRef(applyPickedPaths);
-  applyPickedPathsRef.current = applyPickedPaths;
-
-  function parseReceivePortValue(val: string): number | null {
-    const parsed = parseInt(val.trim(), 10);
-    return isNaN(parsed) || parsed < 1 || parsed > 65535 ? null : parsed;
   }
 
   async function startReceive(options: { receiveDirOverride?: string; receivePortOverride?: number; silent?: boolean; quiet?: boolean } = {}) {
@@ -611,29 +623,6 @@ const {
     }
   }
 
-  async function resendTransfer(transfer: TransferDto) {
-    setBusy("resend");
-    setError(null);
-    setSendReport(null);
-    try {
-      const report = await invokeCommand<SendReportDto>("resend_transfer", { transferId: transfer.id });
-      setSendReport(report);
-      setMode("send");
-      setToast(t("重发完成：{n} 个文件", { n: report.file_count }));
-      await refreshTransfers();
-    } catch (nextError) {
-      const message = errorMessage(nextError);
-      if (isCancelMessage(message)) {
-        setToast("传输已取消");
-      } else {
-        setError(message);
-      }
-      await refreshTransfers().catch(() => undefined);
-    } finally {
-      setBusy(null);
-    }
-  }
-
   async function openTransferLocation(transfer: TransferDto) {
     setBusy("open");
     setError(null);
@@ -660,27 +649,35 @@ const {
     }
   }
 
-  async function clearTransferHistory() {
-    if (transfers.length === 0) return;
+  async function clearTransferHistory(ids: string[]) {
+    if (!ids.length || busy) return false;
     setBusy("history");
     setError(null);
     try {
-      await invokeCommand<void>("clear_transfer_history");
-      setSelectedTransferId(null);
+      await invokeCommand<void>("clear_transfer_history", { transferIds: ids });
+      setSelectedTransferId(current => current && ids.includes(current) ? null : current);
+      setTransfers(current => current?.filter(item => !ids.includes(item.id)) ?? null);
       setToast("已清空传输记录");
-      await refreshTransfers();
+      void refreshTransfers().catch(cause => setError(errorMessage(cause)));
+      return true;
     } catch (nextError) {
       setError(errorMessage(nextError));
+      return false;
     } finally {
       setBusy(null);
     }
   }
 
   async function requestPairing(device: DeviceDto) {
+    if (pairingTarget || !device.pairing_code) return;
+    setPairingTarget(device);
     setBusy("pair");
     setError(null);
     try {
-      const trusted = await invokeCommand<TrustedDeviceDto>("request_device_pairing", { deviceId: device.id });
+      const trusted = await invokeCommand<TrustedDeviceDto>("request_device_pairing", {
+        deviceId: device.id, expectedPairingCode: device.pairing_code
+      });
+      setTrustedDevices(items => [trusted, ...items.filter(row => row.device_id !== trusted.device_id)]);
       setSelectedDeviceId(trusted.device_id);
       setSelectedDeviceSnapshot({
         ...device,
@@ -689,26 +686,34 @@ const {
       });
       setConnectionCodeOpen(false);
       setConnectionCode("");
-      setToast(t("配对完成：{name}", { name: `${trusted.device_name} · ${trusted.pairing_code}` }));
-      await refreshReceiveState({ includeDirectoryState: true });
+      setToast(t("配对完成：{name}", { name: trusted.device_name }));
+      await refreshReceiveState({ includeDirectoryState: true }).catch(() => undefined);
     } catch (nextError) {
       setError(errorMessage(nextError));
     } finally {
+      setPairingTarget(null);
       setBusy(null);
     }
   }
 
   async function respondPairingRequest(accept: boolean) {
+    const request = pendingPairingRequest;
+    if (!request || responding.current.has(request.decision_id)) return;
+    responding.current.add(request.decision_id);
     setBusy("pair");
     setError(null);
     try {
-      await invokeCommand<void>("respond_pairing_request", { accept });
-      setPendingPairingRequest(null);
+      await invokeCommand<void>("respond_pairing_request", {
+        accept, decisionId: request.decision_id, requestId: request.request_id
+      });
+      promptRevision.current++;
+      setPendingPairingRequest(current => current?.decision_id === request.decision_id ? null : current);
       setToast(accept ? "已接受配对" : "已拒绝配对");
-      await refreshReceiveState({ includeDirectoryState: true });
     } catch (nextError) {
       setError(errorMessage(nextError));
     } finally {
+      await refreshReceiveState({ includeDirectoryState: true }).catch(() => undefined);
+      responding.current.delete(request.decision_id);
       setBusy(null);
     }
   }
@@ -749,20 +754,27 @@ const {
     }
   }
 
-  async function respondReceiveOffer(accept: boolean) {
+  async function respondReceiveOffer(accept: boolean): Promise<boolean> {
+    const offer = pendingReceiveOffer;
+    if (!offer || responding.current.has(offer.decision_id)) return false;
+    responding.current.add(offer.decision_id);
     setBusy("receive");
     setError(null);
     try {
       await invokeCommand<void>("respond_receive_offer", {
-        accept,
-        transferId: pendingReceiveOffer?.transfer_id ?? null
+        accept, decisionId: offer.decision_id, transferId: offer.transfer_id
       });
-      setPendingReceiveOffer(null);
+      promptRevision.current++;
+      setPendingReceiveOffer(current => current?.decision_id === offer.decision_id ? null : current);
+      setAcceptedOffer(accept ? offer : null);
       setToast(accept ? "已接受传输" : "已拒绝传输");
-      await refreshReceiveState();
+      return true;
     } catch (nextError) {
       setError(errorMessage(nextError));
+      return false;
     } finally {
+      await refreshReceiveState().catch(() => undefined);
+      responding.current.delete(offer.decision_id);
       setBusy(null);
     }
   }
@@ -804,6 +816,7 @@ const {
     receivePolicy,
     bindPort,
     directoryReady,
+    reportsReady,
     deviceNameInput,
     plan,
     scanStatus,
@@ -816,6 +829,8 @@ const {
     receiveStatus,
     receiveReport,
     pendingReceiveOffer,
+    acceptedOffer,
+    pairingTarget,
     pendingPairingRequest,
     transferStatus,
     sendTransferStatus,
@@ -833,7 +848,6 @@ const {
     localBridgePendingActions,
     localBridgeActionResults,
     localBridgeCheck,
-    localBridgeAuthorizationCode,
     mode,
     appearance,
     locale,
@@ -854,7 +868,6 @@ const {
     setSelectedTransferId,
     setSelectedDeviceId,
     setConnectionCodeOpen,
-    setLocalBridgeAuthorizationCode,
     setMode,
     setAppearance,
     setLocale,
@@ -888,6 +901,8 @@ const {
     sendDroppedPathsTo,
     sendPathsToCode,
     sendQueue,
+    sendTargetId,
+    canPauseSend,
     pauseCurrentTransfer,
     resumeQueuedSendById,
     cancelQueuedSend,

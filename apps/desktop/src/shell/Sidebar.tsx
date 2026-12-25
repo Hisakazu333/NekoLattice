@@ -2,6 +2,7 @@
    → 共享位置（远程工作区一直在，下面列出能打开的文件夹）→ 分隔线下是 AI 与应用、算力与工具、设置；底部是收件开关。
    数量只在有东西时出现：没有就不写「无」「今天 0」这类占位。
    拖文件到在线设备行上会直接发给它（data-device-drop-id，由 AppContext 的拖放处理）。 */
+import { activeGrants } from "../pages/access/grants";
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { useAppContext } from "../context/AppContext";
 import { Art, FolderIc, Ic, Ring, type IconName } from "../ui/icons";
@@ -40,10 +41,10 @@ export function Sidebar({ shares }: { shares: RemoteShare[] }) {
   const badgeJust = useJust(pending);
   const receiving = ctx.receiveSession !== null;
   const sending = isActiveTransfer(ctx.sendTransferStatus) ? ctx.sendTransferStatus : null;
-  const sendingTo = sending ? ctx.selectedDeviceId : null;
+  const sendingTo = sending ? ctx.sendTargetId : null;
   const bridge = ctx.localBridgeStatus;
   const asking = Boolean(bridge?.pending_authorization_client);
-  const grantedApps = ctx.localBridgeAuthorizations.length;
+  const grantedApps = activeGrants(ctx.localBridgeAuthorizations).length;
   const bridgeSub = !bridge?.active ? t("没有运行")
     : asking ? t("有应用申请授权")
       : grantedApps ? t("{n} 个已授权", { n: grantedApps }) : null;
@@ -80,14 +81,14 @@ export function Sidebar({ shares }: { shares: RemoteShare[] }) {
     ind.style.transform = `translateY(${y}px)`;
   });
 
-  const cross = crossMode(ctx.snapshot?.iroh_receive_mode);
+  const cross = ctx.receiveSession?.irohConnectionCode ? crossMode(ctx.snapshot?.iroh_receive_mode) : "off";
   // 进行中：有事等你决定时亮徽标，只是在传就写个数，什么都没有就不写
   const activityTrail = pending
     ? <span className={`badge${badgeJust}`}>{pending}</span>
     : running ? <span className="trail num">{running}</span> : null;
 
   return (
-    <aside className="sidebar" aria-label={t("位置")}>
+    <aside className="sidebar" aria-label={t("位置")} inert={nav.paletteOpen}>
       <div className="lights">
         <span className="lights-gap" aria-hidden="true" />
         <span className="brand"><span className="logo-mark" style={{ "--s": "20px", borderRadius: 5 } as CSSProperties} /><span className="wordmark">Neko<b>Lattice</b></span></span>
@@ -104,7 +105,9 @@ export function Sidebar({ shares }: { shares: RemoteShare[] }) {
           `dev:${device.id}`,
           <>
             <Art id={device.art} />
-            <span className="label">{device.name}</span>
+            <span className="label">{device.name}
+              {ctx.dragActive && device.online && <small className="is-drop-hint">{t("松手即发")}</small>}
+            </span>
             <span data-trail={device.id}>
               {sending && sendingTo === device.id
                 ? <Ring p={progressPercent(sending)} />

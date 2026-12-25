@@ -31,8 +31,8 @@ export function PairPage({ nearbyId }: { nearbyId?: string }) {
   const link = useCodeLink();
 
   // 这一页只认这次配对的那台：配好了就停在「连上了」，不会跳去别的设备
-  const friend = buildDevices(ctx.trustedDevices, ctx.nearbyDevices).find((device) => device.id === pairing.picked) ?? null;
-  const step = guideStep({ ...guideFacts(ctx), paired: friend !== null, sent: false });
+  const friend = pairing.incoming ? null : buildDevices(ctx.trustedDevices, ctx.nearbyDevices).find((device) => device.id === pairing.picked) ?? null;
+  const step = pairing.asking || pairing.incoming ? "pair" : guideStep({ ...guideFacts(ctx), paired: friend !== null, sent: false });
   const near = linkKind(step, { code: pairing.code !== null, online: Boolean(friend?.online), sending: false });
   // 别的设备发来配对请求时，先把它摆到台上：那边在等人核对
   const byCode = way === "code" && !(ctx.pendingPairingRequest && link.outcome !== "going");
@@ -46,7 +46,7 @@ export function PairPage({ nearbyId }: { nearbyId?: string }) {
     <div className="page guide">
       <LinkStage {...stage}>
         <div className="gd-ways">
-          <Seg<Way> label={t("怎么连")} items={[["near", t("在附近")], ["code", t("用收件码")]]} value={byCode ? "code" : "near"} disabled={link.outcome === "going" || pairing.asking} onChange={setWay} />
+          <Seg<Way> label={t("怎么连")} items={[["near", t("在附近")], ["code", t("用收件码")]]} value={byCode ? "code" : "near"} disabled={link.outcome === "going" || pairing.asking || !!pairing.incoming} onChange={setWay} />
         </div>
       </LinkStage>
       <section className="gd-panel" key={scene} tabIndex={-1}>

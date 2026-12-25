@@ -13,7 +13,7 @@ export function trayName(platform: string | undefined): string {
 /** 跨网收件三种方式的说明；中继那条必须保留「对 n0 公共中继可见」的披露 */
 export function crossNote(mode: string): string {
   if (mode === "relay") return "内容端到端加密；元数据对中继可见：n0 公共中继能看到 IP 和连接时间。";
-  if (mode === "direct") return "不经任何第三方，网络受限时可能连不上。";
+  if (mode === "direct") return "收件端不用中继。发送端仍可能连接 n0，暴露 IP 和连接时间。";
   return "只和同一个网络里的设备互发。";
 }
 

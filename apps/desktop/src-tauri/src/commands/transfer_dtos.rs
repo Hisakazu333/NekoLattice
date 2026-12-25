@@ -1,8 +1,8 @@
 use nekolattice_core::{FileManifest, ManifestItem, ManifestItemKind};
 use nekolattice_network::TransferOffer;
 use nekolattice_service::{
-    ReceivedBundleReport, TransferPlanScanProgress, TransferReceiveReport, TransferSecurityMode,
-    TransferSendReport, TransferSourceFile, TransferSourcePlan,
+    ReceivedBundleReport, TransferPlanScanProgress, TransferSecurityMode, TransferSendReport,
+    TransferSourceFile, TransferSourcePlan,
 };
 use nekolattice_storage::{build_resume_plan_for_files, ResumeExpectedFile, ResumePlan};
 
@@ -85,8 +85,13 @@ pub(super) fn send_report_to_dto(report: &TransferSendReport) -> SendReportDto {
     }
 }
 
-pub(super) fn receive_report_to_dto(report: &TransferReceiveReport) -> ReceiveReportDto {
+pub(super) fn receive_report_to_dto(
+    completed: &crate::app_state::CompletedReceive,
+) -> ReceiveReportDto {
+    let report = &completed.report;
     ReceiveReportDto {
+        history_id: completed.history_id.clone(),
+        verified: !report.files.is_empty() && report.files.iter().all(|file| file.verified),
         transfer_id: report.transfer_id.clone(),
         root_name: report.root_name.clone(),
         security_mode: transfer_security_mode_label(report.security_mode).to_string(),
@@ -145,6 +150,7 @@ fn received_bundle_to_dto(bundle: &ReceivedBundleReport) -> ReceivedBundleDto {
 
 pub(super) fn pending_offer_to_dto(offer: &PendingReceiveOffer) -> PendingReceiveOfferDto {
     PendingReceiveOfferDto {
+        decision_id: offer.decision_id,
         transfer_id: offer.transfer_id.clone(),
         root_name: offer.root_name.clone(),
         file_count: offer.file_count,
@@ -212,6 +218,7 @@ pub(super) fn pending_pairing_request_to_dto(
     request: &PendingPairingRequest,
 ) -> PendingPairingRequestDto {
     PendingPairingRequestDto {
+        decision_id: request.decision_id,
         request_id: request.request_id.clone(),
         device_id: request.device_id.clone(),
         device_name: request.device_name.clone(),
@@ -283,6 +290,7 @@ pub(super) fn transfer_security_mode_label(mode: TransferSecurityMode) -> &'stat
 
 #[cfg(test)]
 mod tests {
+    use nekolattice_service::TransferReceiveReport;
     use std::path::PathBuf;
 
     use nekolattice_service::{ReceivedBundleReport, TransferPlanScanPhase};
@@ -322,15 +330,24 @@ mod tests {
                     manifest_path: format!("drop/file-{index:03}.txt"),
                     bytes_written: 1,
                     sha256: "a".repeat(64),
-                    verified: true,
+                    verified: index != 99,
                 })
                 .collect(),
         };
 
-        let dto = receive_report_to_dto(&report);
+        let dto = receive_report_to_dto(&crate::app_state::CompletedReceive {
+            history_id: "receive-local".to_string(),
+            report,
+        });
+        assert_eq!(dto.transfer_id, "transfer-a");
+        assert_eq!(dto.history_id, "receive-local");
 
         assert_eq!(dto.security_mode, "legacy_plain");
         assert_eq!(dto.file_count, 100);
+        assert!(
+            !dto.verified,
+            "verification must include files outside the preview"
+        );
         assert_eq!(dto.files.len(), RECEIVE_FILE_PREVIEW_LIMIT);
         assert_eq!(dto.files[0].manifest_path, "drop/file-000.txt");
     }
@@ -357,7 +374,12 @@ mod tests {
             files: Vec::new(),
         };
 
-        let dto = receive_report_to_dto(&report);
+        let dto = receive_report_to_dto(&crate::app_state::CompletedReceive {
+            history_id: "receive-local".to_string(),
+            report,
+        });
+        assert_eq!(dto.transfer_id, "transfer-a");
+        assert_eq!(dto.history_id, "receive-local");
         let bundle = dto.bundle.expect("bundle preview should be exposed");
 
         assert_eq!(bundle.bundle_id, "bundle_1234567890");

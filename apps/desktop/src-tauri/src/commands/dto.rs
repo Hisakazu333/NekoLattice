@@ -231,6 +231,8 @@ pub struct RollbackImportedBundleRequestDto {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct ReceiveReportDto {
+    pub history_id: String,
+    pub verified: bool,
     pub transfer_id: String,
     pub root_name: String,
     pub security_mode: String,
@@ -259,6 +261,7 @@ pub struct ReceiveResumeSummaryDto {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct PendingReceiveOfferDto {
+    pub decision_id: u64,
     pub transfer_id: String,
     pub root_name: String,
     pub file_count: usize,
@@ -273,6 +276,7 @@ pub struct PendingReceiveOfferDto {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct PendingPairingRequestDto {
+    pub decision_id: u64,
     pub request_id: String,
     pub device_id: String,
     pub device_name: String,
@@ -360,6 +364,7 @@ pub struct LocalBridgeRuntimeStatusDto {
     pub request_path: String,
     pub max_request_bytes: usize,
     pub pending_authorization_client: Option<String>,
+    pub pending_authorization: Option<crate::local_bridge_runtime::AuthorizationPrompt>,
     pub authorization_count: usize,
     pub pending_action_count: usize,
     pub last_error: Option<String>,
@@ -377,7 +382,7 @@ pub struct LocalBridgeAuthorizationRevokeDto {
     pub authorizations: Vec<LocalBridgeAuthorizationDto>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, serde::Deserialize)]
 pub struct LocalBridgePendingActionDto {
     pub request_id: String,
     pub action_kind: String,

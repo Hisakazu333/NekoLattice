@@ -42,10 +42,12 @@ export function loadSendQueue(): QueuedSend[] {
       if (!item || typeof item !== "object") continue;
       const entry = item as Partial<QueuedSend>;
       if (
-        typeof entry.id === "string" &&
+        typeof entry.id === "string" && !!entry.id && !valid.some(row => row.id === entry.id) &&
         (entry.kind === "device" || entry.kind === "code") &&
-        typeof entry.target === "string" &&
-        typeof entry.pathsText === "string" &&
+        typeof entry.target === "string" && !!entry.target.trim() &&
+        typeof entry.pathsText === "string" && !!entry.pathsText.trim() &&
+        (entry.paths === undefined || (Array.isArray(entry.paths) && entry.paths.length > 0 &&
+          entry.paths.every(path => typeof path === "string" && path.trim()))) &&
         typeof entry.label === "string" &&
         typeof entry.enqueuedAtMs === "number"
       ) {
@@ -54,11 +56,13 @@ export function loadSendQueue(): QueuedSend[] {
           kind: entry.kind,
           target: entry.target,
           pathsText: entry.pathsText,
+          ...(entry.paths ? { paths: entry.paths } : {}),
           label: entry.label,
           enqueuedAtMs: entry.enqueuedAtMs,
           paused: Boolean(entry.paused),
-          ...(typeof entry.retryOf === "number" ? { retryOf: entry.retryOf } : {}),
+          ...(typeof entry.retryOf === "number" ? { retryOf: Math.max(0, entry.retryOf) } : {}),
         });
+        if (valid.length === MAX_SEND_QUEUE) break;
       }
     }
     return valid;
@@ -132,14 +136,17 @@ export function deviceIdAtDropPosition(
 ): string | null {
   const cssX = position.x / (devicePixelRatio || 1);
   const cssY = position.y / (devicePixelRatio || 1);
-  const rows = document.querySelectorAll<HTMLElement>("[data-device-drop-id]");
-  for (const row of Array.from(rows)) {
-    const rect = row.getBoundingClientRect();
-    if (cssX >= rect.left && cssX <= rect.right && cssY >= rect.top && cssY <= rect.bottom) {
-      return row.dataset.deviceDropId ?? null;
-    }
-  }
-  return null;
+  const zone = dropZoneAt(cssX, cssY);
+  return zone?.dataset.deviceDropId ?? null;
+}
+
+export function dropZoneAt(x: number, y: number): HTMLElement | null {
+  if (!Number.isFinite(x) || !Number.isFinite(y) || dropBlocked()) return null;
+  return document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-device-drop-id]") ?? null;
+}
+
+export function dropBlocked() {
+  return Boolean(document.querySelector("#prefs, [role=dialog], [role=alertdialog], [role=menu], dialog[open]"));
 }
 
 export function buildPathPayload(selectedPaths: string[], manualPaths: string): string[] {
@@ -175,6 +182,11 @@ export function isTransferActivePhase(phase: string): boolean {
   return ACTIVE_TRANSFER_PHASES.has(phase);
 }
 
+/** Only retry connection failures, never a refusal, an invalid selection or a failed verification. */
+export function retryableSendError(message: string): boolean {
+  return /timed out|timeout|connection (reset|refused)|unreachable|failed to connect|连接超时|连接尝试失败|无法连接对方电脑|无法到达|连接中断/i.test(message);
+}
+
 export function isCancelMessage(msg: string): boolean {
   return msg.includes("cancel") || msg.includes("cancelled") || msg.includes("取消");
 }
@@ -190,6 +202,8 @@ export interface QueuedSend {
   kind: QueuedSendKind;
   /** deviceId（device）或连接码（code） */
   target: string;
+  /** 原生选择器给出的路径逐项保留；旧队列仅有 pathsText。 */
+  paths?: string[];
   pathsText: string;
   label: string;
   enqueuedAtMs: number;
@@ -222,17 +236,31 @@ export function resumeQueuedSend(queue: QueuedSend[], id: string): QueuedSend[] 
 }
 
 /** 队列条目摘要：首个路径名，多个时附计数。入队时就按当时的界面语言写好 */
-export function queuedSendLabel(pathsText: string, t: Translate = sourceText): string {
-  const paths = pathsText.split("\n").map((p) => p.trim()).filter(Boolean);
+export function queuedSendLabel(input: string | string[], t: Translate = sourceText): string {
+  const paths = Array.isArray(input) ? input : input.split("\n").map((p) => p.trim()).filter(Boolean);
   if (paths.length === 0) return t("空传输");
   const first = lastPathSegment(paths[0]);
   return paths.length > 1 ? t("{name} 等 {n} 项", { name: first, n: paths.length }) : first;
 }
 
 export async function copyTextToClipboard(text: string): Promise<void> {
-  if (navigator.clipboard) {
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
     await navigator.clipboard.writeText(text);
     return;
   }
-  throw new Error("剪贴板不可用");
+  if (typeof document === "undefined" || !document.execCommand) throw new Error("剪贴板不可用");
+  const previous = document.activeElement;
+  const field = document.createElement("textarea");
+  field.value = text;
+  field.readOnly = true;
+  field.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
+  document.body.append(field);
+  try {
+    field.focus({ preventScroll: true });
+    field.select();
+    if (!document.execCommand("copy")) throw new Error("剪贴板不可用");
+  } finally {
+    field.remove();
+    if (previous instanceof HTMLElement) previous.focus({ preventScroll: true });
+  }
 }

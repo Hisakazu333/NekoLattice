@@ -2,6 +2,7 @@
    hero 是名字（可以就地改）、系统和设备指纹；三张卡是收件、共享文件夹、AI 与应用，开关都接宿主真实命令；
    下面是最近收到的文件，点「打开」直接在访达 / 资源管理器里定位。
    可信设备在侧栏里，这里不重复；算力与工具还没做，入口只在侧栏。 */
+import { activeGrants } from "./access/grants";
 import { useState } from "react";
 import { useAppContext } from "../context/AppContext";
 import type { AppContextType } from "../context/appContextTypes";
@@ -11,6 +12,7 @@ import { runHostShare, useHostShare } from "../shell/hostShare";
 import { fmt, groupFingerprint, osLabel, selfArt, trustedName, when } from "../shell/model";
 import { useNav, type PaneId } from "../shell/nav";
 import type { TransferDto } from "../types";
+import { SecurityLabel } from "./tasks/transferMenu";
 import { Art, Ic, Pix, Thumb } from "../ui/icons";
 import { Switch, cx, useJust } from "../ui/lattice";
 import { isOk } from "./device/deviceData";
@@ -193,7 +195,7 @@ function BridgeTile() {
   const active = status?.active ?? false;
   const asking = status?.pending_authorization_client ?? null;
   const pendingActions = ctx.localBridgePendingActions.length;
-  const granted = ctx.localBridgeAuthorizations.length;
+  const granted = activeGrants(ctx.localBridgeAuthorizations).length;
   const attn = Boolean(asking) || pendingActions > 0;
   const big = !active
     ? t("没有运行")
@@ -243,11 +245,12 @@ function RecentGroup({ ctx }: { ctx: AppContextType }) {
       <div className="list">
         {recent.map((item) => (
           <div className="list-row" key={item.id}>
-            <Thumb name={item.root_name || "a.bin"} size="sm" />
+            <Thumb name={item.root_name} size="sm" group={item.file_count > 1} />
             <div style={{ minWidth: 0 }}>
               <span className="t">{item.root_name || t("未命名传输")}</span>
               <span className="m">
-                {t("来自 {name}", { name: peerOf(ctx, item) })} · {item.file_count > 1 ? `${fmt(item.total_bytes)} · ${t("{n} 项", { n: item.file_count })}` : fmt(item.total_bytes)}
+                <span className="log-meta">{t("来自 {name}", { name: peerOf(ctx, item) })} · {item.file_count > 1 ? `${fmt(item.total_bytes)} · ${t("{n} 项", { n: item.file_count })}` : fmt(item.total_bytes)}</span>
+                <SecurityLabel transfer={item} />
               </span>
             </div>
             <div className="list-end">

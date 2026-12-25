@@ -1,3 +1,4 @@
+import { parseReceivePortValue, parseSendLimit } from "./networkInput";
 import { useState } from "react";
 import { invokeCommand } from "../tauri";
 import { errorMessage, normalizeReceivePolicy, type BusyMode, type ReceivePolicyMode } from "./helpers";
@@ -8,7 +9,6 @@ interface SettingsDeps {
   setBusy: (mode: BusyMode | null) => void;
   setError: (message: string | null) => void;
   setToast: (message: string | null) => void;
-  parseReceivePortValue: (value: string) => number | null;
   /** 收件开着时让保存位置 / 端口 / 跨网模式马上生效（静默重开收件） */
   reopenReceive: (next?: { receiveDir?: string; receivePort?: number }) => Promise<void>;
   /** 正在收东西：这时不改收件设置，避免打断 */
@@ -17,7 +17,7 @@ interface SettingsDeps {
 }
 
 export function useSettingsDomain(deps: SettingsDeps) {
-  const { setBusy, setError, setToast, parseReceivePortValue, reopenReceive, receiveInFlight, t } = deps;
+  const { setBusy, setError, setToast, reopenReceive, receiveInFlight, t } = deps;
   const [deviceNameInput, setDeviceNameInput] = useState("这台电脑");
 
   const [receivePolicy, setReceivePolicy] = useState<ReceivePolicyMode>("always_ask");
@@ -92,7 +92,10 @@ export function useSettingsDomain(deps: SettingsDeps) {
     setBusy("pick-receive");
     setError(null);
     try {
-      await invokeCommand<void>("set_receive_port", { receivePort: nextReceivePort });
+      await invokeCommand<void>("set_receive_port", { receivePort: nextReceivePort }).catch(error => {
+        setBindPort(String(snapshot?.receive_port ?? ""));
+        throw error;
+      });
       setBindPort(String(nextReceivePort));
       setSnapshot((current) => (current ? { ...current, receive_port: nextReceivePort } : current));
       await reopenReceive({ receivePort: nextReceivePort });
@@ -105,17 +108,14 @@ export function useSettingsDomain(deps: SettingsDeps) {
   }
 
   async function saveSendLimit(overrideKbps?: number) {
-    const nextLimit =
-      typeof overrideKbps === "number"
-        ? Math.round(overrideKbps)
-        : Number.parseInt(sendLimitInput.trim(), 10);
-    if (!Number.isFinite(nextLimit) || nextLimit < 0 || nextLimit > 1_000_000) {
+    const nextLimit = parseSendLimit(overrideKbps == null ? sendLimitInput : String(overrideKbps));
+    if (nextLimit === null) {
       setError("限速需为 0-1000000 KB/s（0 = 不限）");
-      return;
+      return false;
     }
     if (nextLimit === snapshot?.send_limit_kbps) {
       setSendLimitInput(String(nextLimit));
-      return;
+      return true;
     }
     setBusy("pick-receive");
     setError(null);
@@ -124,8 +124,10 @@ export function useSettingsDomain(deps: SettingsDeps) {
       setSendLimitInput(String(nextLimit));
       setSnapshot((current) => (current ? { ...current, send_limit_kbps: nextLimit } : current));
       setToast(nextLimit === 0 ? "已解除发送限速" : "发送限速已更新");
+      return true;
     } catch (nextError) {
       setError(errorMessage(nextError));
+      return false;
     } finally {
       setBusy(null);
     }
@@ -144,7 +146,7 @@ export function useSettingsDomain(deps: SettingsDeps) {
         mode === "off"
           ? "跨网收件已关闭"
           : mode === "direct"
-            ? "跨网收件：直连打洞（不经第三方）"
+            ? "收件端已切换为直连"
             : "跨网收件：中继模式（经 n0 公共中继，仅密文）"
       );
     } catch (nextError) {

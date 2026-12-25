@@ -8,14 +8,15 @@ import type { StagePeer } from "./LinkStage";
 export function usePairing(wanted: string | null = null) {
   const ctx = useAppContext();
   const [picked, setPicked] = useState<string | null>(wanted);
-  const [asking, setAsking] = useState(false);
+  const asking = ctx.pairingTarget !== null;
 
   const nearby = unpairedNearby(ctx.trustedDevices, ctx.nearbyDevices);
-  const target = nearby.find((device) => device.id === picked) ?? nearby[0] ?? null;
+  // 核对期间锁定发起请求时的那台和那一组码。附近名单变化不能偷偷替换收件人。
+  const target = ctx.pairingTarget ?? (picked ? nearby.find(device => device.id === picked) : nearby[0]) ?? null;
   // 对方先发来请求时，直接在连线台上核对；自己已经在等别人时先不打断
   const request = ctx.pendingPairingRequest;
   const incoming = request && !asking ? request : null;
-  const from = incoming?.device_id ?? null;
+  const from = incoming?.device_id ?? ctx.pairingTarget?.id ?? null;
   useEffect(() => { if (from) setPicked(from); }, [from]);
 
   const code = incoming ? incoming.pairing_code : asking ? target?.pairing_code ?? null : null;
@@ -25,13 +26,8 @@ export function usePairing(wanted: string | null = null) {
 
   const ask = async (device: DeviceDto) => {
     setPicked(device.id);
-    setAsking(true);
-    try {
-      await ctx.requestPairing(device);
-    } finally {
-      setAsking(false);
-    }
+    await ctx.requestPairing(device);
   };
 
-  return { picked, setPicked, asking, ask, nearby, target, code, peer };
+  return { picked: from ?? picked, setPicked, asking, ask, nearby, target, code, peer, incoming };
 }

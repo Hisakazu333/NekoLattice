@@ -15,8 +15,8 @@ export async function pickAndSend(
       ? invokeCommand<string[]>("select_send_files", { title: ctx.t("选择要发送的文件") })
       : invokeCommand<string[]>("select_send_folders", { title: ctx.t("选择要发送的文件夹") }));
     if (!paths.length) return false;
-    await ctx.sendDroppedPathsTo(device, paths);
-    return true;
+    const result = await ctx.sendDroppedPathsTo(device, paths);
+    return result === "queued" || result === "succeeded";
   } catch (error) {
     ctx.setError(errorMessage(error));
     return false;

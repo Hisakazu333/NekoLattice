@@ -13,13 +13,16 @@ import { cx } from "../../ui/lattice";
 import { etaText, sendTo } from "./deviceData";
 import { HistoryCard } from "./HistoryCard";
 import { BundleSendCard } from "./BundleSend";
+import { TextSend } from "./TextSend";
 import { CtxMenu } from "./CtxMenu";
 
 export function SendColumn({ device, history }: { device: DeviceView; history: TransferDto[] }) {
   const [bundleOpen, setBundleOpen] = useState(false);
+  const [textOpen, setTextOpen] = useState(false);
   return (
     <>
-      <DropZone device={device} onBundle={() => setBundleOpen(true)} />
+      <DropZone device={device} onBundle={() => setBundleOpen(true)} onText={() => setTextOpen(true)} />
+      {textOpen && <TextSend device={device} close={() => setTextOpen(false)} />}
       {bundleOpen && device.nearby && <BundleSendCard target={device.nearby} name={device.name} onClose={() => setBundleOpen(false)} />}
       <XferCard device={device} />
       <QueueCard device={device} />
@@ -32,7 +35,7 @@ const DropArt = () => (
   <div className="drop-art"><Thumb name="a.pdf" /><Thumb name="a.fig" /><Thumb name="a.zip" /></div>
 );
 
-function DropZone({ device, onBundle }: { device: DeviceView; onBundle: () => void }) {
+function DropZone({ device, onBundle, onText }: { device: DeviceView; onBundle: () => void; onText: () => void }) {
   const ctx = useAppContext();
   const { t } = ctx;
   const target = device.nearby;
@@ -82,6 +85,7 @@ function DropZone({ device, onBundle }: { device: DeviceView; onBundle: () => vo
           y={menu.y}
           anchor={menu.anchor}
           items={[
+            { icon: "send", label: t("发送文字…"), run: onText },
             { icon: "folderOpen", label: t("选择文件夹…"), run: () => void pickAndSend(ctx, target, "folders") },
             { icon: "send", label: t("打包成资料包发送…"), run: onBundle }
           ]}
@@ -106,6 +110,8 @@ function XferCard({ device }: { device: DeviceView }) {
       <div className="card-h">
         <h2>{t(done ? "刚刚送达" : "正在传")}</h2>
         {!done && (
+          <div className="confirm-actions">
+          {ctx.canPauseSend && <button type="button" className="btn btn--plain" disabled={ctx.busy === "cancel-transfer"} onClick={() => void ctx.pauseCurrentTransfer()}>{t("暂停")}</button>}
           <button
             type="button"
             className="btn btn--plain"
@@ -114,6 +120,7 @@ function XferCard({ device }: { device: DeviceView }) {
           >
             {t("取消")}
           </button>
+          </div>
         )}
       </div>
       <div className="xfer">

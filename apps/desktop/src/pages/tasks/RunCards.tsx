@@ -24,8 +24,7 @@ export function SendRunCard() {
   const status = ctx.sendTransferStatus;
   if (!status) return null;
   const done = status.phase === "completed";
-  const running = ctx.sendQueue.find((entry) => entry.inFlight);
-  const to = running && running.kind === "code" ? t("收件码") : deviceName(ctx, sendingTarget(ctx));
+  const to = ctx.sendTargetId === undefined ? t("对方") : deviceName(ctx, sendingTarget(ctx));
   const name = status.root_name?.trim() || t("文件");
   const pct = done ? 100 : progressPercent(status);
   return (
@@ -34,7 +33,7 @@ export function SendRunCard() {
         <h2>{t(done ? "刚刚送达" : "正在传")}</h2>
         {!done && (
           <div className="confirm-actions">
-            <button type="button" className="btn btn--plain" onClick={() => void ctx.pauseCurrentTransfer()}>{t("暂停")}</button>
+            {ctx.canPauseSend && <button type="button" className="btn btn--plain" disabled={ctx.busy === "cancel-transfer"} onClick={() => void ctx.pauseCurrentTransfer()}>{t("暂停")}</button>}
             <button type="button" className="btn btn--plain" disabled={ctx.busy === "cancel-transfer"} onClick={() => void ctx.cancelCurrentTransfer("send")}>{t("取消")}</button>
           </div>
         )}
@@ -65,8 +64,8 @@ export function ReceiveRunCard() {
   const status = ctx.receiveTransferStatus;
   if (!status) return null;
   const root = status.root_name ?? "";
-  const record = ctx.transfers.find((item) => item.direction === "receive" && item.root_name === root && !isOk(item.status));
-  const from = record ? deviceName(ctx, record.peer_device_id) : t("对方");
+  const offer = ctx.acceptedOffer;
+  const from = offer?.sender_device_id ? deviceName(ctx, offer.sender_device_id) : offer?.sender_device_name || t("对方");
   const pct = progressPercent(status);
   return (
     <div className="card">
@@ -75,7 +74,7 @@ export function ReceiveRunCard() {
         <button type="button" className="btn btn--plain" disabled={ctx.busy === "cancel-transfer"} onClick={() => void ctx.cancelCurrentTransfer("receive")}>{t("取消")}</button>
       </div>
       <div className="xfer">
-        <Thumb name={root || "a.zip"} />
+        <Thumb name={root} group={status.file_count > 1} />
         <div style={{ minWidth: 0 }}>
           <div className="xfer-name"><strong>{root || t("文件")}</strong><span>{t("来自 {name}", { name: from })}</span></div>
           <div className="bar"><i style={{ width: `${pct}%` }} /></div>

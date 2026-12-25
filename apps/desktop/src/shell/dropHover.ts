@@ -5,10 +5,7 @@ import { useEffect } from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { isTauriRuntime } from "../tauri";
 
-export function dropZoneAt(position: { x: number; y: number }, ratio: number): Element | null {
-  const scale = ratio || 1;
-  return document.elementFromPoint(position.x / scale, position.y / scale)?.closest("[data-device-drop-id]") ?? null;
-}
+import { dropZoneAt } from "../context/helpers";
 
 export function useDropHover() {
   useEffect(() => {
@@ -19,9 +16,11 @@ export function useDropHover() {
     const clear = () => { current?.classList.remove("is-over"); current = null; };
 
     getCurrentWebview().onDragDropEvent((event) => {
+      if (disposed) return;
       const payload = event.payload;
       if (payload.type === "enter" || payload.type === "over") {
-        const zone = dropZoneAt(payload.position, window.devicePixelRatio);
+        const scale = window.devicePixelRatio || 1;
+        const zone = dropZoneAt(payload.position.x / scale, payload.position.y / scale);
         if (zone === current) return;
         clear();
         if (zone) { zone.classList.add("is-over"); current = zone; }

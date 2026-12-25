@@ -34,5 +34,6 @@ mod bridge_read_scope;
 mod bridge_send_execution;
 mod bundle;
 mod device_trust;
+mod history;
 mod receive_policy;
 mod transfer;

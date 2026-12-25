@@ -8,7 +8,8 @@ import { useNav } from "../shell/nav";
 import type { LocalBridgePendingActionResultDto, TransferDto } from "../types";
 import { Ic, Thumb } from "../ui/icons";
 import { Empty, Seg, Tier } from "../ui/lattice";
-import { TransferState, useTransferMenu } from "./tasks/transferMenu";
+import { matchesHistory, matchesTransfer } from "./tasks/historySearch";
+import { SecurityLabel, TransferState, useTransferMenu } from "./tasks/transferMenu";
 
 export type LogFilter = "all" | "file" | "ai";
 const SHOWN = 200;
@@ -31,13 +32,23 @@ export function HistoryPage({ initial = "all" }: { initial?: LogFilter }) {
   const nav = useNav();
   const { t } = ctx;
   const [filter, setFilter] = useState<LogFilter>(initial);
+  const [query, setQuery] = useState("");
+  const [limit, setLimit] = useState(SHOWN);
   const { rowProps, moreButton, menu } = useTransferMenu();
 
   const hasApps = ctx.localBridgeActionResults.length > 0;
   const shown = hasApps ? filter : "file";
-  const files = shown === "ai" ? [] : ctx.transfers.map((item) => ({ at: item.created_at_ms, file: item }));
-  const apps = shown === "file" ? [] : ctx.localBridgeActionResults.map((item) => ({ at: item.claimed_at_ms || item.requested_at_ms, app: item }));
-  const rows = [...files, ...apps].sort((a, b) => b.at - a.at).slice(0, SHOWN);
+  const files = shown === "ai" ? [] : ctx.transfers
+    .filter(item => matchesTransfer(query, item, peerLabel(ctx, item), t))
+    .map(item => ({ at: item.created_at_ms, file: item }));
+  const apps = shown === "file" ? [] : ctx.localBridgeActionResults
+    .filter(item => !query.trim() || matchesHistory(query, [
+      item.client_display_name, item.bundle_type, item.action_kind, t(ACTION[item.action_kind] ?? item.action_kind),
+      item.lifecycle_status || item.status, t(resultLabel(item)), item.message, item.message && t(item.message)
+    ]))
+    .map(item => ({ at: item.claimed_at_ms || item.requested_at_ms, app: item }));
+  const rows = [...files, ...apps].sort((a, b) => b.at - a.at).slice(0, limit);
+  const total = files.length + apps.length;
   const dir = ctx.receiveDir || ctx.snapshot?.receive_dir || "";
 
   if (ctx.transfers.length === 0 && !hasApps) {
@@ -73,16 +84,29 @@ export function HistoryPage({ initial = "all" }: { initial?: LogFilter }) {
             label={t("记录类型")}
             items={[["all", t("全部")], ["file", t("文件往来")], ["ai", t("AI 与应用")]] as const}
             value={filter}
-            onChange={setFilter}
+            onChange={(next) => { setFilter(next); setLimit(SHOWN); }}
           />
         )}
-        <span className="count">{t("{n} 条", { n: shown === "ai" ? apps.length : shown === "file" ? files.length : files.length + apps.length })}</span>
+        <label className="history-search">
+          <Ic name="search" size="sm" />
+          <input type="search" value={query} aria-label={t("搜索记录")} placeholder={t("搜索记录")}
+            onChange={event => { setQuery(event.target.value); setLimit(SHOWN); }}
+            onKeyDown={event => {
+              if (event.key === "Escape" && query && !event.nativeEvent.isComposing) {
+                event.stopPropagation();
+                event.preventDefault();
+                setQuery("");
+                setLimit(SHOWN);
+              }
+            }} />
+        </label>
+        <span className="count" role="status">{t("{n} 条", { n: total })}</span>
         <button type="button" className="btn btn--plain log-open" disabled={!dir} onClick={() => void ctx.openPath(dir)}>
           <Ic name="folderOpen" size="sm" />{t("打开收件文件夹")}
         </button>
       </div>
       {rows.length === 0 && (
-        <div className="card"><div className="resolved" style={{ padding: "6px 0 4px" }}><Ic name="clock" size="sm" />{t("这一类还没有记录")}</div></div>
+        <div className="card"><div className="resolved" style={{ padding: "6px 0 4px" }}><Ic name="clock" size="sm" />{t(query.trim() ? "没有匹配的记录" : "这一类还没有记录")}</div></div>
       )}
       {days.map((day) => (
         <Fragment key={day.key}>
@@ -96,6 +120,7 @@ export function HistoryPage({ initial = "all" }: { initial?: LogFilter }) {
           </div>
         </Fragment>
       ))}
+      {total > rows.length && <button type="button" className="btn log-more" onClick={() => setLimit(n => n + SHOWN)}>{t("显示更多")}</button>}
       {menu}
     </div>
   );
@@ -112,12 +137,13 @@ function FileRow({ transfer, peer, rowProps, more }: {
     : fmt(transfer.total_bytes);
   return (
     <div className="list-row" {...rowProps}>
-      <Thumb name={name} size="sm" />
+      <Thumb name={name} size="sm" group={transfer.file_count > 1} />
       <div style={{ minWidth: 0 }}>
         <span className="t">{name}</span>
         <span className="m">
           <span className="dir"><Ic name={out ? "up" : "down"} /></span>
-          {t(out ? "发给 {name}" : "来自 {name}", { name: peer })} · {meta}
+          <span className="log-meta">{t(out ? "发给 {name}" : "来自 {name}", { name: peer })} · {meta}</span>
+          <SecurityLabel transfer={transfer} />
         </span>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
@@ -145,13 +171,19 @@ function AppRow({ result }: { result: LocalBridgePendingActionResultDto }) {
   );
 }
 
+function resultLabel(result: LocalBridgePendingActionResultDto) {
+  const status = result.lifecycle_status || result.status;
+  if (status === "succeeded" || status === "ok") return "完成";
+  if (status === "queued" || status === "running") return "进行中";
+  if (status === "cancelled") return "已取消";
+  if (status === "declined" || result.reason === "declined") return "你拒绝了";
+  return status === "conflict" ? "有冲突" : "失败";
+}
+
 function ResultState({ result }: { result: LocalBridgePendingActionResultDto }) {
   const { t } = useAppContext();
-  const status = result.lifecycle_status || result.status;
-  if (status === "succeeded" || status === "ok") return <span className="state-ok"><Ic name="check" size="xs" />{t("完成")}</span>;
-  if (status === "queued" || status === "running") return <span className="ok-text" style={{ color: "var(--accent-text)" }}>{t("进行中")}</span>;
-  const why = status === "cancelled" ? t("已取消")
-    : status === "declined" || result.reason === "declined" ? t("你拒绝了")
-      : status === "conflict" ? t("有冲突") : t("失败");
-  return <span className="state-bad" title={t(result.message)}><Ic name="x" size="xs" />{why}</span>;
+  const label = resultLabel(result);
+  if (label === "完成") return <span className="state-ok"><Ic name="check" size="xs" />{t(label)}</span>;
+  if (label === "进行中") return <span className="ok-text" style={{ color: "var(--accent-text)" }}>{t(label)}</span>;
+  return <span className="state-bad" title={t(result.message)}><Ic name="x" size="xs" />{t(label)}</span>;
 }

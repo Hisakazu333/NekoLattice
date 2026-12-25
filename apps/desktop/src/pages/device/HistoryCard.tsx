@@ -4,7 +4,7 @@ import { fmt, when, type DeviceView } from "../../shell/model";
 import { useNav } from "../../shell/nav";
 import type { TransferDto } from "../../types";
 import { Ic, Thumb } from "../../ui/icons";
-import { TransferState, useTransferMenu } from "../tasks/transferMenu";
+import { SecurityLabel, TransferState, useTransferMenu } from "../tasks/transferMenu";
 
 const SHOWN = 6;
 
@@ -33,12 +33,13 @@ export function HistoryCard({ device, history }: { device: DeviceView; history: 
           : fmt(transfer.total_bytes);
         return (
           <div className="list-row" key={transfer.id} {...rowProps(transfer)}>
-            <Thumb name={name} size="sm" />
+            <Thumb name={name} size="sm" group={transfer.file_count > 1} />
             <div style={{ minWidth: 0 }}>
               <span className="t">{name}</span>
               <span className="m">
                 <span className="dir"><Ic name={out ? "up" : "down"} /></span>
-                {t(out ? "发给 {name}" : "来自 {name}", { name: device.name })} · {meta}
+                <span className="log-meta">{t(out ? "发给 {name}" : "来自 {name}", { name: device.name })} · {meta}</span>
+                <SecurityLabel transfer={transfer} />
               </span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 4 }}>

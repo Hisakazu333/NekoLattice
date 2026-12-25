@@ -26,6 +26,7 @@ export interface AppContextType {
   bindPort: string;
   /** 设备名单、可信设备和记录至少读过一次（读失败也算），启动时靠它决定停在哪一页 */
   directoryReady: boolean;
+  reportsReady: boolean;
   deviceNameInput: string;
   plan: TransferPlanDto | null;
   scanStatus: TransferScanProgressDto | null;
@@ -39,6 +40,8 @@ export interface AppContextType {
   receiveStatus: string | null;
   receiveReport: ReceiveReportDto | null;
   pendingReceiveOffer: PendingReceiveOfferDto | null;
+  acceptedOffer: PendingReceiveOfferDto | null;
+  pairingTarget: DeviceDto | null;
   pendingPairingRequest: PendingPairingRequestDto | null;
   transferStatus: TransferStatusDto | null;
   sendTransferStatus: TransferStatusDto | null;
@@ -56,7 +59,6 @@ export interface AppContextType {
   localBridgePendingActions: LocalBridgePendingActionDto[];
   localBridgeActionResults: LocalBridgePendingActionResultDto[];
   localBridgeCheck: string | null;
-  localBridgeAuthorizationCode: string;
   mode: ComposerMode;
   appearance: AppearanceMode;
   locale: import("../i18n").Locale;
@@ -77,7 +79,6 @@ export interface AppContextType {
   setSelectedTransferId: (val: string | null) => void;
   setSelectedDeviceId: (val: string | null) => void;
   setConnectionCodeOpen: (val: boolean) => void;
-  setLocalBridgeAuthorizationCode: (val: string) => void;
   setMode: (mode: ComposerMode) => void;
   setAppearance: (updater: AppearanceMode | ((curr: AppearanceMode) => AppearanceMode)) => void;
   setLocale: (next: import("../i18n").Locale) => void;
@@ -100,7 +101,7 @@ export interface AppContextType {
   updateReceivePolicy: (policy: ReceivePolicyMode) => Promise<void>;
   sendLimitInput: string;
   setSendLimitInput: (value: string) => void;
-  saveSendLimit: (overrideKbps?: number) => Promise<void>;
+  saveSendLimit: (overrideKbps?: number) => Promise<boolean>;
   updateOrganizeByDevice: (enabled: boolean) => Promise<void>;
   updateDiscoveryEnabled: (enabled: boolean) => Promise<void>;
   updateIrohReceiveMode: (mode: "off" | "direct" | "relay") => Promise<void>;
@@ -115,9 +116,11 @@ export interface AppContextType {
   stopReceive: () => Promise<void>;
   sendFilesToDevice: (device: DeviceDto) => Promise<void>;
   sendCurrentTransfer: (textSnippet?: string) => Promise<SendOutcome>;
-  sendDroppedPathsTo: (device: DeviceDto, paths: string[]) => Promise<void>;
+  sendDroppedPathsTo: (device: DeviceDto, paths: string[]) => Promise<SendOutcome>;
   sendPathsToCode: (code: string, paths: string[]) => Promise<SendOutcome | null>;
   sendQueue: QueuedSend[];
+  sendTargetId: string | null | undefined;
+  canPauseSend: boolean;
   pauseCurrentTransfer: () => Promise<void>;
   resumeQueuedSendById: (id: string) => void;
   cancelQueuedSend: (id: string) => void;
@@ -126,19 +129,19 @@ export interface AppContextType {
   resendTransfer: (transfer: TransferDto) => Promise<void>;
   openTransferLocation: (transfer: TransferDto) => Promise<void>;
   deleteTransfer: (transfer: TransferDto) => Promise<void>;
-  clearTransferHistory: () => Promise<void>;
+  clearTransferHistory: (ids: string[]) => Promise<boolean>;
   requestPairing: (device: DeviceDto) => Promise<void>;
   respondPairingRequest: (accept: boolean) => Promise<void>;
   forgetTrustedDevice: (device: TrustedDeviceDto) => Promise<boolean>;
   setTrustedDeviceAlias: (deviceId: string, alias: string) => Promise<boolean>;
   autoCopyTextSnippets: boolean;
   setTextSnippetAutoCopy: (enabled: boolean) => void;
-  respondReceiveOffer: (accept: boolean) => Promise<void>;
+  respondReceiveOffer: (accept: boolean) => Promise<boolean>;
   copyConnectionCode: () => Promise<void>;
 
   // 本地桥方法 / Local Bridge Methods
   runLocalBridgeSelfCheck: () => Promise<void>;
-  confirmLocalBridgeAuthorization: () => Promise<void>;
+  confirmLocalBridgeAuthorization: (decisionId: number, code: string | null) => Promise<void>;
   removeLocalBridgePendingAction: (action: LocalBridgePendingActionDto) => Promise<void>;
   respondLocalBridgePendingAction: (action: LocalBridgePendingActionDto, accept: boolean) => Promise<void>;
   revokeLocalBridgeAuthorization: (auth: LocalBridgeAuthorizationDto, scope: string) => Promise<void>;

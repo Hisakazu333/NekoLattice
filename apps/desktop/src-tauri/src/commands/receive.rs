@@ -513,89 +513,6 @@ pub fn get_last_receive_report(
 }
 
 #[tauri::command(async)]
-pub fn get_pending_receive_offer(
-    state: State<'_, AppState>,
-) -> Result<Option<PendingReceiveOfferDto>, String> {
-    let offer = state
-        .pending_receive_offer
-        .lock()
-        .map_err(|error| error.to_string())?;
-    Ok(offer.as_ref().map(pending_offer_to_dto))
-}
-
-#[tauri::command(async)]
-pub fn respond_receive_offer(
-    state: State<'_, AppState>,
-    accept: bool,
-    transfer_id: Option<String>,
-) -> Result<(), String> {
-    let offer = state
-        .pending_receive_offer
-        .lock()
-        .map_err(|error| error.to_string())?
-        .clone()
-        .ok_or_else(|| "当前没有等待确认的接收请求".to_string())?;
-    if let Some(expected_id) = transfer_id
-        .as_deref()
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-    {
-        if offer.transfer_id != expected_id {
-            return Err("该传输请求已变更或过期，请重新确认".to_string());
-        }
-    }
-    let (decision_lock, decision_cvar) = &*offer.decision;
-    let mut decision = decision_lock.lock().map_err(|error| error.to_string())?;
-    *decision = Some(if accept {
-        ReceiveDecision::Accept
-    } else {
-        ReceiveDecision::Decline
-    });
-    decision_cvar.notify_all();
-    {
-        // 锁中毒时恢复数据继续执行，而非静默跳过（跳过会让状态永久卡住）
-        let mut pending = state
-            .pending_receive_offer
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        *pending = None;
-    }
-    let next_status = if accept {
-        TransferStatusState {
-            direction: "receive".to_string(),
-            phase: "accepted".to_string(),
-            root_name: Some(offer.root_name),
-            file_count: offer.file_count,
-            file_index: 0,
-            current_file: None,
-            bytes_transferred: 0,
-            total_bytes: offer.total_bytes,
-            message: "已接受，等待对方开始发送".to_string(),
-            updated_at_ms: now_ms(),
-        }
-    } else {
-        TransferStatusState {
-            direction: "receive".to_string(),
-            phase: "declined".to_string(),
-            root_name: Some(offer.root_name),
-            file_count: offer.file_count,
-            file_index: 0,
-            current_file: None,
-            bytes_transferred: 0,
-            total_bytes: offer.total_bytes,
-            message: "已拒绝这次传输".to_string(),
-            updated_at_ms: now_ms(),
-        }
-    };
-    publish_receive_status(
-        &state.transfer_status,
-        &state.receive_transfer_status,
-        next_status,
-    );
-    Ok(())
-}
-
-#[tauri::command(async)]
 pub fn get_transfer_status(
     state: State<'_, AppState>,
 ) -> Result<Option<TransferStatusDto>, String> {
@@ -656,7 +573,7 @@ pub(crate) fn current_receive_session_port(state: &AppState) -> Result<Option<u1
         .and_then(|(_, port)| port.parse::<u16>().ok()))
 }
 
-fn publish_receive_status(
+pub(super) fn publish_receive_status(
     latest: &Arc<Mutex<Option<TransferStatusState>>>,
     receive: &Arc<Mutex<Option<TransferStatusState>>>,
     status: TransferStatusState,

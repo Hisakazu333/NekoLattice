@@ -13,7 +13,7 @@ pub(super) struct ReceiveLoopCtx {
     pub trusted_devices: Arc<Mutex<Vec<TrustedDeviceRecord>>>,
     pub transfer_history: Arc<Mutex<Vec<TransferHistoryRecord>>>,
     pub active_receive_cancel: Arc<Mutex<Option<Arc<AtomicBool>>>>,
-    pub last_receive_report: Arc<Mutex<Option<TransferReceiveReport>>>,
+    pub last_receive_report: Arc<Mutex<Option<crate::app_state::CompletedReceive>>>,
     pub local_bridge_runtime: Arc<LocalBridgeRuntimeState>,
     pub local_identity: DeviceIdentity,
     pub local_device_identity: crate::device_identity::LocalDeviceIdentity,
@@ -221,12 +221,6 @@ pub(super) fn handle_receive_connection(
                     None
                 };
                 let total_bytes = report.files.iter().map(|file| file.bytes_written).sum();
-                {
-                    let mut last_report = last_receive_report
-                        .lock()
-                        .unwrap_or_else(|poisoned| poisoned.into_inner());
-                    *last_report = Some(report.clone());
-                }
                 let completed = TransferStatusState {
                     direction: "receive".to_string(),
                     phase: "completed".to_string(),
@@ -273,9 +267,17 @@ pub(super) fn handle_receive_connection(
                     .map(|file| file.path.display().to_string())
                     .collect();
                 refresh_trusted_device_contact_from_receive_report(trusted_devices, report);
+                let history_id = record.id.clone();
                 if let Err(error) = push_transfer_history_record(transfer_history, record) {
                     eprintln!("nekodrop: failed to persist transfer history: {error}");
                 }
+                *last_receive_report
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner()) =
+                    Some(crate::app_state::CompletedReceive {
+                        history_id,
+                        report: report.clone(),
+                    });
                 if let Some(bundle) = report.bundle.as_ref() {
                     let _ = push_local_bridge_bundle_received_event(
                         local_bridge_runtime,

@@ -8,14 +8,25 @@ import { invokeCommand } from "../../tauri";
 import type { TransferDto } from "../../types";
 import { Ic } from "../../ui/icons";
 import { CtxMenu, type CtxItem } from "../device/CtxMenu";
+import { securityText } from "./historySearch";
 import { isOk, isTextSnippet, transferStateText } from "../device/deviceData";
+
+export function SecurityLabel({ transfer }: { transfer: TransferDto }) {
+  const { t } = useAppContext();
+  const label = securityText(transfer.security_mode);
+  if (!label) return null;
+  const plain = transfer.security_mode === "legacy_plain";
+  return <span className={plain ? "security-label is-plain" : "security-label"} title={t(label)}>
+    <Ic name={plain ? "alert" : "lock"} size="xs" />{t(label)}
+  </span>;
+}
 
 export function TransferState({ transfer }: { transfer: TransferDto }) {
   const { t } = useAppContext();
   const text = t(transferStateText(transfer));
   if (isOk(transfer.status)) return <span className="state-ok"><Ic name="check" size="xs" />{text}</span>;
   if (transfer.status === "failed") {
-    return <span className="state-bad" title={transfer.error_message ?? undefined}><Ic name="alert" size="xs" />{text}</span>;
+    return <span className="state-bad" title={transfer.error_message ? t(transfer.error_message) : undefined}><Ic name="alert" size="xs" />{text}</span>;
   }
   if (transfer.status === "declined") return <span className="state-bad"><Ic name="x" size="xs" />{text}</span>;
   return <span>{text}</span>;
@@ -48,7 +59,7 @@ export function useTransferMenu() {
   const itemsFor = (transfer: TransferDto): CtxItem[] => [
     { icon: "folderOpen", label: t("打开位置"), run: () => void ctx.openTransferLocation(transfer), disabled: ctx.busy === "open" },
     ...(transfer.direction === "send"
-      ? [{ icon: "send", label: t("重新发送"), run: () => void ctx.resendTransfer(transfer), disabled: ctx.busy === "send" || ctx.busy === "resend" } as const]
+      ? [{ icon: "send", label: t("重新发送"), run: () => void ctx.resendTransfer(transfer), disabled: ctx.busy !== null || !transfer.source_paths.length } as const]
       : []),
     ...(isTextSnippet(transfer)
       ? [{ icon: "copy", label: t("复制文本到剪贴板"), run: () => void copyText(transfer) } as const]

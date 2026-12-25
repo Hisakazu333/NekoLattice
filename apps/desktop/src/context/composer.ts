@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { invokeCommand } from "../tauri";
-import { buildPathPayload, errorMessage, lastPathSegment, uniquePaths, type BusyMode, type ComposerMode } from "./helpers";
+import { buildPathPayload, errorMessage, lastPathSegment, uniquePaths, type BusyMode } from "./helpers";
 import type { Translate } from "../i18n";
 import type { TransferPlanDto, TransferScanProgressDto, ManualBundleCreateDto } from "../types";
 
@@ -8,15 +8,15 @@ interface ComposerDeps {
   setBusy: (mode: BusyMode | null) => void;
   setError: (message: string | null) => void;
   setToast: (message: string | null) => void;
-  setMode: (mode: ComposerMode) => void;
   setSendReport: (report: import("../types").SendReportDto | null) => void;
   t: Translate;
 }
 
 export function useComposerDomain(deps: ComposerDeps) {
-  const { setBusy, setError, setToast, setMode, setSendReport, t } = deps;
+  const { setBusy, setError, setToast, setSendReport, t } = deps;
   const [createdManualBundle, setCreatedManualBundle] = useState<ManualBundleCreateDto | null>(null);
   const scanSeq = useRef(0);
+  const scanning = useRef(false);
   const [scanStatus, setScanStatus] = useState<TransferScanProgressDto | null>(null);
 
   const [plan, setPlan] = useState<TransferPlanDto | null>(null);
@@ -111,12 +111,12 @@ export function useComposerDomain(deps: ComposerDeps) {
     const mergedPaths = uniquePaths([...selectedPaths, ...paths]);
     setSelectedPaths(mergedPaths);
     setSendReport(null);
-    setMode("send");
     setToast(t("已加入 {n} 个路径", { n: paths.length }));
     await scanPaths(mergedPaths, manualPaths);
   }
 
   function removePath(path: string) {
+    discardScan();
     const nextPaths = selectedPaths.filter((item) => item !== path);
     setSelectedPaths(nextPaths);
     setPlan(null);
@@ -124,7 +124,15 @@ export function useComposerDomain(deps: ComposerDeps) {
     setSendReport(null);
   }
 
+  function discardScan() {
+    scanSeq.current++;
+    if (scanning.current) setBusy(null);
+    scanning.current = false;
+    setError(null);
+  }
+
   function clearQueue() {
+    discardScan();
     setSelectedPaths([]);
     setManualPaths("");
     setPlan(null);
@@ -140,6 +148,7 @@ export function useComposerDomain(deps: ComposerDeps) {
     // a slow earlier scan must not overwrite a newer result or un-busy the
     // UI while the newer scan is still running.
     const requestId = ++scanSeq.current;
+    scanning.current = true;
     setBusy("scan");
     setError(null);
     setScanStatus(null);
@@ -152,6 +161,7 @@ export function useComposerDomain(deps: ComposerDeps) {
       if (requestId === scanSeq.current) setError(errorMessage(nextError));
     } finally {
       if (requestId === scanSeq.current) {
+        scanning.current = false;
         setScanStatus(null);
         setBusy(null);
       }

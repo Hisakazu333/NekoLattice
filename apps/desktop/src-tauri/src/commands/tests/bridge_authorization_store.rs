@@ -39,13 +39,32 @@ fn confirmed_runtime_authorization_is_saved_for_restart() {
         1_000,
     )
     .unwrap();
-    let authorization = confirm_local_bridge_runtime_authorization_and_save_at(
-        &runtime,
-        auth_response.authorization_code.as_deref().unwrap(),
-        1_500,
-        &authorizations_path,
-    )
-    .unwrap();
+    let id = runtime
+        .pending_authorization
+        .lock()
+        .unwrap()
+        .as_ref()
+        .unwrap()
+        .decision_id;
+    let code = auth_response.authorization_code.as_deref().unwrap();
+    assert!(decline_authorization_at(&runtime, id + 1).is_err());
+    assert!(
+        confirm_local_bridge_runtime_authorization_at(&runtime, id + 1, code, 1_500, |_| Ok(()))
+            .is_err()
+    );
+    assert!(
+        confirm_local_bridge_runtime_authorization_at(&runtime, id, code, 1_500, |_| Err(
+            "disk full".into()
+        ))
+        .is_err()
+    );
+    assert!(runtime.authorizations.lock().unwrap().is_empty());
+    assert!(runtime.pending_authorization.lock().unwrap().is_some());
+    let authorization =
+        confirm_local_bridge_runtime_authorization_at(&runtime, id, code, 1_500, |items| {
+            save_local_bridge_authorizations_at(&authorizations_path, items, 1_500)
+        })
+        .unwrap();
     let saved = crate::local_bridge_authorizations::load_local_bridge_authorizations_at(
         &authorizations_path,
         1_600,
@@ -55,6 +74,39 @@ fn confirmed_runtime_authorization_is_saved_for_restart() {
     assert_eq!(authorization.client_id, "generic-local-app");
     assert_eq!(saved, vec![authorization]);
 
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn local_bridge_revoke_all_preserves_other_app_kinds_and_rolls_back_on_failure() {
+    let dir = unique_bundle_temp_dir("bridge-revoke-kind");
+    let path = dir.join("authorizations.json");
+    let runtime = LocalBridgeRuntimeState::default();
+    let record =
+        local_bridge_authorization("app", &[LocalBridgePermissionScope::BundleSend], 1, 20_000);
+    let other = LocalBridgeAuthorizationRecord {
+        app_kind: None,
+        ..record.clone()
+    };
+    runtime
+        .authorizations
+        .lock()
+        .unwrap()
+        .extend([record.clone(), record, other.clone()]);
+    let failed =
+        revoke_local_bridge_authorization_at(&runtime, "app", Some("agent"), None, 100, &dir);
+    assert!(failed.is_err());
+    assert_eq!(runtime.authorizations.lock().unwrap().len(), 3);
+    assert!(
+        revoke_local_bridge_authorization_at(&runtime, "app", Some("agent"), None, 100, &path)
+            .unwrap()
+    );
+    assert_eq!(*runtime.authorizations.lock().unwrap(), vec![other.clone()]);
+    assert_eq!(
+        crate::local_bridge_authorizations::load_local_bridge_authorizations_at(&path, 100)
+            .unwrap(),
+        vec![other]
+    );
     fs::remove_dir_all(dir).unwrap();
 }
 
@@ -97,7 +149,8 @@ fn local_bridge_authorization_management_lists_revokes_and_prunes() {
     let revoked = revoke_local_bridge_authorization_at(
         &runtime,
         "local-app",
-        LocalBridgePermissionScope::BundleSend,
+        Some("agent"),
+        Some(LocalBridgePermissionScope::BundleSend),
         3_500,
         &authorizations_path,
     )
@@ -107,7 +160,8 @@ fn local_bridge_authorization_management_lists_revokes_and_prunes() {
     let multi_scope_revoked = revoke_local_bridge_authorization_at(
         &runtime,
         "multi-scope-app",
-        LocalBridgePermissionScope::BundleSend,
+        Some("agent"),
+        Some(LocalBridgePermissionScope::BundleSend),
         5_100,
         &authorizations_path,
     )
@@ -142,6 +196,7 @@ fn local_bridge_authorization_management_lists_revokes_and_prunes() {
 #[test]
 fn confirmed_local_bridge_authorization_grants_requested_scopes() {
     let pending = PendingLocalBridgeAuthorization {
+        decision_id: next_decision_id(),
         request_id: "bridge-auth-1".to_string(),
         client: LocalBridgeClientIdentity {
             client_id: "local-agent-app".to_string(),
@@ -177,6 +232,7 @@ fn confirmed_local_bridge_authorization_grants_requested_scopes() {
 #[test]
 fn confirmed_local_bridge_authorization_dedupes_requested_scopes() {
     let pending = PendingLocalBridgeAuthorization {
+        decision_id: next_decision_id(),
         request_id: "bridge-auth-1".to_string(),
         client: LocalBridgeClientIdentity {
             client_id: "local-agent-app".to_string(),

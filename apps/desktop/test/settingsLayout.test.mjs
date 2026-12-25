@@ -23,9 +23,11 @@ test("receive policy offers every supported policy in the transfer pane", async 
   const policies = new Set([...pane.matchAll(/"(always_ask|auto_accept_trusted|block_all)"/g)].map((match) => match[1]));
   assert.deepEqual([...policies].sort(), ["always_ask", "auto_accept_trusted", "block_all"]);
   for (const policy of policies) assert.equal(normalizeReceivePolicy(policy), policy);
-  assert.match(pane, /ctx\.updateReceivePolicy\(next === "auto" \? "auto_accept_trusted" : "always_ask"\)/);
-  assert.match(pane, /ctx\.updateReceivePolicy\(next \? "block_all" : "always_ask"\)/);
-  assert.match(pane, /t\("恢复收件"\)/, "a blocked policy must offer a way back");
+  assert.match(pane, /items=\{policies\} value=\{policy\} disabled=\{busy \|\| !ctx.snapshot\}/);
+  assert.match(pane, /onChange=\{\(next\) => void ctx\.updateReceivePolicy\(next\)\}/);
+  assert.match(pane, /\["always_ask", t\("每次问我"\)/, "a blocked policy must offer a way back");
+  assert.match(pane, /\["auto_accept_trusted", t\("直接收下"\)/);
+  assert.match(pane, /\["block_all", t\("一律拒收"\)/);
   assert.match(stylesSource, /\.seg\s*\{[^}]*display: inline-flex/);
 });
 
@@ -66,10 +68,16 @@ test("local bridge surface stays wired through the context", () => {
   assert.match(bridgeSource, /invokeCommand<LocalBridgeAuthorizationListDto>\("list_local_bridge_authorizations"/);
   assert.match(bridgeSource, /"revoke_local_bridge_authorization"/);
   assert.match(bridgeSource, /invokeCommand<LocalBridgeAuthorizationListDto>\("prune_local_bridge_authorizations"/);
-  assert.match(bridgeSource, /const \[localBridgeAuthorizationCode, setLocalBridgeAuthorizationCode\]/);
+  const approval = readFileSync(new URL("../src/pages/tasks/DecideCards.tsx", import.meta.url), "utf8");
+  assert.match(approval, /const \[code, setCode\] = useState\(""\)/);
+  assert.match(approval, /request\.scopes/);
+  assert.match(approval, /request\.client_id/);
+  assert.match(approval, /request\.expires_at_ms/);
+  assert.match(bridgeSource, /"decline_local_bridge_authorization"/);
   assert.match(bridgeSource, /invokeCommand<LocalBridgeAuthorizationDto>\("confirm_local_bridge_authorization"/);
   assert.match(accessSource, /runLocalBridgeSelfCheck/);
   assert.match(appCardSource, /revokeLocalBridgeAuthorization/);
   assert.match(accessSource, /pruneLocalBridgeAuthorizations/);
-  assert.match(accessSource, /confirmLocalBridgeAuthorization/);
+  assert.match(accessSource, /<BridgeAuthCard key=\{asking\.decision_id\}/);
+  assert.match(approval, /confirmLocalBridgeAuthorization\(request\.decision_id,/);
 });

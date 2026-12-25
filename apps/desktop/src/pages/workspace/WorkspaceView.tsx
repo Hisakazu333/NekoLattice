@@ -11,6 +11,7 @@ import type { DeviceView } from "../../shell/model";
 import { Art, Ic } from "../../ui/icons";
 import { cx } from "../../ui/lattice";
 import type { RemoteEntry } from "./types";
+import { copyTextToClipboard } from "../../context/helpers";
 import { useWorkspace } from "./useWorkspace";
 import { useTerminal } from "./useTerminal";
 import { WsTools } from "./WsTools";
@@ -40,7 +41,7 @@ export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceV
       if (!hasUnsaved()) return;
       event.preventDefault();
       guard(() => { void win.destroy(); });
-    }).then((stop) => { if (disposed) stop(); else unlisten = stop; });
+    }).then((stop) => { if (disposed) stop(); else unlisten = stop; }).catch(() => undefined);
     return () => { disposed = true; unlisten?.(); };
   }, [guard, hasUnsaved]);
   const root = ws.rootLabel || rootHint || t("共享文件夹");
@@ -91,7 +92,7 @@ export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceV
 
   const copyPath = (entry: RemoteEntry) => {
     // 对方不把绝对路径发过来，这里复制的是共享文件夹里的相对路径
-    navigator.clipboard.writeText(entry.path)
+    copyTextToClipboard(entry.path)
       .then(() => toast(t("已复制 {path}", { path: entry.path })))
       .catch(() => toast(t("复制失败"), { tone: "error", icon: "alert" }));
   };
@@ -119,7 +120,7 @@ export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceV
       <div className="ws-bar">
         <Art id={device.art} />
         <div className="ws-who"><strong>{device.name}</strong><span>{device.online ? t("局域网") : t("离线")}</span></div>
-        <span className="cap"><Ic name="lock" size="sm" />{t("可读写")}</span>
+        <span className="cap"><Ic name="lock" size="sm" />{t(device.online ? "可读写" : "只读")}</span>
         <div className="ws-bar-actions">
           {termOff
             ? <span className="tag" title={t("对方没有开放远程终端")}>{t("终端未开放")}</span>

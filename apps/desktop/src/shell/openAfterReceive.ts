@@ -4,13 +4,14 @@ import { useEffect, useRef } from "react";
 import type { AppContextType } from "../context/appContextTypes";
 import { useLocalPrefs } from "../prefs/localPrefs";
 
-export function useOpenAfterReceive(ctx: Pick<AppContextType, "receiveReport" | "transfers" | "openTransferLocation">) {
+export function useOpenAfterReceive(ctx: Pick<AppContextType, "receiveReport" | "reportsReady" | "transfers" | "openTransferLocation">) {
   const { openAfterReceive } = useLocalPrefs();
-  const reportId = ctx.receiveReport?.transfer_id ?? null;
+  const reportId = ctx.receiveReport?.history_id ?? null;
   const seen = useRef<string | null | undefined>(undefined);
   const { transfers, openTransferLocation } = ctx;
 
   useEffect(() => {
+    if (!ctx.reportsReady) return;
     // 第一次拿到的报告是启动前就收完的，只记下来
     if (seen.current === undefined) { seen.current = reportId; return; }
     if (!reportId || reportId === seen.current) return;
@@ -19,5 +20,5 @@ export function useOpenAfterReceive(ctx: Pick<AppContextType, "receiveReport" | 
     if (!transfer) return;
     seen.current = reportId;
     if (openAfterReceive) void openTransferLocation(transfer);
-  }, [reportId, transfers, openAfterReceive, openTransferLocation]);
+  }, [ctx.reportsReady, reportId, transfers, openAfterReceive, openTransferLocation]);
 }

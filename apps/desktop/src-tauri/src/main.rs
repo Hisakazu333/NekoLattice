@@ -1,5 +1,6 @@
 mod app_config;
 mod app_state;
+mod atomic_file;
 mod autostart;
 mod commands;
 mod device_identity;
@@ -105,6 +106,7 @@ pub fn run() {
             commands::run_local_bridge_runtime_worker_once,
             commands::prune_local_bridge_authorizations,
             commands::handle_local_bridge_request,
+            commands::decline_local_bridge_authorization,
             commands::confirm_local_bridge_authorization
         ])
         .setup(|app| {

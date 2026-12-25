@@ -70,6 +70,7 @@ pub(crate) fn wait_for_receive_decision(
 
     let decision = Arc::new((Mutex::new(None), Condvar::new()));
     let pending = PendingReceiveOffer {
+        decision_id: next_decision_id(),
         transfer_id: offer.transfer_id.clone(),
         root_name: offer.root_name.clone(),
         file_count: offer.file_count,
@@ -124,7 +125,8 @@ pub(crate) fn wait_for_receive_decision(
             return false;
         };
         guard = next_guard;
-        if timeout.timed_out() {
+        if timeout.timed_out() && guard.is_none() {
+            *guard = Some(ReceiveDecision::Decline);
             set_transfer_status(
                 transfer_status,
                 TransferStatusState {

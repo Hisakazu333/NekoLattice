@@ -8,6 +8,7 @@ import { progressPercent } from "../../transferProgress";
 import type { PendingReceiveOfferDto, TransferStatusDto } from "../../types";
 import { Ic, Thumb } from "../../ui/icons";
 import { useJust } from "../../ui/lattice";
+import { SecurityLabel } from "../tasks/transferMenu";
 import { DONE_WINDOW_MS, sameFingerprint, shortDir } from "./deviceData";
 
 const PREVIEW = 4;
@@ -16,9 +17,11 @@ export function IncomingCard({ device, receiving }: { device: DeviceView; receiv
   const ctx = useAppContext();
   const { t } = ctx;
   const [declined, setDeclined] = useState<{ root: string; count: number } | null>(null);
-  const offer = ctx.pendingReceiveOffer?.sender_device_id === device.id ? ctx.pendingReceiveOffer : null;
-  const report = ctx.receiveReport?.sender_device_id === device.id ? ctx.receiveReport : null;
-  const reportTransfer = report ? ctx.transfers.find((item) => item.id === report.transfer_id) ?? null : null;
+  const pending = ctx.pendingReceiveOffer;
+  const latest = ctx.receiveReport;
+  const offer = pending && (pending.sender_device_id ?? `offer:${pending.transfer_id}`) === device.id ? pending : null;
+  const report = latest && (latest.sender_device_id ?? `offer:${latest.transfer_id}`) === device.id ? latest : null;
+  const reportTransfer = report ? ctx.transfers.find((item) => item.id === report.history_id) ?? null : null;
   const recent = reportTransfer && Date.now() - reportTransfer.updated_at_ms < DONE_WINDOW_MS ? reportTransfer : null;
   const phase = offer ? "pending" : receiving ? "receiving" : declined ? "declined" : recent ? "done" : null;
   const j = useJust(phase);
@@ -26,8 +29,9 @@ export function IncomingCard({ device, receiving }: { device: DeviceView; receiv
 
   if (phase === "pending" && offer) {
     const respond = async (accept: boolean) => {
-      await ctx.respondReceiveOffer(accept);
-      if (!accept) setDeclined({ root: offer.root_name, count: offer.file_count });
+      if (await ctx.respondReceiveOffer(accept)) {
+        setDeclined(accept ? null : { root: offer.root_name, count: offer.file_count });
+      }
     };
     return (
       <div className={`card decide${j}`}>
@@ -73,7 +77,7 @@ export function IncomingCard({ device, receiving }: { device: DeviceView; receiv
   }
 
   if (phase === "done" && recent && report) {
-    const verified = report.files.length > 0 && report.files.every((file) => file.verified);
+    const verified = report.verified;
     return (
       <div className={`card decide${j}`}>
         <div className="decide-h" style={{ color: verified ? "var(--ok)" : undefined }}>
@@ -81,7 +85,7 @@ export function IncomingCard({ device, receiving }: { device: DeviceView; receiv
         </div>
         <div className="decide-body">
           <div className="decide-title">{report.file_count > 1 ? t("{name} 等 {n} 项", { name: report.root_name, n: report.file_count }) : report.root_name}</div>
-          <div className="decide-meta"><span className="num">{fmt(recent.total_bytes)}</span></div>
+          <div className="decide-meta"><span className="num">{fmt(recent.total_bytes)}</span><SecurityLabel transfer={recent} /></div>
           <div className="bar is-done"><i style={{ width: "100%" }} /></div>
           <div className="nums"><span>{t("存在 {dir}", { dir: shortDir(recent.receive_dir || ctx.receiveDir) })}</span></div>
           <div className="actions" style={{ gridTemplateColumns: "1fr" }}>
@@ -100,8 +104,9 @@ function OfferBody({ offer, device }: { offer: PendingReceiveOfferDto; device: D
   const shown = offer.files.slice(0, PREVIEW);
   const more = Math.max(0, offer.file_count - shown.length);
   const fp = offer.sender_public_key_fingerprint;
-  const mismatch = Boolean(fp) && !sameFingerprint(fp, device.fingerprint);
-  const resumable = offer.resume_summary?.resumable_file_count ?? 0;
+  const mismatch = !!device.trusted && Boolean(fp) && !sameFingerprint(fp, device.fingerprint);
+  const resume = offer.resume_summary;
+  const repeated = shown.length === 1 && offer.file_count === 1 && shown[0].manifest_path === offer.root_name;
 
   return (
     <>
@@ -119,9 +124,11 @@ function OfferBody({ offer, device }: { offer: PendingReceiveOfferDto; device: D
           </>
         )}
         {mismatch && <span className="state-bad"><Ic name="alert" size="xs" />{t("和配对时的指纹不一致")}</span>}
-        {resumable > 0 && <><span>·</span><span>{t("可续传 {n} 个文件", { n: resumable })}</span></>}
+        {resume && resume.partial_file_count > 0 && <span>{t("可续传 {n} 个文件", { n: resume.partial_file_count })}</span>}
+        {resume && resume.completed_file_count > 0 && <span>{t("跳过 {n} 个已完成文件", { n: resume.completed_file_count })}</span>}
+        {resume && resume.received_bytes > 0 && <span>{t("已收到 {size}", { size: fmt(resume.received_bytes) })}</span>}
       </div>
-      {shown.length > 0 && (
+      {shown.length > 0 && !repeated && (
         <div className="files">
           {shown.map((file) => (
             <div className="file" key={file.manifest_path}>

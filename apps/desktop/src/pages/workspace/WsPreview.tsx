@@ -47,14 +47,14 @@ export function WsPreview({ ws, deviceName, rootLabel, t }: Props) {
           className="input"
           style={EDITOR}
           value={ws.draft}
-          readOnly={!ws.online}
+          readOnly={!ws.online || !!ws.confirm}
           spellCheck={false}
           aria-label={t("编辑「{name}」", { name: sel.name })}
           onChange={(event) => ws.setDraft(event.target.value)}
           onKeyDown={(event) => {
             if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
               event.preventDefault();
-              void ws.save();
+              if (!ws.busy && !ws.confirm && !event.nativeEvent.isComposing) void ws.save();
             }
           }}
         />
@@ -76,11 +76,11 @@ export function WsPreview({ ws, deviceName, rootLabel, t }: Props) {
       <dl className="kv">
         <dt>{t("位置")}</dt><dd>{where}</dd>
         <dt>{t("修改")}</dt><dd>{stamp(sel.modified_at_ms, t)}</dd>
-        <dt>{t("权限")}</dt><dd>{t("可读写")}</dd>
+        <dt>{t("权限")}</dt><dd>{t(ws.online ? "可读写" : "只读")}</dd>
       </dl>
       <div className="pv-actions">
         {ws.file && (
-          <button type="button" className="btn btn--primary" disabled={!ws.dirty || ws.saving || !ws.online} onClick={() => void ws.save()}>
+          <button type="button" className="btn btn--primary" disabled={!ws.dirty || ws.busy || !ws.online || !!ws.confirm} onClick={() => void ws.save()}>
             {ws.saving ? t("正在保存…") : ws.saveError ? t("再保存一次") : t("保存")}
           </button>
         )}
@@ -100,6 +100,23 @@ export function WsPreview({ ws, deviceName, rootLabel, t }: Props) {
 function ConfirmBlock({ ws, deviceName, t }: Props) {
   const confirm = ws.confirm;
   if (!confirm) return null;
+  if (confirm.kind === "conflict") {
+    return (
+      <div className="pv-actions" role="alertdialog" aria-label={t("有冲突")}
+        onKeyDown={event => {
+          if (event.key === "Escape") { event.stopPropagation(); ws.cancelConfirm(); }
+        }}>
+        <p className="note note--warn">{t("对方已修改文件。请核对后再保存。")}</p>
+        <details>
+          <summary>{t("查看对方版本")}</summary>
+          <pre className="remote-copy">{confirm.remote.content}</pre>
+        </details>
+        <button type="button" className="btn" autoFocus onClick={ws.cancelConfirm}>{t("继续编辑")}</button>
+        <button type="button" className="btn btn--danger" onClick={ws.useRemoteCopy}>{t("放弃修改，采用对方版本")}</button>
+        <button type="button" className="btn btn--danger" disabled={!ws.online || ws.busy} onClick={ws.acceptConfirm}>{t("覆盖对方版本")}</button>
+      </div>
+    );
+  }
   const isDelete = confirm.kind === "delete";
   const losesDraft = isDelete && ws.dirty && entryContainsFile(confirm.entry, ws.file?.path ?? null);
   return (
@@ -134,7 +151,7 @@ function ConfirmBlock({ ws, deviceName, t }: Props) {
         <button
           type="button"
           className={isDelete ? "btn btn--danger-solid" : "btn btn--danger"}
-          disabled={ws.busy}
+          disabled={ws.busy || (isDelete && !ws.online)}
           onClick={ws.acceptConfirm}
         >
           {isDelete ? t("删除") : t("放弃修改")}

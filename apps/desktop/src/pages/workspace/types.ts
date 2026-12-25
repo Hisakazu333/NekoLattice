@@ -52,7 +52,8 @@ export interface TermLine {
 /** 预览栏顶部的确认：删除，或者有没保存的修改时先问一下 */
 export type WsConfirm =
   | { kind: "delete"; entry: RemoteEntry }
-  | { kind: "discard"; proceed: () => void };
+  | { kind: "discard"; proceed: () => void }
+  | { kind: "conflict"; remote: RemoteTextFile };
 
 /** 文件列表里正在改名字的那一行：新建文件夹或重命名 */
 export type WsNameEdit =

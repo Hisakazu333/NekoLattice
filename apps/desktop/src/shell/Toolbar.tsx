@@ -35,7 +35,7 @@ export function Toolbar({ shares, onSend }: { shares: RemoteShare[]; onSend: () 
     sub = t("{name} 的共享文件夹", { name: devices.find((d) => d.id === id)?.name ?? "" });
   } else {
     const receiving = ctx.receiveSession !== null;
-    const cross = crossMode(ctx.snapshot?.iroh_receive_mode);
+    const cross = ctx.receiveSession?.irohConnectionCode ? crossMode(ctx.snapshot?.iroh_receive_mode) : "off";
     const selfSub = !receiving ? t("收件已关")
       : cross === "off" ? t("收件已开 · 局域网") : t("收件已开 · 局域网和跨网");
     const activitySub = pending ? t("{n} 项等你决定", { n: pending }) : running ? t("{n} 项在传", { n: running }) : "";

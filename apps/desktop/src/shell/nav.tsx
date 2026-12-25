@@ -16,6 +16,7 @@ export const PANES = [
   ["network", "网络与连接", "globe"],
   ["devices", "设备与配对", "link"],
   ["workspace", "远程工作区", "folderOpen"],
+  ["privacy", "隐私与安全", "lock"],
   ["storage", "存储与记录", "disk"],
   ["about", "关于 NekoLattice", "logo"]
 ] as const;
@@ -31,7 +32,7 @@ export interface ToastItem {
 }
 
 /** 离开当前页面前的守卫：返回 true 表示页面自己拦下来了（比如先问要不要放弃没保存的修改），
-    用户确认后由页面调用 proceed 继续离开；返回 false 照常离开。 */
+    无论是否拦截，守卫自己调用 proceed；调用方不能重复执行。 */
 export type LeaveGuard = (proceed: () => void) => boolean;
 
 export interface ToastOptions {
@@ -94,8 +95,12 @@ export function NavProvider({ initialPage, children }: { initialPage: PageId; ch
   /** 要换页面时先过守卫；守卫拦下就等它确认后再走 */
   const leave = useCallback((proceed: () => void) => {
     const guard = guardRef.current;
-    if (guard && guard(() => { guardRef.current = null; proceed(); })) return;
-    proceed();
+    if (!guard) { proceed(); return; }
+    guard(() => {
+      if (guardRef.current !== guard) return;
+      guardRef.current = null;
+      proceed();
+    });
   }, []);
 
   const go = useCallback((target: PageId) => {
@@ -120,6 +125,7 @@ export function NavProvider({ initialPage, children }: { initialPage: PageId; ch
       setPrev((stack) => stack.slice(0, -1));
       setNext((stack) => [...stack, pageRef.current]);
       setPage(last);
+      document.getElementById("content")?.scrollTo({ top: 0 });
     });
   }, [leave, prefsOpen]);
 
@@ -131,6 +137,7 @@ export function NavProvider({ initialPage, children }: { initialPage: PageId; ch
       setNext((stack) => stack.slice(0, -1));
       setPrev((stack) => [...stack, pageRef.current]);
       setPage(ahead);
+      document.getElementById("content")?.scrollTo({ top: 0 });
     });
   }, [leave]);
 
@@ -142,7 +149,11 @@ export function NavProvider({ initialPage, children }: { initialPage: PageId; ch
 
   const toast = useCallback((msg: string, opts: ToastOptions = {}) => {
     const id = ++seq.current;
-    setToasts((list) => [...list.slice(-3), { id, msg, ...opts }]);
+    setToasts(list => {
+      // New routine status replaces the previous one. Retain errors and undo actions.
+      const retained = list.filter(item => item.undo || (item.tone === "error" && item.msg !== msg));
+      return [...retained.slice(-2), { id, msg, ...opts }];
+    });
     window.setTimeout(() => dismissToast(id), opts.undo ? 6000 : opts.tone === "error" ? 6000 : 2800);
   }, [dismissToast]);
 

@@ -33,7 +33,7 @@ test("remote workspace host is opt-in and configured only on the target", () => 
     assert.match(hostCommands, new RegExp(`pub fn ${command}`));
   }
   // 共享文件夹来自本机系统文件夹选择器
-  assert.match(hostCommands, /choose_paths\(PathDialogKind::SingleFolder\)/);
+  assert.match(hostCommands, /choose_paths_from\(\s*PathDialogKind::SharedFolder,\s*title\.as_deref\(\),\s*current\.as_deref\(\),/);
 });
 
 test("controller can no longer choose or see the target's root path", () => {
@@ -47,7 +47,9 @@ test("controller can no longer choose or see the target's root path", () => {
   // 控制端只拿到共享文件夹的名称；对方没开放时如实显示「关闭」，离线时说明要等它上线
   assert.match(workspaceTypes, /这里只拿到名称，拿不到对方的绝对路径/);
   assert.match(openToYouCard, /share\.phase === "open"/);
-  assert.match(openToYouCard, /t\("关闭"\)/);
+  assert.match(openToYouCard, /share\.gap === "off" \? t\("还没打开共享"\)/);
+  assert.match(openToYouCard, /share\.gap === "unreachable" \? t\("还没打开共享，或者被防火墙挡住了"\)/);
+  assert.match(openToYouCard, /share\.gap === "folder"[\s\S]*?没有共享文件夹给你/);
   assert.match(workspacePage, /它在局域网里上线后，才能打开共享文件夹/);
 });
 

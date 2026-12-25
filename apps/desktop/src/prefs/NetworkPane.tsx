@@ -4,6 +4,8 @@
    收件码不在这里重复：要用收件码互发去「配对新设备」页。
    连接诊断调宿主的收件端口诊断（只查本机端口和局域网地址，不连外网）。
    跨网收件选「经中继」时必须保留「IP 和连接时间对 n0 公共中继可见」的披露。 */
+import { errorMessage } from "../context/helpers";
+import { parseSendLimit } from "../context/networkInput";
 import { useState } from "react";
 import { useAppContext } from "../context/AppContext";
 import { crossMode, type CrossMode } from "../shell/model";
@@ -29,7 +31,9 @@ function DiagGroup() {
 
   const run = async () => {
     setRunning(true);
-    try { await ctx.refreshReceiveState({ includeDiagnostics: true }); } finally { setRunning(false); }
+    try { await ctx.refreshReceiveState({ includeDiagnostics: true }); }
+    catch (error) { ctx.setError(errorMessage(error)); }
+    finally { setRunning(false); }
   };
   const side = diag && !running
     ? <button type="button" className="btn btn--plain" onClick={() => void run()}>{t("重新检查")}</button>
@@ -68,10 +72,23 @@ export function NetworkPane() {
   const cross: CrossMode = crossMode(ctx.snapshot?.iroh_receive_mode);
   const kbps = ctx.snapshot?.send_limit_kbps;
   const limit = limitChoice(kbps);
+  const [editing, setEditing] = useState(false);
+  const original = String(kbps ?? 0);
+  const invalid = parseSendLimit(ctx.sendLimitInput) === null;
+  const resetLimit = () => {
+    ctx.setSendLimitInput(original);
+    setEditing(false);
+  };
+  const changeLimit = async (next: LimitChoice) => {
+    if (next === "custom") {
+      ctx.setSendLimitInput(original);
+      setEditing(true);
+    } else if (await ctx.saveSendLimit(LIMIT_KBPS[next])) setEditing(false);
+  };
   const busy = ctx.busy !== null;
   const locked = ctx.receiveInFlight;
-  const crossItems: ReadonlyArray<readonly [CrossMode, string]> = [["off", t("关闭")], ["direct", t("直连")], ["relay", t("经中继")]];
-  const limitItems: ReadonlyArray<readonly [LimitChoice, string]> = [["none", t("不限")], ["10", "10 MB/s"], ["50", "50 MB/s"]];
+  const crossItems: ReadonlyArray<readonly [CrossMode, string]> = [["off", t("关")], ["direct", t("直连")], ["relay", t("经中继")]];
+  const limitItems: ReadonlyArray<readonly [LimitChoice, string]> = [["none", t("不限")], ["10", "10 MB/s"], ["50", "50 MB/s"], ["custom", t("自定义")]];
   const savedPort = String(ctx.snapshot?.receive_port ?? "");
 
   const visible = ctx.snapshot?.discovery_enabled ?? true;
@@ -91,10 +108,9 @@ export function NetworkPane() {
             <input
               className="input"
               inputMode="numeric"
-              maxLength={5}
               value={ctx.bindPort}
               disabled={locked || busy || !ctx.snapshot}
-              onChange={(event) => ctx.setBindPort(event.target.value.replace(/\D/g, ""))}
+              onChange={(event) => ctx.setBindPort(event.target.value)}
               onBlur={() => void ctx.saveReceivePort()}
               onKeyDown={(event) => {
                 if (event.key === "Enter") event.currentTarget.blur();
@@ -112,13 +128,36 @@ export function NetworkPane() {
           title={t("不在同一个网络时")}
           sub={cross !== "off" && session && !session.irohConnectionCode ? t("跨网收件没有启动成功，关掉收件再打开试试") : undefined}
         >
-          <Seg label={t("跨网收件")} items={crossItems} value={cross} disabled={busy || locked} onChange={(next) => void ctx.updateIrohReceiveMode(next)} />
+          <Seg label={t("跨网收件")} items={crossItems} value={cross} disabled={busy || locked || !ctx.snapshot} onChange={(next) => void ctx.updateIrohReceiveMode(next)} />
         </Row>
       </Group>
       <Group title={t("速度")}>
-        <Row title={t("发送限速")} sub={limit === "custom" ? t("当前 {kbps} KB/s", { kbps: kbps ?? 0 }) : undefined}>
-          <Seg label={t("发送限速")} items={limitItems} value={limit} disabled={busy} onChange={(next) => { if (next !== "custom") void ctx.saveSendLimit(LIMIT_KBPS[next]); }} />
+        <Row title={t("发送限速")} className="limit-row" sub={limit === "custom" ? t("当前 {kbps} KB/s", { kbps: kbps ?? 0 }) : undefined}>
+          <Seg label={t("发送限速")} items={limitItems} value={editing ? "custom" : limit} disabled={busy || !ctx.snapshot} onChange={(next) => void changeLimit(next)} />
         </Row>
+        {(editing || limit === "custom") && (
+          <form className="row limit-row" onSubmit={event => {
+            event.preventDefault();
+            if (!busy && !invalid) void ctx.saveSendLimit().then(ok => { if (ok) setEditing(false); });
+          }}>
+            <label className="limit-input">
+              <input className="input" inputMode="numeric" aria-label={t("发送限速") + " (KB/s)"}
+                autoFocus={editing} disabled={busy} value={ctx.sendLimitInput} aria-invalid={invalid}
+                onFocus={event => event.target.select()}
+                onChange={event => ctx.setSendLimitInput(event.target.value)}
+                onKeyDown={event => {
+                  if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+                  event.stopPropagation();
+                  resetLimit();
+                }} /> KB/s
+            </label>
+            {invalid && <span className="state-bad" role="alert">{t("限速需为 0-1000000 KB/s（0 = 不限）")}</span>}
+            <div className="confirm-actions">
+              <button className="btn btn--plain" type="button" onClick={resetLimit} disabled={busy || (!editing && original === ctx.sendLimitInput)}>{t("取消")}</button>
+              <button className="btn btn--primary" type="submit" disabled={busy || invalid || original === ctx.sendLimitInput}>{t("保存")}</button>
+            </div>
+          </form>
+        )}
       </Group>
       <DiagGroup />
     </>

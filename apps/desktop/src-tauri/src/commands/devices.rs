@@ -110,6 +110,7 @@ pub fn trust_nearby_device(
 pub fn request_device_pairing(
     state: State<'_, AppState>,
     device_id: String,
+    expected_pairing_code: String,
 ) -> Result<TrustedDeviceDto, String> {
     let device = {
         let devices = state
@@ -128,6 +129,9 @@ pub fn request_device_pairing(
     let local_public_key = state.device_identity.public_key()?;
     let pairing_code = pairing_code_for_device(&local_identity, &device)
         .ok_or_else(|| "这个设备缺少公开指纹，当前不能发起配对。".to_string())?;
+    if pairing_code != expected_pairing_code {
+        return Err("配对请求已变更或过期，请重新核对".to_string());
+    }
     let request = PairingRequestPayload {
         request_id: format!("pairing-{}", now_ms()),
         device_id: local_identity.device_id.clone(),
@@ -214,48 +218,10 @@ pub fn forget_trusted_device(state: State<'_, AppState>, device_id: String) -> R
 }
 
 #[tauri::command(async)]
-pub fn get_pending_pairing_request(
-    state: State<'_, AppState>,
-) -> Result<Option<PendingPairingRequestDto>, String> {
-    let request = state
-        .pending_pairing_request
-        .lock()
-        .map_err(|error| error.to_string())?;
-    Ok(request.as_ref().map(pending_pairing_request_to_dto))
-}
-
-#[tauri::command(async)]
 pub fn get_desktop_realtime_snapshot(
     state: State<'_, AppState>,
 ) -> Result<DesktopRealtimeSnapshotDto, String> {
     desktop_realtime_snapshot(&state)
-}
-
-#[tauri::command(async)]
-pub fn respond_pairing_request(state: State<'_, AppState>, accept: bool) -> Result<(), String> {
-    let request = state
-        .pending_pairing_request
-        .lock()
-        .map_err(|error| error.to_string())?
-        .clone()
-        .ok_or_else(|| "当前没有等待确认的配对请求".to_string())?;
-    let (decision_lock, decision_cvar) = &*request.decision;
-    let mut decision = decision_lock.lock().map_err(|error| error.to_string())?;
-    *decision = Some(if accept {
-        ReceiveDecision::Accept
-    } else {
-        ReceiveDecision::Decline
-    });
-    decision_cvar.notify_all();
-    {
-        // 锁中毒时恢复数据继续执行，而非静默跳过（跳过会让状态永久卡住）
-        let mut pending = state
-            .pending_pairing_request
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        *pending = None;
-    }
-    Ok(())
 }
 
 pub(crate) fn desktop_realtime_snapshot(
@@ -354,6 +320,7 @@ pub(crate) fn wait_for_pairing_decision(
 
     let decision = Arc::new((Mutex::new(None), Condvar::new()));
     let pending = PendingPairingRequest {
+        decision_id: next_decision_id(),
         request_id: request.request_id.clone(),
         device_id: request.device_id.clone(),
         device_name: request.device_name.clone(),
@@ -385,13 +352,19 @@ pub(crate) fn wait_for_pairing_decision(
             return PairingDecisionPayload::reject("配对确认状态异常");
         };
         guard = next_guard;
-        if timeout.timed_out() {
+        if timeout.timed_out() && guard.is_none() {
+            *guard = Some(ReceiveDecision::Decline);
             {
                 // 锁中毒时恢复数据继续执行，而非静默跳过（跳过会让状态永久卡住）
                 let mut request_slot = pending_pairing_request
                     .lock()
                     .unwrap_or_else(|poisoned| poisoned.into_inner());
-                *request_slot = None;
+                if request_slot
+                    .as_ref()
+                    .is_some_and(|p| Arc::ptr_eq(&p.decision, &decision))
+                {
+                    *request_slot = None;
+                }
             }
             return PairingDecisionPayload::reject("等待确认超时");
         }

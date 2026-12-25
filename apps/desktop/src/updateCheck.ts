@@ -53,15 +53,17 @@ export async function checkForUpdate(current: string): Promise<UpdateInfo | null
   }
   const release = (await response.json()) as {
     tag_name?: string;
-    html_url?: string;
     draft?: boolean;
     prerelease?: boolean;
   };
   const tagName = release.tag_name ?? "";
-  if (!tagName || release.draft || release.prerelease) return null;
+  if (release.draft || release.prerelease) return null;
+  if (typeof tagName !== "string" || tagName.length > 64 || !/^v?\d+\.\d+\.\d+$/.test(tagName)) {
+    throw new Error("版本标签无效");
+  }
   if (!isNewerVersion(tagName, current)) return null;
   return {
     tagName,
-    url: release.html_url || RELEASES_PAGE,
+    url: `${PROJECT_URL}/releases/tag/${tagName}`,
   };
 }

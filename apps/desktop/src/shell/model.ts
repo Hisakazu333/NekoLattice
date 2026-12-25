@@ -96,7 +96,7 @@ export function pendingCount(ctx: AppContextType): number {
 /** 正在运行：正在发、正在收、排队等发的 */
 export function runningCount(ctx: AppContextType): number {
   return (isActiveTransfer(ctx.sendTransferStatus) ? 1 : 0)
-    + (isActiveTransfer(ctx.receiveTransferStatus) ? 1 : 0)
+    + (!ctx.pendingReceiveOffer && isActiveTransfer(ctx.receiveTransferStatus) && ctx.receiveTransferStatus.phase !== "awaiting_approval" ? 1 : 0)
     + ctx.sendQueue.filter((entry) => !entry.inFlight).length;
 }
 

@@ -1,7 +1,7 @@
 /* 一台可信设备的页面。上面是 hero（插画、名字、在线状态、指纹、发送 / 打开共享 / 更多），
    左栏「发给它」（投递区、正在传、排队、往来），右栏是它发来的东西、它开放给你的、这台电脑对它的规则。
    解除配对从「更多」进，在 hero 下面就地确认。数据全部来自 AppContext 和宿主命令。 */
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useAppContext } from "../context/AppContext";
 import { useDeviceViews, type DeviceView } from "../shell/model";
 import { useNav } from "../shell/nav";
@@ -44,10 +44,7 @@ function DeviceBody({ device }: { device: DeviceView }) {
   const [unpairAsk, setUnpairAsk] = useState(false);
   const history = peerTransfers(ctx.transfers, device.id);
 
-  // 在这一页上见过的来件名：用来认出正在收的那一项是不是它发来的
-  const offered = useRef(new Set<string>());
-  if (ctx.pendingReceiveOffer?.sender_device_id === device.id) offered.current.add(ctx.pendingReceiveOffer.root_name);
-  const receiving = receivingFrom(ctx, device.id, offered.current);
+  const receiving = receivingFrom(ctx, device.id);
 
   return (
     <div className="page">

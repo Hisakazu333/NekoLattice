@@ -20,7 +20,13 @@ const prefsParts = read("../src/prefs/parts.tsx");
 
 test("settings panes are all implemented; none is a placeholder", () => {
   const panes = [...navSource.matchAll(/\["([a-z]+)", "[^"]+", "[a-zA-Z]+"\]/g)].map((match) => match[1]);
-  assert.deepEqual(panes, ["general", "transfer", "network", "devices", "workspace", "bridge", "caps", "notify", "privacy", "storage", "advanced", "about"]);
+  assert.deepEqual(panes, ["general", "transfer", "network", "devices", "workspace", "privacy", "storage", "about"]);
+  // 独立入口移到侧栏，尚无宿主实现的通知和高级不展示空面板。
+  assert.match(appSource, /case "access": return <AccessPage/);
+  assert.match(appSource, /case "caps": return <CapsPage/);
+  assert.doesNotMatch(navSource, /\["(notify|advanced)",/);
+  assert.match(prefsSource, /privacy: \(\) => <PrivacyPane/);
+  assert.match(read("../src/prefs/DataPanes.tsx"), /<ConfirmRow[\s\S]*?onYes=\{\(\) => void clear\(\)\}/);
   for (const pane of panes) assert.match(prefsSource, new RegExp(`\\b${pane}: \\(\\) => <`));
   assert.doesNotMatch(prefsSource, /待移植|占位/);
   // 旧的模块注册表与顶栏标签不再存在
@@ -33,8 +39,12 @@ test("window follows prototype A: sidebar by place, toolbar, page, settings over
   assert.match(appSource, /<Toolbar shares=\{shares\} onSend=\{send\} \/>/);
   assert.match(appSource, /\{nav\.prefsOpen && <Prefs \/>\}/);
   assert.doesNotMatch(appSource, /inspectorOpen|is-inspector-collapsed|from "\.\/components\//);
-  // 侧栏按位置导航：这台电脑 → 任务 → 设备 → 共享位置 → 能力 → 接入 → 设置
-  for (const label of ["等你决定", "正在运行", "记录", "在附近", "共享位置", "能力", "接入", "设置"]) {
+  const activity = read("../src/pages/ActivityPage.tsx");
+  assert.match(activity, /等你决定/);
+  assert.match(activity, /正在传/);
+  assert.match(activity, /<ReceiveRunCard/);
+  assert.match(activity, /<SendRunCard/);
+  for (const label of ["这台电脑", "传输", "进行中", "记录", "设备", "在附近 · 未配对", "配对新设备", "共享位置", "远程工作区", "AI 与应用", "算力与工具", "设置"]) {
     assert.match(sidebarSource, new RegExp(`t\\("${label}"\\)`));
   }
   // 待决定的徽标来自真实的来件和配对请求
@@ -74,9 +84,12 @@ test("device page puts the drop area first, then incoming, route and grants", ()
   const heroIdx = devicePageSource.indexOf("<DeviceHero");
   const gridIdx = devicePageSource.indexOf('className="grid2"');
   const sendIdx = devicePageSource.indexOf("<SendColumn");
-  const grantsIdx = devicePageSource.indexOf("<GrantsCard");
+  const incomingIdx = devicePageSource.indexOf("<IncomingCard");
+  const folderIdx = devicePageSource.indexOf("<OpenToYouCard");
+  const grantsIdx = devicePageSource.indexOf("<RulesCard");
   assert.ok(heroIdx !== -1 && heroIdx < gridIdx, "hero sits above the two columns");
-  assert.ok(gridIdx < sendIdx && sendIdx < grantsIdx, "send column comes before the grants card");
+  assert.ok(gridIdx < sendIdx && sendIdx < incomingIdx, "the drop area precedes incoming transfers");
+  assert.ok(incomingIdx < folderIdx && folderIdx < grantsIdx, "show the peer's shared folder and then local rules");
 });
 
 test("settings expose receive mode, relay privacy notice, rate presets, text auto-copy and per-device folders", () => {
