@@ -1,13 +1,13 @@
 # How a transfer works
 
-Suppose you drop a folder on a paired computer. The desktop app has to answer three different questions before it can report success. Which device is at the other end? Which files did it agree to receive? Which bytes actually made it to disk?
+When you drop a folder on a paired device, the sender builds a manifest and asks the receiver to accept it. On the default encrypted path, the sender reports success only after the receiver confirms that it verified the files.
 
 ## From a drop to an offer
 
 1. The [React desktop](../../apps/desktop/src/) resolves the drop target and asks the Tauri host to send the selected paths. The file contents stay outside the webview.
-2. [Transfer targets](../../apps/desktop/src-tauri/src/commands/transfer_targets.rs) looks up the trusted record. An address from discovery tells the host where to connect. The authenticated peer must match the saved identity. A one-time code takes a separate path and does not create trust.
+2. The [target resolver](../../apps/desktop/src-tauri/src/commands/transfer_targets.rs) looks up the trusted record. An address from discovery tells the host where to connect. The authenticated peer must match the saved identity. A one-time code takes a separate path and does not create trust.
 3. The [service](../../crates/nekolattice-service/src/transfer_plan.rs) asks [storage](../../crates/nekolattice-storage/src/manifest_builder.rs) to enumerate the sources and hash them. The plan pairs local source paths with relative manifest paths. Only the manifest paths go on the wire.
-4. The [network crate](../../crates/nekolattice-network/src/) opens a TCP or iroh stream. Both peers negotiate a session. The sender sends a file offer and waits for a decision before sending file contents.
+4. The [network crate](../../crates/nekolattice-network/src/) opens a TCP or iroh stream. Both peers negotiate a session. The sender offers the manifest and waits for a decision before sending any file contents.
 
 ```mermaid
 sequenceDiagram
@@ -23,6 +23,7 @@ sequenceDiagram
         S->>R: Remaining file data
         R->>D: Write, verify and publish
         D-->>R: Verified files or error
+        R-->>S: transfer.complete with verification result
     else Receiver declines
         R-->>S: Decline
     end

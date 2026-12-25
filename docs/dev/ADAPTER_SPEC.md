@@ -33,14 +33,14 @@
 }
 ```
 
-1. 为程序选一个稳定的 `client_id`、显示名和 `app_kind`。后续请求用相同的 `client` 对象。`request_id` 标识一次请求。
+1. 为程序选一个固定的 `client_id`，用 1 至 80 个英文字母、数字、下划线、连字符或点组成。填好显示名和 `app_kind` 后，后续请求沿用同一个 `client` 对象。每次请求另取一个 `request_id`。
 2. 收到 `pending_auth` 后，将 `authorization_code` 展示给用户，让用户在桌面端核对应用名、用途、有效期和权限，再输入授权码。不要把授权码写进日志。普通请求返回 `pending_auth` 且没有授权码时，先发 `authorization.request`。
 3. 用户确认后，再请求原来的操作。授权按 `client_id`、`app_kind`、权限和到期时间匹配。授权码在本机核对，后续请求不附带这个码。
 
 `requested_scopes` 不能为空或重复。`ttl_seconds` 可取 1 至 604800，省略时宿主使用 900 秒。期限从申请时算起，响应里的 `authorization_expires_at_ms` 给出到期时间。宿主一次只保留一个待确认申请，重复申请会替换前一个。已确认且未到期的授权可在重启后恢复，用户可以随时在 **AI 与应用** 撤销。
 
 > [!IMPORTANT]
-> 这两个身份字段由本机进程自报。拥有同样字段的其他进程可能使用已有授权。不要把服务代理到局域网，也不要依赖每次写操作都会弹出确认框。[后台任务](../../apps/desktop/src-tauri/src/commands/local_bridge/queue/worker.rs)可以直接执行已授权的请求。
+> `client_id` 和 `app_kind` 由本机进程自报。拥有同样字段的其他进程可能使用已有授权。不要把服务代理到局域网，也不要依赖每次写操作都会弹出确认框。[后台任务](../../apps/desktop/src-tauri/src/commands/local_bridge/queue/worker.rs)可以直接执行已授权的请求。
 
 ## 请求一览
 

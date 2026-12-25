@@ -4,13 +4,13 @@
 
 ## 使用桌面端
 
-- [在两台电脑之间传文件](guides/transfer.md) · [Send a file](guides/transfer.en.md)
-  校验安装包、配对、使用连接码，以及传输中断后怎么办。
-- [共享一个文件夹](dev/REMOTE_WORKSPACE.md)
-  给指定设备授权、恢复上传或下载、撤销访问和使用隔离终端。需要两台电脑都运行支持此功能的开发版。
-- [发送和撤回资料包](guides/bundles.md)
-  从设备页发送项目副本、处理同名文件、撤回导入前保存自己的修改。
-- [版本记录](../CHANGELOG.md) · [v0.1.1 发布说明](release-notes/v0.1.1.md) · [从 NekoDrop 升级](dev/BRAND_MIGRATION.md)
+第一次使用？从[在两台电脑之间传文件](guides/transfer.md)开始，按步骤校验安装包、配对和发送文件。也有[英文版](guides/transfer.en.md)。
+
+- [从 NekoDrop 升级](dev/BRAND_MIGRATION.md)时，可以保留原来的配对和记录。
+- 想让另一台电脑直接浏览或编辑文件，可以[共享一个文件夹](dev/REMOTE_WORKSPACE.md)。两端都需要支持远程工作区的开发版。
+- 要给对方一份带清单的项目副本，请看[发送和撤回资料包](guides/bundles.md)。
+
+[版本记录](../CHANGELOG.md) · [v0.1.1 发布说明](release-notes/v0.1.1.md)
 
 ## 参与开发
 
@@ -18,10 +18,10 @@
 
 | 要做的事 | 参考 |
 | --- | --- |
-| 找到一段代码的维护位置 | [目录和模块](dev/MODULES.md) · [一次传输经过哪些模块](dev/ARCHITECTURE.md) |
+| 找代码和测试 | [目录和模块](dev/MODULES.md) · [一次传输经过哪些模块](dev/ARCHITECTURE.md) |
 | 修改桌面界面 | [交互原型](prototypes/README.md) · [桌面端约定](../apps/desktop/AGENTS.md) |
-| 修改收发或配对协议 | [线格式](dev/PROTOCOL.md) · [发现与连接](dev/modules/DISCOVERY_AND_TRANSPORT.md) · [安全模型](dev/SECURITY.md) |
-| 给自己的程序接入文件传输 | [运行示例](examples/generic-adapter/README.md) · [Adapter 接口](dev/ADAPTER_SPEC.md) · [资料包格式](dev/BUNDLE_SPEC.md) · [样例文件](bundle-samples/) |
+| 修改传输或配对协议 | [线格式](dev/PROTOCOL.md) · [发现与连接](dev/modules/DISCOVERY_AND_TRANSPORT.md) · [安全模型](dev/SECURITY.md) |
+| 在自己的程序里发文件 | [运行示例](examples/generic-adapter/README.md) · [Adapter 接口](dev/ADAPTER_SPEC.md) · [资料包格式](dev/BUNDLE_SPEC.md) · [样例文件](bundle-samples/) |
 | 验证改动 | [大文件测试](testing/LARGE_FILE_TRANSFER_MATRIX.md) · [工作区双机测试](testing/REMOTE_WORKSPACE.md) · [测试记录模板](testing/RESULT_TEMPLATE.md) |
 | 提交补丁 | [贡献指南](../CONTRIBUTING.zh-CN.md) · [Contributing](../CONTRIBUTING.md) · [翻译](dev/README_TRANSLATIONS.md) · [项目治理](../GOVERNANCE.md) |
 
