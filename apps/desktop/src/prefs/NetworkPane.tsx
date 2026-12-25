@@ -65,11 +65,28 @@ function DiagGroup() {
   return <Group title={t("连接诊断")} side={side} foot={t("只检查这台电脑，不连外网。")}>{body}</Group>;
 }
 
-export function NetworkPane() {
+export function CrossGroup() {
+  const ctx = useAppContext();
+  const { t, receiveSession: session, receiveInFlight: locked } = ctx;
+  const busy = ctx.busy !== null;
+  const cross: CrossMode = crossMode(ctx.snapshot?.iroh_receive_mode);
+  const crossItems: ReadonlyArray<readonly [CrossMode, string]> = [["off", t("关")], ["direct", t("直连")], ["relay", t("经中继")]];
+  return (
+    <Group title={t("跨网收件")} foot={t(crossNote(cross))}>
+      <Row
+        title={t("不在同一个网络时")}
+        sub={cross !== "off" && session && !session.irohConnectionCode ? t("跨网收件没有启动成功，关掉收件再打开试试") : undefined}
+      >
+        <Seg label={t("跨网收件")} items={crossItems} value={cross} disabled={busy || locked || !ctx.snapshot} onChange={(next) => void ctx.updateIrohReceiveMode(next)} />
+      </Row>
+    </Group>
+  );
+}
+
+export function LimitGroup() {
   const ctx = useAppContext();
   const { t } = ctx;
-  const session = ctx.receiveSession;
-  const cross: CrossMode = crossMode(ctx.snapshot?.iroh_receive_mode);
+  const busy = ctx.busy !== null;
   const kbps = ctx.snapshot?.send_limit_kbps;
   const limit = limitChoice(kbps);
   const [editing, setEditing] = useState(false);
@@ -85,10 +102,45 @@ export function NetworkPane() {
       setEditing(true);
     } else if (await ctx.saveSendLimit(LIMIT_KBPS[next])) setEditing(false);
   };
+  const limitItems: ReadonlyArray<readonly [LimitChoice, string]> = [["none", t("不限")], ["10", "10 MB/s"], ["50", "50 MB/s"], ["custom", t("自定义")]];
+  return (
+    <Group title={t("速度")}>
+      <Row title={t("发送限速")} className="limit-row" sub={limit === "custom" ? t("当前 {kbps} KB/s", { kbps: kbps ?? 0 }) : undefined}>
+        <Seg label={t("发送限速")} items={limitItems} value={editing ? "custom" : limit} disabled={busy || !ctx.snapshot} onChange={(next) => void changeLimit(next)} />
+      </Row>
+      {(editing || limit === "custom") && (
+        <form className="row limit-row" onSubmit={event => {
+          event.preventDefault();
+          if (!busy && !invalid) void ctx.saveSendLimit().then(ok => { if (ok) setEditing(false); });
+        }}>
+          <label className="limit-input">
+            <input className="input" inputMode="numeric" aria-label={t("发送限速") + " (KB/s)"}
+              autoFocus={editing} disabled={busy} value={ctx.sendLimitInput} aria-invalid={invalid}
+              onFocus={event => event.target.select()}
+              onChange={event => ctx.setSendLimitInput(event.target.value)}
+              onKeyDown={event => {
+                if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+                event.stopPropagation();
+                resetLimit();
+              }} /> KB/s
+          </label>
+          {invalid && <span className="state-bad" role="alert">{t("限速需为 0-1000000 KB/s（0 = 不限）")}</span>}
+          <div className="confirm-actions">
+            <button className="btn btn--plain" type="button" onClick={resetLimit} disabled={busy || (!editing && original === ctx.sendLimitInput)}>{t("取消")}</button>
+            <button className="btn btn--primary" type="submit" disabled={busy || invalid || original === ctx.sendLimitInput}>{t("保存")}</button>
+          </div>
+        </form>
+      )}
+    </Group>
+  );
+}
+
+export function NetworkPane() {
+  const ctx = useAppContext();
+  const { t } = ctx;
+  const session = ctx.receiveSession;
   const busy = ctx.busy !== null;
   const locked = ctx.receiveInFlight;
-  const crossItems: ReadonlyArray<readonly [CrossMode, string]> = [["off", t("关")], ["direct", t("直连")], ["relay", t("经中继")]];
-  const limitItems: ReadonlyArray<readonly [LimitChoice, string]> = [["none", t("不限")], ["10", "10 MB/s"], ["50", "50 MB/s"], ["custom", t("自定义")]];
   const savedPort = String(ctx.snapshot?.receive_port ?? "");
 
   const visible = ctx.snapshot?.discovery_enabled ?? true;
@@ -123,42 +175,8 @@ export function NetworkPane() {
           </label>
         </Row>
       </Group>
-      <Group title={t("跨网收件")} foot={t(crossNote(cross))}>
-        <Row
-          title={t("不在同一个网络时")}
-          sub={cross !== "off" && session && !session.irohConnectionCode ? t("跨网收件没有启动成功，关掉收件再打开试试") : undefined}
-        >
-          <Seg label={t("跨网收件")} items={crossItems} value={cross} disabled={busy || locked || !ctx.snapshot} onChange={(next) => void ctx.updateIrohReceiveMode(next)} />
-        </Row>
-      </Group>
-      <Group title={t("速度")}>
-        <Row title={t("发送限速")} className="limit-row" sub={limit === "custom" ? t("当前 {kbps} KB/s", { kbps: kbps ?? 0 }) : undefined}>
-          <Seg label={t("发送限速")} items={limitItems} value={editing ? "custom" : limit} disabled={busy || !ctx.snapshot} onChange={(next) => void changeLimit(next)} />
-        </Row>
-        {(editing || limit === "custom") && (
-          <form className="row limit-row" onSubmit={event => {
-            event.preventDefault();
-            if (!busy && !invalid) void ctx.saveSendLimit().then(ok => { if (ok) setEditing(false); });
-          }}>
-            <label className="limit-input">
-              <input className="input" inputMode="numeric" aria-label={t("发送限速") + " (KB/s)"}
-                autoFocus={editing} disabled={busy} value={ctx.sendLimitInput} aria-invalid={invalid}
-                onFocus={event => event.target.select()}
-                onChange={event => ctx.setSendLimitInput(event.target.value)}
-                onKeyDown={event => {
-                  if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
-                  event.stopPropagation();
-                  resetLimit();
-                }} /> KB/s
-            </label>
-            {invalid && <span className="state-bad" role="alert">{t("限速需为 0-1000000 KB/s（0 = 不限）")}</span>}
-            <div className="confirm-actions">
-              <button className="btn btn--plain" type="button" onClick={resetLimit} disabled={busy || (!editing && original === ctx.sendLimitInput)}>{t("取消")}</button>
-              <button className="btn btn--primary" type="submit" disabled={busy || invalid || original === ctx.sendLimitInput}>{t("保存")}</button>
-            </div>
-          </form>
-        )}
-      </Group>
+      <CrossGroup />
+      <LimitGroup />
       <DiagGroup />
     </>
   );

@@ -6,36 +6,14 @@ import { liveCopy } from "./workspace/copy";
 import { WorkspaceRunCard } from "./tasks/WorkspaceRunCard";
 import { isPendingInboxBundle } from "../bundleState";
 import { useAppContext } from "../context/AppContext";
-import type { Translate } from "../i18n";
-import { artFor, isActiveTransfer, osLabel, useDeviceViews, type DeviceView } from "../shell/model";
+import { isActiveTransfer, useDeviceViews } from "../shell/model";
 import { useNav } from "../shell/nav";
-import type { PendingReceiveOfferDto, ReceiveReportDto } from "../types";
 import { Empty } from "../ui/lattice";
-import { DONE_WINDOW_MS } from "./device/deviceData";
+import { DONE_WINDOW_MS, senderView } from "./device/deviceData";
 import { IncomingCard } from "./device/IncomingCard";
 import { IncomingPairCard } from "./pair/IncomingPairCard";
 import { BridgeActionCard, BridgeAuthCard, BundleCard } from "./tasks/DecideCards";
 import { QueueRunCard, ReceiveRunCard, SendRunCard } from "./tasks/RunCards";
-
-/** 发来东西的设备：可信设备用它的页面数据，没配对的就用来件里自报的名字和指纹 */
-function senderView(devices: DeviceView[], offer: PendingReceiveOfferDto | ReceiveReportDto, t: Translate): DeviceView {
-  const known = offer.security_mode === "authenticated_encrypted_session"
-    && devices.find((item) => item.id === offer.sender_device_id);
-  if (known) return known;
-  return {
-    id: offer.sender_device_id ?? `offer:${offer.transfer_id}`,
-    name: offer.sender_device_name || t("未知设备"),
-    art: artFor(""),
-    os: osLabel(""),
-    online: true,
-    trusted: null,
-    nearby: null,
-    host: "",
-    port: 0,
-    fingerprint: offer.sender_public_key_fingerprint ?? "",
-    lastSeenMs: 0
-  };
-}
 
 export function ActivityPage() {
   const ctx = useAppContext();

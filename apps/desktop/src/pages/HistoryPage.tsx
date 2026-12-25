@@ -1,5 +1,5 @@
 /* 记录：文件往来来自传输记录，AI 与应用来自本机接入的动作结果，按时间混排、按天分组。
-   两类都有时才给筛选；右上角能直接打开收件文件夹。没有任何记录时按现在的情况给下一步。 */
+   按方向筛选文件记录，统计范围跟随搜索；右上角能直接打开收件文件夹。没有任何记录时按现在的情况给下一步。 */
 import { Fragment, useState, type ReactNode } from "react";
 import { useAppContext } from "../context/AppContext";
 import type { AppContextType } from "../context/appContextTypes";
@@ -8,10 +8,12 @@ import { useNav } from "../shell/nav";
 import type { LocalBridgePendingActionResultDto, TransferDto } from "../types";
 import { Ic, Thumb } from "../ui/icons";
 import { Empty, Seg, Tier } from "../ui/lattice";
+import { ClearHistory } from "./tasks/ClearHistory";
+import { transferTotals } from "./tasks/transferStats";
 import { matchesHistory, matchesTransfer } from "./tasks/historySearch";
 import { SecurityLabel, TransferState, useTransferMenu } from "./tasks/transferMenu";
 
-export type LogFilter = "all" | "file" | "ai";
+export type LogFilter = "all" | "file" | "ai" | "send" | "receive";
 const SHOWN = 200;
 
 /** 记录里的对方：可信设备用备注名，其余用对方自报的名字或地址 */
@@ -37,11 +39,15 @@ export function HistoryPage({ initial = "all" }: { initial?: LogFilter }) {
   const { rowProps, moreButton, menu } = useTransferMenu();
 
   const hasApps = ctx.localBridgeActionResults.length > 0;
-  const shown = hasApps ? filter : "file";
-  const files = shown === "ai" ? [] : ctx.transfers
-    .filter(item => matchesTransfer(query, item, peerLabel(ctx, item), t))
-    .map(item => ({ at: item.created_at_ms, file: item }));
-  const apps = shown === "file" ? [] : ctx.localBridgeActionResults
+  const shown = !hasApps && (filter === "file" || filter === "ai") ? "all" : filter;
+  const options: [LogFilter, string][] = [["all", t("全部")], ["send", t("发出")], ["receive", t("收到")]];
+  if (hasApps) options.push(["file", t("文件往来")], ["ai", t("AI 与应用")]);
+  const matches = shown === "ai" ? [] : ctx.transfers.filter(item =>
+    (shown === "all" || shown === "file" || item.direction === shown)
+    && matchesTransfer(query, item, peerLabel(ctx, item), t));
+  const totals = transferTotals(matches);
+  const files = matches.map(item => ({ at: item.created_at_ms, file: item }));
+  const apps = shown !== "all" && shown !== "ai" ? [] : ctx.localBridgeActionResults
     .filter(item => !query.trim() || matchesHistory(query, [
       item.client_display_name, item.bundle_type, item.action_kind, t(ACTION[item.action_kind] ?? item.action_kind),
       item.lifecycle_status || item.status, t(resultLabel(item)), item.message, item.message && t(item.message)
@@ -79,14 +85,8 @@ export function HistoryPage({ initial = "all" }: { initial?: LogFilter }) {
   return (
     <div className="page">
       <div className="log-bar">
-        {hasApps && (
-          <Seg
-            label={t("记录类型")}
-            items={[["all", t("全部")], ["file", t("文件往来")], ["ai", t("AI 与应用")]] as const}
-            value={filter}
-            onChange={(next) => { setFilter(next); setLimit(SHOWN); }}
-          />
-        )}
+        <Seg label={t("记录类型")} items={options} value={shown}
+          onChange={(next) => { setFilter(next); setLimit(SHOWN); }} />
         <label className="history-search">
           <Ic name="search" size="sm" />
           <input type="search" value={query} aria-label={t("搜索记录")} placeholder={t("搜索记录")}
@@ -100,10 +100,21 @@ export function HistoryPage({ initial = "all" }: { initial?: LogFilter }) {
               }
             }} />
         </label>
-        <span className="count" role="status">{t("{n} 条", { n: total })}</span>
-        <button type="button" className="btn btn--plain log-open" disabled={!dir} onClick={() => void ctx.openPath(dir)}>
-          <Ic name="folderOpen" size="sm" />{t("打开收件文件夹")}
-        </button>
+        <div className="log-open">
+          <button type="button" className="btn btn--plain btn--icon" disabled={!dir}
+            title={t("打开收件文件夹")} aria-label={t("打开收件文件夹")} onClick={() => void ctx.openPath(dir)}>
+            <Ic name="folderOpen" />
+          </button>
+          {!query.trim() && (shown === "all" || shown === "file") && ctx.transfers.length > 0 && <ClearHistory compact />}
+        </div>
+      </div>
+      <div role="status" className="log-stats">
+        <span>{t("{n} 条", { n: total })}</span>
+        {matches.length > 0 && <>
+          <span>{t("成功")} <b>{totals.succeeded}</b></span>
+          <span>{t("失败")} <b>{totals.failed}</b></span>
+          <span>{t("累计送达")} <b>{fmt(totals.bytes)}</b></span>
+        </>}
       </div>
       {rows.length === 0 && (
         <div className="card"><div className="resolved" style={{ padding: "6px 0 4px" }}><Ic name="clock" size="sm" />{t(query.trim() ? "没有匹配的记录" : "这一类还没有记录")}</div></div>

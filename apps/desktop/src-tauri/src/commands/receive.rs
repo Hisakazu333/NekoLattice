@@ -24,8 +24,17 @@ pub(crate) enum ReceiveTrustContext {
     AuthenticatedTrusted,
 }
 
-#[tauri::command(async)]
-pub fn start_receive_once(
+#[tauri::command]
+pub async fn start_receive_once(
+    app: AppHandle,
+    bind_host: Option<String>,
+    port: Option<u16>,
+    receive_dir: Option<String>,
+) -> Result<ReceiveSessionDto, String> {
+    transfer_io(move || start_listener(app.state::<AppState>(), bind_host, port, receive_dir)).await
+}
+
+fn start_listener(
     state: State<'_, AppState>,
     bind_host: Option<String>,
     port: Option<u16>,

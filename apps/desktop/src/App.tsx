@@ -9,7 +9,7 @@ import { ArtSprite } from "./ui/icons";
 import { NavProvider, useNav, type PageId } from "./shell/nav";
 import { useDeviceViews } from "./shell/model";
 import { Sidebar } from "./shell/Sidebar";
-import { Toolbar, useSendAction } from "./shell/Toolbar";
+import { Toolbar } from "./shell/Toolbar";
 import { Palette } from "./shell/Palette";
 import { Toasts } from "./shell/Toasts";
 import { useRemoteShares, type RemoteShare } from "./shell/remoteShares";
@@ -26,7 +26,10 @@ import { RemotePage } from "./pages/RemotePage";
 import { WorkspacePage } from "./pages/WorkspacePage";
 import { AccessNotice } from "./shell/AccessNotice";
 import { Prefs } from "./prefs/Prefs";
-import { useApplyLocalPrefs } from "./prefs/localPrefs";
+import { pinRecipient } from "./context/sendDraft";
+import { shortcutFor } from "./shell/shortcuts";
+import { InboxPanel } from "./shell/InboxPanel";
+import { setInboxOpen, useLocalPrefs, useApplyLocalPrefs } from "./prefs/localPrefs";
 import { DropPicker } from "./shell/DropPicker";
 import { useDropHover } from "./shell/dropHover";
 import { useOpenAfterReceive } from "./shell/openAfterReceive";
@@ -64,9 +67,14 @@ function Shell() {
   useWorkspaceTaskMonitor();
   const ctx = useAppContext();
   const nav = useNav();
-  const onlineTrusted = useDeviceViews(ctx).filter(device => device.online).map(device => device.id);
+  const devices = useDeviceViews(ctx);
+  const { inboxOpen } = useLocalPrefs();
+  const onlineTrusted = devices.filter(device => device.online).map(device => device.id);
   const shares = useRemoteShares(onlineTrusted, nav.page === "remote" || nav.page.startsWith("ws:"));
-  const send = useSendAction(() => nav.setPaletteOpen(true, ctx.t("发送文件给")));
+  const send = () => {
+    const here = devices.find(device => nav.page === `dev:${device.id}`)?.nearby;
+    ctx.composer.open(!ctx.composer.draft && here ? { recipient: pinRecipient(here, ctx.trustedDevices) } : undefined);
+  };
   const { setMode } = ctx;
   useApplyLocalPrefs(ctx.setAppearance);
   useDropHover();
@@ -95,17 +103,39 @@ function Shell() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing || document.querySelector("dialog[open], [role=alertdialog]")) return;
-      const mod = event.metaKey || event.ctrlKey;
-      if (mod && event.key.toLowerCase() === "k") { event.preventDefault(); nav.setPaletteOpen(!nav.paletteOpen); return; }
+      if (event.defaultPrevented || event.isComposing || document.querySelector("dialog[open], [role=alertdialog], [role=menu]")) return;
+      if (event.target instanceof Element && event.target.closest(".xterm")) return;
+      const key = shortcutFor(event);
+      if (key === "k") { event.preventDefault(); nav.setPaletteOpen(!nav.paletteOpen); return; }
       if (nav.paletteOpen) return;
-      if (event.key === "Escape" && nav.prefsOpen) { nav.closePrefs(); return; }
-      if (mod && event.key === "[") { event.preventDefault(); nav.back(); return; }
-      if (mod && event.key === ",") { event.preventDefault(); nav.openPrefs(); }
+      if (event.key === "Escape") {
+        if (nav.prefsOpen) nav.closePrefs();
+        else if (inboxOpen) {
+          if (document.activeElement?.closest("#inbox-panel")) document.getElementById("inbox-toggle")?.focus();
+          setInboxOpen(false);
+        }
+        return;
+      }
+      if (!key) return;
+      event.preventDefault();
+      switch (key) {
+        case "1": case "n": send(); break;
+        case "2": nav.openPrefs("devices"); break;
+        case "3": nav.go("history"); break;
+        case "4": nav.go("remote"); break;
+        case "5": nav.openPrefs("general"); break;
+        case ",": nav.openPrefs(); break;
+        case "[": nav.back(); break;
+        case "]": nav.forward(); break;
+        case "\\":
+          if (nav.prefsOpen) nav.closePrefs();
+          setInboxOpen(nav.prefsOpen || !inboxOpen);
+          break;
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [nav]);
+  }, [nav, inboxOpen, send]);
 
   const flush = nav.page.startsWith("ws:");
   return (
@@ -120,11 +150,12 @@ function Shell() {
           {/* 桌面端读到设备名单之前先空着引导，免得配对过的人一闪而过 */}
           {nav.page === "welcome" && isTauriRuntime() && !directoryReady ? null : <PageView page={nav.page} shares={shares} />}
         </div>
+        {inboxOpen && !nav.prefsOpen && <InboxPanel />}
         {nav.prefsOpen && <Prefs />}
         <Toasts />
       </section>
       {nav.paletteOpen && <Palette shares={shares} />}
-      {ctx.selectedPaths.length > 0 && <DropPicker />}
+      {ctx.composer.visible && <DropPicker />}
     </div>
     </>
   );

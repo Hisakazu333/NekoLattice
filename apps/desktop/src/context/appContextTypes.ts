@@ -2,25 +2,20 @@ import type {
   AppearanceMode, BusyMode, ComposerMode, QueuedSend, ReceivePolicyMode, TransferMetrics
 } from "./helpers";
 import type { SendOutcome } from "./send";
+import type { useComposerDomain } from "./composer";
+import type { Destination } from "./sendDraft";
 import type { UpdateInfo } from "../updateCheck";
 import type { UpdateState } from "./updates";
 import type {
   AppSnapshot, DeviceDto, DiscoveryStatusDto, LocalBridgeAuthorizationDto, LocalBridgePendingActionDto,
-  LocalBridgePendingActionResultDto, LocalBridgeRuntimeStatusDto, ManualBundleCreateDto, PendingPairingRequestDto, PendingReceiveOfferDto,
+  LocalBridgePendingActionResultDto, LocalBridgeRuntimeStatusDto, PendingPairingRequestDto, PendingReceiveOfferDto,
   ReceivePortDiagnosticsDto, ReceivedBundleDto, ReceiveReportDto, ReceiveSessionDto, SendReportDto, TrustedDeviceDto,
-  TransferDto, TransferPlanDto, TransferScanProgressDto, TransferStatusDto
+  TransferDto, TransferStatusDto
 } from "../types";
 
 export interface AppContextType {
   snapshot: AppSnapshot | null;
-  selectedPaths: string[];
-  manualPaths: string;
-  manualBundleType: string;
-  manualBundleSourcePath: string;
-  manualBundleDisplayName: string;
-  manualBundleSourceApp: string;
-  createdManualBundle: ManualBundleCreateDto | null;
-  connectionCode: string;
+  composer: ReturnType<typeof useComposerDomain>;
   receiveDir: string;
   receivePolicy: ReceivePolicyMode;
   bindPort: string;
@@ -28,8 +23,6 @@ export interface AppContextType {
   directoryReady: boolean;
   reportsReady: boolean;
   deviceNameInput: string;
-  plan: TransferPlanDto | null;
-  scanStatus: TransferScanProgressDto | null;
   sendReport: SendReportDto | null;
   nearbyDevices: DeviceDto[];
   discoveryStatus: DiscoveryStatusDto | null;
@@ -49,9 +42,6 @@ export interface AppContextType {
   trustedDevices: TrustedDeviceDto[];
   stagedBundles: ReceivedBundleDto[];
   selectedTransferId: string | null;
-  selectedDeviceId: string | null;
-  selectedDevice: DeviceDto | null;
-  connectionCodeOpen: boolean;
   localBridgeStatus: LocalBridgeRuntimeStatusDto | null;
   localBridgeAuthorizations: LocalBridgeAuthorizationDto[];
   localBridgePendingActions: LocalBridgePendingActionDto[];
@@ -67,16 +57,9 @@ export interface AppContextType {
   toast: string | null;
   transferMetrics: TransferMetrics;
 
-  setManualPaths: (val: string) => void;
-  setManualBundleType: (val: string) => void;
-  setManualBundleDisplayName: (val: string) => void;
-  setManualBundleSourceApp: (val: string) => void;
-  setConnectionCode: (val: string) => void;
   setBindPort: (val: string) => void;
   setDeviceNameInput: (val: string) => void;
   setSelectedTransferId: (val: string | null) => void;
-  setSelectedDeviceId: (val: string | null) => void;
-  setConnectionCodeOpen: (val: boolean) => void;
   setMode: (mode: ComposerMode) => void;
   setAppearance: (updater: AppearanceMode | ((curr: AppearanceMode) => AppearanceMode)) => void;
   setLocale: (next: import("../i18n").Locale) => void;
@@ -87,13 +70,6 @@ export interface AppContextType {
   refreshSnapshot: () => Promise<void>;
   refreshTransfers: () => Promise<void>;
   refreshReceiveState: (options?: { includeDiagnostics?: boolean; includeDirectoryState?: boolean }) => Promise<void>;
-  pickFiles: () => Promise<void>;
-  pickFolders: () => Promise<void>;
-  chooseManualBundleSourceDir: () => Promise<void>;
-  createManualBundleForSend: () => Promise<ManualBundleCreateDto | null>;
-  applyPickedPaths: (paths: string[]) => Promise<void>;
-  removePath: (path: string) => void;
-  clearQueue: () => void;
   chooseReceiveDir: () => Promise<void>;
   /** 改回 NekoLattice 自己的收件文件夹 */
   resetReceiveDir: () => Promise<void>;
@@ -111,13 +87,10 @@ export interface AppContextType {
   checkUpdatesNow: () => Promise<void>;
   saveDeviceName: () => Promise<void>;
   openPath: (path: string) => Promise<void>;
-  scanPaths: (paths?: string[], manual?: string) => Promise<void>;
   startReceive: (options?: { receiveDirOverride?: string; receivePortOverride?: number; silent?: boolean }) => Promise<void>;
   stopReceive: () => Promise<void>;
-  sendFilesToDevice: (device: DeviceDto) => Promise<void>;
-  sendCurrentTransfer: (textSnippet?: string) => Promise<SendOutcome>;
+  sendCurrentTransfer: (destination: Destination, paths: string[], text: string, confirmedAt?: number) => Promise<SendOutcome>;
   sendDroppedPathsTo: (device: DeviceDto, paths: string[]) => Promise<SendOutcome>;
-  sendPathsToCode: (code: string, paths: string[]) => Promise<SendOutcome | null>;
   sendQueue: QueuedSend[];
   sendTargetId: string | null | undefined;
   canPauseSend: boolean;

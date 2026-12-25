@@ -8,6 +8,8 @@ import { invokeCommand } from "../../tauri";
 import type { TransferDto } from "../../types";
 import { Ic } from "../../ui/icons";
 import { CtxMenu, type CtxItem } from "../device/CtxMenu";
+import { useOpenReceived } from "./ReceivedActions";
+import { firstReceivedFile } from "./transferStats";
 import { securityText } from "./historySearch";
 import { isOk, isTextSnippet, transferStateText } from "../device/deviceData";
 
@@ -45,6 +47,7 @@ export function useTransferMenu() {
   const nav = useNav();
   const { t } = ctx;
   const [menu, setMenu] = useState<MenuState | null>(null);
+  const { ask, prompt } = useOpenReceived();
 
   const copyText = async (transfer: TransferDto) => {
     try {
@@ -61,13 +64,17 @@ export function useTransferMenu() {
     // One-off codes and old addresses are not durable identities. Reuse the file
     // list, but have the user choose a recipient or paste a fresh receive code.
     if (!peer || peer.paired_at_ms > transfer.created_at_ms || transfer.target_host?.endsWith(":0")) {
-      void ctx.applyPickedPaths(transfer.source_paths);
+      ctx.composer.open({ paths: transfer.source_paths });
       return;
     }
     void ctx.resendTransfer(transfer);
   };
 
   const itemsFor = (transfer: TransferDto): CtxItem[] => [
+    ...(firstReceivedFile(transfer) ? [{
+      icon: "ext", label: t(transfer.file_count > 1 ? "打开首个文件" : "打开文件"),
+      run: () => ask(transfer), disabled: ctx.busy === "open"
+    } as const] : []),
     ...(!transfer.id.startsWith("workspace-") || transfer.receive_dir
       ? [{ icon: "folderOpen", label: t("打开位置"), run: () => void ctx.openTransferLocation(transfer), disabled: ctx.busy === "open" } as const] : []),
     ...(transfer.direction === "send" && !transfer.id.startsWith("workspace-")
@@ -116,5 +123,5 @@ export function useTransferMenu() {
     />
   ) : null;
 
-  return { rowProps, moreButton, menu: rendered };
+  return { rowProps, moreButton, menu: prompt ?? rendered };
 }

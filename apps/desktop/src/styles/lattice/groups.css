@@ -168,7 +168,17 @@
 .security-label { display: inline-flex; align-items: center; gap: 3px; color: var(--text-2); }
 .security-label.is-plain { color: var(--warn); }
 .log-more { display: flex; margin: 14px auto; }
-.log-bar .count { font-size: 12px; color: var(--text-3); }
+.log-bar .seg { max-width: 100%; flex-wrap: wrap; border-radius: 15px; }
+.log-stats, .week-stats { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; color: var(--text-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.log-stats { margin: 0 4px; }
+.log-stats b, .week-stats dd { font-weight: 600; color: var(--text); }
+.week-stats { margin-top: 12px; }
+.week-stats > div { display: inline-flex; align-items: baseline; gap: 5px; }
+.week-stats dd { margin: 0; }
+.received-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.received-actions .btn { flex: auto; }
+.list-end .received-actions { margin: 0; gap: 2px; }
+.received-path { display: block; overflow-wrap: anywhere; margin-bottom: 6px; user-select: text; font-size: 13px; }
 
 /* ── 算力格：一格 1 GB，面积就是内存；能合并的设备排在同一组 ── */
 .lattice { display: grid; gap: 4px; }
@@ -209,9 +219,9 @@
 .hero-name-input { width: min(320px, 100%); height: 38px; font-size: 22px; font-weight: 700; }
 .list-end { display: flex; align-items: center; gap: 6px; }
 .list-end .when { font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
-.log-bar .log-open { margin-left: auto; }
+.log-bar .log-open { display: flex; gap: 2px; margin-left: auto; }
 .log-day { margin: 18px 4px 8px; font-size: 12px; font-weight: 600; color: var(--text-2); }
-.log-bar + .log-day { margin-top: 4px; }
+.log-stats + .card { margin-top: 12px; }
 
 /* ── 远程工作区总览：每台电脑一行，中间五格像素是通没通 ──
    能打开时五格亮着，正在等对方打开时来回闪，不在线时只剩底格。 */

@@ -3,13 +3,54 @@ import { useEffect, useState } from "react";
 import { useAppContext } from "../context/AppContext";
 import { errorMessage } from "../context/helpers";
 import { useNav } from "../shell/nav";
-import { availableFolder, refreshHostShare, runHostShare, useHostShare, type HostShareCommand } from "../shell/hostShare";
+import { availableFolder, refreshHostShare, runHostShare, useHostShare, type HostShareCommand, type HostShare } from "../shell/hostShare";
+import { SendDialog } from "../ui/SendDialog";
 import { FolderTile } from "../ui/icons";
 import { Group, Row, Switch } from "../ui/lattice";
 import { ConfirmRow, useCopy } from "./parts";
 import { WorkspaceGrants, WorkspaceRequests } from "./WorkspaceGrants";
 import { WorkspaceAudit } from "./WorkspaceAudit";
 import { invokeCommand } from "../tauri";
+
+/** Both entry points only enable requests. Selecting a folder and approving each device stay separate. */
+export function ShareSwitch({ host, busy, onToggle }: { host: HostShare | null; busy: boolean; onToggle?: () => void }) {
+  const { t, setError } = useAppContext();
+  const nav = useNav();
+  const [confirm, setConfirm] = useState(false);
+  const close = () => setConfirm(false);
+  const change = async (enabled: boolean) => {
+    close();
+    onToggle?.();
+    try {
+      const next = await runHostShare("set_remote_access_enabled", { enabled });
+      if (!next) return;
+      if (next.enabled && (!next.listening || next.error)) {
+        nav.toast(t(next.error || "共享没有启动"), { tone: "error", icon: "alert" });
+        return;
+      }
+      nav.toast(t(!next.enabled ? "已关闭共享" : availableFolder(next) ? "已打开共享" : "还没选文件夹"));
+    } catch (cause) {
+      setError(errorMessage(cause));
+      void refreshHostShare();
+    }
+  };
+  return <>
+    <Switch on={!!host?.enabled} disabled={!host || busy} label={t("允许访问申请")}
+      onChange={(next) => {
+        if (!next && host && (host.grants.length || host.active_terminals)) setConfirm(true);
+        else void change(next);
+      }} />
+    {confirm && host?.enabled && (
+      <SendDialog title={t("关闭共享？")} close={close}>
+        <p>{t("原有授权会立即失效。")}</p>
+        <div className="confirm-actions">
+          <button type="button" className="btn" data-initial="" onClick={close}>{t("取消")}</button>
+          <button type="button" className="btn btn--danger-solid" disabled={busy} onClick={() => void change(false)}>{t("关闭共享")}</button>
+        </div>
+      </SendDialog>
+    )}
+  </>;
+}
 
 export function WorkspacePane() {
   const ctx = useAppContext();
@@ -51,10 +92,7 @@ export function WorkspacePane() {
       const message = command === "select_remote_access_shared_root"
         ? (next.shared_root !== previous?.shared_root ? "共享文件夹已更新" : null)
         : done;
-      if (message) {
-        const needsFolder = command === "set_remote_access_enabled" && next.enabled && !availableFolder(next);
-        nav.toast(t(needsFolder ? "还没选文件夹" : message));
-      }
+      if (message) nav.toast(t(message));
     } catch (error) {
       ctx.setError(errorMessage(error));
       void refreshHostShare();
@@ -77,7 +115,7 @@ export function WorkspacePane() {
       {host && <WorkspaceRequests host={host} busy={working} />}
       <Group title={t("共享文件夹")} foot={t("配对不授予访问权。撤销、解除配对、关闭共享或更换文件夹后，原授权立即失效。")}>
         <Row title={t("允许访问申请")} sub={shared ? t("已授权 {n} 台设备", { n: host?.grants.length ?? 0 }) : undefined}>
-          <Switch on={on} label={t("允许访问申请")} disabled={!host || working} onChange={(next) => void run("set_remote_access_enabled", { enabled: next }, next ? "已打开共享" : "已关闭共享")} />
+          <ShareSwitch host={host} busy={working} onToggle={() => setConfirmRoot(null)} />
         </Row>
         {on && (host?.shared_root
           ? (

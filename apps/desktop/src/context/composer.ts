@@ -1,182 +1,168 @@
 import { useRef, useState } from "react";
-import { invokeCommand } from "../tauri";
-import { buildPathPayload, errorMessage, lastPathSegment, uniquePaths, type BusyMode } from "./helpers";
 import type { Translate } from "../i18n";
-import type { TransferPlanDto, TransferScanProgressDto, ManualBundleCreateDto } from "../types";
+import { invokeCommand } from "../tauri";
+import type { ManualBundleCreateDto, TransferPlanDto, TransferScanProgressDto } from "../types";
+import { errorMessage, lastPathSegment, uniquePaths } from "./helpers";
+import { hasDraft, newDraft, type DraftSeed, type SendDraft } from "./sendDraft";
 
-interface ComposerDeps {
-  setBusy: (mode: BusyMode | null) => void;
-  setError: (message: string | null) => void;
-  setToast: (message: string | null) => void;
-  setSendReport: (report: import("../types").SendReportDto | null) => void;
-  t: Translate;
-}
+export type PickKind = "files" | "folders";
 
-export function useComposerDomain(deps: ComposerDeps) {
-  const { setBusy, setError, setToast, setSendReport, t } = deps;
-  const [createdManualBundle, setCreatedManualBundle] = useState<ManualBundleCreateDto | null>(null);
-  const scanSeq = useRef(0);
-  const scanning = useRef(false);
-  const [scanStatus, setScanStatus] = useState<TransferScanProgressDto | null>(null);
-
+/** One editable draft. Paths, clipboard text and codes stay in memory until explicit submission. */
+export function useComposerDomain(t: Translate, setError: (message: string | null) => void) {
+  const [draft, setDraft] = useState<SendDraft | null>(null);
+  const current = useRef<SendDraft | null>(null);
+  // A failed send can return while a second draft is being edited. Never overwrite either.
+  const waiting = useRef<SendDraft[]>([]);
+  const [visible, setVisible] = useState(false);
+  const [replacement, setReplacement] = useState<SendDraft | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   const [plan, setPlan] = useState<TransferPlanDto | null>(null);
+  const [scanStatus, setScanStatus] = useState<TransferScanProgressDto | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const scanSeq = useRef(0);
+  const locked = useRef(false);
 
-  const [manualBundleSourcePath, setManualBundleSourcePath] = useState("");
+  function update(value: SendDraft | null) {
+    current.current = value;
+    setDraft(value);
+  }
 
-  const [manualBundleSourceApp, setManualBundleSourceApp] = useState("NekoLattice");
+  function patch(fields: Partial<Omit<SendDraft, "paths">>) {
+    if (current.current) update({ ...current.current, ...fields });
+  }
 
-  const [manualBundleDisplayName, setManualBundleDisplayName] = useState("");
-
-  const [manualBundleType, setManualBundleType] = useState("workspace");
-
-  const [manualPaths, setManualPaths] = useState("");
-
-  const [selectedPaths, setSelectedPaths] = useState<string[]>([]);
-
-  async function pickFiles() {
-    setBusy("pick-files");
-    setError(null);
+  async function scan(paths: string[]) {
+    const id = ++scanSeq.current;
+    setPlan(null);
+    setScanStatus(null);
+    setProblem(null);
+    setScanning(paths.length > 0);
+    if (!paths.length) return;
     try {
-      const paths = await invokeCommand<string[]>("select_send_files", { title: t("选择要发送的文件") });
-      await applyPickedPaths(paths);
-    } catch (nextError) {
-      setError(errorMessage(nextError));
+      const next = await invokeCommand<TransferPlanDto>("create_transfer_plan", { paths });
+      if (id === scanSeq.current) setPlan(next);
+    } catch (cause) {
+      if (id === scanSeq.current) setProblem(errorMessage(cause));
     } finally {
-      setBusy(null);
+      if (id === scanSeq.current) {
+        setScanning(false);
+        setScanStatus(null);
+      }
     }
   }
 
-  async function pickFolders() {
-    setBusy("pick-folders");
-    setError(null);
-    try {
-      const paths = await invokeCommand<string[]>("select_send_folders", { title: t("选择要发送的文件夹") });
-      await applyPickedPaths(paths);
-    } catch (nextError) {
-      setError(errorMessage(nextError));
-    } finally {
-      setBusy(null);
+  function replace(next: SendDraft | null) {
+    update(next);
+    setReplacement(null);
+    setVisible(!!next);
+    void scan(next?.paths ?? []);
+  }
+
+  function open(seed?: DraftSeed) {
+    if (current.current && hasDraft(current.current)) {
+      setVisible(true);
+      // Never silently merge a new selection, clipboard or destination with a saved draft.
+      if (seed) setReplacement(newDraft(seed));
+    } else {
+      replace(newDraft(seed));
     }
+  }
+
+  function minimize() {
+    if (current.current && hasDraft(current.current)) setVisible(false);
+    else discard();
+  }
+
+  function setPaths(paths: string[]) {
+    if (!current.current) return;
+    const next = uniquePaths(paths);
+    const bundleNames = Object.fromEntries(Object.entries(current.current.bundleNames).filter(([path]) => next.includes(path)));
+    update({ ...current.current, paths: next, bundleNames });
+    void scan(next);
+  }
+
+  function append(paths: string[]) {
+    if (!paths.length || locked.current) return;
+    if (current.current && visible && !replacement) setPaths([...current.current.paths, ...paths]);
+    else open({ paths });
+  }
+
+  function appendBundle(item: ManualBundleCreateDto) {
+    if (!current.current) return;
+    const names = { ...current.current.bundleNames, [item.staging_path]: item.display_name };
+    patch({ bundle: null, bundleNames: names });
+    append([item.staging_path]);
+  }
+
+  async function native<T>(action: () => Promise<T>): Promise<T | null> {
+    if (locked.current) return null;
+    locked.current = true;
+    setPicking(true);
+    setProblem(null);
+    try {
+      return await action();
+    } catch (cause) {
+      if (current.current && visible) setProblem(errorMessage(cause));
+      else setError(errorMessage(cause));
+      return null;
+    } finally {
+      locked.current = false;
+      setPicking(false);
+    }
+  }
+
+  async function pick(kind: PickKind, seed?: DraftSeed) {
+    const paths = await native(() => kind === "files"
+      ? invokeCommand<string[]>("select_send_files", { title: t("选择要发送的文件") })
+      : invokeCommand<string[]>("select_send_folders", { title: t("选择要发送的文件夹") }));
+    if (!paths?.length) return;
+    if (seed) open({ ...seed, paths });
+    else append(paths);
   }
 
   async function chooseManualBundleSourceDir() {
-    setBusy("pick-folders");
-    setError(null);
-    try {
-      const picked = await invokeCommand<string | null>("select_manual_bundle_source_dir", { title: t("选择资料包来源目录") });
-      if (!picked) return;
-      setManualBundleSourcePath(picked);
-      if (!manualBundleDisplayName.trim()) {
-        setManualBundleDisplayName(lastPathSegment(picked));
+    const folder = await native(() =>
+      invokeCommand<string | null>("select_manual_bundle_source_dir", { title: t("选择资料包来源目录") }));
+    const fields = current.current?.bundle;
+    if (!folder || !fields) return;
+    const automatic = !fields.name.trim() || fields.name === lastPathSegment(fields.folder);
+    patch({ bundle: { ...fields, folder, name: automatic ? lastPathSegment(folder) : fields.name } });
+  }
+
+  async function createManualBundleForSend() {
+    const fields = current.current?.bundle;
+    if (!fields?.folder) return null;
+    return native(() => invokeCommand<ManualBundleCreateDto>("create_manual_bundle", {
+      request: {
+        source_path: fields.folder,
+        bundle_type: fields.type,
+        display_name: fields.name.trim() || lastPathSegment(fields.folder),
+        source_app: fields.sourceApp.trim() || "NekoLattice"
       }
-    } catch (nextError) {
-      setError(errorMessage(nextError));
-    } finally {
-      setBusy(null);
+    }));
+  }
+
+  function restore(previous: SendDraft) {
+    if (current.current) waiting.current.push(previous);
+    else {
+      replace(previous);
+      setVisible(false);
     }
   }
 
-  /** 把来源文件夹打包成资料包放进暂存区，返回它；由调用方决定发给谁（设备页直接发给那台设备） */
-  async function createManualBundleForSend(): Promise<ManualBundleCreateDto | null> {
-    const sourcePath = manualBundleSourcePath.trim();
-    if (!sourcePath) {
-      setError("选择来源目录");
-      return null;
-    }
-    setBusy("scan");
-    setError(null);
-    setCreatedManualBundle(null);
-    try {
-      const bundle = await invokeCommand<ManualBundleCreateDto>("create_manual_bundle", {
-        request: {
-          source_path: sourcePath,
-          bundle_type: manualBundleType,
-          display_name: manualBundleDisplayName.trim() || lastPathSegment(sourcePath),
-          source_app: manualBundleSourceApp.trim() || "NekoLattice"
-        }
-      });
-      setCreatedManualBundle(bundle);
-      setToast(t("已创建资料包：{name}", { name: bundle.display_name }));
-      return bundle;
-    } catch (nextError) {
-      setError(errorMessage(nextError));
-      return null;
-    } finally {
-      setBusy(null);
-    }
+  function discard() {
+    replace(waiting.current.shift() ?? null);
+    setVisible(false);
   }
 
-  async function applyPickedPaths(paths: string[]) {
-    if (paths.length === 0) return;
-    const mergedPaths = uniquePaths([...selectedPaths, ...paths]);
-    setSelectedPaths(mergedPaths);
-    setSendReport(null);
-    setToast(t("已加入 {n} 个路径", { n: paths.length }));
-    await scanPaths(mergedPaths, manualPaths);
-  }
-
-  function removePath(path: string) {
-    discardScan();
-    const nextPaths = selectedPaths.filter((item) => item !== path);
-    setSelectedPaths(nextPaths);
-    setPlan(null);
-    setScanStatus(null);
-    setSendReport(null);
-    if (nextPaths.length) void scanPaths(nextPaths);
-  }
-
-  function discardScan() {
-    scanSeq.current++;
-    if (scanning.current) setBusy(null);
-    scanning.current = false;
-    setError(null);
-  }
-
-  function clearQueue() {
-    discardScan();
-    setSelectedPaths([]);
-    setManualPaths("");
-    setPlan(null);
-    setScanStatus(null);
-    setSendReport(null);
-  }
-
-  async function scanPaths(paths = selectedPaths, manual = manualPaths) {
-    const payload = buildPathPayload(paths, manual);
-    if (payload.length === 0) return;
-
-    // Only the most recent scan may commit its plan or clear busy/scanStatus:
-    // a slow earlier scan must not overwrite a newer result or un-busy the
-    // UI while the newer scan is still running.
-    const requestId = ++scanSeq.current;
-    scanning.current = true;
-    setPlan(null);
-    setBusy("scan");
-    setError(null);
-    setScanStatus(null);
-    setSendReport(null);
-    try {
-      const nextPlan = await invokeCommand<TransferPlanDto>("create_transfer_plan", { paths: payload });
-      if (requestId !== scanSeq.current) return;
-      setPlan(nextPlan);
-    } catch (nextError) {
-      if (requestId === scanSeq.current) setError(errorMessage(nextError));
-    } finally {
-      if (requestId === scanSeq.current) {
-        scanning.current = false;
-        setScanStatus(null);
-        setBusy(null);
-      }
-    }
-  }
   return {
-    selectedPaths, setSelectedPaths, manualPaths, setManualPaths,
-    manualBundleType, setManualBundleType, manualBundleDisplayName, setManualBundleDisplayName,
-    manualBundleSourceApp, setManualBundleSourceApp, manualBundleSourcePath, setManualBundleSourcePath,
-    plan, setPlan, scanStatus, setScanStatus,
-    createdManualBundle, setCreatedManualBundle,
-    pickFiles, pickFolders, chooseManualBundleSourceDir, createManualBundleForSend,
-    applyPickedPaths, removePath, clearQueue, scanPaths,
+    draft, visible, replacement, problem, plan, scanStatus, scanning, picking,
+    setScanStatus, open, minimize, patch, setPaths, append, appendBundle, pick, restore,
+    retry: () => void scan(current.current?.paths ?? []),
+    keep: () => setReplacement(null),
+    replaceDraft: () => replace(replacement),
+    discard,
+    chooseManualBundleSourceDir, createManualBundleForSend
   };
 }
-

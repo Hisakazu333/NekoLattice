@@ -3,7 +3,7 @@
    用收件码（不在同一个网络，或不想配对）：贴上对方的码 → 认出是谁、走不走中继 → 拨过去 → 发一次。 */
 import { useState } from "react";
 import { useAppContext } from "../context/AppContext";
-import { pickAndSend } from "../shell/actions";
+import { pickForDraft } from "../shell/actions";
 import { buildDevices } from "../shell/model";
 import { useNav } from "../shell/nav";
 import { Seg } from "../ui/lattice";
@@ -57,7 +57,7 @@ export function PairPage({ nearbyId, startWithCode }: { nearbyId?: string; start
             {step === "pair" && <PairPanel devices={pairing.nearby} target={pairing.target} asking={pairing.asking} onPick={pairing.setPicked} onAsk={(device) => void pairing.ask(device)} />}
             {friend && (
               <Panel title={friend.online ? t("和 {name} 配对好了", { name: friend.name }) : t("{name} 离线了", { name: friend.name })}>
-                <button type="button" className="btn btn--primary lg" disabled={!friend.nearby} onClick={() => { if (friend.nearby) void pickAndSend(ctx, friend.nearby); }}>{t("选择文件…")}</button>
+                <button type="button" className="btn btn--primary lg" disabled={!friend.nearby} onClick={() => { if (friend.nearby) void pickForDraft(ctx, friend.nearby); }}>{t("选择文件…")}</button>
                 <button type="button" className="btn lg" onClick={() => nav.go(`dev:${friend.id}`)}>{t("打开 {name}", { name: friend.name })}</button>
                 <button type="button" className="btn btn--plain lg" onClick={() => pairing.setPicked(null)}>{t("再配一台")}</button>
               </Panel>

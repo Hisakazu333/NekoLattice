@@ -9,6 +9,7 @@ import { progressPercent } from "../../transferProgress";
 import type { PendingReceiveOfferDto, TransferStatusDto } from "../../types";
 import { Ic, Thumb } from "../../ui/icons";
 import { useJust } from "../../ui/lattice";
+import { ReceivedActions } from "../tasks/ReceivedActions";
 import { SecurityLabel } from "../tasks/transferMenu";
 import { DONE_WINDOW_MS, sameFingerprint, shortDir } from "./deviceData";
 
@@ -89,9 +90,7 @@ export function IncomingCard({ device, receiving }: { device: DeviceView; receiv
           <div className="decide-meta"><span className="num">{fmt(recent.total_bytes)}</span><SecurityLabel transfer={recent} /></div>
           <div className="bar is-done"><i style={{ width: "100%" }} /></div>
           <div className="nums"><span>{t("存在 {dir}", { dir: shortDir(recent.receive_dir || ctx.receiveDir) })}</span></div>
-          <div className="actions" style={{ gridTemplateColumns: "1fr" }}>
-            <button type="button" className="btn" disabled={ctx.busy === "open"} onClick={() => void ctx.openTransferLocation(recent)}>{t("打开文件夹")}</button>
-          </div>
+          <ReceivedActions item={recent} />
         </div>
       </div>
     );

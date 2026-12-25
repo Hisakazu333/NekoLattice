@@ -158,6 +158,23 @@
 section + section > .section-title { margin-top: 26px; }
 @container main (max-width: 820px) { .decide-grid { grid-template-columns: minmax(0, 1fr); } }
 
+/* 设备间的收发方向用两个独立的像素标记，断开和暂停时保持静止。 */
+.route-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(40px, 1fr) minmax(0, 1fr); align-items: center; gap: 6px; }
+.route-node { display: grid; justify-items: center; gap: 3px; min-width: 0; }
+.route-node svg { width: 72px; max-width: 100%; height: 48px; }
+.route-node b { max-width: 100%; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.route-seg { position: relative; height: 4px; margin-bottom: 20px; background: repeating-linear-gradient(to right, var(--px-2) 0 4px, transparent 4px 6px); }
+.route-seg.is-off { display: grid; place-items: center; background: repeating-linear-gradient(to right, var(--track) 0 4px, transparent 4px 6px); }
+.route-seg .i { margin-top: -4px; background: var(--card); color: var(--text-3); }
+.route-seg i { position: absolute; left: 0; top: -1px; width: 6px; height: 6px; background: var(--accent); animation: route-pass 1.2s steps(15) infinite; }
+.route-seg i.reverse { animation-direction: reverse; left: calc(100% - 6px); }
+.route-seg i + i { top: 6px; }
+@keyframes route-pass { from { left: 0; } to { left: calc(100% - 6px); } }
+.route-address { text-align: center; margin-top: 10px; color: var(--text-2); font-size: 12px; overflow-wrap: anywhere; user-select: text; }
+.route-mode { border-top: 1px solid var(--sep); margin-top: 12px; padding-top: 8px; }
+.route-mode .btn { margin-left: -10px; }
+.route-mode p { font-size: 12px; color: var(--text-2); margin-top: 4px; }
+
 /* 设备页：hero 里的在线状态、解除配对的就地确认、这台电脑对它的规则 */
 .hero-status { display: inline-flex; align-items: center; gap: 6px; }
 .hero-status .dot { color: var(--text-3); }

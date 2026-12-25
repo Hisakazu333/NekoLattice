@@ -2,7 +2,7 @@
    拖到投递区的文件由 AppContext 的原生拖放按 data-device-drop-id 直接发给这台设备。 */
 import { useState } from "react";
 import { useAppContext } from "../../context/AppContext";
-import { pickAndSend } from "../../shell/actions";
+import { pickForDraft } from "../../shell/actions";
 import { fmt, type DeviceView } from "../../shell/model";
 import { useNav } from "../../shell/nav";
 import { keyLabel } from "../../shell/Sidebar";
@@ -12,18 +12,13 @@ import { Ic, Thumb } from "../../ui/icons";
 import { cx } from "../../ui/lattice";
 import { etaText, sendTo } from "./deviceData";
 import { HistoryCard } from "./HistoryCard";
-import { BundleSendCard } from "./BundleSend";
-import { TextSend } from "./TextSend";
+import { canTrySaved, emptyBundle, pinRecipient } from "../../context/sendDraft";
 import { CtxMenu } from "./CtxMenu";
 
 export function SendColumn({ device, history }: { device: DeviceView; history: TransferDto[] }) {
-  const [bundleOpen, setBundleOpen] = useState(false);
-  const [textOpen, setTextOpen] = useState(false);
   return (
     <>
-      <DropZone device={device} onBundle={() => setBundleOpen(true)} onText={() => setTextOpen(true)} />
-      {textOpen && <TextSend device={device} close={() => setTextOpen(false)} />}
-      {bundleOpen && device.nearby && <BundleSendCard target={device.nearby} name={device.name} onClose={() => setBundleOpen(false)} />}
+      <DropZone device={device} />
       <XferCard device={device} />
       <QueueCard device={device} />
       {history.length > 0 && <HistoryCard device={device} history={history} />}
@@ -35,13 +30,14 @@ const DropArt = () => (
   <div className="drop-art"><Thumb name="a.pdf" /><Thumb name="a.fig" /><Thumb name="a.zip" /></div>
 );
 
-function DropZone({ device, onBundle, onText }: { device: DeviceView; onBundle: () => void; onText: () => void }) {
+function DropZone({ device }: { device: DeviceView }) {
   const ctx = useAppContext();
   const { t } = ctx;
   const target = device.nearby;
   const [menu, setMenu] = useState<{ x: number; y: number; anchor: HTMLElement } | null>(null);
 
   if (!target) {
+    const saved = device.trusted;
     return (
       <div className="drop is-disabled">
         <DropArt />
@@ -49,10 +45,16 @@ function DropZone({ device, onBundle, onText }: { device: DeviceView; onBundle: 
           <h3>{t("{name} 离线", { name: device.name })}</h3>
           <p>{t("它和这台电脑连上同一个网络、打开 NekoLattice 后，就能把文件拖到这里发给它。")}</p>
         </div>
+        {canTrySaved(saved, ctx.nearbyDevices) && (
+          <button className="btn" type="button" onClick={() => ctx.composer.open({ recipient: { kind: "saved", trusted: saved } })}>
+            {t("尝试上次地址")}
+          </button>
+        )}
       </div>
     );
   }
 
+  const recipient = pinRecipient(target, ctx.trustedDevices);
   const [before, after = ""] = t("或按 {key} 粘贴文字").split("{key}");
   return (
     <div className="drop" data-device-drop-id={device.id}>
@@ -62,7 +64,7 @@ function DropZone({ device, onBundle, onText }: { device: DeviceView; onBundle: 
         <p>{before}<kbd>{keyLabel("V")}</kbd>{after}</p>
       </div>
       <div className="confirm-actions">
-        <button type="button" className="btn btn--primary" onClick={() => void pickAndSend(ctx, target)}>{t("选择文件…")}</button>
+        <button type="button" className="btn btn--primary" onClick={() => void pickForDraft(ctx, target)}>{t("选择文件…")}</button>
         <button
           type="button"
           className="btn btn--icon"
@@ -85,9 +87,9 @@ function DropZone({ device, onBundle, onText }: { device: DeviceView; onBundle: 
           y={menu.y}
           anchor={menu.anchor}
           items={[
-            { icon: "send", label: t("发送文字…"), run: onText },
-            { icon: "folderOpen", label: t("选择文件夹…"), run: () => void pickAndSend(ctx, target, "folders") },
-            { icon: "send", label: t("打包成资料包发送…"), run: onBundle }
+            { icon: "send", label: t("发送文字…"), run: () => ctx.composer.open({ recipient }) },
+            { icon: "folderOpen", label: t("选择文件夹…"), run: () => void pickForDraft(ctx, target, "folders") },
+            { icon: "send", label: t("打包成资料包发送…"), run: () => ctx.composer.open({ recipient, bundle: emptyBundle() }) }
           ]}
           onClose={(restoreFocus) => { const anchor = menu.anchor; setMenu(null); if (restoreFocus) anchor.focus(); }}
         />

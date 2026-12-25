@@ -14,6 +14,7 @@ import { Empty, useJust } from "../ui/lattice";
 import { DeviceHero } from "./device/DeviceHero";
 import { IncomingCard } from "./device/IncomingCard";
 import { OpenToYouCard } from "./device/OpenToYouCard";
+import { RouteCard } from "./device/RouteCard";
 import { SendColumn } from "./device/SendColumn";
 import { peerTransfers, receivingFrom, tildePath } from "./device/deviceData";
 import { usePasteText } from "./device/hooks";
@@ -50,12 +51,13 @@ function DeviceBody({ device }: { device: DeviceView }) {
 
   return (
     <div className="page">
-      <DeviceHero device={device} onAskUnpair={() => setUnpairAsk(true)} />
+      <DeviceHero device={device} history={history} onAskUnpair={() => setUnpairAsk(true)} />
       {unpairAsk && <UnpairConfirm device={device} onCancel={() => setUnpairAsk(false)} />}
       <div className="grid2">
         <div className="col"><SendColumn device={device} history={history} /></div>
         <div className="col">
           <IncomingCard device={device} receiving={receiving} />
+          <RouteCard device={device} />
           {device.online && <OpenToYouCard device={device} share={share} />}
           <RulesCard device={device} />
         </div>

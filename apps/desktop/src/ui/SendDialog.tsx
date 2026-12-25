@@ -3,11 +3,12 @@ import { useAppContext } from "../context/AppContext";
 import { Ic } from "./icons";
 
 /** Native modal keeps keyboard focus and pointer events inside the current send. */
-export function SendDialog({ title, close, children, locked = false }: {
+export function SendDialog({ title, close, children, locked = false, closeLabel }: {
   title: string;
   close: () => void;
   children: ReactNode;
   locked?: boolean;
+  closeLabel?: string;
 }) {
   const { t } = useAppContext();
   const ref = useRef<HTMLDialogElement>(null);
@@ -27,7 +28,7 @@ export function SendDialog({ title, close, children, locked = false }: {
       }}>
       <header className="card-h">
         <h2>{title}</h2>
-        <button className="btn btn--plain btn--icon" type="button" disabled={locked} aria-label={t("取消")} onClick={close}><Ic name="x" /></button>
+        <button className="btn btn--plain btn--icon" type="button" disabled={locked} aria-label={closeLabel || t("取消")} title={closeLabel} onClick={close}><Ic name="x" /></button>
       </header>
       {children}
     </dialog>

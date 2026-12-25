@@ -40,14 +40,19 @@ test("pending actions and bundles carry distinct allow/deny semantics", () => {
   assert.match(bundlesSource, /nextAction === "request_rollback"/);
 });
 
-test("device page owns manual bundle creation instead of a separate bundle page", () => {
+test("device page and draft share the bundle editor, retaining both attach and send", () => {
   assert.match(composerSource, /async function createManualBundleForSend\(\)/);
   assert.doesNotMatch(composerSource, /createManualBundleForSend[\s\S]*?applyPickedPaths\(\[bundle/);
-  assert.match(bundleSendSource, /const bundle = await ctx\.createManualBundleForSend\(\)/);
-  assert.match(bundleSendSource, /ctx\.sendDroppedPathsTo\(target, \[bundle\.staging_path\]\)/);
+  const draft = read("../src/shell/DropPicker.tsx");
+  assert.match(bundleSendSource, /const bundle = await composer\.createManualBundleForSend\(\)/);
+  assert.match(bundleSendSource, /if \(send && onSend\) onSend\(bundle, confirmedAt\);\s*else composer\.appendBundle\(bundle\)/);
+  assert.match(composerSource, /source_app: fields\.sourceApp\.trim\(\)/);
+  assert.match(composerSource, /append\(\[item\.staging_path\]\)/);
+  assert.match(draft, /<BundleSendCard.*onSend=\{direct \? submit : undefined\}/);
+  assert.match(draft, /paths: \[packed\.staging_path\]/);
   assert.match(bundleSendSource, /chooseManualBundleSourceDir/);
   assert.match(bundleSendSource, /资料包/);
-  assert.match(sendColumnSource, /<BundleSendCard/);
+  assert.match(sendColumnSource, /composer\.open\(\{ recipient, bundle: emptyBundle\(\) \}\)/);
   assert.match(sendColumnSource, /打包成资料包发送…/);
 });
 

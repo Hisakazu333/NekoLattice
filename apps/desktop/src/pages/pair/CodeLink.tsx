@@ -6,7 +6,6 @@ import { copyTextToClipboard, errorMessage } from "../../context/helpers";
 import type { SendOutcome } from "../../context/send";
 import { artFor, crossMode, isActiveTransfer } from "../../shell/model";
 import { useNav } from "../../shell/nav";
-import { invokeCommand } from "../../tauri";
 import { progressPercent } from "../../transferProgress";
 import type { TransferStatusDto } from "../../types";
 import type { FieldMode } from "../../ui/pixelField";
@@ -31,7 +30,7 @@ export interface CodeLink {
   peer: StagePeer | null;
   mode: FieldMode;
   pct: number;
-  send: () => Promise<void>;
+  send: (chooseFiles?: boolean) => void;
 }
 
 const FLOWING = new Set(["transferring", "verifying"]);
@@ -42,32 +41,25 @@ export function useCodeLink(): CodeLink {
   const [text, setInput] = useState("");
   const [outcome, setOutcome] = useState<CodeLink["outcome"]>(null);
   const { ticket, own, checking, problem } = useValidatedTicket(text, ctx.snapshot?.device_identity.device_id);
-  const [picking, setPicking] = useState(false);
-  const selecting = useRef(false);
+  const picking = ctx.composer.picking;
   const liveText = useRef(text);
   useEffect(() => {
     liveText.current = text;
     return () => { liveText.current = ""; };
   }, [text]);
-  const moving = outcome === "going" && isActiveTransfer(ctx.sendTransferStatus) ? ctx.sendTransferStatus : null;
+  const moving = outcome === "going" && ctx.sendTargetId === null && isActiveTransfer(ctx.sendTransferStatus) ? ctx.sendTransferStatus : null;
   const flowing = moving !== null && FLOWING.has(moving.phase);
 
-  const send = async () => {
-    if (!ticket || selecting.current || outcome === "going") return;
-    selecting.current = true;
-    setPicking(true);
-    try {
-      const paths = await invokeCommand<string[]>("select_send_files", { title: t("选择要发送的文件") });
-      if (!paths.length || liveText.current !== text) return;
-      setOutcome("going");
-      setOutcome(await ctx.sendPathsToCode(text, paths));
-    } catch (error) {
-      setOutcome(null);
-      ctx.setError(errorMessage(error));
-    } finally {
-      selecting.current = false;
-      setPicking(false);
-    }
+  const send = (chooseFiles = true) => {
+    if (!ticket || picking || outcome === "going") return;
+    const recipient = {
+      kind: "code" as const, code: text,
+      notify: (next: SendOutcome | "going") => {
+        if (liveText.current === text) setOutcome(next);
+      }
+    };
+    if (chooseFiles) void ctx.composer.pick("files", { recipient });
+    else ctx.composer.open({ recipient });
   };
 
   return {
@@ -101,8 +93,9 @@ export function CodePanel({ link }: { link: CodeLink }) {
   return (
     <>
       <Panel title={title}>
-        <button type="button" className="btn btn--primary lg" disabled={link.picking} onClick={() => void link.send()}>{t(outcome === "succeeded" ? "再发一个…" : "选择文件…")}</button>
-        <button type="button" className="btn lg" disabled={link.picking} onClick={() => link.setText("")}>{t("换个收件码")}</button>
+        <button type="button" className="btn btn--primary lg" disabled={link.picking} onClick={() => link.send()}>{t(outcome === "succeeded" ? "再发一个…" : "选择文件…")}</button>
+        <button type="button" className="btn lg" disabled={link.picking} onClick={() => link.send(false)}>{t("发送文字…")}</button>
+        <button type="button" className="btn btn--plain lg" disabled={link.picking} onClick={() => link.setText("")}>{t("换个收件码")}</button>
       </Panel>
       <RouteNotice ticket={ticket} />
     </>
@@ -143,7 +136,7 @@ function CodeEntry({ link }: { link: CodeLink }) {
 }
 
 /** 反过来让对方发给你：把自己的收件码复制给对方 */
-function MyCode() {
+export function MyCode({ showSettings = true }: { showSettings?: boolean }) {
   const ctx = useAppContext();
   const nav = useNav();
   const { t } = ctx;
@@ -161,7 +154,7 @@ function MyCode() {
       <span>{t("我的收件码")}</span>
       <button type="button" className="btn" disabled={!session?.connection_code} onClick={() => void ctx.copyConnectionCode()}><Ic name="copy" size="sm" />{t("局域网")}</button>
       {off
-        ? <button type="button" className="btn btn--plain" onClick={() => nav.openPrefs("network")}>{t("打开跨网…")}</button>
+        ? showSettings && <button type="button" className="btn btn--plain" onClick={() => nav.openPrefs("network")}>{t("打开跨网…")}</button>
         : <button type="button" className="btn" disabled={!wan} onClick={copyWan}><Ic name="copy" size="sm" />{t("跨网")}</button>}
     </div>
   );

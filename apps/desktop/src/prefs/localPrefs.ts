@@ -9,6 +9,8 @@ export type MotionPref = "system" | "reduce";
 
 const FOLLOW_SYSTEM_KEY = "nekolattice.themeFollowSystem";
 const MOTION_KEY = "nekolattice.motion";
+// Keep the preference from the previous desktop layout. New profiles start with the panel closed.
+const INBOX_KEY = "nekodrop.inspectorOpen";
 const OPEN_AFTER_RECEIVE_KEY = "nekolattice.openAfterReceive";
 
 function readFlag(key: string): string | null {
@@ -19,14 +21,15 @@ function writeFlag(key: string, value: string) {
   try { localStorage.setItem(key, value); } catch { /* localStorage 不可用时只在本次运行里生效 */ }
 }
 
+let inboxOpen = readFlag(INBOX_KEY) === "1";
 let followSystem = readFlag(FOLLOW_SYSTEM_KEY) === "1";
 let motion: MotionPref = readFlag(MOTION_KEY) === "reduce" ? "reduce" : "system";
 let openAfterReceive = readFlag(OPEN_AFTER_RECEIVE_KEY) === "1";
 const listeners = new Set<() => void>();
-let snapshot = { followSystem, motion, openAfterReceive };
+let snapshot = { followSystem, motion, openAfterReceive, inboxOpen };
 
 function publish() {
-  snapshot = { followSystem, motion, openAfterReceive };
+  snapshot = { followSystem, motion, openAfterReceive, inboxOpen };
   listeners.forEach((listener) => listener());
 }
 
@@ -52,6 +55,12 @@ export function setThemePref(next: ThemePref, setAppearance: (mode: AppearanceMo
   followSystem = next === "system";
   writeFlag(FOLLOW_SYSTEM_KEY, followSystem ? "1" : "0");
   setAppearance(next === "system" ? systemTheme() : next);
+  publish();
+}
+
+export function setInboxOpen(open: boolean) {
+  inboxOpen = open;
+  writeFlag(INBOX_KEY, open ? "1" : "0");
   publish();
 }
 

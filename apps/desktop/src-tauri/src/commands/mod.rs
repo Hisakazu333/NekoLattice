@@ -45,6 +45,7 @@ mod receive_diagnostics;
 mod staged_bundles;
 mod transfer_dtos;
 mod transfer_feedback;
+mod transfer_io;
 mod transfer_targets;
 mod user_decisions;
 mod user_paths;
@@ -92,13 +93,17 @@ use transfer_dtos::{
     transfer_security_mode_label, transfer_status_to_dto, transfer_to_dto,
 };
 use transfer_feedback::friendly_transfer_error;
+use transfer_io::transfer_io;
 use transfer_targets::{
     endpoint_and_peer_for_device_id, endpoint_and_peer_for_history_record,
-    endpoint_and_peer_from_connection_input, reject_self_peer, validate_endpoint_for_desktop_send,
-    verify_incoming_peer_against_trusted_devices, verify_peer_matches_transfer_peer, TransferPeer,
+    endpoint_and_peer_from_connection_input, reject_self_peer, selected_device_target,
+    validate_endpoint_for_desktop_send, verify_incoming_peer_against_trusted_devices,
+    verify_peer_matches_transfer_peer, TransferPeer,
 };
 #[cfg(test)]
-use transfer_targets::{is_current_lan_ip, trusted_peer_from_nearby_device};
+use transfer_targets::{
+    is_current_lan_ip, send_selection_matches, trusted_peer_from_nearby_device,
+};
 use user_paths::{parse_paths_text, path_bufs_to_strings, string_paths_to_path_bufs};
 
 use crate::app_config::{receive_policy_label, save_app_config};

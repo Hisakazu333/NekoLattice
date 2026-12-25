@@ -103,6 +103,8 @@ fn queued_sends_cannot_switch_identity_after_selection() {
     let mut device = trusted_record("mac", "Office", "selected");
     device.paired_at_ms = 25;
     assert!(send_selection_matches(&device, Some("selected"), 30));
+    assert!(!send_selection_matches(&device, Some("selected"), 24));
+    assert!(send_selection_matches(&device, Some("selected"), 25));
     assert!(!send_selection_matches(&device, Some("other"), 30));
     assert!(!send_selection_matches(&device, Some(""), 30));
     assert!(!send_selection_matches(&device, None, 24));
