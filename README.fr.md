@@ -31,7 +31,7 @@ Core / Protocol mutualise l'identité des appareils, l'appairage, les sessions c
 | Fichiers, dossiers, texte | Implémenté : fichiers multiples, manifestes, glisser-déposer, acceptation, SHA-256, copie facultative dans le presse-papiers |
 | Découverte et transfert inter-réseaux | mDNS / DNS-SD, code ou IP:port, traversée NAT iroh / QUIC, relais n0 facultatif ; réception inter-réseaux implémentée |
 | Confiance et transfert fiable | Identité persistante, appairage, clé publique épinglée, acceptation automatique de confiance, file persistante, limitation de débit, annulation, pause/reprise, reprise partielle, nouvelle tentative, historique |
-| Espace de travail distant | Expérimental, LAN uniquement : parcourir, créer, modifier, renommer, supprimer et utiliser le shell distant |
+| Espace de travail distant | Expérimental sur réseau local. Autorisations par appareil, fichiers, journal d’accès et terminal isolé |
 | Bundle / Local Bridge | Partiel : empaquetage, vérification, préparation, import, rollback, autorisation, état et événements |
 | CLI | Implémenté : planification, envoi, réception, texte |
 | Tâches d'agents, MCP, intégration | Prévu : découverte de capacités, délégation autorisée, progression, résultats, annulation ; aucun serveur MCP disponible |
@@ -106,9 +106,11 @@ permissions.json permissions and import declarations
 ### Espace de travail distant (expérimental)
 
 > [!IMPORTANT]
-> L'espace de travail distant est désactivé par défaut. L'ordinateur cible n'écoute sur le port TCP 45822 qu'après que son utilisateur l'a activé dans les Réglages, et refuse toute requête de fichier tant que cet utilisateur n'a pas choisi un dossier partagé avec son propre sélecteur de dossiers ; l'appairage seul n'accorde aucun accès et le poste de contrôle ne peut ni choisir ni voir d'autres chemins. Les messages chiffrés authentifiés `AgentCommand` / `AgentResult` permettent les opérations sur fichiers dans le dossier partagé ; édition texte limitée à 256 KiB. Le terminal distant est un interrupteur séparé : il s'exécute avec les droits de l'utilisateur cible, sans validation par commande ni restriction au dossier partagé. Ne l'activez que pour des appareils totalement fiables et n'exposez jamais ce port sur Internet. Les pipes stdin/stdout ne sont pas un PTY : pas d'applications plein écran comme vim/top ni de redimensionnement. Le contrôle distant iroh n'est pas intégré. Permissions fines, isolation et audit sont nécessaires.
+> L’espace de travail distant est désactivé par défaut. Le poste cible ouvre le port TCP 45822 lorsqu’il autorise les demandes. Son utilisateur choisit un dossier ou sous-dossier et accorde les droits appareil par appareil. Le jumelage seul ne donne aucun accès. Par défaut, l’accès est en lecture seule jusqu’à la fermeture de l’application. N’exposez jamais ce port à Internet.
+>
+> Le terminal isolé est désactivé par défaut. Chaque session doit être approuvée sur le poste cible. Le shell interactif s’exécute dans un conteneur Docker temporaire sans réseau externe ni fichiers de l’hôte montés. Le moteur local et l’image spécifiée sont indispensables. La révocation, le changement de dossier ou l’arrêt du partage interrompt la session.
 
-La version du client disponible dans le dépôt permet d’envoyer ou de télécharger un fichier à la fois via le sélecteur système. Le client relit le fichier pour vérifier son empreinte SHA-256 et refuse d’écraser un fichier existant. Désactiver le partage, changer de dossier ou retirer le dossier partagé révoque l’accès au terminal.
+Le transfert d’un fichier vérifie le SHA-256 par relecture et évite d’écraser un homonyme. L’éditeur vérifie la version. Le journal d’accès reste sur le poste cible. [#296 / #297](docs/dev/REMOTE_WORKSPACE.md)
 
 ### NekoLattice MCP (prévu)
 

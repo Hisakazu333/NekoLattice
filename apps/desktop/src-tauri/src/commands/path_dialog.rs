@@ -102,7 +102,9 @@ pub(crate) fn choose_paths(
 fn picker_result(kind: PathDialogKind, output: &[u8]) -> Result<Vec<String>, String> {
     if !matches!(
         kind,
-        PathDialogKind::WorkspaceFile | PathDialogKind::WorkspaceDestination
+        PathDialogKind::WorkspaceFile
+            | PathDialogKind::WorkspaceDestination
+            | PathDialogKind::SharedFolder
     ) {
         return Ok(parse_dialog_output(output));
     }
@@ -392,6 +394,22 @@ mod tests {
             picker_result(kind, format!("{absolute}\n").as_bytes()).unwrap(),
             [absolute]
         );
+        assert!(picker_result(kind, b"").unwrap().is_empty());
+    }
+
+    #[test]
+    fn sharing_never_trims_a_folder_name_or_splits_one_selection_into_two() {
+        let kind = PathDialogKind::SharedFolder;
+        let absolute = std::env::temp_dir()
+            .join("published ")
+            .to_string_lossy()
+            .to_string();
+        assert_eq!(
+            picker_result(kind, format!("{absolute}\r\n").as_bytes()).unwrap(),
+            std::slice::from_ref(&absolute)
+        );
+        assert!(picker_result(kind, format!("{absolute}\nmore\n").as_bytes()).is_err());
+        assert!(picker_result(kind, b"relative\n").is_err());
         assert!(picker_result(kind, b"").unwrap().is_empty());
     }
 

@@ -31,7 +31,7 @@ Core / Protocol vereinheitlicht Geräteidentität, Pairing, verschlüsselte Sitz
 | Dateien, Ordner, Text | Implementiert: mehrere Dateien, Manifest, Drag-and-drop, Annahme, SHA-256, optionales Kopieren in die Zwischenablage |
 | Geräteerkennung und netzübergreifender Transport | mDNS / DNS-SD, Code/IP:Port, iroh / QUIC NAT-Traversal, optionales n0-Relay; netzübergreifender Empfang implementiert |
 | Vertrauen und zuverlässiger Transfer | Persistente Identität, Pairing, Schlüsselbindung, vertrauensbasierte automatische Annahme, persistente Warteschlange, Drosselung, Abbruch, Pause/Fortsetzung, Wiederaufnahme, Retry, Verlauf |
-| Remote-Workspace | Experimentell, nur LAN: Dateien durchsuchen, erstellen, bearbeiten, umbenennen, löschen; Ziel-Shell |
+| Remote-Workspace | Experimentell im LAN. Gerätefreigaben, Dateioperationen, Zugriffsprotokoll und isoliertes Terminal |
 | Bundle / Local Bridge | Teilweise: Packen, Prüfen, Staging, Import, Rollback, Autorisierung, Status und Ereignisse |
 | CLI | Implementiert: Planung, Senden, Empfangen, Text |
 | Agentenaufgaben, MCP und Produktintegration | Geplant: Fähigkeiten erkennen, autorisierte Delegation, Fortschritt, Ergebnis, Abbruch; kein verfügbarer MCP-Server |
@@ -106,9 +106,11 @@ Nur Loopback: `POST /bridge/request`. Aktionen: `devices.list`, `bundle.detail`,
 ### Remote-Workspace (experimentell)
 
 > [!IMPORTANT]
-> Der Remote-Workspace ist standardmäßig ausgeschaltet. Der Zielrechner lauscht erst auf TCP-Port 45822, nachdem sein Benutzer ihn in den Einstellungen einschaltet, und lehnt jede Dateianfrage ab, bis dieser Benutzer mit der eigenen Ordnerauswahl einen freigegebenen Ordner wählt; Pairing allein gewährt keinen Zugriff, und die steuernde Seite kann keine anderen Pfade wählen oder sehen. Authentifizierte verschlüsselte `AgentCommand` / `AgentResult`-Nachrichten ermöglichen Dateioperationen im freigegebenen Ordner; Textbearbeitung bis 256 KiB. Das Remote-Terminal ist ein eigener Schalter: Es läuft mit Rechten des Zielbenutzers, ohne Freigabe pro Befehl und ohne Beschränkung auf den freigegebenen Ordner. Nur für vollständig vertrauenswürdige Geräte einschalten; den Port niemals öffentlich freigeben. stdin/stdout-Pipes statt PTY: keine Vollbildprogramme wie vim/top oder Größenänderung. iroh-Fernsteuerung fehlt. Feingranulare Rechte, Isolation und Audit sind Voraussetzungen für Agentenintegration.
+> Der Remote-Workspace ist standardmäßig aus. Erst wenn der Zielrechner Anfragen zulässt, öffnet er TCP 45822. Dort wählt der Benutzer einen Ordner oder Unterordner und erteilt jedem Gerät eigene Rechte. Die Kopplung allein gewährt keinen Zugriff. Voreingestellt ist Lesezugriff bis zum Beenden der App. Den Port niemals im Internet freigeben.
+>
+> Das isolierte Terminal ist standardmäßig aus und erfordert für jede Sitzung eine Bestätigung am Zielrechner. Die interaktive Shell läuft in einem temporären Docker-Container ohne externes Netz und ohne eingebundene Hostdateien. Ohne lokale Engine und festgelegtes Image bleibt sie gesperrt. Widerruf, Ordnerwechsel oder Beenden der Freigabe trennt die Sitzung.
 
-Der aktuelle Desktop-Quellstand unterstützt den Up- und Download einzelner Dateien über die Systemauswahl. Die SHA-256-Prüfung erfolgt durch erneutes Lesen. Gleichnamige Dateien bleiben erhalten. Das Abschalten der Freigabe oder das Ändern oder Entfernen des Ordners entzieht den Terminalzugriff.
+Einzeldateien werden zur SHA-256-Prüfung erneut gelesen. Gleichnamige Dateien bleiben erhalten. Beim Speichern von Text wird die Version geprüft. Zugriffsprotokolle bleiben auf dem Zielrechner. [#296 / #297](docs/dev/REMOTE_WORKSPACE.md)
 
 ### NekoLattice MCP (geplant)
 

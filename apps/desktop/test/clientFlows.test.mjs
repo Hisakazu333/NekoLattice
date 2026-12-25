@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { activeGrants } from "../src/pages/access/grants.ts";
 import { deliveredSincePairing } from "../src/pages/welcome/guide.ts";
-import { checkRemoteCopy } from "../src/pages/workspace/saveCheck.ts";
+import { checkRemoteCopy, copyFileName } from "../src/pages/workspace/saveCheck.ts";
 import { matchesTrustedDevice } from "../src/shell/peerIdentity.ts";
 import { readTicket } from "../src/pages/pair/ticket.ts";
 import {
@@ -112,4 +112,12 @@ test("connection retries exclude explicit refusals, cancellation and verificatio
   for (const error of ["对方拒绝了这次传输", "用户取消", "checksum failed", "receiver declined: timeout", "身份验证失败: connection reset"]) {
     assert.equal(retryableSendError(error), false, error);
   }
+});
+
+test("save a copy stays in the current directory and skips case and normalization collisions", () => {
+  const entries = ["CAFE\u0301 (2).MD", "Café (3).md"].map(name => ({ name }));
+  assert.equal(copyFileName("folder/Café.md", entries), "Café (4).md");
+  assert.equal(copyFileName("folder/.profile", []), ".profile (2)");
+  assert.equal(copyFileName("folder/photo.crop.png", []), "photo.crop (2).png");
+  assert.equal(copyFileName("LICENSE", []), "LICENSE (2)");
 });

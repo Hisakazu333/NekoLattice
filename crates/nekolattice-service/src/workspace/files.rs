@@ -17,11 +17,15 @@ impl Upload {
         // Staging names alone are not capabilities. Do not read, append, move
         // or remove an object that the target replaced after the last chunk.
         self.staging.validate().map_err(|_| DENIED)?;
-        if fs.resolve_directory(&self.folder).map_err(|_| DENIED)? != Path::new(&self.staging.id().path) {
+        if fs.resolve_directory(&self.folder).map_err(|_| DENIED)?
+            != Path::new(&self.staging.id().path)
+        {
             return Err(DENIED.into());
         }
         if let Some((_, expected)) = &self.written {
-            let current = fs.payload_id(&format!("{}/payload", self.folder)).map_err(|_| DENIED)?;
+            let current = fs
+                .payload_id(&format!("{}/payload", self.folder))
+                .map_err(|_| DENIED)?;
             if expected != &current {
                 return Err(DENIED.into());
             }
@@ -64,7 +68,9 @@ pub(super) fn operation(req: &Request) -> Operation {
         Request::Rename { path, .. } if is_upload_payload(path) => Operation::Upload,
         Request::Rename { .. } => Operation::Rename,
         Request::Delete { .. } => Operation::Delete,
+        Request::RequestAccess { .. } => Operation::Request,
         Request::StartTerminal { .. } | Request::ClaimTerminal { .. } => Operation::TerminalRequest,
+        Request::CloseTerminal { .. } => Operation::TerminalEnd,
         _ => Operation::Access,
     }
 }
@@ -79,6 +85,21 @@ impl RemoteAccessRuntime {
     ) -> Result<Response, String> {
         let op = operation(&req);
         let path = audit_path(&req).map(str::to_owned);
+        let previous = match &req {
+            Request::Rename { path, .. } if op == Operation::Rename => Some(path.clone()),
+            _ => None,
+        };
+        // Keep an uninterrupted download from evicting all grant and revoke
+        // records. A different reader/path, offset zero, or any failure logs again.
+        let continuation = matches!(&req, Request::ReadFile { offset, .. } if *offset != 0)
+            && self.audit().front().is_some_and(|last| {
+                last.device_id == peer.device_id
+                    && last.fingerprint == peer.fingerprint
+                    && last.operation == Operation::Read
+                    && last.outcome == Outcome::Allowed
+                    && last.path == path
+                    && now().saturating_sub(last.at_ms) < 30_000
+            });
         let result = self.perform(grant, fs, req);
         let outcome = match result.as_ref().err().map(String::as_str) {
             None => Outcome::Allowed,
@@ -88,8 +109,16 @@ impl RemoteAccessRuntime {
         };
         // Record a completed publication once, not a separate 'change' for every
         // staging chunk, readback, or cleanup. Denials and failures always count.
-        if outcome != Outcome::Allowed || !path.as_deref().is_some_and(reserved) {
-            self.record(peer, op, outcome, Some(grant.level), path.as_deref())?;
+        if outcome != Outcome::Allowed || (!continuation && !path.as_deref().is_some_and(reserved))
+        {
+            self.record_paths(
+                peer,
+                op,
+                outcome,
+                Some(grant.level),
+                path.as_deref(),
+                previous.as_deref(),
+            )?;
         }
         result
     }
@@ -126,10 +155,8 @@ impl RemoteAccessRuntime {
                 offset,
                 max_bytes,
             } => {
-                if reserved(&path) {
-                    if self.owned_payload(grant, fs, &path)?.written.is_none() {
-                        return Err(DENIED.into());
-                    }
+                if reserved(&path) && self.owned_payload(grant, fs, &path)?.written.is_none() {
+                    return Err(DENIED.into());
                 }
                 if max_bytes > MAX_FILE_READ_BYTES {
                     return Err("单次读取不能超过 256 KiB".into());
@@ -237,9 +264,15 @@ impl RemoteAccessRuntime {
         Ok(Response::Ack)
     }
 
-    fn owned_payload(&mut self, grant: &Grant, fs: &RemoteFileSystem, path: &str) -> Result<&mut Upload, String> {
+    fn owned_payload(
+        &mut self,
+        grant: &Grant,
+        fs: &RemoteFileSystem,
+        path: &str,
+    ) -> Result<&mut Upload, String> {
         let folder = path.strip_suffix("/payload").ok_or(DENIED)?;
-        let upload = self.uploads
+        let upload = self
+            .uploads
             .iter_mut()
             .find(|s| s.grant == grant.id && s.folder == folder)
             .ok_or(DENIED)?;

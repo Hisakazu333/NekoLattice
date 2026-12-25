@@ -24,3 +24,16 @@ export async function checkRemoteCopy(
   if (current.path !== original.path || expected.path !== original.path) throw new Error("文件路径已变，请重新打开");
   return expected.content === current.content ? null : current;
 }
+
+/** Suggest a name in this directory only. The target still enforces create-new
+ * so a concurrent save or a truncated listing can never replace another file. */
+export function copyFileName(path: string, entries: ReadonlyArray<{ name: string }>): string {
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  const dot = name.lastIndexOf(".");
+  const stem = dot > 0 ? name.slice(0, dot) : name;
+  const ext = dot > 0 ? name.slice(dot) : "";
+  const names = new Set(entries.map(e => e.name.normalize().toLowerCase()));
+  let suffix = 2;
+  while (names.has(`${stem} (${suffix})${ext}`.normalize().toLowerCase())) suffix++;
+  return `${stem} (${suffix})${ext}`;
+}

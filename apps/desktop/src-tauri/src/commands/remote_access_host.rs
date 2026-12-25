@@ -141,16 +141,30 @@ fn update_remote_access_config(
     // Persist and apply one edit before the next one can change its runtime state.
     // The native picker completes before acquiring this guard.
     let _update = UPDATE.lock().map_err(|error| error.to_string())?;
+    let mut save_failed = false;
     {
         let mut config = state.config.lock().map_err(|error| error.to_string())?;
         let mut next_config = config.clone();
         update(&mut next_config.remote_access)?;
         if next_config.remote_access != config.remote_access {
-            save_app_config(&next_config)?;
-            *config = next_config;
+            if let Err(error) = save_app_config(&next_config) {
+                if !config.remote_access.enabled {
+                    return Err(error);
+                }
+                // Failure to persist a stop or a narrower folder must not
+                // leave the old listener and active terminals running.
+                config.remote_access.set_enabled(false);
+                save_failed = true;
+            } else {
+                *config = next_config;
+            }
         }
     }
-    Ok(apply_remote_access_host_config(state))
+    let applied = apply_remote_access_host_config(state);
+    if save_failed {
+        return Err("设置未能保存，已停止本次共享。重启后请检查共享设置".into());
+    }
+    Ok(applied)
 }
 
 #[tauri::command(async)]
@@ -159,6 +173,11 @@ pub fn remote_access_manage(
     decision: Decision,
     title: Option<String>,
 ) -> Result<RemoteAccessHostStatus, String> {
+    // Docker may have stopped since the switch was enabled. Probe before
+    // taking the settings lock. The PTY also checks the live container.
+    if matches!(decision, Decision::ApproveTerminal { .. }) && !sandbox::available() {
+        return Err(sandbox::UNAVAILABLE.into());
+    }
     let picked = if matches!(
         decision,
         Decision::Grant {

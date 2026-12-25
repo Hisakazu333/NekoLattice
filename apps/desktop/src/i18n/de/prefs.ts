@@ -231,5 +231,13 @@ export const prefs: Record<string, string> = {
   "已拒绝": "Abgelehnt",
   "版本冲突": "Versionskonflikt",
   "设置本机共享": "Lokale Freigabe",
-  "暂时连不上共享文件夹，正在重试…": "Verbindung zum freigegebenen Ordner wird wiederhergestellt…"
+  "暂时连不上共享文件夹，正在重试…": "Verbindung zum freigegebenen Ordner wird wiederhergestellt…",
+  "退出工作区": "Arbeitsbereich verlassen",
+  "查看「{name}」": "„{name}“ anzeigen",
+  "另存为副本": "Kopie speichern",
+  "清空全部访问记录？": "Gesamtes Zugriffsprotokoll löschen?",
+  "搜索设备、文件或指纹": "Gerät, Datei oder Fingerabdruck suchen",
+  "筛选访问结果": "Nach Zugriffsergebnis filtern",
+  "全部结果": "Alle Ergebnisse",
+  "本机共享": "Lokale Freigabe"
 };

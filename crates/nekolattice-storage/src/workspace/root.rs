@@ -141,6 +141,10 @@ impl RemoteFileSystem {
         let input = exclusive::regular_reader(&resolved).map_err(display_io_error)?;
         single_link(&input)?;
         let meta = input.metadata().map_err(display_io_error)?;
-        Ok(PayloadId(RootId::identity_of(&resolved, &meta)?, meta.len(), meta.modified().ok()))
+        Ok(PayloadId(
+            RootId::identity_of(&resolved, &meta)?,
+            meta.len(),
+            meta.modified().ok(),
+        ))
     }
 }

@@ -11,7 +11,7 @@
 .grant-dialog h2 { font-size: 17px; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
 .grant-dialog input { min-width: 0; width: 100%; border-radius: 12px; background: var(--fill); padding: 10px 14px; border: 0; color: var(--text); }
 .grant-dialog .seg { width: 100%; height: auto; }
-.grant-dialog .seg button { flex: 1; white-space: normal; height: auto; min-height: 30px; padding: 6px; }
+.grant-dialog .seg button { flex: 1; text-align: center; overflow-wrap: anywhere; white-space: normal; height: auto; min-height: 30px; padding: 6px; }
 .grant-dialog [role=alert], .grant-edit [role=alert] { color: var(--danger); }
 .grant-row { flex-wrap: wrap; }
 .grant-row .row-main { flex: 1 1 145px; }
@@ -29,6 +29,7 @@
 .grant-event .grant-pin { margin-top: 6px; }
 .list > .row.stack.grant-event { gap: 5px; }
 .term.is-expanded { height: min(65%, 650px); }
+.term { animation: rise var(--d2) var(--ease); }
 .term-viewport { flex: 1; min-height: 0; min-width: 0; font-family: var(--mono); padding: 8px 12px; overflow: hidden; -webkit-app-region: no-drag; }
 .term-viewport .xterm { height: 100%; }
 .term-viewport .xterm-viewport { scrollbar-width: thin; }
@@ -41,3 +42,8 @@
 
 .ws-body.is-local-draft { display: flex; }
 .ws-body.is-local-draft .ws-preview { flex: 1; min-width: 0; border: 0; }
+
+.grant-filter { flex-wrap: wrap; }
+.grant-filter .history-search { max-width: none; }
+.grant-filter .select, .grant-filter select { max-width: 100%; }
+.grant-filter select { text-overflow: ellipsis; }

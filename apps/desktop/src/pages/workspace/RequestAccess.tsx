@@ -46,8 +46,6 @@ export function RequestAccess({ device, share }: Props) {
           deviceId: device.id, fingerprint: device.fingerprint, level, reason: reason.trim()
         });
         dialog.current?.close();
-        setLevel("read");
-        setReason("");
       }
     } catch (err) {
       const message = t(errorMessage(err));
@@ -62,10 +60,11 @@ export function RequestAccess({ device, share }: Props) {
   if (receipt) return <button className="btn" disabled={busy} onClick={() => void send()}>{t("取消申请")}</button>;
   return <>
     <button className="btn" disabled={!device.trusted || busy || !!retry} onClick={() => {
-      setProblem("");
       dialog.current?.showModal();
     }}>{retry ? t("{n} 秒", { n: retry }) : t("申请访问")}</button>
-    <dialog className="grant-dialog" ref={dialog} aria-label={t("申请访问")} onCancel={e => { if (busy) e.preventDefault(); }}>
+    <dialog className="grant-dialog" ref={dialog} aria-label={t("申请访问")}
+      onClose={() => { setReason(""); setLevel("read"); setProblem(""); }}
+      onCancel={e => { if (busy) e.preventDefault(); }}>
       <form onSubmit={event => { event.preventDefault(); void send(); }}>
         <h2>{t("向 {name} 申请访问", { name: device.name })}</h2>
         <span className="mono grant-pin">{device.fingerprint}</span>

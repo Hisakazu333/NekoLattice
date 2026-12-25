@@ -255,5 +255,6 @@ export const host: Record<string, string> = {
   "终端输入长度无效": "Longueur de saisie incorrecte",
   "隔离终端正在使用中": "Le terminal isolé est déjà utilisé",
   "目标电脑未允许远程终端": "L’autre ordinateur n’autorise pas les demandes de terminal",
-  "请选择共享文件夹里的子文件夹": "Choisissez un sous-dossier du dossier partagé"
+  "请选择共享文件夹里的子文件夹": "Choisissez un sous-dossier du dossier partagé",
+  "设置未能保存，已停止本次共享。重启后请检查共享设置": "Impossible d’enregistrer les réglages. Le partage est arrêté pour cette session. Vérifiez-le au redémarrage."
 };

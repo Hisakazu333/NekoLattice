@@ -159,6 +159,7 @@ function ShareTile() {
       }
     } catch (error) {
       ctx.setError(errorMessage(error));
+      void refreshHostShare();
     }
   };
 

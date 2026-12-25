@@ -8,7 +8,7 @@
 
 **Open-source infrastructure for cross-device communication and personal distributed computing, for people and AI agents.**
 
-Transfer files, folders, text and structured bundles directly between macOS and Windows. Access remote workspaces, edit files and use a terminal on trusted devices. Discover peers on the LAN; optionally use iroh / QUIC direct connections or relays across networks, without a cloud drive.
+Transfer files, folders, text and structured bundles directly between macOS and Windows. Request access to a shared folder or an isolated terminal on a paired computer. Discover peers on the LAN; optionally use iroh / QUIC direct connections or relays across networks, without a cloud drive.
 
 NekoLattice is the standalone desktop implementation of **NekoLattice Core**, a shared communication foundation also intended for NekoPapa (desktop AI agent) and NekoBuddy (mobile AI learning and companionship). They share device identities, transport, secure sessions and operation contracts rather than building three incompatible stacks.
 
@@ -48,7 +48,7 @@ NekoLattice is independent of any model, agent framework or private application 
 | Trusted device network | Persistent identity, pairing, pinned public key, trusted auto-accept | Implemented |
 | Reliable transfers | Persistent queue, rate limits, per-transfer cancellation, pause, resume and connection retry | Implemented |
 | History and storage | Search, optional 30 or 90 day history expiry, folder usage and reviewed cleanup of interrupted transfers | Implemented |
-| Remote workspace | Browse, upload, download, edit, rename and delete files, plus an optional shell | Experimental, LAN only |
+| Remote workspace | Per-device folder permissions, file transfers, conflict handling, local audit and optional isolated shell | Experimental, LAN only |
 | NekoLattice Bundle | Package, verify, stage, import and roll back session / skill / workspace / agent profile / config snapshot | Partial |
 | Local Bridge | Local authorization, bundle send/import/rollback, status and event polling | Partial |
 | Headless CLI | Transfer planning, send, receive, text | Implemented |
@@ -61,7 +61,7 @@ See [STATUS.md](docs/product/STATUS.md) for actual scope, limitations and verifi
 ### More than file transfer
 
 - **Data channel:** documents, logs, source code, build artifacts, assets and structured task data.
-- **Operation channel:** remote filesystem and terminal on trusted devices; future scoped agent tool calls.
+- **Operation channel:** target-approved files and isolated terminal sessions. Scoped agent tool calls are planned.
 - **Context channel:** verifiable bundles for sessions, skills and workspace fragments without sharing a database.
 - **Result channel:** observable transfer, import and operation outcomes; future unified task progress, recovery and results.
 
@@ -208,11 +208,11 @@ User-confirmed, time-limited and revocable authorization is required. Requests s
 Paired devices can use authenticated encrypted `AgentCommand` and `AgentResult` messages to work with files on another computer. The system picker selects one regular file for upload or a destination folder for download. The client reads the file back to verify SHA-256 and refuses to overwrite an existing file. You can cancel a transfer. A disconnect can leave a temporary file on the remote computer.
 
 > [!IMPORTANT]
-> Remote workspace is off by default. The target computer listens on TCP port 45822 only after its user enables sharing. Its user must choose a folder with the system picker. All paired devices then have read, write and delete access to that folder. Controllers only see the folder name. Text editing is limited to 256 KiB. The editor checks for conflicts before saving, but another writer can still change a file between the check and the write.
+> A fresh install or upgrade from the legacy host leaves LAN TCP 45822 closed. The target must turn on requests, choose a folder, then grant each device access to that folder or a subfolder. Pairing alone reveals no filenames. Read-only access for the current app run is the default. Writing and deletion require explicit choices. Text edits up to 256 KiB use SHA-256 version checks. If the target file changed, compare versions or save a copy.
 >
-> The remote terminal requires separate confirmation. It runs with the target user's privileges and can access files outside the shared folder without per-command approval. Turning sharing off or replacing or removing the folder revokes terminal access. Only enable it for fully trusted devices. Never expose this port to the public internet.
+> Terminal requests are disabled by default and each session requires approval on the target. The interactive Alpine shell runs in a temporary local Docker container with no host mounts or external network. Without the required engine and image it stays unavailable. Closing sharing, revoking access or changing the folder ends the session. Never expose the listener to the internet.
 >
-> The shell uses stdin/stdout pipes. PTY support, terminal resizing, full-screen programs such as vim and top, and remote control over iroh remain unavailable. Fine-grained permissions, isolation and operation auditing are prerequisites for formal agent integration.
+> Access records stay on the target. See [setup, limits and acceptance tests](docs/dev/REMOTE_WORKSPACE.md). The workspace does not use iroh. Two-physical-device acceptance and resumable workspace uploads are pending.
 
 ### NekoLattice MCP (planned)
 
@@ -311,7 +311,7 @@ Large directories, offset resume, streaming decryption and rate limiting are sup
 | --- | --- | --- |
 | 1. Trusted communication | Identity, pairing, sessions, discovery, transfer | Implemented; narrow plaintext compatibility, improve key storage and real-network testing |
 | 2. General data exchange | Files, text, bundles, import and rollback | Foundation implemented; compatibility and real adapters |
-| 3. Agent operation layer | Remote files, commands, tools, permissions, results | Experimental remote workspace; isolate permissions, operation approval, audit, timeout/cancel |
+| 3. Agent operation layer | Remote files, commands, tools, permissions, results | Experimental human-operated workspace with separate approvals and local audit. Agent tool execution is planned. |
 | 4. NekoPapa desktop | Use shared transport and trusted operations | Planned; first end-to-end task |
 | 5. NekoBuddy mobile | Discovery, pairing, artifacts and handoff | Planned; respect mobile sandboxes and OS authorization |
 | 6. Cross-device collaboration | Discovery, delegation, recovery, SDK / MCP | Planned; no arbitrary shell in place of controlled operations |

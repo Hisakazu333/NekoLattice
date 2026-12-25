@@ -255,5 +255,6 @@ export const host: Record<string, string> = {
   "终端输入长度无效": "Longitud de entrada no válida",
   "隔离终端正在使用中": "El terminal aislado está en uso",
   "目标电脑未允许远程终端": "El otro equipo no permite solicitudes de terminal",
-  "请选择共享文件夹里的子文件夹": "Elige una subcarpeta dentro de la carpeta compartida"
+  "请选择共享文件夹里的子文件夹": "Elige una subcarpeta dentro de la carpeta compartida",
+  "设置未能保存，已停止本次共享。重启后请检查共享设置": "No se guardaron los ajustes. El uso compartido se detuvo por ahora. Revisa los ajustes al reiniciar."
 };

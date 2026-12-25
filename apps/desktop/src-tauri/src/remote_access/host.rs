@@ -90,6 +90,7 @@ fn accept_remote_access_connections(
 ) {
     let active_connections = Arc::new(AtomicUsize::new(0));
     let mut last_trust_prune = Instant::now();
+    let mut recent = None::<Instant>;
     while !stop.load(Ordering::Acquire) {
         if last_trust_prune.elapsed() >= Duration::from_secs(2) {
             if let Ok(trusted_devices) = trusted_devices.lock() {
@@ -105,6 +106,7 @@ fn accept_remote_access_connections(
         }
         match listener.accept() {
             Ok((stream, _)) => {
+                recent = Some(Instant::now());
                 if active_connections.fetch_add(1, Ordering::AcqRel)
                     >= MAX_REMOTE_ACCESS_CONNECTIONS
                 {
@@ -134,7 +136,10 @@ fn accept_remote_access_connections(
                 }
             }
             Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
-                thread::sleep(Duration::from_millis(100));
+                // A terminal key and its echo each use a request. Keep the
+                // listener responsive during a burst, then return to idle.
+                let active = recent.is_some_and(|last| last.elapsed() < Duration::from_secs(2));
+                thread::sleep(Duration::from_millis(if active { 12 } else { 100 }));
             }
             Err(error) => {
                 eprintln!("nekodrop: remote access listener failed: {error}");

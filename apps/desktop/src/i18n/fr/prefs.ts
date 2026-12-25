@@ -231,5 +231,13 @@ export const prefs: Record<string, string> = {
   "已拒绝": "Refusé",
   "版本冲突": "Conflit de versions",
   "设置本机共享": "Paramètres de partage",
-  "暂时连不上共享文件夹，正在重试…": "Reconnexion au dossier partagé…"
+  "暂时连不上共享文件夹，正在重试…": "Reconnexion au dossier partagé…",
+  "退出工作区": "Quitter l’espace",
+  "查看「{name}」": "Afficher « {name} »",
+  "另存为副本": "Enregistrer une copie",
+  "清空全部访问记录？": "Effacer tout le journal d’accès ?",
+  "搜索设备、文件或指纹": "Rechercher un appareil, fichier ou empreinte",
+  "筛选访问结果": "Filtrer par résultat d’accès",
+  "全部结果": "Tous les résultats",
+  "本机共享": "Partage local"
 };

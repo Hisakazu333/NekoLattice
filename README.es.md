@@ -31,7 +31,7 @@ NekoLattice Core / Protocol comparte identidad, emparejamiento, sesiones cifrada
 | Archivos, carpetas y texto | Implementado: múltiples archivos, manifiestos, arrastrar y soltar, aceptación, SHA-256, copia opcional al portapapeles |
 | Descubrimiento y transporte entre redes | mDNS / DNS-SD, código o IP:puerto, cruce de NAT con iroh / QUIC, relé n0 opcional; recepción entre redes implementada |
 | Confianza y transferencia fiable | Identidad persistente, emparejamiento, clave pública fijada, aceptación automática de confianza, cola persistente, límites de velocidad, cancelación, pausa/reanudación, reintentos e historial |
-| Espacio de trabajo remoto | Experimental, solo LAN: explorar, crear, editar, renombrar y borrar archivos, shell de destino |
+| Espacio de trabajo remoto | Experimental en la LAN. Permisos por dispositivo, archivos, registro de acceso y terminal aislado |
 | Bundle / Local Bridge | Parcial: empaquetado, verificación, preparación, importación, reversión, autorización, estado y eventos |
 | CLI | Implementado: planificación, envío, recepción y texto |
 | Tareas de agentes, MCP e integración | Previsto: descubrimiento de capacidades, delegación autorizada, progreso, resultados y cancelación; no hay servidor MCP disponible |
@@ -106,9 +106,11 @@ Solo loopback: `POST /bridge/request`. Acciones: `devices.list`, `bundle.detail`
 ### Espacio de trabajo remoto (experimental)
 
 > [!IMPORTANT]
-> El espacio remoto está desactivado de forma predeterminada. El equipo de destino solo escucha en TCP 45822 después de que su usuario lo active en Ajustes, y rechaza toda solicitud de archivos hasta que ese usuario elija una carpeta compartida con su propio selector de carpetas; emparejar no concede acceso por sí solo y el lado que controla no puede elegir ni ver otras rutas. Los mensajes cifrados autenticados `AgentCommand` / `AgentResult` permiten operar archivos dentro de la carpeta compartida; edición de texto hasta 256 KiB. El terminal remoto es un interruptor aparte: se ejecuta con los privilegios del usuario de destino, sin aprobación por comando y sin la restricción de la carpeta compartida. Actívalo solo para dispositivos de plena confianza y no expongas el puerto a Internet. Las tuberías stdin/stdout no son PTY: no admiten vim/top a pantalla completa ni cambio de tamaño de terminal. El control remoto mediante iroh no está implementado. Se requieren permisos granulares, aislamiento y auditoría.
+> El espacio remoto está desactivado de forma predeterminada. El equipo de destino solo abre el puerto TCP 45822 al permitir solicitudes. Su usuario elige una carpeta o subcarpeta y concede permisos a cada dispositivo. El emparejamiento por sí solo no da acceso. La opción inicial permite solo lectura hasta cerrar la aplicación. Nunca expongas el puerto a Internet.
+>
+> El terminal aislado está desactivado de forma predeterminada. Cada sesión requiere aprobación en el destino. El shell interactivo se ejecuta en un contenedor temporal de Docker sin red externa ni archivos del anfitrión montados. Requiere el motor local y la imagen especificada. Revocar el permiso, cambiar la carpeta o dejar de compartir cierra la sesión.
 
-El código actual del cliente de escritorio permite subir y descargar archivos de uno en uno con el selector del sistema. El cliente vuelve a leer el archivo para verificar su SHA-256 y evita sobrescribir archivos existentes. Desactivar el uso compartido, cambiar la carpeta o dejar de compartirla revoca el acceso a la terminal.
+La transferencia de un archivo verifica el SHA-256 mediante una segunda lectura y no sobrescribe archivos del mismo nombre. El editor comprueba la versión. El registro de acceso se guarda solo en el destino. [#296 / #297](docs/dev/REMOTE_WORKSPACE.md)
 
 ### NekoLattice MCP (previsto)
 

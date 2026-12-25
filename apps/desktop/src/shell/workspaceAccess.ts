@@ -61,6 +61,7 @@ export interface AccessEvent {
   outcome: keyof typeof outcomes;
   level: AccessLevel | null;
   path: string | null;
+  previous_path?: string;
 }
 
 export interface Permissions {

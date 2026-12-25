@@ -23,7 +23,7 @@ export function RemotePage() {
         <Empty
           icon="folderOpen"
           title={t("先配对一台电脑")}
-          sub={t("配对后，就能在这里打开它共享的文件夹")}
+          sub={t("配对后，向对方申请访问文件夹")}
           action={<button type="button" className="btn btn--primary" onClick={() => nav.go("pair")}>{t("配对新设备")}</button>}
         />
       </div>
@@ -72,9 +72,9 @@ function DeviceRow({ device }: { device: DeviceView }) {
         <strong>{device.name}</strong>
         <span>
           {open && <Ic name="folderOpen" size="xs" />}
-          {device.online ? gapText(share, device.name, t) : t("不在线。要在同一个局域网里，并且打开收件")}
+          {device.online ? gapText(share, device.name, t) : t("暂未发现设备。请确认双方在同一局域网，并在对方电脑上打开收件")}
         </span>
-        {theirs && <span className="remote-how">{t("在那台电脑上：设置 › 远程工作区")}</span>}
+        {theirs && <span className="remote-how">{t("对方电脑 › 设置 › 本机共享")}</span>}
       </div>
       <Wire state={!device.online ? "is-off" : open ? "is-open" : "is-wait"} just={just} />
       {share.phase === "locked" && <RequestAccess device={device} share={share} />}

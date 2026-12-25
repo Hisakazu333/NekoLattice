@@ -231,5 +231,13 @@ export const prefs: Record<string, string> = {
   "已拒绝": "Denegado",
   "版本冲突": "Conflicto de versiones",
   "设置本机共享": "Configurar uso compartido",
-  "暂时连不上共享文件夹，正在重试…": "No se puede conectar a la carpeta compartida. Reintentando…"
+  "暂时连不上共享文件夹，正在重试…": "No se puede conectar a la carpeta compartida. Reintentando…",
+  "退出工作区": "Salir del espacio",
+  "查看「{name}」": "Ver «{name}»",
+  "另存为副本": "Guardar una copia",
+  "清空全部访问记录？": "¿Borrar todo el registro de acceso?",
+  "搜索设备、文件或指纹": "Buscar dispositivo, archivo o huella",
+  "筛选访问结果": "Filtrar por resultado de acceso",
+  "全部结果": "Todos los resultados",
+  "本机共享": "Compartir en este equipo"
 };

@@ -142,7 +142,10 @@ impl RemoteAccessRuntime {
     ) -> Result<(), String> {
         self.prune_untrusted_peers(trusted);
         match decision {
-            Decision::ClearAudit => self.journal.clear(),
+            Decision::ClearAudit => {
+                let result = self.journal.clear();
+                self.require_journal(result)
+            }
             Decision::Disconnect { session_id } => {
                 self.end_terminal(&session_id, Outcome::Disconnected)
             }

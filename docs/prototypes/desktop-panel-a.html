@@ -1095,7 +1095,7 @@ kbd { font-family: var(--font); font-size: 12px; color: var(--text-2); padding: 
   .ws-body { grid-template-columns: minmax(0, 1fr) 232px; }
   .ws-head, .ws-row { grid-template-columns: minmax(0, 1fr) 116px 68px; }
   .ws-head > :nth-child(4), .ws-row > :nth-child(4) { display: none; }
-  .ws-who span, .ws-bar > .cap { display: none; }
+  .ws-who span { display: none; }
 }
 @media (max-width: 980px) {
   .window { grid-template-columns: 220px minmax(0, 1fr); }
@@ -1115,6 +1115,56 @@ kbd { font-family: var(--font); font-size: 12px; color: var(--text-2); padding: 
 /* 设置里选了「减少」：和系统的减少动态效果一样处理 */
 :root[data-motion="reduce"] *, :root[data-motion="reduce"] *::before, :root[data-motion="reduce"] *::after { animation: none !important; transition: none !important; }
 :root[data-motion="reduce"] .spinner rect:first-child { opacity: 1; }
+/* Target-owned approvals. The live indicator stays above the settings sheet. */
+.access-banner { display: flex; flex: none; align-items: center; gap: 10px; height: 46px; padding: 0 20px; background: var(--warn-bg); color: var(--warn); font-size: 13px; -webkit-app-region: no-drag; animation: enter var(--d2) var(--ease); }
+.access-banner > strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.access-banner .btn { flex: none; color: var(--text); background: var(--card); }
+.access-banner .btn--danger { color: var(--danger); }
+.access-banner ~ .prefs { top: 98px; }
+.grant-dialog { width: min(430px, 90vw); margin: auto; border: none; background: var(--card); color: var(--text); border-radius: 22px; box-shadow: var(--win-shadow); padding: 24px; -webkit-app-region: no-drag; }
+.grant-dialog::backdrop { background: rgb(0 0 0 / .28); }
+.grant-dialog[open], .grant-edit { animation: enter var(--d2) var(--ease); }
+.grant-dialog form { display: grid; gap: 16px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.grant-dialog h2 { font-size: 17px; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
+.grant-dialog input { min-width: 0; width: 100%; border-radius: 12px; background: var(--fill); padding: 10px 14px; border: 0; color: var(--text); }
+.grant-dialog .seg { width: 100%; height: auto; }
+.grant-dialog .seg button { flex: 1; text-align: center; overflow-wrap: anywhere; white-space: normal; height: auto; min-height: 30px; padding: 6px; }
+.grant-dialog [role=alert], .grant-edit [role=alert] { color: var(--danger); }
+.grant-row { flex-wrap: wrap; }
+.grant-row .row-main { flex: 1 1 145px; }
+.grant-row .confirm-actions { margin-left: auto; }
+.grant-edit, .grant-event { grid-template-columns: minmax(0, 1fr); }
+.grant-edit p, .grant-dialog p, .grant-event details { margin: 0; font-size: 12px; line-height: 1.5; color: var(--text-2); overflow-wrap: anywhere; }
+.grant-who, .grant-option { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; justify-content: space-between; min-width: 0; overflow-wrap: anywhere; }
+.grant-who > strong { font-weight: 600; }
+.grant-who > span, .grant-option > span { font-size: 12px; color: var(--text-2); }
+.grant-pin, .grant-path { display: block; color: var(--text-2); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.grant-edit blockquote { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--fill); overflow-wrap: anywhere; }
+.grant-edit .confirm-actions { margin-top: 4px; }
+.grant-event summary { cursor: pointer; }
+.grant-event summary:focus-visible { outline-offset: 1px; }
+.grant-event .grant-pin { margin-top: 6px; }
+.list > .row.stack.grant-event { gap: 5px; }
+.term.is-expanded { height: min(65%, 650px); }
+.term { animation: rise var(--d2) var(--ease); }
+.term-viewport { flex: 1; min-height: 0; min-width: 0; font-family: var(--mono); padding: 8px 12px; overflow: hidden; -webkit-app-region: no-drag; }
+.term-viewport .xterm { height: 100%; }
+.term-viewport .xterm-viewport { scrollbar-width: thin; }
+.term-status { flex: 1; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 20px; font-size: 13px; text-align: center; }
+.term-status .btn--plain { color: #FFFFFF; }
+.term-h > .term-warn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.term-h .term-tab, .term-h .btn { flex: none; }
+.term-h .btn { font-size: 12px; padding: 0 7px; }
+.ws:has(.term.is-expanded) .ws-body { min-height: 0; }
+
+.ws-body.is-local-draft { display: flex; }
+.ws-body.is-local-draft .ws-preview { flex: 1; min-width: 0; border: 0; }
+
+.grant-filter { flex-wrap: wrap; }
+.grant-filter .history-search { max-width: none; }
+.grant-filter .select, .grant-filter select { max-width: 100%; }
+.grant-filter select { text-overflow: ellipsis; }
+
 </style>
 </head>
 <body>
@@ -1467,7 +1517,7 @@ const DEVICES = {
     ]
   },
   air: {
-    name: 'MacBook Air', art: 'art-laptop-air', kind: 'macOS 15 · 笔记本', online: true, link: 'direct', addr: '跨网直连 · 不经第三方', latency: '38 ms', battery: 64, fp: '71AF 0C93 E2D4 6B18',
+    name: 'MacBook Air', art: 'art-laptop-air', kind: 'macOS 15 · 笔记本', online: true, link: 'lan', addr: '192.168.1.23', latency: '38 ms', battery: 64, fp: '71AF 0C93 E2D4 6B18',
     stats: [['6 次', '本周往来'], ['212 MB', '本周收发'], ['10:42', '上次往来']],
     shares: [],
     history: [
@@ -1479,7 +1529,7 @@ const DEVICES = {
   win: {
     name: '公司的 Windows', art: 'art-monitor', kind: 'Windows 11 · 台式机', online: true, link: 'relay', addr: '经 n0 公共中继', latency: '84 ms', fp: '3D8E B710 4CA2 F905',
     stats: [['3 次', '本周往来'], ['640 MB', '本周收发'], ['周二', '上次往来']],
-    shares: [{ name: '构建产物', meta: '312 个文件 · 4.8 GB' }],
+    shares: [],
     history: [
       { dir: 'in', name: 'Setup-1.4.2.zip', meta: '182 MB', time: '周二', ok: true },
       { dir: 'out', name: '接口说明.pdf', meta: '1.1 MB', time: '周二', ok: true },
@@ -1556,11 +1606,11 @@ const ADD_SAMPLES = [
   { id: 'codex', name: 'Codex CLI', cid: 'codex-cli', kind: 'Agent', icon: 'bot', code: '602 917' },
   { id: 'notes', name: '笔记同步', cid: 'notes-sync', kind: '通用', icon: 'pen', code: '275 364' }
 ];
-/* 共享文件夹：按 #297 的模型，每个文件夹对每台设备单独给级别和有效期，新文件夹默认谁都打不开 */
+/* 目标端选择一个根目录，每台已配对设备需独立授权。 */
 const TRUSTED = ['studio', 'air', 'win', 'nas'];
-const LEVELS = [['off', '关闭'], ['r', '只读'], ['rw', '可读写'], ['rwd', '可删除']];
+const LEVELS = [['off', '关闭'], ['r', '只读'], ['rw', '读写'], ['rwd', '读写和删除']];
 const LEVEL_NAME = Object.fromEntries(LEVELS);
-const EXPIRY = [['session', '本次连接'], ['7d', '7 天'], ['always', '一直']];
+const EXPIRY = [['session', '本次运行'], ['hour', '1 小时'], ['always', '长期有效']];
 const FOLDER_SAMPLES = ['文稿/项目资料', '图片/照片', '下载/交接文档'];
 const fname = (f) => f.path.split('/').pop();
 const levelOf = (f, id) => f.grants[id]?.lv ?? 'off';
@@ -1595,8 +1645,8 @@ function renderSide() {
   /* 「远程工作区」一直在；下面只列现在能打开的文件夹 */
   const shares = `<div class="side-h">共享位置</div>
     ${item('remote', `${glyph('screen')}<span class="label">远程工作区</span>`)}${fr ? '' : `
-    ${item('ws:studio', `${folderIc}<span class="label">项目资料<small>Studio</small></span>${DEVICES.studio.term ? `<span class="trail" title="对方开放了远程终端">${ic('terminal', 'xs')}</span>` : ''}`)}
-    ${item('ws:win', `${folderIc}<span class="label">构建产物<small>公司的 Windows · 经中继</small></span>`)}`}`;
+    ${item('ws:studio', `${folderIc}<span class="label">项目资料<small>Studio</small></span>${DEVICES.studio.term ? `<span class="trail" title="可申请隔离终端">${ic('terminal', 'xs')}</span>` : ''}`)}
+    `}`;
   const caps = fr ? '' : `<div class="side-h">能力</div>
     ${item('caps', `${glyph('chip')}<span class="label">算力与工具<small>规划中</small></span>`)}`;
   const access = fr ? '' : `<div class="side-h">接入</div>
@@ -1730,8 +1780,8 @@ function devicePage(id) {
     ? `<div class="drop" data-drop="${id}"><div class="drop-art">${thumb('a.pdf')}${thumb('a.fig')}${thumb('a.zip')}</div><div><h3>把文件拖到这里，发给 ${esc(d.name)}</h3><p>或按 <kbd>${key('V')}</kbd> 粘贴文字${d.link === 'relay' ? ' · 经中继' : ''}</p></div><button type="button" class="btn" data-action="send-file">选择文件…</button></div>`
     : `<div class="drop is-disabled"><div class="drop-art">${thumb('a.pdf')}${thumb('a.fig')}${thumb('a.zip')}</div><div><h3>${esc(d.name)} 离线</h3><p>${d.seen}在线</p></div><button type="button" class="btn" disabled>选择文件…</button></div>`;
   const offers = `<div class="card"><div class="card-h"><h2>${esc(d.name)} 开放给你</h2></div>
-    ${d.shares.length ? d.shares.map((s) => `<div class="offer-row">${folder()}<div><strong>共享文件夹「${esc(s.name)}」${tier('write')}</strong><span>${esc(s.meta)}</span></div><button type="button" class="btn" ${d.online ? '' : 'disabled'} data-page-link="ws:${id}">打开</button></div>`).join('') : `<div class="offer-row"><span class="icon-tile">${pix('link')}</span><div><strong>共享文件夹</strong></div><span class="tag">关闭</span></div>`}
-    <div class="offer-row"><span class="icon-tile">${pix('terminal')}</span><div><strong>远程终端${tier('high')}</strong></div>${d.term ? `<button type="button" class="btn" ${d.online ? '' : 'disabled'} data-action="open-term" data-id="${id}">打开终端</button>` : '<span class="tag">关闭</span>'}</div>
+    ${d.shares.length ? d.shares.map((s) => `<div class="offer-row">${folder()}<div><strong>共享文件夹「${esc(s.name)}」${tier('write')}</strong><span>${esc(s.meta)}</span></div><button type="button" class="btn" ${d.online ? '' : 'disabled'} data-page-link="ws:${id}">打开文件夹</button></div>`).join('') : `<div class="offer-row"><span class="icon-tile">${pix('link')}</span><div><strong>共享文件夹</strong></div>${id === 'air' ? demoButton('ask-demo', accessDemo.outbound ? '取消申请' : '申请访问') : '<span class="tag">未授权</span>'}</div>`}
+    <div class="offer-row"><span class="icon-tile">${pix('terminal')}</span><div><strong>隔离终端${tier('high')}</strong></div>${d.term ? `<button type="button" class="btn" ${d.online ? '' : 'disabled'} data-action="open-term" data-id="${id}">申请终端</button>` : '<span class="tag">关闭</span>'}</div>
     <div class="offer-row"><span class="icon-tile">${pix('chip')}</span><div><strong>算力与工具${planned}</strong><span>${esc(capSummary(id))}</span></div><button type="button" class="btn btn--plain" data-page-link="caps">查看</button></div>
     <div class="offer-row"><span class="icon-tile">${pix('screen')}</span><div><strong>屏幕操控${planned}${tier('high')}</strong></div><span class="tag">关闭</span></div></div>`;
   const grants = `<div class="card" style="margin-top:16px"><div class="card-h"><h2>你给它的</h2></div><div class="grant-cols">
@@ -1789,7 +1839,7 @@ function selfPage() {
       <article class="stile ${h.share ? '' : 'is-off'}">
         <header class="stile-h">${tileIc('workspace')}<h2>共享文件夹</h2>${sw('share', h.share, '共享文件夹')}</header>
         <div class="stile-big">${h.share ? (state.folders.length ? `${state.folders.length} 个文件夹` : '还没选文件夹') : '没有共享'}</div>
-        <div class="stile-sub">${h.share ? `${folderDevs()} 台设备能打开 · 远程终端${h.terminal ? '已开放' : '关闭'}` : ''}</div>
+        <div class="stile-sub">${h.share ? `${folderDevs()} 台设备能打开 · 终端申请${h.terminal ? '已开启' : '关闭'}` : ''}</div>
         <footer class="stile-foot">${h.share ? `<button type="button" class="btn" data-action="add-folder">添加文件夹…</button>` : ''}${more('workspace')}</footer>
       </article>
       <article class="stile ${h.bridge ? '' : 'is-off'}">
@@ -1856,19 +1906,25 @@ function welcomePage() {
 /* ── 远程工作区总览：侧栏里一直在的入口，能打开的直接打开，打不开的写清还差哪一步 ── */
 function remotePage() {
   const paired = !state.firstRun || state.pairing === 'done';
-  if (!paired) return `<div class="page narrow">${emptyBlock('folderOpen', '先配对一台电脑', '配对后，就能在这里打开它共享的文件夹', '<button type="button" class="btn btn--primary" data-page-link="room">配对新设备</button>')}</div>`;
+  if (!paired) return `<div class="page narrow">${emptyBlock('folderOpen', '先配对一台电脑', '配对后，向对方申请访问文件夹', '<button type="button" class="btn btn--primary" data-page-link="room">配对新设备</button>')}</div>`;
   const wire = (s) => `<span class="wire is-${s}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>`;
   const row = (id, d) => {
     const share = d.online && d.shares[0];
-    const line = share ? `${ic('folderOpen', 'xs')}${esc(share.name)}` : d.online ? '还没打开共享，或者被防火墙挡住了' : '不在线。要在同一个局域网里，并且打开收件';
-    return `<div class="offer-row remote-row ${d.online ? '' : 'is-off'}">${art(d.art)}<div><strong>${esc(d.name)}</strong><span>${line}</span>${d.online && !share ? '<span class="remote-how">在那台电脑上：设置 › 远程工作区</span>' : ''}</div>${wire(share ? 'open' : d.online ? 'wait' : 'off')}${share ? `<button type="button" class="btn btn--primary" data-page-link="ws:${id}">打开</button>` : ''}</div>`;
+    const line = share ? `${ic('folderOpen','xs')}${esc(share.name)}` :
+      id === 'air' ? accessDemo.outbound ? '等待对方确认' : '未授权' : !d.online ? '暂未发现设备。请确认双方在同一局域网，并在对方电脑上打开收件' :
+      d.link !== 'lan' ? '远程工作区仅支持局域网' : '还没打开共享，或者被防火墙挡住了';
+    const button = share ? `<button type="button" class="btn btn--primary" data-page-link="ws:${id}">打开文件夹</button>` :
+      id === 'air' ? demoButton('ask-demo', accessDemo.outbound ? '取消申请' : '申请访问') : '';
+    return `<div class="offer-row remote-row ${d.online ? '' : 'is-off'}">${art(d.art)}<div><strong>${esc(d.name)}</strong><span>${line}</span></div>${wire(share ? 'open' : d.online ? 'wait' : 'off')}${button}</div>`;
   };
   const list = state.firstRun ? [['room', { name: '会议室电脑', art: 'art-monitor', online: true, shares: [] }]] : Object.entries(DEVICES);
   const own = state.host.share && state.folders[0];
   return `<div class="page narrow remote">
     <div class="card"><div class="card-h"><h2>别的电脑</h2></div>${list.map(([id, d]) => row(id, d)).join('')}</div>
     <div class="card"><div class="card-h"><h2>这台电脑</h2></div>
-      <div class="offer-row remote-row">${art('art-laptop-pro')}<div><strong>${esc(state.prefs.name)}</strong><span>${own ? `别的电脑能打开「${esc(own.name)}」` : state.host.share ? '还没选要共享的文件夹' : '还没打开共享'}</span></div>${wire(own ? 'open' : 'off')}<button type="button" class="btn" data-prefs="workspace">${own ? '更改' : '去打开'}</button></div>
+      <div class="offer-row remote-row">${art('art-laptop-pro')}<div><strong>${esc(state.prefs.name)}</strong>
+        <span>${own ? `已授权 ${folderDevs()} 台设备` : state.host.share ? '还没选要共享的文件夹' : '还没打开共享'}</span></div>
+        ${wire(own && folderDevs() ? 'open' : 'off')}<button type="button" class="btn" data-prefs="workspace">设置本机共享</button></div>
     </div>
   </div>`;
 }
@@ -1876,7 +1932,7 @@ function remotePage() {
 /* ── 远程工作区（对方共享的文件夹） ── */
 const WS = {
   studio: {
-    root: '项目资料', path: '/Users/studio/文稿/项目资料', user: 'studio', perm: '可读写',
+    root: '项目资料', perm: '读写和删除',
     items: [
       { n: '2026 品牌升级', dir: true, count: 48, time: '今天 10:12' },
       { n: '设计稿', dir: true, count: 126, time: '昨天 18:40' },
@@ -1908,54 +1964,29 @@ const WS = {
       ]
     }
   },
-  win: {
-    root: '构建产物', path: 'D:\\构建产物', user: 'build', perm: '可读写',
-    items: [
-      { n: '日志', dir: true, count: 212, time: '今天 08:30' },
-      { n: 'Setup-1.4.3-rc1.zip', size: '184 MB', time: '今天 08:26', kind: 'ZIP 压缩包', by: '公司的 Windows' },
-      { n: 'Setup-1.4.2.zip', size: '182 MB', time: '周二 19:02', kind: 'ZIP 压缩包', by: '公司的 Windows' },
-      { n: '校验和.txt', size: '1 KB', time: '今天 08:26', kind: '纯文本', by: '公司的 Windows' },
-      { n: '发布清单.md', size: '6 KB', time: '周二 18:40', kind: 'Markdown 文稿', by: 'MacBook Pro' }
-    ],
-    sub: { 日志: [{ n: 'build-1215.txt', size: '420 KB', time: '今天 08:30', kind: '纯文本', by: '公司的 Windows' }] }
-  }
+
 };
-const PS = (w) => `${w.user}@${w.root} %`;
-function termSeed(id) {
-  const w = WS[id];
-  return [
-    { t: 'sys', s: `已连接到 ${DEVICES[id].name} · ${LINK[DEVICES[id].link].label} ${DEVICES[id].latency} · 会话端到端加密` },
-    { t: 'sys', s: '上次登录：今天 11:20，来自 MacBook Pro（NekoLattice 远程终端）' },
-    { t: 'cmd', s: 'ls' },
-    { t: 'out', s: w.items.map((i) => i.n).join('    ') },
-    { t: 'cmd', s: 'git status -sb' },
-    { t: 'out', s: '## main...origin/main' },
-    { t: 'mod', s: ' M 产品路线图.pdf' },
-    { t: 'add', s: '?? 图标导出.zip' }
-  ];
+const PS = () => '/workspace $';
+function termSeed() {
+  return [{ t:'sys', s:'交互原型 · 模拟对方已确认，实际连接需逐次批准' }];
 }
 function runCommand(id, raw) {
-  const w = WS[id];
-  const cmd = raw.trim();
-  const L = state.ws.lines;
-  L.push({ t: 'cmd', s: raw });
-  if (!cmd) return;
-  const out = (s, t = 'out') => L.push({ t, s });
+  const cmd = raw.trim(), L = state.ws.lines;
+  L.push({ t:'cmd', s:raw });
+  if (!cmd || cmd === 'ls') return;
   if (cmd === 'clear') { state.ws.lines = []; return; }
-  if (cmd === 'ls' || cmd === 'ls -a') return out(w.items.map((i) => i.n).join('    '));
-  if (cmd === 'ls -l' || cmd === 'll') return w.items.forEach((i) => out(`${i.dir ? 'drwxr-xr-x' : '-rw-r--r--'}  ${w.user}  ${(i.dir ? `${i.count} 项` : i.size).padStart(8)}  ${i.time.padEnd(10)}  ${i.n}`));
-  if (cmd === 'pwd') return out(w.path);
-  if (cmd === 'whoami') return out(w.user);
-  if (cmd === 'hostname') return out(DEVICES[id].name);
-  if (cmd === 'date') return out('2026年12月15日 星期二 11时24分08秒 CST');
-  if (cmd === 'du -sh .' || cmd === 'du -sh') return out('23G\t.');
-  if (cmd.startsWith('git status')) { out('## main...origin/main'); out(' M 产品路线图.pdf', 'mod'); out('?? 图标导出.zip', 'add'); return; }
-  if (cmd === 'git log --oneline -3') { out('a41c9e2 更新路线图 Q1'); out('7f0d1b3 加入品牌升级素材'); out('2c88e10 交接文档'); return; }
-  if (cmd === 'help') return out('原型里可以试：ls、ls -l、pwd、whoami、hostname、date、du -sh .、git status、git log --oneline -3、clear');
-  if (cmd === 'exit') { state.ws.term = false; toast('已关闭远程终端'); return; }
-  out(`zsh: command not found: ${cmd.split(/\s+/)[0]}`, 'err');
+  if (cmd === 'exit') { state.ws.term = false; state.ws.lines = null; return; }
+  const sample = { pwd:'/workspace', whoami:'nobody', 'id -u':'65534', help:'原型可试 ls、pwd、whoami、id -u、clear、exit' };
+  L.push({t:'out',s:Object.hasOwn(sample,cmd) ? sample[cmd] : '原型不会执行命令'});
 }
-const binOf = (d) => (d.kind.startsWith('macOS') ? '废纸篓' : '回收站');
+function toggleDemoPty() {
+  if (state.ws.term || state.ws.waiting) {
+    Object.assign(state.ws, { term:false, waiting:false, lines:null });
+  } else if (DEVICES[state.page.slice(3)]?.term) {
+    state.ws.waiting = true;
+  }
+  renderMain();
+}
 function wsTrash(name) {
   const id = state.page.slice(3);
   const w = WS[id];
@@ -1964,10 +1995,11 @@ function wsTrash(name) {
   let idx = arr.findIndex((i) => i.n === name);
   if (idx < 0 && !state.ws.dir.length) { arr = state.ws.uploads; idx = arr.findIndex((i) => i.n === name); }
   if (idx < 0) return;
-  const [it] = arr.splice(idx, 1);
+  if (!window.confirm(`从 ${d.name} 上直接删除「${name}」？不能撤销。`)) return;
+  arr.splice(idx, 1);
   if (state.ws.sel === name) state.ws.sel = null;
   renderMain();
-  toast(`已把「${name}」移到 ${d.name} 的${binOf(d)}`, { icon: 'trash', undo: () => { arr.splice(idx, 0, it); state.ws.sel = name; if (state.page === `ws:${id}`) renderMain(); } });
+  toast(`已删除「${name}」`, { icon: 'trash' });
 }
 function wsPage(id) {
   const d = DEVICES[id];
@@ -1978,7 +2010,7 @@ function wsPage(id) {
   const sel = items.find((i) => i.n === ws.sel) ?? items.find((i) => !i.dir);
   if (ws.term && !ws.lines) ws.lines = termSeed(id);
   const relay = d.link === 'relay';
-  const bin = binOf(d);
+
   const crumbs = `<nav class="crumbs" aria-label="位置">${ws.dir.length ? `<button type="button" data-ws-up>${esc(w.root)}</button>${ic('chev')}<span class="here">${esc(ws.dir[0])}</span>` : `<span class="here">${esc(w.root)}</span>`}<span class="crumb-count">${items.length} 项</span></nav>`;
   const row = (i) => `<button type="button" class="ws-row ${sel && i.n === sel.n ? 'is-sel' : ''}" data-ws-item="${esc(i.n)}" ${i.dir ? 'data-ws-dir' : ''}><span class="nm">${i.dir ? '<svg class="fic" viewBox="0 0 24 20" aria-hidden="true"><use href="#art-folder"/></svg>' : thumb(i.n)}<b>${esc(i.n)}</b>${i.editing ? '<em class="editing" title="Studio 上正在编辑">编辑中</em>' : ''}${i.fresh ? '<em class="fresh">刚上传</em>' : ''}</span><span>${esc(i.time)}</span><span>${i.dir ? `${i.count} 项` : esc(i.size)}</span><span>${i.dir ? '文件夹' : esc(i.kind)}</span></button>`;
   const preview = sel ? `<aside class="ws-preview" aria-label="所选文件">
@@ -1986,17 +2018,17 @@ function wsPage(id) {
       <div><div class="pv-name">${esc(sel.n)}</div><div class="pv-meta">${esc(sel.kind)} · ${esc(sel.size)}</div></div>
       ${sel.editing ? `<p class="note note--warn"><b>Studio 正在编辑</b> · 下载的是上次保存的版本</p>` : ''}
       <dl class="kv"><dt>位置</dt><dd>${esc(d.name)} › ${esc([w.root, ...ws.dir].join(' › '))}</dd><dt>修改</dt><dd>${esc(sel.time)} · 由 ${esc(sel.by)}</dd><dt>权限</dt><dd>${esc(w.perm)}</dd></dl>
-      <div class="pv-actions"><button type="button" class="btn btn--primary" data-action="ws-download" data-name="${esc(sel.n)}">${ic('down')}下载到这台电脑</button><div class="pv-row"><button type="button" class="btn" data-action="toast" data-msg="原型：会就地重命名，${esc(d.name)} 上同步生效">重命名</button><button type="button" class="btn btn--danger" data-action="ws-trash" data-name="${esc(sel.n)}">移到${bin}</button></div></div>
+      <div class="pv-actions"><button type="button" class="btn btn--primary" data-action="ws-download" data-name="${esc(sel.n)}">${ic('down')}下载到这台电脑</button><div class="pv-row"><button type="button" class="btn" data-action="toast" data-msg="原型：会就地重命名，${esc(d.name)} 上同步生效">重命名</button><button type="button" class="btn btn--danger" data-action="ws-trash" data-name="${esc(sel.n)}">删除</button></div></div>
     </aside>` : '<aside class="ws-preview"><p class="pv-note">选一个文件查看详情</p></aside>';
   const L = ws.lines ?? [];
   const term = ws.term ? `<section class="term" aria-label="${esc(d.name)} 上的远程终端">
-      <header class="term-h"><span class="term-tab">${ic('terminal', 'sm')}${esc(d.name)} — zsh — ${esc(w.root)}</span><span class="term-warn">${ic('alert', 'xs')}命令在 ${esc(d.name)} 上以「${esc(w.user)}」的身份执行</span><span class="term-sp"></span><button type="button" class="btn btn--plain" data-action="term-clear">清屏</button><button type="button" class="btn btn--plain btn--icon" data-action="ws-term" aria-label="收起终端">${ic('x', 'sm')}</button></header>
+      <header class="term-h"><span class="term-tab">${ic('terminal','sm')}隔离终端</span><span class="term-warn">无外网 · 不挂载本机文件</span><span class="term-sp"></span>${demoButton('term-clear','清屏','','btn--plain')}${demoButton('ws-term','断开终端','','btn--plain')}</header>
       <div class="term-body" id="termBody">${L.map((l) => l.t === 'cmd' ? `<div class="tl-cmd"><span class="ps">${esc(PS(w))}</span> ${esc(l.s)}</div>` : `<div class="tl-${l.t}">${esc(l.s)}</div>`).join('')}<label class="term-in"><span class="ps">${esc(PS(w))}</span><input id="termInput" data-ws="${id}" autocomplete="off" spellcheck="false" aria-label="在 ${esc(d.name)} 上输入命令"></label></div>
-    </section>` : '';
+    </section>` : ws.waiting ? `<section class="term"><div class="term-status">等待对方确认隔离终端${demoButton('ws-term','取消')}${demoButton('demo-approved','模拟对方批准')}</div></section>` : '';
   return `<div class="ws">
     <div class="ws-bar">${art(d.art, 'art')}<div class="ws-who"><strong>${esc(d.name)}</strong><span>${LINK[d.link].label}${d.latency && !relay ? ` · ${d.latency}` : ''}</span></div>
       <span class="cap">${ic('lock', 'sm')}${esc(w.perm)}</span>${relay ? `<span class="cap cap--warn">${ic('relay', 'sm')}经 n0 中继</span>` : ''}
-      <div class="ws-bar-actions">${d.term ? `<button type="button" class="btn ${ws.term ? 'is-on' : ''}" data-action="ws-term" aria-pressed="${ws.term}">${ic('terminal')}终端</button>` : '<span class="tag" title="对方没有开放远程终端">终端未开放</span>'}<button type="button" class="btn" data-action="ws-leave">断开</button></div></div>
+      <div class="ws-bar-actions">${d.term && !ws.term && !ws.waiting ? demoButton('ws-term','申请终端') : ''}${demoButton('ws-leave','退出工作区')}</div></div>
     ${relay ? '<p class="ws-relay">经 n0 公共中继：内容端到端加密，IP 和连接时间对 n0 可见</p>' : ''}
     <div class="ws-tools">${crumbs}<div class="ws-tools-r"><button type="button" class="btn btn--icon" aria-label="新建文件夹" data-action="toast" data-msg="原型：在 ${esc(d.name)} 上新建文件夹">${ic('plus')}</button><button type="button" class="btn" data-action="ws-upload">${ic('up')}上传…</button></div></div>
     <div class="ws-body" data-drop="ws" data-ws="${id}" data-drop-label="松手上传到 ${esc(d.name)} 的「${esc(w.root)}」">
@@ -2013,7 +2045,7 @@ const PANES = [
   ['transfer', '收发文件', 'down'],
   ['network', '网络与连接', 'globe'],
   ['devices', '设备与配对', 'link'],
-  ['workspace', '远程工作区', 'folderOpen'],
+  ['workspace', '本机共享', 'folderOpen'],
   ['bridge', 'AI 与应用', 'bot'],
   ['caps', '算力与工具', 'chip'],
   ['notify', '通知', 'bell'],
@@ -2029,14 +2061,101 @@ function pselect(k, label, opts) { const p = state.prefs; return `<label class="
 function pseg(k, label, opts) { return seg(label, opts, state.prefs[k], `data-pref-seg="${k}" data-v`); }
 function psw(k, label) { return sw('pref', state.prefs[k], label, false, k); }
 function group(title, body, foot = '', side = '') { return `<section class="group"><div class="group-h"><h2>${title}</h2>${side}</div><div class="list">${body}</div>${foot ? `<p class="group-foot">${foot}</p>` : ''}</section>`; }
-function folderCard(f) {
-  const row = (id) => {
-    const d = DEVICES[id];
-    const g = f.grants[id] ?? { lv: 'off', exp: 'session' };
-    const exp = g.lv === 'off' ? '' : `<label class="select select--mini"><span class="sr">${esc(d.name)} 的有效期</span><select data-fexp="${f.id}" data-dev="${id}">${EXPIRY.map(([v, t]) => `<option value="${v}" ${g.exp === v ? 'selected' : ''}>${t}</option>`).join('')}</select>${ic('updown')}</label>`;
-    return `<div class="row fgrant"><div class="row-lead">${art(d.art, 'art')}<div class="row-main"><strong>${esc(d.name)}</strong>${exp}</div></div>${seg(`${d.name} 能做什么`, LEVELS, g.lv, `data-fgrant="${f.id}" data-dev="${id}" data-v`)}</div>`;
-  };
-  return `<div class="list fcard"><div class="row"><div class="row-lead">${folder()}<div class="row-main"><strong>${esc(fname(f))}</strong><span class="mono">~/${esc(f.path)}</span></div></div><button type="button" class="btn btn--plain is-danger" data-action="folder-remove" data-id="${f.id}">移除</button></div>${TRUSTED.map(row).join('')}</div>`;
+// 仅用于原型演示。每个新共享默认无人获准，示例请求由右上角的按钮触发。
+const accessDemo = { editor: null, events: [], show: false, clear: false, session: null, outbound: false };
+function logAccess(id, what) {
+  accessDemo.events.unshift({ id, what, time: new Date().toLocaleTimeString() });
+  accessDemo.events.length = Math.min(accessDemo.events.length, 500);
+}
+function clearDemoAccess() {
+  const f = state.folders[0];
+  if (f) {
+    for (const id of Object.keys(f.grants)) logAccess(id, '撤销授权');
+    f.grants = {};
+  }
+  if (accessDemo.session) logAccess(accessDemo.session, '结束终端');
+  Object.assign(accessDemo, { editor: null, session: null });
+  Object.assign(state.host, { terminal: false, confirm: false });
+}
+const demoButton = (action, text, id = '', cls = '') => `<button type="button" class="btn ${cls}" data-action="${action}" data-id="${id}">${text}</button>`;
+function accessEditor(f, edit) {
+  const d = DEVICES[edit.id];
+  const terminal = edit.kind === 'terminal';
+  const request = edit.kind === 'request';
+  const question = terminal ? '申请隔离终端' : request ? '申请读写' : '设备权限';
+  return `<div class="row stack grant-edit">
+    <div class="grant-who"><strong>${esc(d.name)} · ${question}</strong></div>
+    <span class="grant-pin mono">${esc(d.fp)}</span>
+    ${terminal ? '<p>Linux 容器 · 无外网 · 不挂载本机文件。此许可只对本次连接有效。</p>' : `
+      ${request ? '<blockquote>一起核对新图标和文案</blockquote>' : ''}
+      <div class="grant-option"><span>共享文件夹</span>${seg('共享文件夹', [['root', esc(fname(f))], ['sub', '选择子文件夹…']], edit.folder, 'data-scope')}</div>
+      <div class="grant-option"><span>权限</span>${seg('权限', LEVELS.slice(1, request ? 3 : 4), edit.lv, 'data-level')}</div>
+      <div class="grant-option"><span>有效期</span>${seg('有效期', EXPIRY, edit.exp, 'data-life')}</div>
+      ${edit.confirm ? '<p role="alert">请再次核对权限、有效期和设备指纹。</p>' : ''}`}
+    <div class="confirm-actions">
+      ${demoButton('access-no', edit.confirm || edit.kind === 'edit' ? '取消' : '拒绝')}
+      ${demoButton('access-ok', terminal ? '仅允许这一次' : edit.confirm ? '确认授权' : edit.folder === 'sub' ? '选择并授权…' : '授权', '', 'btn--primary')}
+    </div></div>`;
+}
+function demoWorkspaceSettings() {
+  const h = state.host, a = accessDemo, f = h.share && state.folders[0];
+  const active = a.session && DEVICES[a.session];
+  const ids = state.firstRun ? [] : TRUSTED;
+  const picker = !f ? prow('还没选文件夹', '', demoButton('add-folder', '选择文件夹…')) :
+    prow(esc(fname(f)), '~/'+esc(f.path), demoButton('add-folder', '更换…')+demoButton('folder-remove', '移除'));
+  const sharing = group('共享文件夹', prow('允许访问申请', h.share ? `已授权 ${folderDevs()} 台设备` : '', sw('share', h.share, '允许访问申请')) + (h.share ? picker : ''), '配对本身不会授予远程访问。关闭共享或更换文件夹会撤销全部授权。');
+  const editor = f && a.editor ? group(a.editor.kind === 'edit' ? '设备权限' : '访问申请', accessEditor(f, a.editor)) : '';
+  const incoming = ids.find(id => !f?.grants?.[id]);
+  const sample = incoming && !a.editor ? demoButton('sample-request', '模拟申请', incoming, 'btn--plain') : '';
+  const devices = f ? group('设备权限', ids.map(id => {
+    const d = DEVICES[id], g = f.grants[id];
+    const sub = g ? `${esc(g.path)} · ${LEVEL_NAME[g.lv]} · ${Object.fromEntries(EXPIRY)[g.exp]}` : '未授权';
+    return prow(esc(d.name), sub, `<div class="confirm-actions">${g ? demoButton('access-revoke','撤销授权',id) : ''}${demoButton('access-edit',g ? '更改' : '授权',id)}</div>`, 'grant-row');
+  }).join('') || prow('还没有可信设备','',''), '', sample) : '';
+  const granted = f && Object.keys(f.grants)[0];
+  const term = group('隔离终端', prow('允许终端申请', '每次都需要你确认。仅在独立容器中运行。', sw('terminal',h.terminal,'允许终端申请',!f)) +
+    (h.confirm ? prow('允许已授权设备申请终端？','无外网，不挂载本机文件。',demoButton('terminal-no','取消')+demoButton('terminal-yes','允许申请','','btn--primary')) : '') +
+    (active ? prow(esc(active.name),'正在使用隔离终端',demoButton('disconnect-demo','断开','','btn--danger')) :
+    h.terminal && granted && !a.editor ? prow('演示一次连接','',demoButton('sample-terminal','模拟终端申请',granted)) : ''));
+  const events = a.show ? a.events.map(e => `<div class="row stack grant-event"><div class="grant-who"><strong>${esc(DEVICES[e.id].name)} · ${esc(e.what)}</strong><span>${esc(e.time)}</span></div><span class="mono grant-pin">${esc(DEVICES[e.id].fp)}</span></div>`).join('') : '';
+  const audit = group('访问记录', prow(`${a.events.length} 条记录`, '', (a.show && a.events.length ? demoButton('access-clear','清空','','is-danger') : '') + demoButton('access-view',a.show?'收起':'查看记录')) +
+    (a.clear ? prow('清空访问记录？','不会改变任何设备权限。',demoButton('access-cancel-clear','取消')+demoButton('access-do-clear','清空','','btn--danger')) : '') + events,
+    '仅本机保留最近 500 条，不记录文件内容或终端输入输出。');
+  return editor + sharing + devices + term + audit;
+}
+function demoEdit(el, kind) {
+  const f = state.folders[0], id = el.dataset.id;
+  if (!state.host.share || !f || !DEVICES[id]) return;
+  const g = f.grants[id];
+  if (kind !== 'edit') logAccess(id, kind === 'terminal' ? '终端申请' : '访问申请');
+  accessDemo.editor = { kind, id, lv:g?.lv || 'r', exp:g?.exp || 'session', folder:g?.folder || 'root', confirm:false };
+  render();
+  $('#prefsBody').scrollTop = 0;
+}
+function grantDemo() {
+  const a = accessDemo, e = a.editor, f = state.folders[0];
+  if (!state.host.share || !f || !e) return;
+  if (e.kind === 'terminal') {
+    if (!state.host.terminal || !f.grants[e.id]) return;
+    a.session = e.id;
+    logAccess(e.id,'启动终端');
+  } else {
+    if (!e.confirm && (e.lv === 'rwd' || e.exp === 'always')) {
+      e.confirm = true;
+      renderPrefs();
+      return;
+    }
+    const path = f.path + (e.folder === 'sub' ? '/草图' : '');
+    if (a.session === e.id) stopDemoTerminal();
+    f.grants[e.id] = { lv:e.lv, exp:e.exp, folder:e.folder, path };
+    logAccess(e.id, `授权 · ${LEVEL_NAME[e.lv]} · ${path}`);
+  }
+  a.editor = null;
+  render();
+}
+function stopDemoTerminal() {
+  if (accessDemo.session) logAccess(accessDemo.session,'结束终端');
+  accessDemo.session = null;
 }
 const PANE_BODY = {
   general: () => `
@@ -2075,15 +2194,7 @@ const PANE_BODY = {
       ${prow('核对方式', '6 位配对码 · 2 分钟内有效', always)}`)}
     ${group('这台电脑的身份', `<div class="row"><div class="row-main"><strong>设备指纹</strong><span class="mono">4F2A 91C0 7B3E D512</span></div><button type="button" class="btn" data-action="toast" data-msg="已复制设备指纹">${ic('copy', 'sm')}复制</button></div>
       ${prow('重置设备身份', '所有设备都要重新配对', '<button type="button" class="btn btn--danger" data-action="toast" data-msg="原型：重置前会再确认一次">重置…</button>')}`)}`,
-  workspace: () => { const h = state.host; const live = h.share ? state.folders.find((f) => levelOf(f, 'studio') !== 'off') : null; return `
-    ${group('共享文件夹', prow('允许别的设备打开共享文件夹', '', sw('share', h.share, '允许别的设备打开共享文件夹')))}
-    ${h.share ? `<section class="group"><div class="group-h"><h2>文件夹和设备</h2>${planned}<button type="button" class="btn btn--plain" data-action="add-folder">${ic('plus', 'sm')}添加文件夹…</button></div>
-      ${state.folders.length ? state.folders.map(folderCard).join('') : '<div class="list"><div class="row"><div class="row-main"><strong>还没选文件夹</strong></div><button type="button" class="btn" data-action="add-folder">选择文件夹…</button></div></div>'}</section>` : ''}
-    ${group('远程终端', `${prow('远程终端', h.share ? '以你的身份执行命令，不受文件夹限制' : '先打开共享文件夹', sw('terminal', h.terminal, '远程终端', !h.share))}
-      ${h.confirm ? `<div class="row stack confirm" role="alertdialog" aria-label="确认开放远程终端"><div class="row-main"><strong>确定开放远程终端？</strong><span>可信设备能以你的身份执行任意命令，不受共享文件夹限制</span></div><div class="confirm-actions"><button type="button" class="btn" data-action="terminal-no">取消</button><button type="button" class="btn btn--danger-solid" data-action="terminal-yes">开放终端</button></div></div>` : ''}
-      ${prow('每次打开都先问我', '', planned)}`)}
-    ${group('正在访问', live ? `<div class="row"><div class="row-lead">${art('art-tower', 'art')}<div class="row-main"><strong>Studio 正在浏览「${esc(fname(live))}」</strong><span>3 分钟 · 局域网${h.terminal ? ' · 没有打开终端' : ''}</span></div></div><button type="button" class="btn" data-action="toast" data-msg="原型：已断开 Studio 的访问">断开</button></div>` : '<div class="row"><div class="row-main"><strong>没有设备在访问</strong></div></div>', '', planned)}
-    ${group('以后', `${prow('访问申请', '', planned)}${prow('访问记录', '', planned)}`)}` },
+  workspace: demoWorkspaceSettings,
   bridge: () => `
     ${group('AI 与应用', `${prow('允许 AI 工具和应用接入', '<span class="mono">127.0.0.1:45921</span>', sw('bridge', state.host.bridge, '允许 AI 工具和应用接入'))}
       <button type="button" class="link-row" data-page-link="access" data-close-prefs><span class="icon-tile ctile">${pix('shield')}</span><span class="row-main"><strong>管理授权</strong><span>${grantedCount()} 个应用已授权</span></span>${state.agent === 'pending' ? '<span class="badge">1</span>' : '<span></span>'}${ic('chev', 'sm chev')}</button>`)}
@@ -2357,12 +2468,13 @@ function renderMain() {
   if (flush) { const tb = $('#termBody'); if (tb) tb.scrollTop = tb.scrollHeight; }
 }
 function softRender() { if (!state.page.startsWith('ws:')) renderMain(); renderSide(); }
-function render() { document.documentElement.dataset.motion = state.prefs.motion; renderSide(); renderToolbar(); renderMain(); renderPrefs(); }
+function render() { document.documentElement.dataset.motion = state.prefs.motion; renderSide(); renderToolbar(); renderMain(); renderPrefs(); renderDemoNotice(); }
 function go(page, opts = {}) {
   const fromPrefs = state.prefsOpen;
   state.prefsOpen = false;
-  if (page.startsWith('ws:') && page !== state.page) Object.assign(state.ws, { dir: [], sel: null, term: !!opts.term, lines: null, uploads: [] });
-  if (page === state.page) { if (opts.term) state.ws.term = true; if (opts.term || fromPrefs) render(); return; }
+  if (page.startsWith('ws:') && page !== state.page) Object.assign(state.ws, { dir: [], sel: null, term: false, waiting: !!opts.term, lines: null, uploads: [] });
+  if (page === state.page) { if (opts.term && !state.ws.term) state.ws.waiting = true; if (opts.term || fromPrefs) render(); return; }
+  if (state.page.startsWith('ws:') && !page.startsWith('ws:')) Object.assign(state.ws, {waiting:false,term:false,lines:null});
   state.prev.push(state.page);
   state.page = page;
   render();
@@ -2412,8 +2524,8 @@ function palCommands() {
   add('共享位置', '远程工作区', '', ic('screen'), () => go('remote'), { kw: '文件夹 共享 远程 终端 remote workspace' });
   if (!state.firstRun) {
     add('共享位置', '项目资料', 'Studio 的共享文件夹', folderIc, () => go('ws:studio'), { kw: '文件夹 共享 远程' });
-    add('共享位置', '构建产物', '公司的 Windows · 经中继', folderIc, () => go('ws:win'), { kw: '文件夹 共享 远程' });
-    add('共享位置', '打开 Studio 的远程终端', '命令在 Studio 上执行', ic('terminal'), () => go('ws:studio', { term: true }), { kw: 'terminal shell 终端 命令' });
+
+    add('共享位置', '向 Studio 申请隔离终端', '等待对方确认', ic('terminal'), () => go('ws:studio', { term: true }), { kw: 'terminal shell 终端 命令' });
     add('能力', '算力与工具', '规划中 · 局域网可合并 82 GB', ic('chip'), () => go('caps'), { kw: '算力 推理 分布式 模型 GPU 显卡 inference compute 工具 能力' });
     add('接入', 'AI 与应用', `${grantedCount()} 个应用已授权`, ic('bot'), () => go('access'), { kw: 'claude mcp agent ai 授权 撤销 接入 bridge 队列' });
   }
@@ -2482,14 +2594,13 @@ function ctxMenu(target) {
     const d = DEVICES[id];
     const name = wsEl.dataset.wsItem;
     const isDir = wsEl.hasAttribute('data-ws-dir');
-    const sep = w.path.includes('\\') ? '\\' : '/';
-    const full = [w.path, ...state.ws.dir, name].join(sep);
+    const full = [...state.ws.dir, name].join('/');
     return { title: name, items: [
       isDir ? ['folderOpen', '打开', () => { state.ws.dir = [name]; state.ws.sel = null; renderMain(); }] : ['down', '下载到这台电脑', () => ACTIONS['ws-download']({ dataset: { name } })],
       ['copy', '复制路径', () => toast(`已复制 ${full}`)],
       ['pen', '重命名…', () => toast(`原型：就地重命名，${d.name} 上同步生效`)],
       '-',
-      ['trash', `移到 ${d.name} 的${binOf(d)}`, () => wsTrash(name), { danger: true, disabled: isDir }]
+      ['trash', `从 ${d.name} 删除…`, () => wsTrash(name), { danger: true, disabled: isDir }]
     ] };
   }
   const devEl = target.closest('[data-page], [data-page-link]');
@@ -2499,7 +2610,7 @@ function ctxMenu(target) {
   return { title: d.name, items: [
     ['send', `发送文件给 ${d.name}…`, () => { go(id); ACTIONS['send-file'](); }, { disabled: !d.online }],
     ...(d.shares[0] && WS[id] ? [['folderOpen', `打开「${d.shares[0].name}」`, () => go(`ws:${id}`), { disabled: !d.online }]] : []),
-    ...(d.term ? [['terminal', '打开远程终端', () => go(`ws:${id}`, { term: true }), { disabled: !d.online }]] : []),
+    ...(d.term ? [['terminal', '申请隔离终端', () => go(`ws:${id}`, { term: true }), { disabled: !d.online }]] : []),
     '-',
     ['copy', '复制设备指纹', () => toast(`已复制 ${d.name} 的设备指纹 ${d.fp}`)],
     ['info', '查看详情', () => go(id)],
@@ -2565,14 +2676,10 @@ function setFirstRun(on) {
 }
 
 /* ── 交互 ── */
-function setFolderGrant(fid, dev, lv) {
-  const f = state.folders.find((x) => x.id === fid);
-  const prev = f.grants[dev] ? { ...f.grants[dev] } : null;
-  if ((prev?.lv ?? 'off') === lv) return;
-  f.grants[dev] = { lv, exp: prev?.exp ?? 'session' };
-  render();
-  const name = DEVICES[dev].name;
-  toast(lv === 'off' ? `${name} 不能再打开「${fname(f)}」` : `${name} 对「${fname(f)}」${LEVEL_NAME[lv]}`, { icon: lv === 'off' ? 'info' : undefined, undo: () => { if (prev) f.grants[dev] = prev; else delete f.grants[dev]; render(); } });
+function renderDemoNotice() {
+  document.querySelector('.access-banner')?.remove();
+  const d = DEVICES[accessDemo.session];
+  if (d) $('#content').insertAdjacentHTML('beforebegin', `<div class="access-banner" role="status">${ic('terminal')}<strong>${esc(d.name)} 正在使用隔离终端</strong>${demoButton('disconnect-demo','断开','','btn--danger')}</div>`);
 }
 function setGrant(id, k, v) {
   const c = CLIENTS.find((x) => x.id === id);
@@ -2656,20 +2763,67 @@ const ACTIONS = {
     toast(`已从队列移除「${it.name}」`, { icon: 'info', undo: () => { state.queue.splice(i, 0, it); render(); } });
   },
   'log-ai': () => { state.logFilter = 'ai'; go('history'); },
-  share: () => { const h = state.host; h.share = !h.share; if (!h.share) { h.terminal = false; h.confirm = false; } render(); },
-  'add-folder': () => {
-    const p = FOLDER_SAMPLES.find((x) => !state.folders.some((f) => f.path === x));
-    if (!p) { toast('原型：会打开选择文件夹的窗口', { icon: 'info' }); return; }
-    const f = { id: `f${state.folders.length + 1}${p.length}`, path: p, grants: {} };
-    state.folders.push(f);
+  share: () => {
+    state.host.share = !state.host.share;
+    if (!state.host.share) clearDemoAccess();
     render();
-    toast(`已添加「${fname(f)}」，还没有设备能打开`);
   },
-  'folder-remove': (el) => {
-    const i = state.folders.findIndex((x) => x.id === el.dataset.id);
-    const [f] = state.folders.splice(i, 1);
+  'add-folder': () => {
+    const prior = state.folders[0]?.path;
+    if (prior && folderDevs() && !window.confirm('更换文件夹会撤销全部授权，继续吗？')) return;
+    const path = FOLDER_SAMPLES[(FOLDER_SAMPLES.indexOf(prior)+1) % FOLDER_SAMPLES.length];
+    clearDemoAccess();
+    state.folders = [{path, grants:{}}];
     render();
-    toast(`已停止共享「${fname(f)}」`, { icon: 'info', undo: () => { state.folders.splice(i, 0, f); render(); } });
+  },
+  'folder-remove': () => {
+    if (folderDevs() && !window.confirm('移除文件夹会撤销全部授权，继续吗？')) return;
+    clearDemoAccess();
+    state.folders = [];
+    render();
+  },
+  'access-edit': el => demoEdit(el, 'edit'),
+  'sample-request': el => demoEdit(el, 'request'),
+  'sample-terminal': el => demoEdit(el, 'terminal'),
+  'disconnect-demo': () => { stopDemoTerminal(); render(); },
+  'access-revoke': el => {
+    const id = el.dataset.id;
+    if (accessDemo.session === id) stopDemoTerminal();
+    if (accessDemo.editor?.id === id) accessDemo.editor = null;
+    delete state.folders[0].grants[id];
+    logAccess(id,'撤销授权');
+    render();
+  },
+  'access-ok': grantDemo,
+  'access-no': () => {
+    const e = accessDemo.editor;
+    if (!e) return;
+    if (e.confirm) e.confirm = false;
+    else {
+      if (e.kind !== 'edit') logAccess(e.id,'已拒绝');
+      accessDemo.editor = null;
+    }
+    render();
+  },
+  'access-view': () => { accessDemo.show = !accessDemo.show; accessDemo.clear = false; renderPrefs(); },
+  'access-clear': () => { accessDemo.clear = true; renderPrefs(); },
+  'access-do-clear': () => { accessDemo.clear = false; accessDemo.events = []; renderPrefs(); },
+  'access-cancel-clear': () => { accessDemo.clear = false; renderPrefs(); },
+  'ask-demo': () => {
+    if (accessDemo.outbound) { accessDemo.outbound = false; renderMain(); return; }
+    const dialog = document.createElement('dialog');
+    dialog.className = 'grant-dialog';
+    dialog.innerHTML = `<form method="dialog"><h2>向 MacBook Air 申请访问</h2>
+      <label class="select"><select aria-label="权限">${LEVELS.slice(1).map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>${ic('updown')}</label>
+      <input placeholder="申请说明（可选）" maxlength="120" aria-label="申请说明">
+      <div class="confirm-actions"><button class="btn" value="cancel">取消</button><button class="btn btn--primary" value="send">申请访问</button></div></form>`;
+    dialog.addEventListener('close', () => {
+      accessDemo.outbound = dialog.returnValue === 'send';
+      dialog.remove();
+      renderMain();
+    }, { once: true });
+    document.body.append(dialog);
+    dialog.showModal();
   },
   'add-app': () => {
     const s = ADD_SAMPLES.find((x) => !CLIENTS.some((c) => c.id === x.id));
@@ -2688,7 +2842,7 @@ const ACTIONS = {
     render();
     toast(`已授权 ${s.name}`, { undo: () => { CLIENTS.splice(CLIENTS.indexOf(c), 1); render(); } });
   },
-  terminal: () => { const h = state.host; if (h.terminal) { h.terminal = false; } else { h.confirm = true; } render(); },
+  terminal: () => { const h = state.host; if (h.terminal) { h.terminal = false; stopDemoTerminal(); if (accessDemo.editor?.kind === 'terminal') accessDemo.editor = null; } else { h.confirm = true; } render(); },
   'terminal-yes': () => { Object.assign(state.host, { terminal: true, confirm: false }); render(); },
   'terminal-no': () => { state.host.confirm = false; render(); },
   'pair-start': () => { state.pairing = 'waiting'; render(); setTimeout(() => { if (state.pairing === 'waiting') { state.pairing = 'done'; render(); toast('已和会议室电脑配对'); } }, 3000); },
@@ -2710,7 +2864,8 @@ const ACTIONS = {
   diag: () => { state.diag = 'running'; renderPrefs(); setTimeout(() => { state.diag = 'done'; if (state.prefsOpen) renderPrefs(); }, 1800); },
   'clean-cache': () => { toast(`已清理 ${state.cacheGB.toFixed(1)} GB 续传临时文件`); state.cacheGB = 0; renderPrefs(); },
   'open-term': (el) => go(`ws:${el.dataset.id}`, { term: true }),
-  'ws-term': () => { state.ws.term = !state.ws.term; renderMain(); if (state.ws.term) $('#termInput')?.focus(); },
+  'ws-term': toggleDemoPty,
+  'demo-approved': () => { if (state.ws.waiting) { Object.assign(state.ws, {waiting:false, term:true, lines:null}); renderMain(); $('#termInput')?.focus(); } },
   'term-clear': () => { state.ws.lines = []; renderMain(); $('#termInput')?.focus(); },
   'ws-leave': () => { const id = state.page.slice(3); toast(`已断开 ${DEVICES[id].name} 的「${WS[id].root}」`); state.ws.term = false; state.ws.lines = null; go(id); },
   'ws-upload': () => wsAdd([{ name: '会议纪要.md', size: 12 * 1024 }]),
@@ -2756,8 +2911,16 @@ document.addEventListener('click', (e) => {
   if (link && !link.disabled) { go(link.dataset.pageLink); return; }
   const pol = e.target.closest('[data-policy]');
   if (pol) { state.policy[pol.dataset.policy] = pol.dataset.k; render(); return; }
-  const fg = e.target.closest('[data-fgrant]');
-  if (fg) { setFolderGrant(fg.dataset.fgrant, fg.dataset.dev, fg.dataset.v); return; }
+  const choice = e.target.closest('[data-scope], [data-level], [data-life]');
+  if (choice && accessDemo.editor) {
+    const d = choice.dataset, edit = accessDemo.editor;
+    if (d.scope) edit.folder = d.scope;
+    if (d.level) edit.lv = d.level;
+    if (d.life) edit.exp = d.life;
+    edit.confirm = false;
+    renderPrefs();
+    return;
+  }
   const gb = e.target.closest('[data-grant]');
   if (gb) { if (!gb.disabled) setGrant(gb.dataset.grant, gb.dataset.k, gb.dataset.v); return; }
   const logBtn = e.target.closest('[data-log]');
@@ -2800,8 +2963,7 @@ document.addEventListener('input', (e) => {
   }
 });
 document.addEventListener('change', (e) => {
-  const fx = e.target.closest('[data-fexp]');
-  if (fx) { state.folders.find((x) => x.id === fx.dataset.fexp).grants[fx.dataset.dev].exp = fx.value; toast('有效期已更新'); return; }
+
   const sel = e.target.closest('[data-pref-select]');
   if (sel) { state.prefs[sel.dataset.prefSelect] = sel.value; toast(sel.dataset.prefSelect === 'lang' ? '原型：界面语言会立即切换' : '设置已更新'); }
   const input = e.target.closest('[data-pref-input]');
@@ -2815,6 +2977,8 @@ document.addEventListener('change', (e) => {
   }
 });
 window.addEventListener('keydown', (e) => {
+  if (e.target.closest('.grant-dialog')) return;
+  if (e.key === 'Escape' && state.prefsOpen && state.pane === 'workspace' && accessDemo.editor) { ACTIONS['access-no'](); return; }
   if (!$('#ctx').hidden) {
     if (e.key === 'Escape') { e.preventDefault(); closeCtx(); return; }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {

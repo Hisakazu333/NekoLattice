@@ -15,7 +15,7 @@ export const PANES = [
   ["transfer", "收发文件", "down"],
   ["network", "网络与连接", "globe"],
   ["devices", "设备与配对", "link"],
-  ["workspace", "远程工作区", "folderOpen"],
+  ["workspace", "本机共享", "folderOpen"],
   ["privacy", "隐私与安全", "lock"],
   ["storage", "存储与记录", "disk"],
   ["about", "关于 NekoLattice", "logo"]

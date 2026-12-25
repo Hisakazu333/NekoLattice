@@ -91,7 +91,9 @@ fn local_container_self_destructs_if_the_target_disappears() {
         let output = Mutex::new(Output::default());
         let active = async {
             loop {
-                if output.lock().unwrap().ready { break; }
+                if output.lock().unwrap().ready {
+                    break;
+                }
                 tokio::time::sleep(Duration::from_millis(20)).await;
             }
         };
@@ -103,15 +105,29 @@ fn local_container_self_destructs_if_the_target_disappears() {
         };
         let gone = timeout(Duration::from_secs(20), async {
             loop {
-                if matches!(client.inspect_container(&id, None).await,
-                    Err(bollard::errors::Error::DockerResponseServerError { status_code: 404, .. })) { break; }
+                if matches!(
+                    client.inspect_container(&id, None).await,
+                    Err(bollard::errors::Error::DockerResponseServerError {
+                        status_code: 404,
+                        ..
+                    })
+                ) {
+                    break;
+                }
                 tokio::time::sleep(Duration::from_millis(150)).await;
             }
-        }).await;
+        })
+        .await;
         if gone.is_err() {
-            let _ = client.remove_container(&id, Some(RemoveContainerOptions {
-                force: true, ..Default::default()
-            })).await;
+            let _ = client
+                .remove_container(
+                    &id,
+                    Some(RemoveContainerOptions {
+                        force: true,
+                        ..Default::default()
+                    }),
+                )
+                .await;
         }
         assert!(ready, "the test must lose an active shell");
         assert!(gone.is_ok(), "no PTY should outlive its target's lease");

@@ -10,6 +10,37 @@ const MAX_AGE: Duration = Duration::from_secs(1800);
 const HEARTBEAT: Duration = Duration::from_secs(20);
 const BUSY: &str = "隔离终端正在使用中";
 
+// A local disconnect can race the controller's final poll and close. Return
+// EOF/ACK for this exact session only, after the normal peer + grant checks.
+pub(super) struct ExitReceipt {
+    session_id: String,
+    grant_id: String,
+    ended: Instant,
+}
+
+impl ExitReceipt {
+    fn finish(&self, grant: &Grant, request: &Request) -> Option<Response> {
+        if self.grant_id != grant.id || self.ended.elapsed() >= HEARTBEAT {
+            return None;
+        }
+        match request {
+            Request::PollTerminal { session_id, .. } if *session_id == self.session_id => {
+                Some(Response::TerminalOutput {
+                    session_id: session_id.clone(),
+                    chunks: vec![],
+                    dropped_bytes: 0,
+                    exited: true,
+                    exit_code: None,
+                })
+            }
+            Request::CloseTerminal { session_id } if *session_id == self.session_id => {
+                Some(Response::Ack)
+            }
+            _ => None,
+        }
+    }
+}
+
 pub(super) struct Session {
     id: String,
     grant_id: String,
@@ -45,11 +76,12 @@ impl Session {
         }
     }
 
-    fn expired(&self) -> Option<Outcome> {
-        if self.started.elapsed() >= MAX_AGE || self.last_input.elapsed() >= IDLE {
+    fn expired(&self, at: Instant) -> Option<Outcome> {
+        if at.duration_since(self.started) >= MAX_AGE || at.duration_since(self.last_input) >= IDLE
+        {
             return Some(Outcome::Expired);
         }
-        if self.last_poll.elapsed() >= HEARTBEAT {
+        if at.duration_since(self.last_poll) >= HEARTBEAT {
             return Some(Outcome::Disconnected);
         }
         None
@@ -109,14 +141,14 @@ impl RemoteAccessRuntime {
         grant: &Grant,
         request: Request,
     ) -> Result<Response, String> {
+        if let Some(result) = self
+            .last_exit
+            .as_ref()
+            .and_then(|exit| exit.finish(grant, &request))
+        {
+            return Ok(result);
+        }
         if !self.terminal_enabled {
-            self.record(
-                peer,
-                Operation::TerminalRequest,
-                Outcome::Denied,
-                None,
-                None,
-            )?;
             return Err(TERMINAL_DISABLED_MESSAGE.into());
         }
         let session = self
@@ -251,6 +283,13 @@ impl RemoteAccessRuntime {
             .ok_or(CLOSED)?;
         let session = self.sessions.remove(index);
         drop(session.pty);
+        if session.claimed && why != Outcome::Revoked {
+            self.last_exit = Some(ExitReceipt {
+                session_id: session.id,
+                grant_id: session.grant_id,
+                ended: Instant::now(),
+            });
+        }
         if why != Outcome::Revoked {
             self.cooldowns
                 .insert(session.peer.device_id.clone(), now().saturating_add(5_000));
@@ -282,11 +321,63 @@ impl RemoteAccessRuntime {
         }
     }
 
+    #[cfg(test)]
+    pub(super) fn mark_claimed_for_test(&mut self) {
+        self.sessions[0].claimed = true;
+    }
+
     pub(super) fn prune_terminals(&mut self) {
+        if self
+            .last_exit
+            .as_ref()
+            .is_some_and(|exit| exit.ended.elapsed() >= HEARTBEAT)
+        {
+            self.last_exit = None;
+        }
         if let Some(s) = self.sessions.first() {
-            if let Some(outcome) = s.expired() {
+            if let Some(outcome) = s.expired(Instant::now()) {
                 let _ = self.end_terminal(&s.id.clone(), outcome);
             }
         }
     }
+}
+
+#[test]
+fn a_poll_is_not_input_and_even_an_active_session_has_a_hard_deadline() {
+    let start = Instant::now();
+    let mut session = Session {
+        id: "id".into(),
+        grant_id: "g".into(),
+        request_id: "req".into(),
+        peer: Peer {
+            device_id: "dev".into(),
+            name: "QA".into(),
+            public_key: "key".into(),
+            fingerprint: "pin".into(),
+            paired_at_ms: 1,
+        },
+        pty: None,
+        started: start,
+        started_at_ms: now(),
+        last_input: start,
+        last_poll: start,
+        claimed: false,
+    };
+    assert_eq!(session.expired(start), None);
+    assert_eq!(
+        session.expired(start + Duration::from_secs(20)),
+        Some(Outcome::Disconnected)
+    );
+    session.last_poll = start + IDLE;
+    assert_eq!(
+        session.expired(start + Duration::from_secs(300)),
+        Some(Outcome::Expired)
+    );
+    session.last_input = start + MAX_AGE - Duration::from_secs(1);
+    session.last_poll = session.last_input;
+    assert_eq!(session.expired(session.last_poll), None);
+    assert_eq!(
+        session.expired(start + Duration::from_secs(1800)),
+        Some(Outcome::Expired)
+    );
 }

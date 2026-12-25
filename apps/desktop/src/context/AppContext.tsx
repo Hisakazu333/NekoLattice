@@ -233,7 +233,7 @@ const {
     startReceive({
       receiveDirOverride: snapshot.receive_dir,
       receivePortOverride: snapshot.receive_port,
-      silent: true
+      silent: true, quiet: true
     }).catch((nextError) => setError(errorMessage(nextError)));
   }, [snapshot, receiveSession]);
 

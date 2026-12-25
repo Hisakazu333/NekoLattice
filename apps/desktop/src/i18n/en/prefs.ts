@@ -231,5 +231,13 @@ export const prefs: Record<string, string> = {
   "已拒绝": "Denied",
   "版本冲突": "Version conflict",
   "设置本机共享": "Sharing settings",
-  "暂时连不上共享文件夹，正在重试…": "Can’t reach the shared folder. Retrying…"
+  "暂时连不上共享文件夹，正在重试…": "Can’t reach the shared folder. Retrying…",
+  "退出工作区": "Leave workspace",
+  "查看「{name}」": "View “{name}”",
+  "另存为副本": "Save a copy",
+  "清空全部访问记录？": "Clear the entire access log?",
+  "搜索设备、文件或指纹": "Search devices, files or fingerprints",
+  "筛选访问结果": "Filter access results",
+  "全部结果": "All results",
+  "本机共享": "Local sharing"
 };

@@ -31,7 +31,7 @@ Core / Protocol compartilha identidade dos dispositivos, pareamento, sessões cr
 | Arquivos, pastas e texto | Implementado: múltiplos arquivos, manifestos, arrastar e soltar, confirmação, SHA-256, cópia opcional para a área de transferência |
 | Descoberta e transporte entre redes | mDNS / DNS-SD, código ou IP:porta, travessia de NAT com iroh / QUIC, relay n0 opcional; recepção entre redes implementada |
 | Confiança e transferência confiável | Identidade persistente, pareamento, chave pública fixada, aceitação automática confiável, fila persistente, limites de velocidade, cancelamento, pausa/retomada, tentativas e histórico |
-| Espaço de trabalho remoto | Experimental, apenas LAN: explorar, criar, editar, renomear e excluir arquivos, shell do destino |
+| Espaço de trabalho remoto | Experimental na rede local. Permissões por dispositivo, arquivos, registro de acesso e terminal isolado |
 | Bundle / Local Bridge | Parcial: empacotamento, verificação, preparação, importação, reversão, autorização, estado e eventos |
 | CLI | Implementado: planejamento, envio, recepção e texto |
 | Tarefas de agentes, MCP e integração | Planejado: descoberta de capacidades, delegação autorizada, progresso, resultados e cancelamento; nenhum servidor MCP disponível |
@@ -106,9 +106,11 @@ Somente loopback: `POST /bridge/request`. Ações: `devices.list`, `bundle.detai
 ### Espaço de trabalho remoto (experimental)
 
 > [!IMPORTANT]
-> O espaço remoto vem desativado por padrão. O computador de destino só escuta na porta TCP 45822 depois que o usuário o ativa nas Configurações, e recusa toda solicitação de arquivo até que esse usuário escolha uma pasta compartilhada com o próprio seletor de pastas; o pareamento sozinho não concede acesso e o lado que controla não pode escolher nem ver outros caminhos. Mensagens criptografadas autenticadas `AgentCommand` / `AgentResult` permitem operar arquivos dentro da pasta compartilhada; edição de texto até 256 KiB. O terminal remoto é uma chave separada: executa com os privilégios do usuário de destino, sem aprovação por comando e sem a restrição da pasta compartilhada. Ative-o apenas para dispositivos plenamente confiáveis e nunca exponha a porta à internet. Pipes stdin/stdout não são PTY: sem aplicativos de tela cheia como vim/top ou redimensionamento de terminal. Controle remoto via iroh não implementado. Permissões granulares, isolamento e auditoria são necessários.
+> O espaço remoto vem desativado. O destino só abre a porta TCP 45822 quando permite solicitações. O usuário local seleciona uma pasta ou subpasta e autoriza cada dispositivo. O pareamento por si só não concede acesso. O padrão permite apenas leitura até o aplicativo ser encerrado. Nunca exponha a porta à internet.
+>
+> O terminal isolado vem desativado e cada sessão exige aprovação no destino. O shell interativo roda em um contêiner Docker temporário sem rede externa nem arquivos do host montados. Requer o mecanismo local e a imagem especificada. Revogar o acesso, trocar de pasta ou encerrar o compartilhamento fecha a sessão.
 
-O código atual do cliente permite enviar ou baixar um arquivo por vez com o seletor do sistema. O cliente relê o arquivo para verificar o SHA-256 e não sobrescreve arquivos existentes. Desativar o compartilhamento, trocar a pasta ou removê-la do compartilhamento revoga o acesso ao terminal.
+A transferência de um arquivo verifica o SHA-256 por releitura e preserva os arquivos com o mesmo nome. O editor verifica a versão. O registro de acesso fica somente no destino. [#296 / #297](docs/dev/REMOTE_WORKSPACE.md)
 
 ### NekoLattice MCP (planejado)
 

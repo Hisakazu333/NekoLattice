@@ -255,5 +255,6 @@ export const host: Record<string, string> = {
   "终端输入长度无效": "Ungültige Eingabelänge",
   "隔离终端正在使用中": "Das isolierte Terminal wird bereits verwendet",
   "目标电脑未允许远程终端": "Dieser Computer erlaubt keine Terminalanfragen",
-  "请选择共享文件夹里的子文件夹": "Wähle einen Unterordner des freigegebenen Ordners aus"
+  "请选择共享文件夹里的子文件夹": "Wähle einen Unterordner des freigegebenen Ordners aus",
+  "设置未能保存，已停止本次共享。重启后请检查共享设置": "Die Einstellungen konnten nicht gespeichert werden. Die Freigabe wurde für diese Sitzung gestoppt. Bitte nach dem Neustart prüfen."
 };

@@ -254,3 +254,151 @@ fn turning_remote_access_off_closes_the_port() {
     assert!(host.listening_addr().is_none());
     assert!(TcpStream::connect_timeout(&addr, Duration::from_millis(500)).is_err());
 }
+
+#[test]
+fn signed_claim_conflict_and_inflight_revoke_follow_one_grant() {
+    use nekolattice_storage::workspace::{
+        content_version,
+        journal::{Operation, Outcome},
+        CONFLICT,
+    };
+    use RemoteAccessRequest as Request;
+    use RemoteAccessResponse as Response;
+
+    let shared = TestDirectory::new("approved");
+    let project = shared.0.join("project");
+    let file = project.join("note.md");
+    fs::create_dir(&project).unwrap();
+    fs::write(&file, "base").unwrap();
+    fs::write(shared.0.join("private.txt"), "not shared").unwrap();
+    let local = LocalDeviceIdentity::generate_for_tests();
+    let remote = LocalDeviceIdentity::generate_for_tests();
+    let other = LocalDeviceIdentity::generate_for_tests();
+    let trusted = Arc::new(Mutex::new(vec![
+        trusted_record(&remote),
+        trusted_record(&other),
+    ]));
+    let config = shared_config(&shared, false);
+    let host = loopback_host();
+    let status = host.apply(&config, &local, &trusted);
+    let addr = host.listening_addr().unwrap();
+    let call = |identity: &LocalDeviceIdentity, grant_id, request| {
+        send_wire(
+            addr,
+            identity,
+            WorkspaceCall::WorkspaceV2 { grant_id, request },
+        )
+        .unwrap()
+    };
+    let Response::Pending(r) = call(
+        &remote,
+        None,
+        Request::RequestAccess {
+            level: AccessLevel::ReadWrite,
+            reason: "edit".into(),
+        },
+    ) else {
+        panic!("no receipt")
+    };
+    let pending = &host.status(&config).permissions.pending[0];
+    assert_eq!(pending.request_id, r.request_id);
+    let peer = workspace_peer(&trusted_record(&remote));
+    assert_eq!(pending.fingerprint, peer.fingerprint);
+    host.decide(
+        Decision::Grant {
+            epoch: status.permissions.epoch,
+            device_id: peer.device_id,
+            fingerprint: peer.fingerprint,
+            paired_at_ms: peer.paired_at_ms,
+            previous: None,
+            request_id: Some(r.request_id),
+            level: AccessLevel::ReadWrite,
+            lifetime: Lifetime::Session,
+            pick_subfolder: true,
+        },
+        &trusted.lock().unwrap(),
+        Some(&project),
+    )
+    .unwrap();
+    let Response::Granted(workspace) = call(&remote, None, Request::GetWorkspace) else {
+        panic!("no grant")
+    };
+    assert_eq!(workspace.root_label, "project");
+    let id = workspace.grant_id;
+    let run = |request| call(&remote, Some(id.clone()), request);
+    let read = || Request::ReadFile {
+        path: "note.md".into(),
+        offset: 0,
+        max_bytes: 128,
+    };
+    assert!(matches!(
+        call(&other, None, Request::GetWorkspace),
+        Response::Locked { .. }
+    ));
+    assert!(matches!(
+        call(&other, Some(id.clone()), read()),
+        Response::Error { .. }
+    ));
+    let Response::FileChunk { bytes, .. } = run(read()) else {
+        panic!("no file")
+    };
+    assert_eq!(bytes, b"base");
+    fs::write(&file, "local").unwrap();
+    let save = |version| Request::SaveFile {
+        path: "note.md".into(),
+        expected_sha256: Some(version),
+        bytes: b"remote".to_vec(),
+    };
+    assert_eq!(error_message(run(save(content_version(&bytes)))), CONFLICT);
+    assert_eq!(fs::read(&file).unwrap(), b"local");
+    assert_eq!(run(save(content_version(b"local"))), Response::Ack);
+    assert_eq!(
+        content_version(&fs::read(&file).unwrap()),
+        content_version(b"remote")
+    );
+
+    let folder = format!(".nekolattice-upload-{}", "a".repeat(32));
+    assert_eq!(
+        run(Request::CreateDirectory {
+            path: folder.clone()
+        }),
+        Response::Ack
+    );
+    let chunk = |offset| Request::WriteFile {
+        path: format!("{folder}/payload"),
+        offset,
+        truncate: offset == 0,
+        bytes: vec![10, 20],
+    };
+    assert_eq!(run(chunk(0)), Response::Ack);
+    host.decide(
+        Decision::Revoke {
+            grant_id: id.clone(),
+        },
+        &trusted.lock().unwrap(),
+        None,
+    )
+    .unwrap();
+    assert!(!project.join(&folder).exists());
+    assert!(matches!(run(chunk(2)), Response::Error { .. }));
+    assert!(matches!(run(read()), Response::Error { .. }));
+    assert!(matches!(
+        call(&remote, None, Request::GetWorkspace),
+        Response::Locked { .. }
+    ));
+    let events = host.audit().unwrap();
+    for pair in [
+        (Operation::Request, Outcome::Pending),
+        (Operation::Grant, Outcome::Allowed),
+        (Operation::Save, Outcome::Conflict),
+        (Operation::Save, Outcome::Allowed),
+        (Operation::Revoke, Outcome::Revoked),
+        (Operation::Upload, Outcome::Denied),
+    ] {
+        assert!(
+            events.iter().any(|e| (e.operation, e.outcome) == pair),
+            "missing {pair:?}"
+        );
+    }
+    host.apply(&RemoteAccessHostConfig::default(), &local, &trusted);
+}

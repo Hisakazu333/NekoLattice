@@ -69,7 +69,7 @@ export function Palette({ shares }: { shares: RemoteShare[] }) {
     add("操作", t("配对新设备"), t("核对 6 位配对码"), <Ic name="plus" />, () => go("pair"), { kw: "配对 pair", sendChoice: true });
     const dark = ctx.appearance === "dark";
     add("操作", t(dark ? "切换到浅色外观" : "切换到深色外观"), "", <Ic name={dark ? "sun" : "moon"} />, () => ctx.setAppearance(dark ? "light" : "dark"), { kw: "外观 主题 dark light 深色 浅色" });
-    PANES.forEach(([k, label, icon]) => add("设置", t(label), t("设置"), icon === "logo" ? <LogoMark size={20} radius={5} /> : <Ic name={icon as IconName} />, () => nav.openPrefs(k), { kw: "设置 偏好" }));
+    PANES.forEach(([k, label, icon]) => add("设置", t(label), t("设置"), icon === "logo" ? <LogoMark size={20} radius={5} /> : <Ic name={icon as IconName} />, () => nav.openPrefs(k), { kw: k === "workspace" ? `${t("远程工作区")} ${t("隔离终端")} ${t("访问记录")} ${t("设备权限")}` : "设置 偏好" }));
     ctx.transfers.slice(0, 200).forEach((item) => {
       const out = item.direction === "send";
       add("记录", item.root_name, `${t(out ? "发给" : "来自")} ${item.peer_name ?? item.target_host ?? ""} · ${when(item.created_at_ms, t)}`, <Thumb name={item.root_name} />,

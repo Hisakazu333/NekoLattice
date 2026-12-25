@@ -136,8 +136,12 @@ impl RemoteAccessHost {
                 .map(|addr| addr.port())
                 .unwrap_or(self.bind_addr.port()),
             shared_root: config.shared_root.clone(),
+            terminal_enabled: config.enabled
+                && config.terminal_enabled
+                && shared_root_label.is_some()
+                && root_error.is_none()
+                && listening_addr.is_some(),
             shared_root_label,
-            terminal_enabled: config.enabled && config.terminal_enabled,
             active_terminals,
             error: listener_error.or(root_error),
             permissions,

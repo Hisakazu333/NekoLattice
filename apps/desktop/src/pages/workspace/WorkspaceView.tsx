@@ -80,11 +80,6 @@ export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceV
     );
   }
 
-  const toggleTerm = () => {
-    if (termOpen) term.close();
-    else void term.start();
-  };
-
   const leave = () => ws.guard(() => {
     term.close();
     toast(t("已断开 {name} 的「{root}」", { name: device.name, root }));
@@ -127,17 +122,16 @@ export function WorkspaceView({ device, rootLabel: rootHint }: { device: DeviceV
     <div className="ws">
       <div className="ws-bar">
         <Art id={device.art} />
-        <div className="ws-who"><strong>{device.name}</strong><span>{device.online ? t("局域网") : t("离线")}</span></div>
+        <div className="ws-who"><strong title={device.name}>{device.name}</strong><span>{device.online ? t("局域网") : t("离线")}</span></div>
         <span className="cap"><Ic name="lock" size="sm" />{t(ws.level)}</span>
         <div className="ws-bar-actions">
-          {termOff
+          {!termOpen && !ws.revoked && (termOff
             ? <span className="tag" title={t("对方没有开放远程终端")}>{t("终端未开放")}</span>
-            : (
-              <button type="button" className={cx("btn", termOpen && "is-on")} aria-pressed={termOpen} disabled={!ws.grantId && !termOpen} onClick={toggleTerm}>
-                <Ic name="terminal" />{t(termOpen ? "断开终端" : "申请终端")}
+            : <button type="button" className="btn" disabled={!ws.grantId} onClick={() => void term.start()}>
+                <Ic name="terminal" />{t("申请终端")}
               </button>
-            )}
-          <button type="button" className="btn" disabled={ws.busy} onClick={leave}>{t("断开")}</button>
+          )}
+          <button type="button" className="btn" disabled={ws.busy} onClick={leave}>{t("退出工作区")}</button>
         </div>
       </div>
       {ws.revoked && (

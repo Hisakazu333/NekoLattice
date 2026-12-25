@@ -65,7 +65,7 @@ export function WsTerminal({ term, deviceName, t }: Props) {
           <button className="btn btn--plain" onClick={() => { emulator.current?.clear(); emulator.current?.focus(); }}>{t("清屏")}</button>
           <button className="btn btn--plain" onClick={() => setExpanded(!expanded)}>{t(expanded ? "收起" : "展开")}</button>
         </>}
-        <button className="btn btn--plain" onClick={close}>{t(phase === "waiting" ? "取消申请" : phase === "open" ? "断开" : "关闭")}</button>
+        <button className="btn btn--plain" onClick={close}>{t(phase === "waiting" ? "取消申请" : phase === "open" ? "断开终端" : "关闭")}</button>
       </header>
       {phase === "open" ? <div className="term-viewport" ref={container} /> :
         <div className="term-status" role="status">

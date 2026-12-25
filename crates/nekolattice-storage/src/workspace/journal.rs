@@ -14,6 +14,8 @@ const CAP: usize = 500;
 const MAX_BYTES: u64 = 8 * 1024 * 1024;
 const STORE_ERROR: &str = "无法保存远程访问记录，已暂停访问";
 const LOAD_ERROR: &str = "无法读取远程访问记录，已暂停访问";
+const STORE: &str = "workspace-access.json";
+const RECOVERY: &str = "workspace-access.revoked.json";
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -113,6 +115,8 @@ pub struct Audit {
     pub outcome: Outcome,
     pub level: Option<AccessLevel>,
     pub path: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub previous_path: Option<String>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -141,9 +145,21 @@ impl Journal {
             owner,
             ..Self::default()
         };
-        let path = dir.join("workspace-access.json");
+        // If an atomic save failed (including ENOSPC), the previous snapshot
+        // may still list revoked devices. Only recover the audit in that case.
+        let recovery = dir.join(RECOVERY);
+        let recovering = match fs::symlink_metadata(&recovery) {
+            Ok(_) => true,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => false,
+            Err(_) => return Err(LOAD_ERROR.into()),
+        };
+        let path = if recovering {
+            recovery.clone()
+        } else {
+            dir.join(STORE)
+        };
         match fs::symlink_metadata(&path) {
-            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(journal),
+            Err(e) if !recovering && e.kind() == io::ErrorKind::NotFound => return Ok(journal),
             Ok(metadata)
                 if metadata.len() <= MAX_BYTES && !exclusive::is_reparse_point(&metadata) => {}
             _ => return Err(LOAD_ERROR.into()),
@@ -161,9 +177,19 @@ impl Journal {
         {
             return Err(LOAD_ERROR.into());
         }
-        if saved.owner == journal.owner {
-            journal.grants = saved.grants;
+        let same_owner = saved.owner == journal.owner;
+        if same_owner {
             journal.audit = saved.audit;
+            if !recovering {
+                journal.grants = saved.grants;
+            }
+        }
+        if !same_owner || recovering {
+            journal.persist()?;
+            if recovering {
+                fs::remove_file(recovery).map_err(|_| STORE_ERROR)?;
+                atomic_write::sync_directory(&dir);
+            }
         }
         Ok(journal)
     }
@@ -219,6 +245,11 @@ impl Journal {
             audit: self.audit.clone(),
         };
         if write_snapshot(dir, &saved).is_err() {
+            // A rename within this directory normally still works when there
+            // isn't room for another snapshot. Never overwrite recovery data.
+            if exclusive::rename_new(&dir.join(STORE), &dir.join(RECOVERY)).is_ok() {
+                atomic_write::sync_directory(dir);
+            }
             self.grants.clear();
             self.error = Some(STORE_ERROR.into());
             return Err(STORE_ERROR.into());
@@ -232,7 +263,7 @@ fn write_snapshot(dir: &Path, snapshot: &Snapshot) -> io::Result<()> {
     if data.len() as u64 > MAX_BYTES {
         return Err(io::ErrorKind::InvalidData.into());
     }
-    let path = dir.join("workspace-access.json");
+    let path = dir.join(STORE);
     let seq = NEXT.fetch_add(1, Ordering::Relaxed);
     let tmp = dir.join(format!(".workspace-{}-{seq}.tmp", std::process::id()));
     let mut file = exclusive::create_private(&tmp)?;

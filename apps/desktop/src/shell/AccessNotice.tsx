@@ -66,7 +66,8 @@ export function AccessNotice() {
     <div className="access-banner" role="status" aria-live="polite">
       <Ic name={session ? "terminal" : "folderOpen"} />
       {session ? <>
-        <strong>{t("{name} 正在使用隔离终端", { name: session.name })}</strong>
+        <strong>{session.ready ? t("{name} 正在使用隔离终端", { name: session.name }) :
+          <><bdi>{session.name}</bdi> · {t("正在连接隔离终端…")}</>}</strong>
         <button className="btn btn--danger" disabled={busy} onClick={() => void decide({ action: "disconnect", session_id: session.session_id })}>{t("断开")}</button>
       </> : pending ? (
         <strong>{t(pending.grant_id ? "{name} 申请隔离终端" : "{name} 申请访问文件夹", { name: pending.name })}</strong>

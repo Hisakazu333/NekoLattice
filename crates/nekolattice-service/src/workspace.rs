@@ -53,6 +53,7 @@ pub struct RemoteAccessRuntime {
     pending: Vec<consent::Pending>,
     cooldowns: HashMap<String, u64>,
     sessions: Vec<terminals::Session>,
+    last_exit: Option<terminals::ExitReceipt>,
     activity: HashMap<String, u64>,
     uploads: Vec<files::Upload>,
 }
@@ -84,7 +85,10 @@ impl RemoteAccessRuntime {
         let next = config.shared_root.as_deref().map(RemoteFileSystem::open);
         let root = match next {
             Some(Ok(fs)) => {
-                let error = self.journal.dir().and_then(|dir| fs.check_private_dir(dir).err());
+                let error = self
+                    .journal
+                    .dir()
+                    .and_then(|dir| fs.check_private_dir(dir).err());
                 self.root_error = error;
                 self.root_error.is_none().then_some(fs)
             }
@@ -169,9 +173,23 @@ impl RemoteAccessRuntime {
         level: Option<AccessLevel>,
         path: Option<&str>,
     ) -> Result<(), String> {
-        let path = path
-            .filter(|s| relative_path_to_path(s).is_ok())
-            .map(|s| s.chars().take(512).collect());
+        self.record_paths(peer, operation, outcome, level, path, None)
+    }
+
+    fn record_paths(
+        &mut self,
+        peer: &Peer,
+        operation: Operation,
+        outcome: Outcome,
+        level: Option<AccessLevel>,
+        path: Option<&str>,
+        previous_path: Option<&str>,
+    ) -> Result<(), String> {
+        let safe_path = |value: &str| {
+            relative_path_to_path(value)
+                .is_ok()
+                .then(|| value.chars().take(512).collect())
+        };
         let result = self.journal.record(Audit {
             at_ms: now(),
             device_id: peer.device_id.clone(),
@@ -180,12 +198,22 @@ impl RemoteAccessRuntime {
             operation,
             outcome,
             level,
-            path,
+            path: path.and_then(safe_path),
+            previous_path: previous_path.and_then(safe_path),
         });
+        self.require_journal(result)
+    }
+
+    /// Both recording an action and clearing the ledger must fail closed. A
+    /// failed snapshot invalidates all outstanding tickets, including PTYs.
+    fn require_journal(&mut self, result: Result<(), String>) -> Result<(), String> {
         if result.is_err() {
             self.sessions.clear();
+            self.last_exit = None;
             self.pending.clear();
             self.activity.clear();
+            self.uploads.clear();
+            self.terminal_enabled = false;
         }
         result
     }
@@ -261,7 +289,20 @@ impl RemoteAccessRuntime {
         if let Request::CancelRequest { request_id } = &request {
             return self.cancel(peer, request_id);
         }
-        self.root()?;
+        if let Err(error) = self.root() {
+            // Unattended discovery probes are frequent. Only record explicit
+            // access attempts so polling cannot evict history on its own.
+            if !matches!(request, Request::GetWorkspace) {
+                self.record(
+                    peer,
+                    files::operation(&request),
+                    Outcome::Denied,
+                    None,
+                    files::audit_path(&request),
+                )?;
+            }
+            return Err(error);
+        }
         let grant = self
             .journal
             .grants
@@ -310,7 +351,14 @@ impl RemoteAccessRuntime {
             | Request::TerminalInput { .. }
             | Request::PollTerminal { .. }
             | Request::ResizeTerminal { .. }
-            | Request::CloseTerminal { .. } => self.terminal(peer, &grant, request),
+            | Request::CloseTerminal { .. } => {
+                let op = files::operation(&request);
+                let result = self.terminal(peer, &grant, request);
+                if result.is_err() {
+                    self.record(peer, op, Outcome::Denied, None, None)?;
+                }
+                result
+            }
             other => self.file_action(peer, &grant, &fs, other),
         };
         if result.is_ok() {

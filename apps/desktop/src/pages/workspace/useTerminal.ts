@@ -3,6 +3,7 @@ import { invokeCommand } from "../../tauri";
 import type { RequestReceipt } from "../../shell/workspaceAccess";
 import type { TerminalPoll, TerminalSession } from "./types";
 import { errText } from "./utils";
+import { terminalQueue, type TerminalAction } from "./terminalQueue";
 
 type Claim = ({ kind: "terminal_started" } & TerminalSession) | ({ kind: "pending" } & RequestReceipt);
 interface Ticket { deviceId: string; grantId: string; requestId?: string; sessionId?: string }
@@ -21,11 +22,13 @@ export function useTerminal(deviceId: string, grantId: string | undefined, onlin
   const [view, setView] = useState<View>({ phase: "idle" });
   const live = useRef<Ticket | null>(null);
   const display = useRef<((bytes: Uint8Array) => void) | null>(null);
-  const queue = useRef<Promise<void>>(Promise.resolve());
+  const queue = useRef<ReturnType<typeof terminalQueue> | null>(null);
 
   const close = useCallback(() => {
     const ticket = live.current;
     live.current = null;
+    queue.current?.close();
+    queue.current = null;
     if (ticket) void release(ticket).catch(() => undefined);
     setView({ phase: "idle" });
   }, []);
@@ -42,6 +45,8 @@ export function useTerminal(deviceId: string, grantId: string | undefined, onlin
   useEffect(() => () => {
     const ticket = live.current;
     live.current = null;
+    queue.current?.close();
+    queue.current = null;
     if (ticket) void release(ticket).catch(() => undefined);
   }, [deviceId, grantId]);
 
@@ -49,7 +54,6 @@ export function useTerminal(deviceId: string, grantId: string | undefined, onlin
     if (!online || !grantId || live.current) return;
     const ticket: Ticket = { deviceId, grantId };
     live.current = ticket;
-    queue.current = Promise.resolve();
     setView({ phase: "waiting" });
     try {
       const receipt = await invokeCommand<RequestReceipt>("remote_access_start_terminal", { deviceId, grantId });
@@ -64,6 +68,12 @@ export function useTerminal(deviceId: string, grantId: string | undefined, onlin
         if (reply.kind === "terminal_started") {
           ticket.sessionId = reply.session_id;
           if (ticket !== live.current) { await release(ticket); return; }
+          queue.current = terminalQueue(
+            payload => invokeCommand<void>("input" in payload ? "remote_access_terminal_input" : "remote_access_resize_terminal", {
+              deviceId, grantId, sessionId: ticket.sessionId, ...payload
+            }),
+            cause => ended(ticket, errText(cause))
+          );
           setView({ phase: "open" });
           break;
         }
@@ -79,22 +89,12 @@ export function useTerminal(deviceId: string, grantId: string | undefined, onlin
         if (result.dropped_bytes) throw new Error("终端输出过快，连接已关闭");
         for (const chunk of result.chunks) display.current?.(Uint8Array.from(chunk.bytes));
         if (result.exited) { ended(ticket); return; }
-        if (result.chunks.length === 0) await wait(110);
+        if (result.chunks.length === 0) await wait(65);
       }
     } catch (cause) { ended(ticket, errText(cause)); }
   }, [deviceId, grantId, online, ended]);
 
-  const transmit = useCallback((payload: { input: string } | { cols: number; rows: number }) => {
-    const current = live.current;
-    if (!current?.sessionId) return;
-    // TCP handshakes can finish out of order. Queue keystrokes and resize operations.
-    queue.current = queue.current.then(async () => {
-      if (current !== live.current) return;
-      await invokeCommand("input" in payload ? "remote_access_terminal_input" : "remote_access_resize_terminal", {
-        deviceId: current.deviceId, grantId: current.grantId, sessionId: current.sessionId, ...payload
-      });
-    }).catch(error => ended(current, errText(error)));
-  }, [ended]);
+  const transmit = useCallback((payload: TerminalAction) => queue.current?.push(payload), []);
 
   return { ...view, display, transmit, close, start };
 }

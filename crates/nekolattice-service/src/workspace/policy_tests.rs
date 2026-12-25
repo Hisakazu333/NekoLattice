@@ -1,3 +1,5 @@
+mod persistence;
+mod terminals;
 use super::*;
 use std::fs;
 
@@ -399,9 +401,18 @@ fn replaced_staging_data_is_never_read_appended_or_removed_by_an_old_grant() {
             path: payload.clone(),
             offset,
             truncate: offset == 0,
-            bytes: vec![1,2],
+            bytes: vec![1, 2],
         };
-        assert_eq!(f.send("A", &id, Request::CreateDirectory { path: folder.clone() }), Response::Ack);
+        assert_eq!(
+            f.send(
+                "A",
+                &id,
+                Request::CreateDirectory {
+                    path: folder.clone()
+                }
+            ),
+            Response::Ack
+        );
         assert_eq!(f.send("A", &id, chunk(0)), Response::Ack);
         if replace_directory {
             fs::rename(&dir, root.join("staging-backup")).unwrap();
@@ -411,14 +422,23 @@ fn replaced_staging_data_is_never_read_appended_or_removed_by_an_old_grant() {
         }
         fs::write(&file, b"AB").unwrap();
         for req in [
-            Request::ReadFile { path: payload.clone(), offset: 0, max_bytes: 2 },
+            Request::ReadFile {
+                path: payload.clone(),
+                offset: 0,
+                max_bytes: 2,
+            },
             chunk(2),
-            Request::Rename { path:payload.clone(), new_path:"published".into() },
+            Request::Rename {
+                path: payload.clone(),
+                new_path: "published".into(),
+            },
             delete(&payload),
         ] {
             assert!(matches!(f.send("A", &id, req), Response::Error{message} if message==DENIED));
         }
-        f.runtime.decide(Decision::Revoke { grant_id:id }, &[peer("A")], None).unwrap();
+        f.runtime
+            .decide(Decision::Revoke { grant_id: id }, &[peer("A")], None)
+            .unwrap();
         assert_eq!(fs::read(file).unwrap(), b"AB");
     }
 }
@@ -433,6 +453,9 @@ fn scope_picker_cannot_silently_broaden_access() {
     let private = f.base.join("private");
     fs::create_dir_all(private.join("child")).unwrap();
     for selected in [f.base.clone(), private.clone(), private.join("child")] {
-        assert!(RemoteFileSystem::open(selected).unwrap().check_private_dir(&private).is_err());
+        assert!(RemoteFileSystem::open(selected)
+            .unwrap()
+            .check_private_dir(&private)
+            .is_err());
     }
 }

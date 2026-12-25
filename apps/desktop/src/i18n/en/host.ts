@@ -255,5 +255,6 @@ export const host: Record<string, string> = {
   "终端输入长度无效": "Invalid terminal input length",
   "隔离终端正在使用中": "The isolated terminal is in use",
   "目标电脑未允许远程终端": "That computer doesn’t allow terminal requests",
-  "请选择共享文件夹里的子文件夹": "Choose a subfolder inside the shared folder"
+  "请选择共享文件夹里的子文件夹": "Choose a subfolder inside the shared folder",
+  "设置未能保存，已停止本次共享。重启后请检查共享设置": "Couldn’t save the settings. Sharing stopped for this session. Check sharing after restarting."
 };

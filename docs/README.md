@@ -23,6 +23,7 @@ NekoLattice 是 NekoLattice Core 的独立桌面实现：跨设备通信、加�
 - [协议](dev/PROTOCOL.md)：NekoLattice Core 信封、传输流程、TCP 文件帧。
 - [Bundle 规范](dev/BUNDLE_SPEC.md)：资料包 manifest、checksums、权限、暂存与导入。
 - [Adapter 规范](dev/ADAPTER_SPEC.md)：本机应用接入 local bridge 的请求流程；可执行示例见 [examples/generic-adapter/](examples/generic-adapter/)。
+- [远程工作区](dev/REMOTE_WORKSPACE.md) 说明设备授权、隔离终端、本地审计和双机验收步骤。
 - [安全模型](dev/SECURITY.md)：信任、配对、接收安全与已知边界。
 - [代码审计](dev/audit-2026-10-03.md)：2026-10-03 全库审计报告与整改进度。
 

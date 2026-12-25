@@ -42,7 +42,10 @@ fn profile() -> ContainerCreateBody {
         // PID 1 owns an independent lease channel. The shell runs as a different
         // unprivileged uid and cannot supply its own keepalive via its PTY.
         user: Some("65533:65533".into()),
-        labels: Some(HashMap::from([("app.nekolattice.isolated-pty".into(), "1".into())])),
+        labels: Some(HashMap::from([(
+            "app.nekolattice.isolated-pty".into(),
+            "1".into(),
+        )])),
         hostname: Some("workspace".into()),
         working_dir: Some("/".into()),
         env: Some(vec![
@@ -261,7 +264,10 @@ async fn run(
     };
     for attempt in 0..3 {
         match client.remove_container(&id, Some(remove.clone())).await {
-            Ok(()) | Err(bollard::errors::Error::DockerResponseServerError { status_code: 404, .. }) => return result,
+            Ok(())
+            | Err(bollard::errors::Error::DockerResponseServerError {
+                status_code: 404, ..
+            }) => return result,
             Err(_) if attempt < 2 => tokio::time::sleep(Duration::from_millis(200)).await,
             Err(_) => return Err(CLOSED),
         }
@@ -285,7 +291,10 @@ fn shell() -> CreateExecOptions<&'static str> {
 
 // Refuse to attach a controller to an engine that did not apply the requested policy.
 async fn verify_isolation(client: &Docker, id: &str) -> Result<()> {
-    let actual = client.inspect_container(id, None).await.map_err(|_| UNAVAILABLE)?;
+    let actual = client
+        .inspect_container(id, None)
+        .await
+        .map_err(|_| UNAVAILABLE)?;
     let config = actual.config.ok_or(UNAVAILABLE)?;
     let host = actual.host_config.ok_or(UNAVAILABLE)?;
     let expected = profile().host_config.ok_or(UNAVAILABLE)?;
@@ -296,7 +305,10 @@ async fn verify_isolation(client: &Docker, id: &str) -> Result<()> {
     if config.user.as_deref() != Some("65533:65533")
         || host.network_mode.as_deref() != Some("none")
         || host.privileged != Some(false)
-        || host.pid_mode.as_deref().is_some_and(|m| !m.is_empty() && m != "private")
+        || host
+            .pid_mode
+            .as_deref()
+            .is_some_and(|m| !m.is_empty() && m != "private")
         || !matches!(host.ipc_mode.as_deref(), Some("private" | "none"))
         || host.readonly_rootfs != Some(true)
         || host.auto_remove != Some(true)
@@ -343,11 +355,22 @@ async fn interact(
     // Only the target can renew this 12 s lease. Closing or losing either
     // stream ends the session. The outer 30 min cap is independent.
     lease.input.write_all(b"live\n").await.map_err(|_| CLOSED)?;
-    let exec = client.create_exec(id, shell()).await.map_err(|_| UNAVAILABLE)?;
-    let options = StartExecOptions { tty: true, ..Default::default() };
-    let StartExecResults::Attached { mut output, mut input } =
-        timeout(SETUP, client.start_exec(&exec.id, Some(options)))
-            .await.map_err(|_| UNAVAILABLE)?.map_err(|_| UNAVAILABLE)? else {
+    let exec = client
+        .create_exec(id, shell())
+        .await
+        .map_err(|_| UNAVAILABLE)?;
+    let options = StartExecOptions {
+        tty: true,
+        ..Default::default()
+    };
+    let StartExecResults::Attached {
+        mut output,
+        mut input,
+    } = timeout(SETUP, client.start_exec(&exec.id, Some(options)))
+        .await
+        .map_err(|_| UNAVAILABLE)?
+        .map_err(|_| UNAVAILABLE)?
+    else {
         return Err(UNAVAILABLE);
     };
     let mut heartbeat = tokio::time::interval(Duration::from_secs(3));

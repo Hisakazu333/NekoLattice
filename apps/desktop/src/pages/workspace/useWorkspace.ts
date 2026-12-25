@@ -8,7 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { canDelete, canWrite, levelLabel } from "../../shell/workspaceAccess";
 import { useDeviceShare } from "../../shell/remoteShares";
 import type { WorkspaceReply } from "./types";
-import { checkRemoteCopy } from "./saveCheck";
+import { checkRemoteCopy, copyFileName } from "./saveCheck";
 import { useWorkspaceCopy } from "./useWorkspaceCopy";
 import { invokeCommand } from "../../tauri";
 import type { ToastOptions } from "../../shell/nav";
@@ -272,23 +272,26 @@ export function useWorkspace({ deviceId, deviceName, fingerprint, online: connec
     writing.current = true;
     setSaving(true);
     setSaveError(null);
+    const compare = (wasMissing: boolean) => checkRemoteCopy(
+      current, wasMissing,
+      () => invokeCommand<RemoteDirectory>("remote_access_list_directory", { deviceId, grantId: permission.current?.grant_id, path: pathRef.current }),
+      () => {
+        if (id !== fileReq.current || !onlineRef.current) throw new Error("离线");
+        return invokeCommand<RemoteTextFile>("remote_access_read_file", { deviceId, grantId: permission.current?.grant_id, path: current.path });
+      },
+      reviewed
+    );
     try {
       const directory = lastDirectory.current;
       const wasMissing = !!directory && !directory.truncated && !directory.entries.some(entry => entry.path === current.path);
-      const conflict = await checkRemoteCopy(
-        current, wasMissing,
-        () => invokeCommand<RemoteDirectory>("remote_access_list_directory", { deviceId, grantId: permission.current?.grant_id, path: pathRef.current }),
-        () => {
-          if (id !== fileReq.current || !onlineRef.current) throw new Error("离线");
-          return invokeCommand<RemoteTextFile>("remote_access_read_file", { deviceId, grantId: permission.current?.grant_id, path: current.path });
-        },
-        reviewed
-      );
-      if (id !== fileReq.current || !onlineRef.current) return;
-      if (conflict) {
-        setConfirm({ kind: "conflict", remote: conflict });
-        return;
+      // Existing files use one compare-and-replace on the target. Its audit
+      // records a real conflict, and the draft only leaves this pane on success.
+      if (wasMissing) {
+        const conflict = await compare(true);
+        if (id !== fileReq.current || !onlineRef.current) return;
+        if (conflict) { setConfirm({ kind: "conflict", remote: conflict }); return; }
       }
+      if (reviewed && reviewed.path !== current.path) throw new Error("文件路径已变，请重新打开");
       const version = await invokeCommand<string>("remote_access_write_file", {
         deviceId, grantId: permission.current?.grant_id, path: current.path, content,
         expectedSha256: wasMissing && !reviewed ? null : (reviewed ?? current).version
@@ -300,10 +303,9 @@ export function useWorkspace({ deviceId, deviceName, fingerprint, online: connec
       if (pathRef.current !== null) void openDir(pathRef.current);
     } catch (cause) {
       // 不刷新编辑器：修改原样留着，失败原因留在保存按钮上方，可以再保存一次
-      if (id === fileReq.current && errText(cause) === "文件已在对方电脑上更改，请核对后再保存") {
-        const remote = await invokeCommand<RemoteTextFile>("remote_access_read_file", {
-          deviceId, grantId: permission.current?.grant_id, path: current.path
-        }).catch(() => null);
+      if (id === fileReq.current && onlineRef.current &&
+          ["文件已在对方电脑上更改，请核对后再保存", "目标名称已经存在"].includes(errText(cause))) {
+        const remote = await compare(false).catch(() => null);
         if (remote && id === fileReq.current) { setConfirm({ kind: "conflict", remote }); return; }
       }
       if (id === fileReq.current) setSaveError(errText(cause));
@@ -330,6 +332,27 @@ export function useWorkspace({ deviceId, deviceName, fingerprint, online: connec
       setBusy(false);
     }
   }, [openDir, toast]);
+
+  const saveCopy = useCallback(async () => {
+    const original = fileRef.current;
+    const directory = lastDirectory.current;
+    const grantId = permission.current?.grant_id;
+    if (!original || !directory || !grantId || !writable || confirm?.kind !== "conflict"
+        || confirm.remote.path !== original.path || writing.current || mutating.current) return;
+    const path = childPath(directory.path, copyFileName(original.path, directory.entries));
+    const content = draftRef.current;
+    const id = fileReq.current;
+    await mutate(async () => {
+      const version = await invokeCommand<string>("remote_access_write_file", {
+        deviceId, grantId, path, content, expectedSha256: null
+      });
+      if (id !== fileReq.current || !onlineRef.current) return;
+      putSel(path);
+      putFile({ path, version, content, size: new TextEncoder().encode(content).length });
+      setSaveError(null);
+      setConfirm(null);
+    }, tRef.current("已保存到 {name}", { name: deviceName }));
+  }, [confirm, deviceId, deviceName, mutate, putFile, putSel, writable]);
 
   const submitName = useCallback(async (raw: string) => {
     if (!edit || busy || writing.current || mutating.current) return;
@@ -433,7 +456,7 @@ export function useWorkspace({ deviceId, deviceName, fingerprint, online: connec
     askDelete: (entry: RemoteEntry) => deletable && setConfirm({ kind: "delete", entry }),
     cancelConfirm: () => setConfirm(null),
     acceptConfirm,
-    useRemoteCopy,
+    useRemoteCopy, saveCopy,
     navigate,
     select,
     save,
