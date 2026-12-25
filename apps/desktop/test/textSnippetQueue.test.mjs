@@ -72,7 +72,10 @@ test("paste prepares a snippet for the selected device and waits for manual conf
   assert.match(pasteSource, /addEventListener\("paste", onPaste\)/);
   assert.match(pasteSource, /removeEventListener\("paste", onPaste\)/);
   // 只在设备在线、焦点不在输入框、设置和命令面板都没开时接管
-  assert.match(pasteSource, /if \(!online\) return;/);
+  assert.match(pasteSource, /enabled = device === "self" \|\| Boolean\(device\?\.nearby\)/);
+  assert.match(pasteSource, /if \(!enabled\) return;/);
+  assert.match(pasteSource, /if \(current !== "self" && !recipient\) return;/);
+  assert.match(pasteSource, /clipboardData\?\.files\.length/);
   assert.match(pasteSource, /shell\.prefsOpen \|\| shell\.paletteOpen/);
   assert.match(pasteSource, /event\.target\.closest\(EDITABLE\)/);
   assert.match(pasteSource, /if \(!text\.trim\(\)\) return;/);

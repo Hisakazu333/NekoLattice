@@ -2,7 +2,7 @@ import { useMemo, useRef } from "react";
 import { useAppContext } from "../context/AppContext";
 import { lastPathSegment } from "../context/helpers";
 import type { ManualBundleCreateDto } from "../types";
-import { deliverDraft, draftBatches, emptyBundle, pinRecipient, resolveRecipient, textBytes, TEXT_LIMIT, type SendDraft } from "../context/sendDraft";
+import { deliverDraft, draftBatches, emptyBundle, pinRecipient, resolveRecipient, switchTarget, textBytes, TEXT_LIMIT, type SendDraft } from "../context/sendDraft";
 import { BundleSendCard } from "../pages/device/BundleSend";
 import { TextSend } from "../pages/device/TextSend";
 import { RouteNotice } from "../pages/pair/CodeLink";
@@ -91,7 +91,7 @@ function Editor({ draft }: { draft: SendDraft }) {
     <SendDialog key="editor" title={t("新传输")} closeLabel={t("收起草稿")} close={composer.minimize} locked={picking}>
       <div className="draft-target">
         <Seg<"near" | "code"> label={t("怎么连")} value={byCode ? "code" : "near"} onChange={way =>
-          patch({ recipient: way === "code" ? { kind: "code", code: "" } : null })}
+          patch(switchTarget(draft, way))}
           items={[["near", t(saved ? "设备" : "在附近")], ["code", t("用收件码")]]} />
         {!byCode && <button className="btn btn--plain" type="button" onClick={() => {
           composer.minimize(); nav.go("pair");
@@ -102,7 +102,7 @@ function Editor({ draft }: { draft: SendDraft }) {
           <input className="input mono" value={code}
             onChange={event => patch({ recipient: { kind: "code", code: event.target.value } })}
             aria-label={t("对方的收件码")} placeholder={t("贴上对方的收件码")}
-            autoFocus={!code} autoComplete="off" spellCheck={false} aria-invalid={!!invalidCode} />
+            data-initial autoFocus={!code} autoComplete="off" spellCheck={false} aria-invalid={!!invalidCode} />
           {checking && <p className="group-foot" role="status">{t("正在检查…")}</p>}
           {invalidCode && <p className="state-bad" role="alert">{invalidCode}</p>}
           {ticket && <RouteNotice ticket={ticket} />}

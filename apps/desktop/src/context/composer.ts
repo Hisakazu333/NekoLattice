@@ -124,8 +124,18 @@ export function useComposerDomain(t: Translate, setError: (message: string | nul
   async function chooseManualBundleSourceDir() {
     const folder = await native(() =>
       invokeCommand<string | null>("select_manual_bundle_source_dir", { title: t("选择资料包来源目录") }));
+    if (folder) setBundleSource([folder]);
+  }
+
+  function setBundleSource(paths: string[]) {
     const fields = current.current?.bundle;
-    if (!folder || !fields) return;
+    if (!fields || locked.current) return;
+    if (paths.length !== 1 || !paths[0]) {
+      setProblem(t("请拖入一个文件夹"));
+      return;
+    }
+    const [folder] = paths;
+    setProblem(null);
     const automatic = !fields.name.trim() || fields.name === lastPathSegment(fields.folder);
     patch({ bundle: { ...fields, folder, name: automatic ? lastPathSegment(folder) : fields.name } });
   }
@@ -163,6 +173,6 @@ export function useComposerDomain(t: Translate, setError: (message: string | nul
     keep: () => setReplacement(null),
     replaceDraft: () => replace(replacement),
     discard,
-    chooseManualBundleSourceDir, createManualBundleForSend
+    setBundleSource, chooseManualBundleSourceDir, createManualBundleForSend
   };
 }

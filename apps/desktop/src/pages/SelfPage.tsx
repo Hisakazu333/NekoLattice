@@ -19,6 +19,7 @@ import { SecurityLabel } from "./tasks/transferMenu";
 import { Art, Ic, Pix, Thumb } from "../ui/icons";
 import { cx, useJust } from "../ui/lattice";
 import { isOk } from "./device/deviceData";
+import { usePasteText } from "./device/hooks";
 
 const RECENT = 5;
 
@@ -44,6 +45,7 @@ function useLit(on: boolean): string {
 
 export function SelfPage() {
   const ctx = useAppContext();
+  usePasteText("self");
   return (
     <div className="page narrow narrow--wide">
       <SelfHero />

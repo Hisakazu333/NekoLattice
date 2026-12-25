@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  canTrySaved, collectPayload, hasDraft, newDraft, pinRecipient, resolveRecipient, TEXT_LIMIT, textBytes
+  canTrySaved, collectPayload, deliverDraft, draftBatches, hasDraft, newDraft, pinRecipient, resolveRecipient, switchTarget, TEXT_LIMIT, textBytes
 } from "../src/context/sendDraft.ts";
 import { firstReceivedFile, startOfWeek, transferTotals, weeklyTransfers } from "../src/pages/tasks/transferStats.ts";
 import { shortcutFor } from "../src/shell/shortcuts.ts";
@@ -30,6 +30,47 @@ test("draft keeps path boundaries, trims no content and stages one snippet only 
   assert.deepEqual(await collectPayload(draft.paths, " \n", stage), draft.paths);
   assert.deepEqual(staged, ["  說明\n"]);
   await assert.rejects(collectPayload([], "retry", async () => { throw new Error("disk full"); }), /disk full/);
+});
+
+test("switching tabs preserves both choices but the inactive one can never receive a transfer", () => {
+  const device = pinRecipient(seen, [record]);
+  const draft = newDraft({ recipient: device, text: "confirm me" });
+  Object.assign(draft, switchTarget(draft, "code"));
+  assert.equal(resolveRecipient(draft.recipient, [record], [seen], null), null);
+  draft.recipient.code = "192.0.2.50:8585";
+  Object.assign(draft, switchTarget(draft, "near"));
+  assert.equal(draft.recipient, device);
+  assert.equal(resolveRecipient(draft.recipient, [], [], "192.0.2.50:8585"), null);
+  assert.equal(switchTarget(draft, "code").recipient.code, "192.0.2.50:8585");
+});
+
+test("each bundle stays at the transfer root and retry skips all delivered or queued items", async () => {
+  const draft = newDraft({
+    paths: ["/doc", "/pack1", "/folder", "/pack2"],
+    bundleNames: { "/pack1": "Source", "/pack2": "Assets" },
+    recipient: { kind: "code", code: "192.0.2.1:4111" }, text: "note"
+  });
+  const expected = [
+    { paths: ["/doc", "/folder"], text: "note" },
+    { paths: ["/pack1"], text: "" },
+    { paths: ["/pack2"], text: "" }
+  ];
+  assert.deepEqual(draftBatches(draft), expected);
+  const responses = ["succeeded", "queued", "cancelled"];
+  const seen = [];
+  const { outcome, remaining } = await deliverDraft(draft, async batch => {
+    seen.push(batch);
+    return responses.shift();
+  });
+  assert.deepEqual(seen, expected);
+  assert.equal(outcome, "cancelled");
+  assert.deepEqual(remaining, { ...draft, paths: ["/pack2"], text: "", bundleNames: { "/pack2": "Assets" } });
+  assert.deepEqual(draftBatches(remaining), expected.slice(2));
+  assert.deepEqual(await deliverDraft(remaining, async () => "queued"), { outcome: "queued", remaining: null });
+  const failed = await deliverDraft(draft, async () => "failed");
+  assert.deepEqual(failed, { outcome: "failed", remaining: { ...draft, paths: ["/doc", "/folder", "/pack1", "/pack2"] } });
+  const only = newDraft({ paths: ["/pack1"], bundleNames: draft.bundleNames, text: "note" });
+  assert.deepEqual(draftBatches(only), [{ text: "note", paths: [] }, expected[1]]);
 });
 
 test("text limit is measured in UTF-8 before sending file attachments", async () => {

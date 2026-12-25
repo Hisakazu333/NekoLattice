@@ -340,9 +340,11 @@ const {
         const current = dropRef.current;
         const ratio = window.devicePixelRatio || 1;
         if (current.composer.visible) {
-          if (!current.composer.replacement && !current.composer.draft?.bundle && draftAtPosition(position, ratio)) {
-            current.composer.append(paths);
-          }
+          const { composer } = current;
+          const bundle = Boolean(composer.draft?.bundle);
+          if (composer.picking || composer.replacement || !draftAtPosition(position, ratio, bundle)) return;
+          if (bundle) composer.setBundleSource(paths);
+          else composer.append(paths);
           return;
         }
         if (dropBlocked()) return;

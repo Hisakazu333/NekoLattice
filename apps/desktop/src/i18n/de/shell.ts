@@ -138,5 +138,7 @@ export const shell: Record<string, string> = {
   "草稿": "Entwurf",
   "筛选设备": "Geräte filtern",
   "设备名称或地址": "Name oder Adresse",
-  "没有匹配的设备": "Keine passenden Geräte"
+  "没有匹配的设备": "Keine passenden Geräte",
+  "资料包单独发送，共 {n} 批": "Pakete einzeln senden · Übertragungen insgesamt: {n}",
+  "请拖入一个文件夹": "Einen Ordner hier ablegen"
 };

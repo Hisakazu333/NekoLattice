@@ -142,14 +142,14 @@ export function deviceIdAtDropPosition(
   return zone?.dataset.deviceDropId ?? null;
 }
 
-/** A modal backdrop can itself be the hit-test result. Only the editor surface accepts attachments. */
-export function draftAtPosition(position: { x: number; y: number }, devicePixelRatio: number) {
+/** Backdrop hits can resolve to the dialog itself. Check the bounds and the active editor. */
+export function draftAtPosition(position: { x: number; y: number }, devicePixelRatio: number, bundle = false) {
   const x = position.x / (devicePixelRatio || 1);
   const y = position.y / (devicePixelRatio || 1);
   if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
   const dialog = document.elementFromPoint(x, y)?.closest("dialog[open]");
   const rect = dialog?.getBoundingClientRect();
-  return !!rect && !!dialog?.querySelector(".draft-target") &&
+  return !!rect && !!dialog?.querySelector(bundle ? ".bundle-editor" : ".draft-target") &&
     x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom;
 }
 

@@ -36,19 +36,32 @@
       terminal_enabled: false, active_terminals: 0, pending: [], grants: [], sessions: [], audit_count: 0 },
     remote_access_get_workspace: { kind: "granted", grant_id: "1", root_label: "作品", current_path: ".",
       level: "read", lifetime: "session", terminal_enabled: false, expires_at_ms: null },
-    list_staged_bundles: [], prune_staged_bundles: [],
+    list_staged_bundles: [], prune_staged_bundles: [], get_launch_at_login: false,
     get_local_bridge_runtime_status: { active: true, bind_host: "127.0.0.1", port: 45921 },
     list_local_bridge_authorizations: { authorizations: [], pruned_count: 0 },
     list_local_bridge_pending_actions: { actions: [] }, list_local_bridge_pending_action_results: { results: [] },
     select_send_files: ["/Example/提案.pdf"], select_send_folders: ["/Example/素材"],
-    select_manual_bundle_source_dir: "/Example/文档", create_manual_bundle: { staging_path: "/Example/文档.bundle" },
+    select_manual_bundle_source_dir: "/Example/文档",
     stage_text_snippet: "/Example/备注.txt", send_paths_to_device: { file_count: 1 },
     send_paths_to_code: { file_count: 3 }, validate_connection_code: null, open_path: null, open_transfer_location: null,
     "plugin:app|version": "0.2.0", "plugin:event|listen": 1, "plugin:event|unlisten": null
   };
   const ops = [];
   let seq = 0;
-  const handlers = {};
+  const handlers = {
+    create_manual_bundle: ({ request }) => ({
+      ...request, file_count: 1, staging_path: "/Example/" + request.display_name + ".bundle"
+    }),
+    clear_transfer_history: ({ transferIds }) => {
+      data.list_transfers = data.list_transfers.filter(row => !transferIds.includes(row.id));
+    },
+    set_remote_access_enabled: ({ enabled }) => {
+      const host = data.get_remote_access_host_status;
+      host.enabled = host.listening = enabled;
+      if (!enabled) host.grants = [];
+      return structuredClone(host);
+    }
+  };
   window.fixture = { ops, data, handlers, unhandled: [] };
   window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} };
   window.__TAURI_INTERNALS__ = {

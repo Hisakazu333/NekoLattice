@@ -23,6 +23,8 @@ export interface SendDraft {
   paths: string[];
   text: string;
   recipient: Recipient;
+  /** The inactive tab holds only a selection. Never dispatch to it implicitly. */
+  alternate: Recipient;
   bundle: BundleFields | null;
   bundleNames: Record<string, string>;
 }
@@ -34,11 +36,21 @@ export const emptyBundle = (): BundleFields => ({
 });
 
 export function newDraft(seed: DraftSeed = {}): SendDraft {
-  return { text: "", recipient: null, bundle: null, bundleNames: {}, ...seed, paths: [...new Set(seed.paths)] };
+  return { text: "", recipient: null, alternate: null, bundle: null, bundleNames: {}, ...seed, paths: [...new Set(seed.paths)] };
 }
 
 export function hasDraft(draft: SendDraft) {
-  return !!(draft.paths.length || draft.text || draft.bundle || draft.recipient?.kind === "code" && draft.recipient.code);
+  return !!(draft.paths.length || draft.text || draft.bundle
+    || [draft.recipient, draft.alternate].some(target => target?.kind === "code" && target.code));
+}
+
+export function switchTarget(draft: SendDraft, way: "near" | "code") {
+  const { recipient, alternate } = draft;
+  if ((recipient?.kind === "code") === (way === "code")) return { recipient, alternate };
+  const selected: Recipient = way === "code"
+    ? alternate?.kind === "code" ? alternate : { kind: "code", code: "" }
+    : alternate?.kind === "code" ? null : alternate;
+  return { recipient: selected, alternate: recipient };
 }
 
 /** Capture the pairing that was displayed, not just a reusable device ID. */
@@ -97,7 +109,9 @@ export async function deliverDraft(draft: SendDraft, send: (item: Batch) => Prom
     if (outcome === "failed" || outcome === "cancelled") {
       // Do not repeat a delivered or queued item when the user retries the unsent remainder.
       const paths = batches.slice(index).flatMap(item => item.paths);
-      const remaining = { ...draft, paths, text: batch.text };
+      const bundleNames = Object.fromEntries(paths.filter(path => draft.bundleNames[path])
+        .map(path => [path, draft.bundleNames[path]]));
+      const remaining = { ...draft, paths, text: batch.text, bundleNames };
       return { outcome, remaining };
     }
     if (outcome === "queued") result = "queued";

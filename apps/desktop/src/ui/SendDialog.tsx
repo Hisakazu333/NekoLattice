@@ -28,7 +28,7 @@ export function SendDialog({ title, close, children, locked = false, closeLabel 
       }}>
       <header className="card-h">
         <h2>{title}</h2>
-        <button className="btn btn--plain btn--icon" type="button" disabled={locked} aria-label={closeLabel || t("取消")} title={closeLabel} onClick={close}><Ic name="x" /></button>
+        <button className="btn btn--plain btn--icon" type="button" disabled={locked} aria-label={closeLabel || t("关闭")} title={closeLabel || t("关闭")} onClick={close}><Ic name="x" /></button>
       </header>
       {children}
     </dialog>

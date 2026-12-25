@@ -16,7 +16,7 @@ const BUNDLE_TYPES = [
 export function BundleSendCard({ fields, onSend }: {
   fields: BundleFields; onSend?: (bundle: ManualBundleCreateDto, confirmedAt: number) => void;
 }) {
-  const { composer, t } = useAppContext();
+  const { composer, dragDropReady, t } = useAppContext();
   const { picking, problem } = composer;
   const patch = (change: Partial<BundleFields>) => composer.patch({ bundle: { ...fields, ...change } });
   const close = () => composer.patch({ bundle: null });
@@ -34,7 +34,7 @@ export function BundleSendCard({ fields, onSend }: {
         <div className="row-lead">
           <FolderTile />
           <div className="row-main"><strong>{t("来源文件夹")}</strong>
-            <span className="mono" title={fields.folder}>{fields.folder || t("还没选")}</span></div>
+            <span className="mono" title={fields.folder}>{fields.folder || t(dragDropReady ? "请拖入一个文件夹" : "还没选")}</span></div>
         </div>
         <button type="button" data-initial className="btn" disabled={picking}
           onClick={() => void composer.chooseManualBundleSourceDir()}>{t(fields.folder ? "更换…" : "选择来源目录")}</button>
