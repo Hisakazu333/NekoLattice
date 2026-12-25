@@ -77,7 +77,7 @@ node --test "apps/desktop/test/*.test.*" "scripts/*.test.mjs"
 python3 apps/desktop/test/browser/check_desktop.py
 ```
 
-脚本在浏览器中拦截请求，从 `apps/desktop/dist` 读取页面，用独立样本模拟 Tauri 命令。覆盖清单、资料包、收件码、记录、共享开关、快捷键和减少动效。测试不会读取本机配对列表或向设备发送文件。原生文件选择器、系统拖放和真实收发仍需用 Tauri 验证。
+脚本在浏览器中拦截请求，从 `apps/desktop/dist` 读取页面，用独立样本模拟 Tauri 命令。覆盖发送清单、资料包、收件码、记录、共享开关、快捷键和减少动效。脚本还会在 940 × 640 的窗口中逐一切换十种语言，重新载入页面，检查语言偏好和控件宽度。测试不会读取本机配对列表或向设备发送文件。原生文件选择器、系统拖放和真实收发仍需用 Tauri 验证。
 
 Rust 检查覆盖整个工作区。
 

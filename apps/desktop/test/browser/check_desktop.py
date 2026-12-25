@@ -387,6 +387,83 @@ def check_receiving(browser):
         verify(page, errors)
 
 
+def check_layout(page, screen):
+    """Look for clipped controls and untranslated UI. Paths in this fixture use Latin text."""
+    issues = page.evaluate(r"""async () => {
+        await document.fonts.ready;
+        const issues = [];
+        const checkText = !["zh-CN", "zh-TW", "ja"].includes(document.documentElement.lang);
+        for (const el of document.querySelectorAll("body *")) {
+            if (!el.clientWidth || !el.clientHeight ||
+                el.closest("svg, script, style, .sr, template, [aria-hidden=true], select, textarea, input")) continue;
+            const label = [...el.childNodes].filter(n => n.nodeType === Node.TEXT_NODE)
+                .map(n => n.textContent).join("").trim();
+            if (checkText && /[\u4e00-\u9fff]/.test(label)) issues.push("Chinese: " + label.slice(0, 32));
+            // Single-line device names and history metadata intentionally use ellipses.
+            if (el.scrollWidth > el.clientWidth + 3 && !el.matches(".label, .t, .m, .log-meta, .when")) {
+                issues.push([el.className || el.tagName, el.scrollWidth - el.clientWidth, el.textContent.slice(0, 40)]);
+            }
+        }
+        return issues;
+    }""")
+    assert not issues, (page.locator("html").get_attribute("lang"), screen, issues)
+
+
+def check_languages(browser):
+    init = """
+        fixture.data.list_transfers.forEach((r,i) => {
+            r.root_name = ["Overview.pdf", "Poster.png", "Notes.zip"][i];
+            r.error_message = null;
+        });
+        fixture.data.remote_access_get_workspace.root_label = "Public";
+        fixture.data.select_send_files = ["/Example/Overview.pdf"];
+        fixture.data.select_send_folders = ["/Example/Images"];
+        fixture.data.select_manual_bundle_source_dir = "/Example/Brand";
+    """
+    for i, locale in enumerate(["de", "ru", "fr", "es", "pt-BR", "ja", "ko", "en", "zh-CN", "zh-TW"]):
+        start = "en" if locale == "zh-CN" else "zh-CN"
+        page, errors = setup(browser, 940, 640, "dark" if i % 2 else "light", start, init)
+        page.keyboard.press("Meta+5")
+        page.locator('select:has(option[value="pt-BR"])').select_option(locale)
+        expect(page.locator("html")).to_have_attribute("lang", locale)
+        page.locator(".shortcut-list summary").click()
+        check_layout(page, "shortcuts")
+        page.reload(wait_until="domcontentloaded")
+        page.locator(".week-stats").first.wait_for()
+        expect(page.locator("html")).to_have_attribute("lang", locale)
+        check_layout(page, "home")
+        page.locator("#inbox-toggle").click()
+        page.locator("#inbox-panel").wait_for()
+        check_layout(page, "inbox")
+        page.keyboard.press("Meta+Backslash")
+        side(page, "Studio")
+        page.locator(".route").wait_for()
+        check_layout(page, "device")
+        page.locator(".drop .btn--primary").click()
+        page.locator("dialog textarea").fill("First draft")
+        page.locator("dialog .draft-add button").nth(1).click()
+        expect(page.get_by_role("listitem")).to_have_count(2)
+        check_layout(page, "draft")
+        page.locator("dialog .draft-add button").nth(2).click()
+        page.locator(".bundle-editor .row button").first.click()
+        expect(page.locator(".bundle-editor .btn--primary")).to_be_enabled()
+        check_layout(page, "bundle")
+        page.keyboard.press("Escape")
+        page.locator(".draft-target .seg button").last.click()
+        page.locator(".picked-code input").fill("192.0.2.11:43521")
+        expect(page.locator(".draft-submit .btn--primary")).to_be_enabled()
+        check_layout(page, "code")
+        page.keyboard.press("Escape")
+        page.keyboard.press("Meta+3")
+        page.locator(".log-stats").wait_for()
+        check_layout(page, "history")
+        page.keyboard.press("Meta+2")
+        page.locator(".device-pin-row").first.wait_for()
+        check_layout(page, "pairing")
+        assert not calls(page)
+        verify(page, errors)
+
+
 if __name__ == "__main__":
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome")
@@ -398,4 +475,5 @@ if __name__ == "__main__":
         check_code_and_package(browser)
         check_approvals(browser)
         check_receiving(browser)
+        check_languages(browser)
         browser.close()
