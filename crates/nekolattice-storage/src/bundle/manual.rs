@@ -8,7 +8,7 @@ use nekolattice_protocol::{
 };
 use walkdir::WalkDir;
 
-use crate::{checksum::sha256_file, exclusive::rename_new};
+use crate::{checksum::sha256_file, exclusive::rename_new, finder_icon::is_finder_icon};
 
 use super::detect::detect_bundle_directory;
 use super::fsutil::{
@@ -107,7 +107,7 @@ fn write_manual_payload(
                 path.display()
             )));
         }
-        if metadata.is_dir() {
+        if metadata.is_dir() || is_finder_icon(entry.file_name()) {
             continue;
         }
         if !metadata.is_file() {

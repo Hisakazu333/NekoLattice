@@ -81,7 +81,7 @@ pub fn select_receive_dir(
 #[tauri::command(async)]
 pub fn use_default_receive_dir(state: State<'_, AppState>) -> Result<String, String> {
     let path = default_receive_dir();
-    fs::create_dir_all(&path)
+    crate::folder_icon::create_receive_folder(&path)
         .map_err(|error| format!("无法创建接收目录 {}: {error}", path.display()))?;
     persist_receive_dir_path(&state, &path)?;
     Ok(path.display().to_string())
@@ -186,7 +186,7 @@ pub(crate) fn persist_receive_dir(state: &AppState, receive_dir: &str) -> Result
         return Err("接收目录不能为空".to_string());
     }
     let receive_dir_path = expand_home_dir(receive_dir);
-    fs::create_dir_all(&receive_dir_path)
+    crate::folder_icon::create_receive_folder(&receive_dir_path)
         .map_err(|error| format!("无法创建接收目录 {}: {error}", receive_dir_path.display()))?;
     persist_receive_dir_path(state, &receive_dir_path)
 }
