@@ -47,7 +47,7 @@ function DeviceBody({ device }: { device: DeviceView }) {
   const share = useDeviceShare(device.id, device.online);
   const [unpairAsk, setUnpairAsk] = useState(false);
   const history = peerTransfers(ctx.transfers, device.id);
-
+  const wideRules = !device.online || (history.length > 0 && history.length <= 2);
   const receiving = receivingFrom(ctx, device.id);
 
   return (
@@ -60,7 +60,7 @@ function DeviceBody({ device }: { device: DeviceView }) {
         <RouteCard device={device} />
       </div>
       <QueueCard device={device} />
-      <div className={cx("device-details", device.online && history.length > 0 && history.length <= 2 && "is-brief")}>
+      <div className={cx("device-details", wideRules && "wide-rules")}>
         {history.length > 0 && <HistoryCard device={device} history={history} />}
         {device.online && <OpenToYouCard device={device} share={share} />}
         <RulesCard device={device} />

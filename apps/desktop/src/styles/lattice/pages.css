@@ -119,10 +119,6 @@
 .file small { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .dest { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 12px; color: var(--text-2); }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-.decide-bundle .decide-h .btn { margin-left: auto; height: 24px; font-size: 12px; color: var(--text-2); }
-.decide-bundle .actions { grid-template-columns: repeat(auto-fit, minmax(min(154px, 100%), 1fr)); }
-.decide-bundle .actions .btn { height: auto; min-height: 30px; padding-block: 5px; white-space: normal; overflow-wrap: anywhere; }
-.decide-bundle .decide-title, .decide-bundle .decide-meta, .decide-bundle .row-main { overflow-wrap: anywhere; }
 .decide-bundle .row.confirm { display: grid; gap: 12px; padding: 16px; background: var(--danger-bg); }
 .resolved { display: flex; align-items: center; gap: 8px; padding: 14px 16px; color: var(--text-2); }
 

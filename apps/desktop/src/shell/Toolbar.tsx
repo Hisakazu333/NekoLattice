@@ -31,7 +31,8 @@ export function Toolbar({ shares, onSend }: { shares: RemoteShare[]; onSend: () 
   } else if (nav.page.startsWith("ws:")) {
     title = t("远程工作区");
   } else {
-    const activitySub = pending ? t("{n} 项等你决定", { n: pending }) : running ? t(copies ? "{n} 项" : "{n} 项在传", { n: running }) : "";
+    const withQueue = copies > 0 || ctx.sendQueue.some(entry => !entry.inFlight);
+    const activitySub = pending || !running ? "" : t(withQueue ? "{n} 项" : "{n} 项在传", { n: running });
     const bridge = ctx.localBridgeStatus;
     const titles: Record<string, [string, string]> = {
       welcome: [t("开始使用"), ""],

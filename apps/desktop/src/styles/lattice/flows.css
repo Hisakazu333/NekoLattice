@@ -1,8 +1,8 @@
-/* 进行中。两组共用一条边线，行内操作随文字换行。 */
+/* 每项只露出标题、摘要和可用操作，点标题在原位展开。 */
 .activity-page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
+  gap: 24px;
   max-width: 1080px;
   margin-inline: auto;
 }
@@ -10,9 +10,11 @@
   display: flex;
   align-items: baseline;
   gap: 8px;
-  margin: 0 0 9px;
+  margin: 0 0 10px;
+  font-size: 14px;
 }
 .activity-page .section-title .count {
+  font-size: 13px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--text-3);
@@ -20,13 +22,13 @@
 .decide-grid, .run-stack {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  padding: 0 18px;
+  padding: 0 20px;
   background: var(--card);
   border-radius: 16px;
   box-shadow: var(--card-shadow);
 }
 .activity-page :is(.decide-grid, .run-stack) > .card {
-  padding: 14px 0;
+  padding: 16px 0;
   min-width: 0;
   border-radius: 0;
   box-shadow: none;
@@ -35,22 +37,67 @@
   overflow-wrap: anywhere;
 }
 .activity-page .card + .card { border-top: 1px solid var(--sep); }
-.activity-page .decide-h {
-  padding: 0;
-  border: 0;
-  margin-bottom: 4px;
-  color: var(--text-2);
-}
-.activity-page .decide-h .btn { margin-left: auto; height: 24px; font-size: 12px; }
-.activity-page .decide-h .dot { color: var(--warn); }
-.activity-page .decide-body { padding: 0; }
-.activity-page .decide-grid .decide-body {
+.task-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 18px;
+  gap: 12px 20px;
 }
-.activity-page .decide-info { flex: 1 1 300px; min-width: 0; }
+.task-toggle {
+  flex: 1 1 284px;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  text-align: start;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.task-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--fill);
+  color: var(--text-2);
+}
+.task-toggle:is(:hover, :focus-visible) .task-icon { background: var(--fill-2); color: var(--text); }
+.task-title, .task-meta { display: flex; align-items: center; gap: 6px; }
+.task-title { font-size: 15px; font-weight: 600; }
+.task-title > .i { color: var(--text-2); flex: none; transition: transform var(--d2) var(--ease); }
+.task-toggle:hover .task-title > .i, .task-toggle:focus-visible .task-title > .i { color: var(--text); }
+.task-toggle[aria-expanded=true] .task-title > .i { transform: rotate(90deg); }
+.task-meta {
+  margin-top: 3px;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-2);
+}
+.task-warn { color: var(--warn); display: inline-flex; gap: 4px; align-items: center; }
+.task-detail {
+  margin: 14px 0 0 50px;
+  padding: 14px 16px;
+  background: var(--fill);
+  border-radius: 12px;
+}
+.task-detail:not([hidden]) { animation: rise var(--d2) var(--ease) both; }
+.task-detail .decide-meta, .task-detail .dest, .task-detail .file { font-size: 13px; }
+.task-detail .decide-h {
+  padding: 0;
+  margin: 0 0 8px;
+  border: none;
+  flex-wrap: wrap;
+}
+.task-detail :is(.decide-h, .decide-meta) .btn--plain { margin-left: auto; color: var(--text-2); }
+.task-detail .files, .task-detail .auth-code { background: transparent; padding: 0; }
+.task-detail .dest { margin-top: 8px; }
+.task-detail .auth-code .input { background: var(--card); }
+.task-detail .requested-scopes { margin-top: 6px; }
+.task-detail .requested-scopes > div { flex-wrap: wrap; gap: 4px 12px; }
 .activity-page .actions {
   display: flex;
   flex-wrap: wrap;
@@ -58,42 +105,24 @@
   max-width: 100%;
   margin: 0 0 0 auto;
 }
-.activity-page .actions .btn { min-width: 72px; }
-.activity-page .decide-title { font-size: 14px; }
-.activity-page .decide-meta .fingerprint { flex-basis: auto; }
-.activity-page .files {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin-top: 6px;
-  background: none;
-  padding: 0;
-}
-.activity-page .file { gap: 6px; padding: 0; border: none; max-width: 100%; }
-.activity-page .dest { margin-top: 5px; }
-.activity-page .auth-code {
-  padding: 0;
-  margin-top: 6px;
-  background: none;
-  width: fit-content;
-  max-width: 100%;
-}
-.activity-page .auth-code .input { width: 240px; max-width: 100%; }
-.activity-page .requested-scopes { margin-top: 4px; }
-.activity-page .requested-scopes > div {
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  gap: 4px 10px;
-  padding: 2px 0;
-  border: 0;
+.task-detail .actions { margin-top: 14px; }
+.activity-page .actions .btn {
+  min-width: 72px;
+  min-height: 34px;
+  font-size: 14px;
+  height: auto;
+  padding-block: 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .activity-page .decide-bundle .row.confirm { border-radius: 12px; }
 .activity-page .run-stack .card-h { margin: 0; }
 .activity-page .run-stack .list-row:last-child { padding-bottom: 0; }
+.activity-page .run-stack .list-row:only-child { padding-top: 0; }
 .activity-page .run-stack .card:has(> .xfer) {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(108px, auto);
+  gap: 20px;
   align-items: center;
 }
 .activity-page .run-stack .card:has(> .xfer) > .card-h {
@@ -101,19 +130,46 @@
   grid-row: 1;
   display: grid;
   justify-items: end;
+  justify-content: end;
   gap: 4px;
 }
 .activity-page .xfer {
   grid-column: 1;
   grid-row: 1;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: 36px minmax(0, 1fr);
 }
-.activity-page .xfer > span:empty { display: none; }
+.activity-page .xfer > span:nth-child(3):empty { display: none; }
+.activity-page .xfer > .thumb, .activity-page .list-row > .thumb { justify-self: center; }
 .activity-page .xfer-name { flex-wrap: wrap; gap: 2px 8px; }
-.activity-page .xfer-name span { white-space: normal; }
+.activity-page .xfer-name strong, .activity-page .list-row .t { font-size: 15px; font-weight: 600; }
+.activity-page .xfer-name span, .activity-page .list-row .m { white-space: normal; font-size: 13px; }
+.activity-page .list-row { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 14px; }
+.activity-page .nums { font-size: 13px; }
+.activity-page .run-stack .received-actions { display: flex; margin: 0; gap: 4px; }
+.activity-page .run-stack .received-actions .btn { flex: none; }
+@container main (min-width: 640px) {
+  .task-detail .decide-info:has(.files):has(.fingerprint) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(188px, 0.48fr);
+    align-items: center;
+    column-gap: 24px;
+  }
+  .task-detail .decide-info:has(.files) > .decide-meta:has(.fingerprint) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: stretch;
+    align-content: center;
+    margin: 0;
+    padding-left: 20px;
+    border-left: 1px solid var(--sep);
+  }
+  .task-detail .decide-info:has(.fingerprint) .files { margin-top: 0; }
+}
 @container main (max-width: 540px) {
+  .task-toggle { flex-basis: 100%; }
+  .task-detail { margin-left: 0; }
   .activity-page .run-stack .card:has(> .xfer) { display: block; }
-  .activity-page .run-stack .card:has(> .xfer) > .card-h { display: flex; margin-bottom: 8px; }
+  .activity-page .run-stack .card:has(> .xfer) > .card-h { display: flex; justify-content: space-between; margin-bottom: 8px; }
 }
 
 /* 设备页。上半区成对排收发与连接，下半区独立排往来和双方权限。 */
@@ -133,38 +189,38 @@
   .device-send .drop { flex: 1; }
   .device-page .route { display: flex; flex-direction: column; justify-content: center; }
   .device-page .decide { grid-column: 1 / -1; grid-row: 1; }
-  .device-page .decide:has(.actions) {
+  .device-page .decide:has(.decide-info) {
     grid-column: 2;
     grid-row: 1 / span 2;
     display: flex;
     flex-direction: column;
   }
-  .device-page .decide:has(.actions) .decide-body {
+  .device-page .decide:has(.decide-info) .decide-body {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: center;
     flex: 1;
   }
+  .device-page .decide-info:has(.files) { flex: 1; display: flex; flex-direction: column; }
+  .device-page .decide-info .files { flex: 1; display: grid; }
   .device-details { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
   .device-details .device-history {
     display: flex;
     flex-direction: column;
   }
   .device-details .device-history > .list-row { flex: 1; }
-  .device-details .device-history:has(+ .card + .rules) { grid-row: span 2; }
+  .device-details:not(.wide-rules) .device-history { grid-row: span 2; }
+  .device-details .device-history:nth-last-child(2) { grid-column: 1 / -1; }
+  .device-details > .card:not(.rules, .device-history) { display: flex; flex-direction: column; }
+  .device-details :is(.offer-row, .resolved) { flex: 1; }
   .device-details .rules { display: grid; grid-template-rows: auto 1fr 1fr; }
-  .device-details .rules:only-child,
-  .device-details.is-brief .rules {
-    grid-row: 2;
+  .device-details.wide-rules .rules {
     grid-column: 1 / -1;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: auto auto;
   }
-  .device-details .rules:only-child { grid-row: 1; }
-  .device-details.is-brief .device-history { grid-row: 1; }
   .device-details .rules .card-h { grid-column: 1 / -1; }
-  .device-details .rules:only-child .rule + .rule,
-  .device-details.is-brief .rule + .rule {
+  .device-details.wide-rules .rule + .rule {
     border-top: 0;
     border-left: 1px solid var(--sep);
     padding-left: 18px;

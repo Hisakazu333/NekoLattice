@@ -7,7 +7,10 @@ import { useNav } from "../../shell/nav";
 import { progressPercent } from "../../transferProgress";
 import { Ic, Thumb } from "../../ui/icons";
 import { cx } from "../../ui/lattice";
-import { isOk, sendingTarget } from "../device/deviceData";
+import type { ReceiveReportDto, TransferDto } from "../../types";
+import { sendingTarget, shortDir } from "../device/deviceData";
+import { ReceivedActions } from "./ReceivedActions";
+import { SecurityLabel } from "./transferMenu";
 import { SendNums } from "../device/SendColumn";
 
 /** 设备 id 换成名字：可信设备用备注名，附近的用它自报的名字 */
@@ -41,8 +44,10 @@ export function SendRunCard() {
       <div className="xfer">
         <Thumb name={name} />
         <div style={{ minWidth: 0 }}>
-          <div className="xfer-name"><strong>{name}</strong><span>{t("发给 {name}", { name: to })}</span></div>
-          <div className={cx("bar", done && "is-done")}><i style={{ width: `${pct}%` }} /></div>
+          <div className="xfer-name"><strong dir="auto" title={name}>{name}</strong><span>{t("发给 {name}", { name: to })}</span></div>
+          <div className={cx("bar", done && "is-done")} role="progressbar" aria-label={name} aria-valuenow={pct}>
+            <i style={{ width: `${pct}%` }} />
+          </div>
           <div className="nums">
             {done ? (
               <>
@@ -78,8 +83,10 @@ export function ReceiveRunCard() {
       <div className="xfer">
         <Thumb name={root} group={status.file_count > 1} />
         <div style={{ minWidth: 0 }}>
-          <div className="xfer-name"><strong>{root || t("文件")}</strong><span>{t("来自 {name}", { name: from })}</span></div>
-          <div className="bar"><i style={{ width: `${pct}%` }} /></div>
+          <div className="xfer-name"><strong dir="auto" title={root}>{root || t("文件")}</strong><span>{t("来自 {name}", { name: from })}</span></div>
+          <div className="bar" role="progressbar" aria-label={root || t("文件")} aria-valuenow={pct}>
+            <i style={{ width: `${pct}%` }} />
+          </div>
           <div className="nums">
             <span><b>{pct}%</b></span>
             <span>{status.total_bytes > 0 ? `${fmt(status.bytes_transferred)} / ${fmt(status.total_bytes)}` : fmt(status.bytes_transferred)}</span>
@@ -92,26 +99,59 @@ export function ReceiveRunCard() {
   );
 }
 
-export function QueueRunCard() {
-  const ctx = useAppContext();
-  const nav = useNav();
-  const { t } = ctx;
-  const queued = ctx.sendQueue.filter((entry) => !entry.inFlight);
+export function ReceivedRunCard({ report, transfer, sender }: {
+  report: ReceiveReportDto;
+  transfer: TransferDto;
+  sender: string;
+}) {
+  const { t, receiveDir } = useAppContext();
+  const name = report.file_count > 1
+    ? t("{name} 等 {n} 项", { name: report.root_name, n: report.file_count }) : report.root_name;
+  const folder = shortDir(transfer.receive_dir || receiveDir);
   return (
     <div className="card">
       <div className="card-h">
-        <h2>{t("排队等发")}<span className="count">{queued.length}</span></h2>
-        {queued.length > 1 && <button type="button" className="btn btn--plain" onClick={() => ctx.clearSendQueue()}>{t("全部移除")}</button>}
+        <h2>{t("已收到")}</h2>
+        <ReceivedActions item={transfer} compact />
       </div>
+      <div className="xfer">
+        <Thumb name={name} group={report.file_count > 1} />
+        <div style={{ minWidth: 0 }}>
+          <div className="xfer-name"><strong dir="auto" title={name}>{name}</strong><span>{t("来自 {name}", { name: sender })}</span></div>
+          <div className="bar is-done"><i style={{ width: "100%" }} /></div>
+          <div className="nums">
+            {report.verified && <span className="ok-text" title={t("已收到 · SHA-256 已校验")}><Ic name="checkCircle" size="xs" />{t("已校验")}</span>}
+            <span>{fmt(transfer.total_bytes)}</span>
+            <SecurityLabel transfer={transfer} />
+            <span>{t("存在 {dir}", { dir: folder })}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function QueueRunCard({ queued }: { queued: AppContextType["sendQueue"] }) {
+  const ctx = useAppContext();
+  const nav = useNav();
+  const { t } = ctx;
+  return (
+    <div className="card">
+      {queued.length > 1 && (
+        <div className="card-h">
+          <h2>{t("排队等发")}<span className="count">{queued.length}</span></h2>
+          <button type="button" className="btn btn--plain" onClick={() => ctx.clearSendQueue()}>{t("全部移除")}</button>
+        </div>
+      )}
       {queued.map((entry) => (
         <div className="list-row" key={entry.id}>
           <Thumb name={entry.label} size="sm" />
           <div style={{ minWidth: 0 }}>
-            <span className="t">{entry.label}</span>
+            <span className="t" title={entry.label}>{entry.label}</span>
             <span className="m">
               {t("发给 {name}", { name: entry.kind === "device" ? deviceName(ctx, entry.target) : t("收件码") })}
               {" · "}
-              {entry.paused ? t("已暂停") : entry.retryOf ? t("失败后重试") : t("等前一个传输结束")}
+              {entry.paused ? t("已暂停") : entry.retryOf ? t("失败后重试") : t(queued.length === 1 ? "排队等发" : "等前一个传输结束")}
             </span>
           </div>
           <div className="confirm-actions">

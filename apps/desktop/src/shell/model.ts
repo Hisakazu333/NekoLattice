@@ -91,7 +91,7 @@ export function pendingCount(ctx: AppContextType): number {
     + (ctx.pendingPairingRequest ? 1 : 0)
     + ctx.localBridgePendingActions.length
     + ctx.stagedBundles.filter(isPendingInboxBundle).length
-    + (ctx.localBridgeStatus?.pending_authorization_client ? 1 : 0);
+    + (ctx.localBridgeStatus?.pending_authorization ? 1 : 0);
 }
 
 /** 正在运行：正在发、正在收、排队等发的 */

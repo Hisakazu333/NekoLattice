@@ -401,10 +401,6 @@ kbd { font-family: var(--font); font-size: 12px; color: var(--text-2); padding: 
 .file small { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .dest { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 12px; color: var(--text-2); }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-.decide-bundle .decide-h .btn { margin-left: auto; height: 24px; font-size: 12px; color: var(--text-2); }
-.decide-bundle .actions { grid-template-columns: repeat(auto-fit, minmax(min(154px, 100%), 1fr)); }
-.decide-bundle .actions .btn { height: auto; min-height: 30px; padding-block: 5px; white-space: normal; overflow-wrap: anywhere; }
-.decide-bundle .decide-title, .decide-bundle .decide-meta, .decide-bundle .row-main { overflow-wrap: anywhere; }
 .decide-bundle .row.confirm { display: grid; gap: 12px; padding: 16px; background: var(--danger-bg); }
 .resolved { display: flex; align-items: center; gap: 8px; padding: 14px 16px; color: var(--text-2); }
 
@@ -685,9 +681,10 @@ kbd { font-family: var(--font); font-size: 12px; color: var(--text-2); padding: 
   background: var(--fill);
   color: var(--text-2);
 }
+.task-toggle:is(:hover, :focus-visible) .task-icon { background: var(--fill-2); color: var(--text); }
 .task-title, .task-meta { display: flex; align-items: center; gap: 6px; }
 .task-title { font-size: 15px; font-weight: 600; }
-.task-title > .i { color: var(--text-3); flex: none; transition: transform var(--d2) var(--ease); }
+.task-title > .i { color: var(--text-2); flex: none; transition: transform var(--d2) var(--ease); }
 .task-toggle:hover .task-title > .i, .task-toggle:focus-visible .task-title > .i { color: var(--text); }
 .task-toggle[aria-expanded=true] .task-title > .i { transform: rotate(90deg); }
 .task-meta {
@@ -706,13 +703,14 @@ kbd { font-family: var(--font); font-size: 12px; color: var(--text-2); padding: 
   border-radius: 12px;
 }
 .task-detail:not([hidden]) { animation: rise var(--d2) var(--ease) both; }
+.task-detail .decide-meta, .task-detail .dest, .task-detail .file { font-size: 13px; }
 .task-detail .decide-h {
   padding: 0;
   margin: 0 0 8px;
   border: none;
   flex-wrap: wrap;
 }
-.task-detail .decide-h .btn { margin-left: auto; }
+.task-detail :is(.decide-h, .decide-meta) .btn--plain { margin-left: auto; color: var(--text-2); }
 .task-detail .files, .task-detail .auth-code { background: transparent; padding: 0; }
 .task-detail .dest { margin-top: 8px; }
 .task-detail .auth-code .input { background: var(--card); }
@@ -728,7 +726,8 @@ kbd { font-family: var(--font); font-size: 12px; color: var(--text-2); padding: 
 .task-detail .actions { margin-top: 14px; }
 .activity-page .actions .btn {
   min-width: 72px;
-  min-height: 32px;
+  min-height: 34px;
+  font-size: 14px;
   height: auto;
   padding-block: 6px;
   white-space: normal;
@@ -737,9 +736,10 @@ kbd { font-family: var(--font); font-size: 12px; color: var(--text-2); padding: 
 .activity-page .decide-bundle .row.confirm { border-radius: 12px; }
 .activity-page .run-stack .card-h { margin: 0; }
 .activity-page .run-stack .list-row:last-child { padding-bottom: 0; }
+.activity-page .run-stack .list-row:only-child { padding-top: 0; }
 .activity-page .run-stack .card:has(> .xfer) {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(108px, auto);
   gap: 20px;
   align-items: center;
 }
@@ -748,6 +748,7 @@ kbd { font-family: var(--font); font-size: 12px; color: var(--text-2); padding: 
   grid-row: 1;
   display: grid;
   justify-items: end;
+  justify-content: end;
   gap: 4px;
 }
 .activity-page .xfer {
@@ -762,13 +763,31 @@ kbd { font-family: var(--font); font-size: 12px; color: var(--text-2); padding: 
 .activity-page .xfer-name span, .activity-page .list-row .m { white-space: normal; font-size: 13px; }
 .activity-page .list-row { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 14px; }
 .activity-page .nums { font-size: 13px; }
-.activity-page .run-stack .decide-body { padding: 0; }
-.activity-page .run-stack .decide-h { padding: 0 0 6px; border: 0; }
+.activity-page .run-stack .received-actions { display: flex; margin: 0; gap: 4px; }
+.activity-page .run-stack .received-actions .btn { flex: none; }
+@container main (min-width: 640px) {
+  .task-detail .decide-info:has(.files):has(.fingerprint) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(188px, 0.48fr);
+    align-items: center;
+    column-gap: 24px;
+  }
+  .task-detail .decide-info:has(.files) > .decide-meta:has(.fingerprint) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: stretch;
+    align-content: center;
+    margin: 0;
+    padding-left: 20px;
+    border-left: 1px solid var(--sep);
+  }
+  .task-detail .decide-info:has(.fingerprint) .files { margin-top: 0; }
+}
 @container main (max-width: 540px) {
   .task-toggle { flex-basis: 100%; }
   .task-detail { margin-left: 0; }
   .activity-page .run-stack .card:has(> .xfer) { display: block; }
-  .activity-page .run-stack .card:has(> .xfer) > .card-h { display: flex; margin-bottom: 8px; }
+  .activity-page .run-stack .card:has(> .xfer) > .card-h { display: flex; justify-content: space-between; margin-bottom: 8px; }
 }
 
 /* 设备页。上半区成对排收发与连接，下半区独立排往来和双方权限。 */
@@ -808,20 +827,18 @@ kbd { font-family: var(--font); font-size: 12px; color: var(--text-2); padding: 
     flex-direction: column;
   }
   .device-details .device-history > .list-row { flex: 1; }
-  .device-details .device-history:has(+ .card + .rules) { grid-row: span 2; }
+  .device-details:not(.wide-rules) .device-history { grid-row: span 2; }
+  .device-details .device-history:nth-last-child(2) { grid-column: 1 / -1; }
+  .device-details > .card:not(.rules, .device-history) { display: flex; flex-direction: column; }
+  .device-details :is(.offer-row, .resolved) { flex: 1; }
   .device-details .rules { display: grid; grid-template-rows: auto 1fr 1fr; }
-  .device-details .rules:only-child,
-  .device-details.is-brief .rules {
-    grid-row: 2;
+  .device-details.wide-rules .rules {
     grid-column: 1 / -1;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: auto auto;
   }
-  .device-details .rules:only-child { grid-row: 1; }
-  .device-details.is-brief .device-history { grid-row: 1; }
   .device-details .rules .card-h { grid-column: 1 / -1; }
-  .device-details .rules:only-child .rule + .rule,
-  .device-details.is-brief .rule + .rule {
+  .device-details.wide-rules .rule + .rule {
     border-top: 0;
     border-left: 1px solid var(--sep);
     padding-left: 18px;
@@ -1942,7 +1959,7 @@ function renderToolbar() {
   $('.search').innerHTML = `${ic('search', 'sm')}<span>搜索或跳转</span><kbd>${key('K')}</kbd>`;
   if (state.prefsOpen) { $('#tbTitle').innerHTML = '<strong>设置</strong><span>NekoLattice 0.1.1</span>'; $('#backBtn').disabled = false; return; }
   const titles = {
-    welcome: ['开始使用', ''], self: ['这台电脑', ''], activity: ['进行中', pending() ? `${pending()} 项等你决定` : runningCount() ? `${runningCount()} 项` : ''], history: ['记录', ''],
+    welcome: ['开始使用', ''], self: ['这台电脑', ''], activity: ['进行中', pending() || !runningCount() ? '' : `${runningCount()} 项`], history: ['记录', ''],
     access: ['AI 与应用', state.host.bridge ? `${grantedCount()} 个应用已授权` : '已关闭'],
     running: ['正在运行', runningCount() ? `${runningCount()} 项` : '没有任务'],
     room: ['会议室电脑', state.pairing === 'done' ? '已配对' : '在附近 · 未配对'], settings: ['设置', 'NekoLattice 0.1.1'],
@@ -1983,6 +2000,7 @@ function offerFiles() {
 function offerCard() {
   const o = state.offer;
   const j = just('offer', o.phase);
+  if (o.phase === 'cancelled') return '';
   if (o.phase === 'declined') return `<div class="card decide${j}"><div class="resolved">${ic('x', 'sm')}已拒绝 Studio 发来的 3 项</div></div>`;
   const body = `<div class="decide-title">图标导出.zip 等 3 项</div>
     <div class="decide-meta"><span class="num">48.2 MB</span><span>·</span><span style="display:inline-flex;align-items:center;gap:3px">${ic('lock', 'xs')}已认证加密</span><span>·</span><span>局域网</span></div>
@@ -2045,8 +2063,11 @@ function incomingRow() {
     meta: `来自 Studio · 48.2 MB ${ic('lock','xs')}`,
     actions: `<button type="button" class="btn" data-action="offer-no">拒绝</button>
       <button type="button" class="btn btn--primary" data-action="offer-yes">接收</button>`,
-    detail: `<div class="decide-meta">已认证加密 · 局域网 · 刚刚</div>${offerFiles()}
-      <div class="dest">${ic('inbox', 'xs')}存到 下载/NekoLattice/Studio</div>`
+    detail: `<div class="decide-info">
+      <div class="decide-meta">${demoFingerprint(DEVICES.studio.fp)}<span>已认证加密 · 局域网 · 刚刚</span></div>
+      ${offerFiles()}
+      <div class="dest">${ic('inbox', 'xs')}存到 下载/NekoLattice/Studio</div>
+    </div>`
   });
 }
 function agentCard() {
@@ -2117,7 +2138,7 @@ function devicePage(id) {
     <div class="rule">${ic('folderOpen','sm')}<div><strong>你的共享文件夹</strong><span>${folderAccess(id)}</span></div>
       <button type="button" class="btn btn--plain" data-prefs="workspace">更改</button></div></div>`;
   const left = `${drop}${xferCard(id)}${id === 'nas' ? `<div class="card"><div class="card-h"><h2>没有发出</h2></div><div class="list-row">${thumb('备份.zip', 'sm')}<div style="min-width:0"><span class="t">备份.zip</span><span class="m">1.80 GB · 昨天 22:07 · 对方离线</span></div><button type="button" class="btn" disabled title="对方上线后可以重试">上线后重试</button></div></div>` : ''}`;
-  const brief = d.online && d.history.length > 0 && d.history.length <= 2;
+  const wideRules = !d.online || (d.history.length > 0 && d.history.length <= 2);
   return `<div class="page device-page">
     <div class="hero device-hero ${d.online ? '' : 'is-off'}">
       <div class="hero-art">${art(d.art, '')}</div>
@@ -2131,7 +2152,7 @@ function devicePage(id) {
       ${id === 'studio' ? offerCard() : ''}
       ${routeCard(id)}
     </div>
-    <div class="device-details${brief ? ' is-brief' : ''}">
+    <div class="device-details${wideRules ? ' wide-rules' : ''}">
       ${d.history.length ? historyCard(d) : ''}
       ${d.online ? offers : ''}
       ${grants}
@@ -2711,7 +2732,7 @@ function pendingBundleCard() {
   if (state.sampleBundle !== 'pending') return '';
   return taskRow({
     id: 'bundle', icon: 'inbox', title: '设计说明',
-    meta: `资料包 · 128 MB <span class="task-warn">${ic('alert','xs')}1 个同名文件</span>`,
+    meta: `收到资料包 · 128 MB <span class="task-warn">${ic('alert','xs')}1 个同名文件</span>`,
     actions: `<button type="button" class="btn" data-action="import-skip">跳过冲突导入</button>
       <button type="button" class="btn btn--primary" data-action="import-rename">重命名导入</button>`,
     detail: `<div class="decide-h">工作区 · 2 个文件 · 来自 Studio
@@ -2770,9 +2791,9 @@ function queuedTasks() {
 }
 function queueCard(q) {
   return `<div class="card">
-    <div class="card-h"><h2>排队等发<span class="count">${q.length}</span></h2></div>
+    ${q.length > 1 ? `<div class="card-h"><h2>排队等发<span class="count">${q.length}</span></h2></div>` : ''}
     ${q.map(it => `<div class="list-row">${thumb(it.name, 'sm')}
-      <div style="min-width:0"><span class="t">${esc(it.name)}</span><span class="m">${esc(it.by)} · ${esc(it.act)} · ${esc(it.why)}</span></div>
+      <div style="min-width:0"><span class="t">${esc(it.name)}</span><span class="m">${esc(it.by)} · ${esc(it.act)} · ${q.length === 1 ? '排队等发' : esc(it.why)}</span></div>
       <button type="button" class="btn btn--plain" data-action="queue-remove" data-id="${it.id}">移除</button>
     </div>`).join('')}
   </div>`;
@@ -2784,10 +2805,31 @@ function capJobCard(title) {
     <div class="capjob"><span class="icon-tile ctile">${pix('bot')}</span><div class="row-main"><strong>整理会议纪要</strong><span>NekoPapa · qwen3-32b · 这台电脑 + Studio</span></div>
     <div class="capjob-nums" data-bind="capjob"><b class="num">42</b><span>token/s · 已生成 ${run.tok.toLocaleString()}</span></div></div></div>`;
 }
+function receiveTransferRow() {
+  const done = state.offer.phase === 'done';
+  const pct = done ? 100 : state.offer.p;
+  return `<div class="card">
+    <div class="card-h"><h2>${done ? '已收到' : '正在接收'}</h2>
+      ${done ? `<div class="received-actions">
+        <button type="button" aria-label="打开首个文件" title="打开首个文件" class="btn btn--icon btn--plain" data-action="toast" data-msg="会先确认是否打开 图标导出.zip">${ic('ext','sm')}</button>
+        <button type="button" aria-label="打开文件夹" title="打开文件夹" class="btn btn--icon btn--plain" data-action="toast" data-msg="会打开 下载/NekoLattice/Studio">${ic('folderOpen')}</button>
+      </div>` : '<button type="button" class="btn btn--plain" data-action="cancel-receive">取消</button>'}
+    </div>
+    <div class="xfer">${folder()}
+      <div style="min-width:0">
+        <div class="xfer-name"><strong>图标导出.zip 等 3 项</strong><span>来自 Studio</span></div>
+        <div class="bar ${done ? 'is-done' : ''}"><i data-bind="obar" style="width:${pct}%"></i></div>
+        <div class="nums" data-bind="onums">${done
+          ? `<span class="ok-text" title="已收到 · SHA-256 已校验">${ic('checkCircle','xs')}已校验</span><span>48.2 MB</span><span>已认证加密</span><span>存在 下载/NekoLattice/Studio</span>`
+          : `<b>${Math.floor(pct)}%</b><span>38.6 MB/s</span>`}</div>
+      </div>
+    </div>
+  </div>`;
+}
 function runningPage() {
   const parts = [];
   if (state.xfer.phase === 'active' || state.xfer.phase === 'done') parts.push(xferCard('*'));
-  if (state.offer.phase === 'receiving' || state.offer.phase === 'done') parts.push(offerCard());
+  if (state.offer.phase === 'receiving' || state.offer.phase === 'done') parts.push(receiveTransferRow());
   parts.push(...demoTransfers.map(demoTransferCard));
   const queue = queuedTasks();
   const count = parts.length + queue.length;
@@ -2878,7 +2920,14 @@ function renderMain() {
   const fresh = p !== renderMain.last;
   $('#content').classList.toggle('is-same', !fresh);
   renderMain.last = p;
+  // 传输完成只刷新任务状态，保留已经输入的授权码和光标。
+  const auth = !fresh && p === 'activity' && $('#task-agent form');
+  const typing = auth && auth.contains(document.activeElement) ? document.activeElement : null;
   $('#content').innerHTML = p === 'welcome' ? welcomePage() : p === 'self' ? selfPage() : p === 'activity' ? activityPage() : p === 'history' ? historyPage() : p === 'room' ? pairPage() : p === 'caps' ? capsPage() : p === 'remote' ? remotePage() : p === 'access' ? accessPage() : p === 'running' ? runningPage() : flush ? wsPage(p.slice(3)) : devicePage(p);
+  if (auth && $('#task-agent form')) {
+    $('#task-agent form').replaceWith(auth);
+    typing?.focus({ preventScroll: true });
+  }
   if (fresh && motionOn()) document.querySelectorAll('#content .stat b, #content .lat-sum b').forEach(countUp);
   if (flush) { const tb = $('#termBody'); if (tb) tb.scrollTop = tb.scrollHeight; }
 }
@@ -3206,6 +3255,7 @@ const ACTIONS = {
   'import-rename': () => { state.sampleBundle = 'rename'; render(); toast('已导入：设计说明 · 重命名'); },
   'offer-yes': () => { state.offer = { phase: 'receiving', p: 0 }; render(); },
   'offer-no': () => { state.offer.phase = 'declined'; render(); },
+  'cancel-receive': () => { state.offer.phase = 'cancelled'; render(); toast('已取消接收'); },
   'agent-yes': () => { state.agent = 'allowed'; CLIENTS[0].grants.send = 'yes'; state.queue.push({ id: 'q2', name: '周报.md', act: '发给 MacBook Air', by: 'Claude Code', why: '排在后面' }); render(); toast('已授权 Claude Code 发送资料包'); },
   'agent-no': () => { state.agent = 'declined'; render(); },
   receive: () => { state.host.receive = !state.host.receive; render(); },

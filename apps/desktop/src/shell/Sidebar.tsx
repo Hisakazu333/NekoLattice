@@ -49,7 +49,7 @@ export function Sidebar({ shares }: { shares: RemoteShare[] }) {
   const sending = isActiveTransfer(ctx.sendTransferStatus) ? ctx.sendTransferStatus : null;
   const sendingTo = sending ? ctx.sendTargetId : null;
   const bridge = ctx.localBridgeStatus;
-  const asking = Boolean(bridge?.pending_authorization_client);
+  const asking = Boolean(bridge?.pending_authorization);
   const grantedApps = activeGrants(ctx.localBridgeAuthorizations).length;
   const bridgeSub = !bridge?.active ? t("没有运行")
     : asking ? t("有应用申请授权")

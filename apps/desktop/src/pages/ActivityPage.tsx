@@ -11,7 +11,7 @@ import { DONE_WINDOW_MS, senderView } from "./device/deviceData";
 import { IncomingCard } from "./device/IncomingCard";
 import { IncomingPairCard } from "./pair/IncomingPairCard";
 import { BridgeActionCard, BridgeAuthCard, BundleCard } from "./tasks/DecideCards";
-import { QueueRunCard, ReceiveRunCard, SendRunCard } from "./tasks/RunCards";
+import { QueueRunCard, ReceivedRunCard, ReceiveRunCard, SendRunCard } from "./tasks/RunCards";
 
 export function ActivityPage() {
   const ctx = useAppContext();
@@ -28,8 +28,8 @@ export function ActivityPage() {
   const askingClient = ctx.localBridgeStatus?.pending_authorization ?? null;
 
   const decisions = [
-    sender && offer ? <IncomingCard key={`offer:${offer.decision_id}`} device={sender} receiving={null} /> : null,
-    ctx.pendingPairingRequest ? <IncomingPairCard key={`pair:${ctx.pendingPairingRequest.decision_id}`} request={ctx.pendingPairingRequest} /> : null,
+    sender && offer ? <IncomingCard key={`offer:${offer.decision_id}`} device={sender} receiving={null} inList /> : null,
+    ctx.pendingPairingRequest ? <IncomingPairCard key={`pair:${ctx.pendingPairingRequest.decision_id}`} request={ctx.pendingPairingRequest} inList /> : null,
     askingClient ? <BridgeAuthCard key={`auth:${askingClient.decision_id}`} request={askingClient} showAccess /> : null,
     ...ctx.localBridgePendingActions.map((action) => <BridgeActionCard key={JSON.stringify([action.client_id, action.client_app_kind, action.request_id, action.requested_at_ms])} action={action} />),
     ...bundles.map((bundle) => <BundleCard key={`b-${bundle.bundle_id}`} bundle={bundle} />)
@@ -80,9 +80,11 @@ export function ActivityPage() {
           <div className="run-stack">
             {showSend && <SendRunCard />}
             {showReceive && <ReceiveRunCard />}
-            {showReceived && recentSender && <IncomingCard device={recentSender} receiving={null} />}
+            {showReceived && report && completed && recentSender && (
+              <ReceivedRunCard report={report} transfer={completed} sender={recentSender.name} />
+            )}
             {copies.map(task => <WorkspaceRunCard key={task.id} task={task} />)}
-            {queued.length > 0 && <QueueRunCard />}
+            {queued.length > 0 && <QueueRunCard queued={queued} />}
           </div>
         </section>
       )}

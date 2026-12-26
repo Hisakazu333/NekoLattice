@@ -47,7 +47,9 @@ test("prototype A uses the sidebar, toolbar and settings overlay with an optiona
   assert.doesNotMatch(appSource, /inspectorOpen|is-inspector-collapsed|from "\.\/components\//);
   const activity = read("../src/pages/ActivityPage.tsx");
   assert.match(activity, /等你决定/);
-  assert.match(activity, /正在传/);
+  assert.match(activity, /<h2 className="section-title">\{t\("传输"\)\}/);
+  assert.match(read("../src/pages/tasks/RunCards.tsx"), /t\(done \? "刚刚送达" : "正在传"\)/);
+  assert.match(activity, /<ReceivedRunCard/);
   assert.match(activity, /<ReceiveRunCard/);
   assert.match(activity, /<SendRunCard/);
   for (const label of ["这台电脑", "传输", "进行中", "记录", "设备", "在附近 · 未配对", "配对新设备", "共享位置", "远程工作区", "AI 与应用", "设置"]) {

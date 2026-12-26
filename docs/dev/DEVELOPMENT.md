@@ -75,13 +75,15 @@ node --test "apps/desktop/test/*.test.*" "scripts/*.test.mjs"
 
 ```sh
 python3 apps/desktop/test/browser/check_desktop.py
+python3 apps/desktop/test/browser/check_activity.py
 python3 apps/desktop/test/browser/check_imports.py
 python3 apps/desktop/test/browser/check_recovery.py
 ```
 
-三个脚本都从 `apps/desktop/dist` 读取页面，用独立样本模拟 Tauri 命令。它们不会读取本机配对列表或向设备发送文件。
+这些脚本从 `apps/desktop/dist` 读取页面，用独立样本模拟 Tauri 命令。它们不会读取本机配对列表或向设备发送文件。
 
 - `check_desktop.py` 覆盖发送清单、资料包、收件码、记录、共享开关和快捷键。在 940 × 640 的窗口中切换十种语言，重新载入并检查控件宽度。
+- `check_activity.py` 检查请求展开、配对核对、授权码重填、传输操作和队列计数。还会在不同记录条数下检查设备页布局，并打开 HTML 原型核对同一组操作。
 - `check_imports.py` 检查冲突处理、暂存副本的删除与取消、导入目录、撤回确认，以及确认期间文件变化或消失的情况。它还会在十种语言下检查按钮和提示。
 - `check_recovery.py` 检查手动和自动复制文字、只读授权、保存失败后保留草稿，以及版本冲突后的人工确认。复制只写入测试页面内的数组。
 
