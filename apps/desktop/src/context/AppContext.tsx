@@ -2,10 +2,10 @@
 import {
   EMPTY_TRANSFER_METRICS, TransferMetrics, BusyMode, ComposerMode, AppearanceMode,
   ReceivePolicyMode, errorMessage, normalizeReceivePolicy, readInitialAppearance,
-  portFromBindAddr, buildPathPayload, uniquePaths, keepIfEqual, resetTransferMetrics, APPEARANCE_STORAGE_KEY,
+  portFromBindAddr, keepIfEqual, resetTransferMetrics, APPEARANCE_STORAGE_KEY,
   lastPathSegment, copyTextToClipboard,
   readTextSnippetAutoCopy, writeTextSnippetAutoCopy,
-  deviceIdAtDropPosition, dropBlocked, isTransferActivePhase
+  deviceIdAtDropPosition, draftAtPosition, dropBlocked, isTransferActivePhase
 } from "./helpers";
 import { parseReceivePortValue } from "./networkInput";
 import { createSnippetObserver } from "./receivedText";
@@ -49,7 +49,6 @@ import type {
   PendingPairingRequestDto,
   PendingReceiveOfferDto,
   ReceivePortDiagnosticsDto,
-  ReceivedBundleDto,
   ReceiveReportDto,
   ReceiveSessionDto,
   SendReportDto,
@@ -73,7 +72,6 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 // ---------------------------------------------------------
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [connectionCode, setConnectionCode] = useState("");
   const [sendReport, setSendReport] = useState<SendReportDto | null>(null);
   const [nearbyDevices, setNearbyDevices] = useState<DeviceDto[]>([]);
   const [discoveryStatus, setDiscoveryStatus] = useState<DiscoveryStatusDto | null>(null);
@@ -96,8 +94,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [trustedDevices, setTrustedDevices] = useState<TrustedDeviceDto[]>([]);
   const [directoryReady, setDirectoryReady] = useState(false);
   const [selectedTransferId, setSelectedTransferId] = useState<string | null>(null);
-  const [selectedDeviceId, setSelectedDeviceId] = useState<string | null>(null);
-  const [connectionCodeOpen, setConnectionCodeOpen] = useState(false);
   const [mode, setMode] = useState<ComposerMode>("send");
   const [appearance, setAppearance] = useState<AppearanceMode>(() => readInitialAppearance());
   const [locale, setLocale] = useState<Locale>(() => readInitialLocale());
@@ -140,20 +136,13 @@ const {
     setBusy, setError, setToast, reopenReceive, receiveInFlight, t
   });
 
-  const {
-    selectedPaths, setSelectedPaths, manualPaths, setManualPaths,
-    manualBundleType, setManualBundleType, manualBundleDisplayName, setManualBundleDisplayName,
-    manualBundleSourceApp, setManualBundleSourceApp, manualBundleSourcePath, setManualBundleSourcePath,
-    plan, setPlan, scanStatus, setScanStatus,
-    createdManualBundle, setCreatedManualBundle,
-    pickFiles, pickFolders, chooseManualBundleSourceDir, createManualBundleForSend,
-    applyPickedPaths, removePath, clearQueue, scanPaths,
-  } = useComposerDomain({ setBusy, setError, setToast, setSendReport, t });
+  const composer = useComposerDomain(t, setError);
+  const { setScanStatus } = composer;
 
   const {
-    stagedBundles, setStagedBundles,
+    stagedBundles, refreshStagedBundles,
     importCurrentStagedBundle, rollbackCurrentBundle, deleteCurrentStagedBundle,
-  } = useInboxDomain({ setBusy, setError, setToast, setReceiveReport, refreshDirectoryState, refreshReceiveState, t });
+  } = useInboxDomain({ setBusy, setError, setToast, setReceiveReport, t });
 
   const {
     localBridgeStatus, setLocalBridgeStatus,
@@ -168,28 +157,16 @@ const {
     revokeLocalBridgeAuthorization, pruneLocalBridgeAuthorizations,
   } = useBridgeDomain({ setBusy, setError, setToast, refreshDirectoryState, t });
 
-  const transferPaths = useMemo(
-    () => buildPathPayload(selectedPaths, manualPaths),
-    [manualPaths, selectedPaths]
-  );
-
   const trustedNearbyDevices = useMemo(
     () => nearbyDevices.filter(seen => trustedDevices.some(trusted => matchesTrustedDevice(seen, trusted))),
     [nearbyDevices, trustedDevices]
   );
 
-  const selectedDevice = trustedNearbyDevices.find(device => device.id === selectedDeviceId) ?? null;
-
-  const trimmedConnectionCode = connectionCode.trim();
-
   const {
-    sendQueue, sendInFlightRef, sendTargetId, canPauseSend, resendTransfer, sendCurrentTransfer, sendFilesToDevice, sendDroppedPathsTo, sendPathsToCode,
+    sendQueue, sendInFlightRef, sendTargetId, canPauseSend, resendTransfer, sendCurrentTransfer, sendDroppedPathsTo,
     pauseCurrentTransfer, resumeQueuedSendById, cancelQueuedSend, clearSendQueue
   } = useSendDomain({
-    busy, transferPaths, selectedDevice,
-    connectionCode: connectionCodeOpen ? trimmedConnectionCode : "",
-    setSelectedDeviceId, setConnectionCodeOpen, setConnectionCode,
-    setBusy, setError, setToast, setSendReport, refreshTransfers, t,
+    busy, setBusy, setError, setToast, setSendReport, refreshTransfers, t,
     onSendStart: () => {
       sendStartedAt.current = Date.now();
       setSendTransferStatus(null);
@@ -286,13 +263,6 @@ const {
   }, [toast]);
 
   useEffect(() => {
-    if (mode !== "send") return;
-    if (selectedDeviceId || connectionCodeOpen || trimmedConnectionCode.length > 0) return;
-    if (trustedNearbyDevices.length !== 1) return;
-    setSelectedDeviceId(trustedNearbyDevices[0].id);
-  }, [connectionCodeOpen, mode, selectedDeviceId, trimmedConnectionCode.length, trustedNearbyDevices]);
-
-  useEffect(() => {
     if (!transferStatus || transferStatus.phase !== "transferring") {
       previousTransferStatus.current = transferStatus;
       setTransferMetrics((current) => resetTransferMetrics(current));
@@ -347,9 +317,9 @@ const {
     writeTextSnippetAutoCopy(enabled);
   }
 
-  const dropRef = useRef({ trustedNearbyDevices, applyPickedPaths, sendDroppedPathsTo, t });
+  const dropRef = useRef({ trustedNearbyDevices, composer, sendDroppedPathsTo, t });
   React.useLayoutEffect(() => {
-    dropRef.current = { trustedNearbyDevices, applyPickedPaths, sendDroppedPathsTo, t };
+    dropRef.current = { trustedNearbyDevices, composer, sendDroppedPathsTo, t };
   });
 
   useEffect(() => {
@@ -365,9 +335,18 @@ const {
     void Promise.resolve().then(() => cancelled ? null : bindWindowDragDrop({
       onActiveChange: active => { if (!cancelled) setDragActive(active && !dropBlocked()); },
       onDrop: (paths, position) => {
-        if (cancelled || dropBlocked()) return;
+        if (cancelled) return;
         const current = dropRef.current;
         const ratio = window.devicePixelRatio || 1;
+        if (current.composer.visible) {
+          const { composer } = current;
+          const bundle = Boolean(composer.draft?.bundle);
+          if (composer.picking || composer.replacement || !draftAtPosition(position, ratio, bundle)) return;
+          if (bundle) composer.setBundleSource(paths);
+          else composer.append(paths);
+          return;
+        }
+        if (dropBlocked()) return;
         const deviceId = deviceIdAtDropPosition(position, ratio);
         const device = deviceId ? current.trustedNearbyDevices.find((d) => d.id === deviceId) : null;
         if (device) {
@@ -376,7 +355,7 @@ const {
           );
           return;
         }
-        void current.applyPickedPaths(paths).catch((nextError) => setError(errorMessage(nextError)));
+        current.composer.open({ paths });
       },
       onError: (message) => {
         if (cancelled) return;
@@ -465,9 +444,9 @@ const {
         invokeCommand<TrustedDeviceDto[]>("list_trusted_devices"),
         refreshTransfers(),
         invokeCommand<string[]>("prune_staged_bundles").catch(() => undefined)
-          .then(() => invokeCommand<ReceivedBundleDto[]>("list_staged_bundles"))
+          .then(refreshStagedBundles)
       ]);
-      const [devices, trusted, , bundles] = results;
+      const [devices, trusted] = results;
       // A slow refresh must never resurrect forgotten devices or undo a rename/pairing.
       if (revision === directoryRevision.current) {
         if (devices.status === "fulfilled" && trusted.status === "fulfilled") {
@@ -477,7 +456,6 @@ const {
         }
         if (trusted.status === "fulfilled") setTrustedDevices(current => keepIfEqual(current, trusted.value));
       }
-      if (bundles.status === "fulfilled") setStagedBundles(current => keepIfEqual(current, bundles.value));
       setDirectoryReady(true);
       lastDirectoryRefreshAt.current = revision === directoryRevision.current ? Date.now() : 0;
       const failure = results.find(result => result.status === "rejected");
@@ -644,9 +622,6 @@ const {
       setNearbyDevices(items => items.map(seen =>
         sameIdentity(seen, trusted) ? { ...seen, trust_state: "Trusted" } : seen));
       setTrustedDevices(items => [trusted, ...items.filter(row => row.device_id !== trusted.device_id)]);
-      setSelectedDeviceId(trusted.device_id);
-      setConnectionCodeOpen(false);
-      setConnectionCode("");
       setToast(t("配对完成：{name}", { name: trusted.device_name }));
       await refreshReceiveState({ includeDirectoryState: true }).catch(() => undefined);
     } catch (nextError) {
@@ -689,7 +664,6 @@ const {
       setTrustedDevices(items => items.filter(item => item.device_id !== device.device_id));
       setNearbyDevices(items => items.map(seen =>
         sameIdentity(seen, device) ? { ...seen, trust_state: "Untrusted" } : seen));
-      if (selectedDeviceId === device.device_id) setSelectedDeviceId(null);
       await refreshReceiveState({ includeDirectoryState: true }).catch(() => undefined);
       return true;
     } catch (nextError) {
@@ -767,22 +741,13 @@ const {
     appVersion,
     updateState,
     checkUpdatesNow,
-    selectedPaths,
-    manualPaths,
-    manualBundleType,
-    manualBundleSourcePath,
-    manualBundleDisplayName,
-    manualBundleSourceApp,
-    createdManualBundle,
-    connectionCode,
+    composer,
     receiveDir,
     receivePolicy,
     bindPort,
     directoryReady,
     reportsReady,
     deviceNameInput,
-    plan,
-    scanStatus,
     sendReport,
     nearbyDevices,
     discoveryStatus,
@@ -801,9 +766,6 @@ const {
     trustedDevices,
     stagedBundles,
     selectedTransferId,
-    selectedDeviceId,
-    selectedDevice,
-    connectionCodeOpen,
     localBridgeStatus,
     localBridgeAuthorizations,
     localBridgePendingActions,
@@ -819,16 +781,9 @@ const {
     toast,
     transferMetrics,
 
-    setManualPaths,
-    setManualBundleType,
-    setManualBundleDisplayName,
-    setManualBundleSourceApp,
-    setConnectionCode,
     setBindPort,
     setDeviceNameInput,
     setSelectedTransferId,
-    setSelectedDeviceId,
-    setConnectionCodeOpen,
     setMode,
     setAppearance,
     setLocale,
@@ -839,13 +794,6 @@ const {
     refreshSnapshot,
     refreshTransfers,
     refreshReceiveState,
-    pickFiles,
-    pickFolders,
-    chooseManualBundleSourceDir,
-    createManualBundleForSend,
-    applyPickedPaths,
-    removePath,
-    clearQueue,
     chooseReceiveDir,
     resetReceiveDir,
     saveReceivePort,
@@ -856,13 +804,10 @@ const {
     updateReceivePolicy,
     saveDeviceName,
     openPath,
-    scanPaths,
     startReceive,
     stopReceive,
-    sendFilesToDevice,
     sendCurrentTransfer,
     sendDroppedPathsTo,
-    sendPathsToCode,
     sendQueue,
     sendTargetId,
     canPauseSend,

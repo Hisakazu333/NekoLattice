@@ -310,7 +310,7 @@ pub(crate) fn execute_local_bridge_bundle_rollback_action(
     now_ms: u128,
 ) -> Result<LocalBridgePendingActionResult, String> {
     validate_safe_bundle_id(&action.bundle_id)?;
-    match rollback_imported_bundle_at(import_root, &action.bundle_id) {
+    match rollback_imported_bundle_at(import_root, &action.bundle_id, action.import_id.as_deref()) {
         Ok(rolled_back) => Ok(local_bridge_bundle_rollback_result(
             "completed",
             &action,
@@ -347,24 +347,23 @@ pub(crate) fn local_bridge_bundle_rollback_failure_reason(error: &str) -> &'stat
     if error.contains("没有找到资料包导入记录") {
         return "bundle_import_receipt_missing";
     }
-    if error.contains("destination_missing")
-        || error.contains("imported_file_missing")
-        || error.contains("already_rolled_back")
-    {
+    if local_bridge_bundle_rollback_blocking_reason(error).is_some() {
         return "bundle_rollback_blocked";
     }
     "bundle_rollback_failed"
 }
 
 pub(crate) fn local_bridge_bundle_rollback_blocking_reason(error: &str) -> Option<&'static str> {
-    if error.contains("destination_missing") {
-        return Some("destination_missing");
-    }
-    if error.contains("imported_file_missing") {
-        return Some("imported_file_missing");
-    }
-    if error.contains("already_rolled_back") {
-        return Some("already_rolled_back");
-    }
-    None
+    [
+        "destination_missing",
+        "imported_file_missing",
+        "imported_file_modified",
+        "imported_file_unverified",
+        "receipt_unverified",
+        "no_imported_files",
+        "already_rolled_back",
+        "import_changed",
+    ]
+    .into_iter()
+    .find(|reason| error.ends_with(reason))
 }

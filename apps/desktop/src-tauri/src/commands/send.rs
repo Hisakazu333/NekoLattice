@@ -41,82 +41,67 @@ pub fn stage_text_snippet(text: String) -> Result<String, String> {
         .map_err(|error| error.to_string())
 }
 
-#[tauri::command(async)]
-pub fn send_paths_to_code(
-    state: State<'_, AppState>,
+#[tauri::command]
+pub async fn send_paths_to_code(
+    app: AppHandle,
     connection_code: String,
     paths_text: Option<String>,
     paths: Option<Vec<String>>,
 ) -> Result<SendReportDto, String> {
-    let (endpoint, peer) = endpoint_and_peer_from_connection_input(&connection_code)?;
-    let paths = selected_send_paths(paths, paths_text)?;
-    send_paths_to_endpoint_with_history_id(&state, endpoint, paths, peer, None)
+    transfer_io(move || {
+        let state = app.state::<AppState>();
+        let (endpoint, peer) = endpoint_and_peer_from_connection_input(&connection_code)?;
+        let paths = selected_send_paths(paths, paths_text)?;
+        send_paths_to_endpoint_with_history_id(&state, endpoint, paths, peer, None)
+    })
+    .await
 }
 
-#[tauri::command(async)]
-pub fn send_paths_to_device(
-    state: State<'_, AppState>,
+#[tauri::command]
+pub async fn send_paths_to_device(
+    app: AppHandle,
     device_id: String,
     expected_fingerprint: Option<String>,
     enqueued_at_ms: u64,
     paths_text: Option<String>,
     paths: Option<Vec<String>>,
 ) -> Result<SendReportDto, String> {
-    let (endpoint, peer) = endpoint_and_peer_for_device_id(&state, &device_id)?;
-    {
-        let trusted = state
-            .trusted_devices
-            .lock()
-            .map_err(|error| error.to_string())?;
-        let matches_selection = trusted.iter().any(|device| {
-            device.device_id == device_id
-                && peer.trusted_public_key.as_deref() == Some(device.public_key.as_str())
-                && peer.trusted_public_key_fingerprint.as_deref()
-                    == Some(device.public_key_fingerprint.as_str())
-                && send_selection_matches(device, expected_fingerprint.as_deref(), enqueued_at_ms)
-        });
-        if !matches_selection {
-            return Err("设备身份已变更，已停止发送".into());
+    transfer_io(move || {
+        let state = app.state::<AppState>();
+        let (endpoint, peer) = selected_device_target(
+            &state,
+            &device_id,
+            expected_fingerprint.as_deref(),
+            enqueued_at_ms,
+        )?;
+        let paths = selected_send_paths(paths, paths_text)?;
+        send_paths_to_endpoint_with_history_id(&state, endpoint, paths, peer, None)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn resend_transfer(app: AppHandle, transfer_id: String) -> Result<SendReportDto, String> {
+    transfer_io(move || {
+        let state = app.state::<AppState>();
+        let record = transfer_history_record_by_id(&state, &transfer_id)?;
+        if record.direction != "send" {
+            return Err("接收记录不能重发".to_string());
         }
-    }
-    let paths = selected_send_paths(paths, paths_text)?;
-    send_paths_to_endpoint_with_history_id(&state, endpoint, paths, peer, None)
-}
+        if record.source_paths.is_empty() {
+            return Err("这条历史没有可重发的源路径".to_string());
+        }
 
-/// Queue entries from older versions had no fingerprint. Never replay one
-/// against a pairing established after that particular file selection.
-pub(super) fn send_selection_matches(
-    device: &TrustedDeviceRecord,
-    expected: Option<&str>,
-    enqueued_at_ms: u64,
-) -> bool {
-    match expected {
-        Some(value) => !value.is_empty() && value == device.public_key_fingerprint,
-        None => device.paired_at_ms <= u128::from(enqueued_at_ms),
-    }
-}
-
-#[tauri::command(async)]
-pub fn resend_transfer(
-    state: State<'_, AppState>,
-    transfer_id: String,
-) -> Result<SendReportDto, String> {
-    let record = transfer_history_record_by_id(&state, &transfer_id)?;
-    if record.direction != "send" {
-        return Err("接收记录不能重发".to_string());
-    }
-    if record.source_paths.is_empty() {
-        return Err("这条历史没有可重发的源路径".to_string());
-    }
-
-    let (endpoint, peer) = endpoint_and_peer_for_history_record(&state, &record)?;
-    send_paths_to_endpoint_with_history_id(
-        &state,
-        endpoint,
-        string_paths_to_path_bufs(record.source_paths)?,
-        peer,
-        Some(record.id.clone()),
-    )
+        let (endpoint, peer) = endpoint_and_peer_for_history_record(&state, &record)?;
+        send_paths_to_endpoint_with_history_id(
+            &state,
+            endpoint,
+            string_paths_to_path_bufs(record.source_paths)?,
+            peer,
+            Some(record.id.clone()),
+        )
+    })
+    .await
 }
 
 #[tauri::command(async)]

@@ -28,11 +28,12 @@ pub(super) fn bundle_type_from_label(value: &str) -> Option<BundleType> {
     parse_bundle_type(value).ok()
 }
 
+/// A queued transfer reads its paths later. A new pack must never replace an
+/// earlier selection, even when both the source folder and the name match.
 pub(super) fn manual_bundle_id(
     display_name: &str,
     bundle_type: &BundleType,
-    source_path: &std::path::Path,
-) -> String {
+) -> Result<String, String> {
     let mut slug = display_name
         .trim()
         .chars()
@@ -54,8 +55,9 @@ pub(super) fn manual_bundle_id(
             BundleType::ConfigSnapshot => "config-snapshot".to_string(),
         };
     }
-    let source_hash = sha256_hex(source_path.display().to_string().as_bytes());
-    format!("bundle_{slug}_{}", &source_hash[..8.min(source_hash.len())])
+    let mut serial = [0_u8; 12];
+    getrandom::fill(&mut serial).map_err(|_| "无法生成资料包编号".to_owned())?;
+    Ok(format!("bundle_{slug}_{}", hex::encode(serial)))
 }
 
 pub(super) fn sha256_hex(bytes: &[u8]) -> String {

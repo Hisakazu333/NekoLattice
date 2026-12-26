@@ -1,21 +1,25 @@
 /* 这台电脑：别的设备看到的样子，以及这台电脑现在对外开放了什么。
    hero 是名字（可以就地改）、系统和设备指纹；三行状态是收件、共享文件夹、AI 与应用，收件开关常驻侧栏底部；
-   下面是最近收到的文件，点「打开」直接在访达 / 资源管理器里定位。
+   下面是最近收到的文件，可以打开文件或所在的文件夹。
    可信设备在侧栏里，这里不重复。 */
 import { activeGrants } from "./access/grants";
 import { useState } from "react";
 import { useAppContext } from "../context/AppContext";
 import type { AppContextType } from "../context/appContextTypes";
 import { Fingerprint } from "../ui/Fingerprint";
+import { ShareSwitch } from "../prefs/SharePanes";
 import { errorMessage } from "../context/helpers";
 import { refreshHostShare, runHostShare, useHostShare } from "../shell/hostShare";
 import { fmt, osLabel, selfArt, trustedName, when } from "../shell/model";
 import { useNav, type PaneId } from "../shell/nav";
 import type { TransferDto } from "../types";
+import { WeeklyStats } from "./tasks/WeeklyStats";
+import { ReceivedActions } from "./tasks/ReceivedActions";
 import { SecurityLabel } from "./tasks/transferMenu";
 import { Art, Ic, Pix, Thumb } from "../ui/icons";
 import { cx, useJust } from "../ui/lattice";
 import { isOk } from "./device/deviceData";
+import { usePasteText } from "./device/hooks";
 
 const RECENT = 5;
 
@@ -41,6 +45,7 @@ function useLit(on: boolean): string {
 
 export function SelfPage() {
   const ctx = useAppContext();
+  usePasteText("self");
   return (
     <div className="page narrow narrow--wide">
       <SelfHero />
@@ -100,6 +105,7 @@ function SelfHero() {
         {identity?.public_key_fingerprint && (
           <Fingerprint collapsible value={identity.public_key_fingerprint} success={t("已复制这台电脑的设备指纹")} />
         )}
+        <WeeklyStats />
       </div>
     </div>
   );
@@ -165,6 +171,7 @@ function ShareTile() {
           : on && !label && !unavailable
             ? <button type="button" disabled={busy} className="btn" onClick={() => void select()}>{t("选择文件夹…")}</button>
             : <button type="button" className="btn" onClick={() => nav.openPrefs("workspace")}>{t(on && label ? "设备权限" : "设置")}</button>}
+        {!failed && <ShareSwitch host={host} busy={busy} />}
       </footer>
     </article>
   );
@@ -239,7 +246,7 @@ function RecentGroup({ ctx }: { ctx: AppContextType }) {
             </div>
             <div className="list-end">
               <span className="when">{when(item.created_at_ms, t)}</span>
-              <button type="button" className="btn btn--plain" disabled={ctx.busy === "open"} onClick={() => void ctx.openTransferLocation(item)}>{t("打开")}</button>
+              <ReceivedActions item={item} compact />
             </div>
           </div>
         ))}

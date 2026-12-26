@@ -7,14 +7,17 @@ import { ago, type DeviceView } from "../../shell/model";
 import { useNav } from "../../shell/nav";
 import { Art, Ic } from "../../ui/icons";
 import { cx } from "../../ui/lattice";
+import type { TransferDto } from "../../types";
+import { WeeklyStats } from "../tasks/WeeklyStats";
 import { CtxMenu, type CtxItem } from "./CtxMenu";
 
 export interface DeviceHeroProps {
   device: DeviceView;
+  history: TransferDto[];
   onAskUnpair: () => void;
 }
 
-export function DeviceHero({ device, onAskUnpair }: DeviceHeroProps) {
+export function DeviceHero({ device, history, onAskUnpair }: DeviceHeroProps) {
   const ctx = useAppContext();
   const nav = useNav();
   const { t } = ctx;
@@ -43,7 +46,7 @@ export function DeviceHero({ device, onAskUnpair }: DeviceHeroProps) {
 
   const seen = device.lastSeenMs ? ago(device.lastSeenMs, t) : "";
   const status = device.online
-    ? <><span className="dot dot--live" />{t("在线")}{device.host && <> · {t("局域网")} <span className="num">{device.host}</span></>}</>
+    ? <><span className="dot dot--live" />{t("在线")}{device.host && <> · {t("局域网")} <bdi className="num">{device.host}</bdi></>}</>
     : <><span className="dot" />{seen ? t("离线 · {ago}在线", { ago: seen }) : t("离线")}</>;
 
   return (
@@ -63,6 +66,7 @@ export function DeviceHero({ device, onAskUnpair }: DeviceHeroProps) {
           <span className={cx("hero-status", device.online && "is-on")}>{status}</span>
         </div>
         <Fingerprint collapsible value={device.fingerprint} success={t("已复制 {name} 的设备指纹", { name: device.name })} />
+        <WeeklyStats history={history} />
       </div>
       <button type="button" className="btn btn--icon hero-more" aria-label={t("更多")}
         aria-haspopup="menu" aria-expanded={menu !== null} ref={moreRef} onClick={toggleMenu}>

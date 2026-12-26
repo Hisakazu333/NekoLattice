@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::SystemTime;
 
@@ -5,9 +6,9 @@ use nekolattice_storage::{
     delete_staged_bundle as delete_staged_bundle_storage,
     import_staged_bundle as import_staged_bundle_storage, import_staged_bundle_with_strategy,
     list_bundle_import_receipts, list_staged_bundles as list_staged_bundles_storage,
-    plan_bundle_import_rollback, plan_staged_bundle_import, prune_staged_bundles_older_than,
-    rollback_bundle_import, BundleImportConflictStrategy, BundleImportPlan, BundleImportPolicy,
-    BundleImportReceipt, StagedBundle,
+    plan_bundle_import_rollback, prune_staged_bundles_older_than, rollback_bundle_import,
+    BundleImportConflictStrategy, BundleImportPlan, BundleImportPolicy, BundleImportReceipt,
+    StagedBundle,
 };
 
 use super::bundle_helpers::bundle_type_label;
@@ -18,15 +19,7 @@ fn staged_bundle_to_dto(
     import_root: &Path,
 ) -> Result<ReceivedBundleDto, String> {
     let manifest = &staged.detected.manifest;
-    if let Some(receipt) = find_latest_bundle_import_receipt(import_root, &manifest.bundle_id)? {
-        if let Some(mut dto) = receipt_to_imported_bundle_dto(&receipt)? {
-            dto.file_count = manifest.summary.file_count;
-            dto.total_bytes = manifest.summary.total_bytes;
-            dto.staging_path = staged.staging_path.display().to_string();
-            return Ok(dto);
-        }
-    }
-    let plan = plan_staged_bundle_import(&staged.staging_path, import_root).ok();
+    let plan = staged.preview_import(import_root).ok();
     let plan_files = plan
         .as_ref()
         .map(import_plan_files_to_dto)
@@ -65,6 +58,7 @@ fn staged_bundle_to_dto(
         imported_with_strategy: None,
         import_skipped_file_count: 0,
         import_receipt_path: None,
+        import_id: None,
         has_import_receipt: false,
         imported_manifest_paths: Vec::new(),
         skipped_manifest_paths: Vec::new(),
@@ -80,15 +74,50 @@ pub(super) fn list_staged_bundle_dtos_at(
     staging_root: &Path,
     import_root: &Path,
 ) -> Result<Vec<ReceivedBundleDto>, String> {
-    list_staged_bundles_storage(staging_root)
-        .map_err(|error| error.to_string())
-        .map(|bundles| {
-            bundles
-                .iter()
-                .map(|bundle| staged_bundle_to_dto(bundle, import_root))
-                .collect::<Result<Vec<_>, _>>()
-        })
-        .and_then(|result| result)
+    collect_bundle_dtos(staging_root, import_root, true)
+}
+
+/// Local Bridge list calls cover the staging area only. Detail already supports receipt lookup.
+pub(super) fn list_bridge_staged_bundle_dtos_at(
+    staging_root: &Path,
+    import_root: &Path,
+) -> Result<Vec<ReceivedBundleDto>, String> {
+    collect_bundle_dtos(staging_root, import_root, false)
+}
+
+fn collect_bundle_dtos(
+    staging_root: &Path,
+    import_root: &Path,
+    include_imports: bool,
+) -> Result<Vec<ReceivedBundleDto>, String> {
+    let bundles = list_staged_bundles_storage(staging_root).map_err(|error| error.to_string())?;
+    let mut latest = BTreeMap::new();
+    // The store returns newest first. Read it once for the entire list.
+    for receipt in list_bundle_import_receipts(import_root).map_err(|e| e.to_string())? {
+        latest.entry(receipt.bundle_id.clone()).or_insert(receipt);
+    }
+    let mut rows = Vec::with_capacity(bundles.len());
+    for staged in &bundles {
+        let manifest = &staged.detected.manifest;
+        if let Some(receipt) = latest.remove(&manifest.bundle_id) {
+            let mut dto = receipt_to_imported_bundle_dto(&receipt)?;
+            dto.file_count = manifest.summary.file_count;
+            dto.total_bytes = manifest.summary.total_bytes;
+            dto.staging_path = staged.staging_path.display().to_string();
+            rows.push(dto);
+        } else {
+            rows.push(staged_bundle_to_dto(staged, import_root)?);
+        }
+    }
+    if include_imports {
+        for receipt in latest.into_values() {
+            let dto = receipt_to_imported_bundle_dto(&receipt)?;
+            if dto.staging_status != "rolled_back" {
+                rows.push(dto);
+            }
+        }
+    }
+    Ok(rows)
 }
 
 pub(super) fn find_staged_bundle_dto_at(
@@ -96,9 +125,11 @@ pub(super) fn find_staged_bundle_dto_at(
     import_root: &Path,
     bundle_id: &str,
 ) -> Result<Option<ReceivedBundleDto>, String> {
-    Ok(list_staged_bundle_dtos_at(staging_root, import_root)?
-        .into_iter()
-        .find(|bundle| bundle.bundle_id == bundle_id))
+    Ok(
+        list_bridge_staged_bundle_dtos_at(staging_root, import_root)?
+            .into_iter()
+            .find(|bundle| bundle.bundle_id == bundle_id),
+    )
 }
 
 pub(super) fn prune_staged_bundle_dtos_at(
@@ -113,7 +144,12 @@ pub(super) fn delete_staged_bundle_at(
     bundle_id: &str,
 ) -> Result<bool, String> {
     validate_safe_bundle_id(bundle_id)?;
-    delete_staged_bundle_storage(staging_root, bundle_id).map_err(|error| error.to_string())
+    delete_staged_bundle_storage(staging_root, bundle_id).map_err(|error| match error {
+        nekolattice_core::NekoDropError::Storage(detail) if detail == "staged bundle changed" => {
+            "暂存内容已变化，未删除文件".to_owned()
+        }
+        other => other.to_string(),
+    })
 }
 
 #[cfg(test)]
@@ -169,6 +205,7 @@ pub(super) fn import_staged_bundle_with_strategy_at(
             import_conflict_strategy_label(imported.conflict_strategy).to_string(),
         ),
         import_skipped_file_count: imported.skipped_file_count,
+        import_id: Some(imported.import_receipt.imported_at_ms.to_string()),
         import_receipt_path: Some(imported.import_receipt_path.display().to_string()),
         has_import_receipt: true,
         imported_manifest_paths: imported.imported_manifest_paths,
@@ -184,50 +221,23 @@ pub(super) fn import_staged_bundle_with_strategy_at(
 pub(super) fn rollback_imported_bundle_at(
     import_root: &Path,
     bundle_id: &str,
+    expected_import_id: Option<&str>,
 ) -> Result<ReceivedBundleDto, String> {
     validate_safe_bundle_id(bundle_id)?;
     let receipt = find_latest_bundle_import_receipt(import_root, bundle_id)?
         .ok_or_else(|| format!("没有找到资料包导入记录: {bundle_id}"))?;
-    let plan = plan_bundle_import_rollback(&receipt).map_err(|error| error.to_string())?;
-    if !plan.can_rollback_now {
-        return Err(format!(
-            "资料包不能撤回: {}",
-            plan.blocking_reason
-                .as_deref()
-                .unwrap_or("rollback_blocked")
-        ));
+    if expected_import_id != Some(receipt.imported_at_ms.to_string().as_str()) {
+        return Err("资料包不能撤回: import_changed".into());
     }
-    let rolled_back = rollback_bundle_import(&receipt).map_err(|error| error.to_string())?;
-    Ok(ReceivedBundleDto {
-        bundle_id: receipt.bundle_id,
-        bundle_type: bundle_type_label(receipt.bundle_type).to_string(),
-        display_name: receipt.display_name,
-        source_app: receipt.source_app,
-        file_count: plan.files.len(),
-        total_bytes: 0,
-        staging_path: String::new(),
-        import_allowed: false,
-        staging_status: "rolled_back".to_string(),
-        can_import_now: false,
-        import_path: Some(rolled_back.destination_path.display().to_string()),
-        import_destination: Some(rolled_back.destination_path.display().to_string()),
-        import_conflict: false,
-        import_blocking_reason: None,
-        import_plan_files: Vec::new(),
-        import_conflict_count: 0,
-        import_conflict_strategies: Vec::new(),
-        imported_with_strategy: Some(receipt.conflict_strategy),
-        import_skipped_file_count: receipt.skipped_manifest_paths.len(),
-        import_receipt_path: None,
-        has_import_receipt: true,
-        imported_manifest_paths: Vec::new(),
-        skipped_manifest_paths: receipt.skipped_manifest_paths,
-        rollback_file_count: 0,
-        can_rollback_now: false,
-        can_request_rollback: false,
-        rollback_blocking_reason: Some("already_rolled_back".to_string()),
-        rolled_back_file_count: rolled_back.removed_file_count,
-    })
+    // The storage layer repeats the full preview immediately before moving any files.
+    rollback_bundle_import(&receipt).map_err(|error| {
+        let message = error.to_string();
+        if let Some((_, reason)) = message.split_once("bundle import rollback is blocked: ") {
+            return format!("资料包不能撤回: {reason}");
+        }
+        message
+    })?;
+    receipt_to_imported_bundle_dto(&receipt)
 }
 
 pub(super) fn latest_bundle_import_receipt_dto_at(
@@ -238,10 +248,10 @@ pub(super) fn latest_bundle_import_receipt_dto_at(
     let Some(receipt) = find_latest_bundle_import_receipt(import_root, bundle_id)? else {
         return Ok(None);
     };
-    receipt_to_imported_bundle_dto(&receipt)
+    receipt_to_imported_bundle_dto(&receipt).map(Some)
 }
 
-fn find_latest_bundle_import_receipt(
+pub(super) fn find_latest_bundle_import_receipt(
     import_root: &Path,
     bundle_id: &str,
 ) -> Result<Option<BundleImportReceipt>, String> {
@@ -253,25 +263,17 @@ fn find_latest_bundle_import_receipt(
 
 fn receipt_to_imported_bundle_dto(
     receipt: &BundleImportReceipt,
-) -> Result<Option<ReceivedBundleDto>, String> {
+) -> Result<ReceivedBundleDto, String> {
     let rollback_plan = plan_bundle_import_rollback(receipt).map_err(|error| error.to_string())?;
-    let rolled_back_file_count = rollback_plan
-        .files
-        .iter()
-        .filter(|file| !file.exists)
-        .count();
-    let staging_status = if rolled_back_file_count > 0 && !rollback_plan.can_rollback_now {
-        "rolled_back"
-    } else {
-        "imported"
-    };
-    Ok(Some(ReceivedBundleDto {
+    let consumed = rollback_plan.blocking_reason.as_deref() == Some("already_rolled_back");
+    let staging_status = if consumed { "rolled_back" } else { "imported" };
+    Ok(ReceivedBundleDto {
         bundle_id: receipt.bundle_id.clone(),
         bundle_type: bundle_type_label(receipt.bundle_type).to_string(),
         display_name: receipt.display_name.clone(),
         source_app: receipt.source_app.clone(),
         file_count: receipt.imported_manifest_paths.len() + receipt.skipped_manifest_paths.len(),
-        total_bytes: 0,
+        total_bytes: receipt.total_bytes,
         staging_path: String::new(),
         import_allowed: false,
         staging_status: staging_status.to_string(),
@@ -286,6 +288,7 @@ fn receipt_to_imported_bundle_dto(
         imported_with_strategy: Some(receipt.conflict_strategy.clone()),
         import_skipped_file_count: receipt.skipped_manifest_paths.len(),
         import_receipt_path: None,
+        import_id: Some(receipt.imported_at_ms.to_string()),
         has_import_receipt: true,
         imported_manifest_paths: receipt.imported_manifest_paths.clone(),
         skipped_manifest_paths: receipt.skipped_manifest_paths.clone(),
@@ -293,8 +296,12 @@ fn receipt_to_imported_bundle_dto(
         can_rollback_now: rollback_plan.can_rollback_now,
         can_request_rollback: can_request_rollback(&rollback_plan),
         rollback_blocking_reason: rollback_plan.blocking_reason,
-        rolled_back_file_count,
-    }))
+        rolled_back_file_count: if consumed {
+            receipt.imported_manifest_paths.len()
+        } else {
+            0
+        },
+    })
 }
 
 fn can_request_rollback(plan: &nekolattice_storage::BundleImportRollbackPlan) -> bool {

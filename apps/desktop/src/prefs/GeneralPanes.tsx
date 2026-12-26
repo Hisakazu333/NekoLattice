@@ -9,6 +9,8 @@ import { invokeCommand, isTauriRuntime } from "../tauri";
 import { tildePath } from "../pages/device/deviceData";
 import type { ReceivePolicyMode } from "../context/helpers";
 import { LOCALE_OPTIONS, type Locale } from "../i18n";
+import { keyLabel } from "../shell/Sidebar";
+import { shortcuts } from "../shell/shortcuts";
 import { toggleReceive } from "../shell/actions";
 import { FolderTile } from "../ui/icons";
 import { Group, Row, Select, Seg, Switch, cx } from "../ui/lattice";
@@ -66,6 +68,17 @@ export function GeneralPane() {
           <Select<Locale> label={t("语言")} value={ctx.locale} options={locales} onChange={ctx.setLocale} />
         </Row>
       </Group>
+      <details className="shortcut-list">
+        <summary>{t("快捷键")}</summary>
+        <div className="list">
+          {Object.entries(shortcuts).map(([key, label]) =>
+            <div key={key}><span>{t(label)}</span><kbd>{keyLabel(key.toUpperCase())}</kbd></div>
+          )}
+          <div><span>{t("输入或粘贴文字")}</span><kbd>{keyLabel("V")}</kbd></div>
+          <div><span>{t("发送")}</span><kbd>{keyLabel("Enter")}</kbd></div>
+          <div><span>{t("收起草稿")}</span><kbd>Esc</kbd></div>
+        </div>
+      </details>
       <Group title={t("启动")}>
         <LaunchRow />
       </Group>
@@ -96,10 +109,31 @@ export function GeneralPane() {
   );
 }
 
+export function OrganizeRow() {
+  const ctx = useAppContext();
+  const { t } = ctx;
+  const busy = ctx.busy !== null;
+  const organize = ctx.snapshot?.organize_receive_by_device ?? false;
+  return (
+    <Row title={t("按发送设备分文件夹")} sub={t("每台设备发来的放进以它命名的文件夹")}>
+      <Switch on={organize} label={t("按发送设备分文件夹")} disabled={busy || !ctx.snapshot} onChange={(next) => void ctx.updateOrganizeByDevice(next)} />
+    </Row>
+  );
+}
+
+export function AutoCopyRow() {
+  const ctx = useAppContext();
+  const { t } = ctx;
+  return (
+    <Row title={t("收到文字时复制到剪贴板")}>
+      <Switch on={ctx.autoCopyTextSnippets} label={t("收到文字时复制到剪贴板")} onChange={ctx.setTextSnippetAutoCopy} />
+    </Row>
+  );
+}
+
 export function TransferPane() {
   const ctx = useAppContext();
   const { t } = ctx;
-  const organize = ctx.snapshot?.organize_receive_by_device ?? false;
   const policy: ReceivePolicyMode = ctx.receivePolicy;
   const busy = ctx.busy !== null;
   const receiving = ctx.receiveSession !== null;
@@ -138,9 +172,7 @@ export function TransferPane() {
             {!isDefault && <button type="button" className="btn" disabled={folderLocked} onClick={() => void ctx.chooseReceiveDir()}>{t("换一个…")}</button>}
           </div>
         </div>
-        <Row title={t("按发送设备分文件夹")} sub={t("每台设备发来的放进以它命名的文件夹")}>
-          <Switch on={organize} label={t("按发送设备分文件夹")} disabled={busy || !ctx.snapshot} onChange={(next) => void ctx.updateOrganizeByDevice(next)} />
-        </Row>
+        <OrganizeRow />
         <Row title={t("收完后打开所在文件夹")}>
           <Switch on={local.openAfterReceive} label={t("收完后打开所在文件夹")} onChange={setOpenAfterReceive} />
         </Row>
@@ -157,9 +189,7 @@ export function TransferPane() {
         <Row title={t("可信设备发来的东西")}>
           <Seg label={t("可信设备发来的东西")} items={policies} value={policy} disabled={busy || !ctx.snapshot} onChange={(next) => void ctx.updateReceivePolicy(next)} />
         </Row>
-        <Row title={t("收到文字时复制到剪贴板")}>
-          <Switch on={ctx.autoCopyTextSnippets} label={t("收到文字时复制到剪贴板")} onChange={ctx.setTextSnippetAutoCopy} />
-        </Row>
+        <AutoCopyRow />
       </Group>
     </>
   );

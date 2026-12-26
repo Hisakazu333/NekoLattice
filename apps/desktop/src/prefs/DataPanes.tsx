@@ -5,6 +5,7 @@ import { isActiveTransfer } from "../shell/model";
 import { FolderTile } from "../ui/icons";
 import { Group, Row, Seg } from "../ui/lattice";
 import { ConfirmRow, OkRow } from "./parts";
+import { ClearHistory } from "../pages/tasks/ClearHistory";
 import { PartialCleanup } from "./PartialCleanup";
 import { BundlesGroup } from "./BundlesGroup";
 import { invokeCommand } from "../tauri";
@@ -14,7 +15,6 @@ import { formatBytes } from "../transferProgress";
 export function PrivacyPane() {
   const ctx = useAppContext();
   const { t } = ctx;
-  const [confirmedIds, setConfirmedIds] = useState<string[] | null>(null);
   const [retention, setRetention] = useState<30 | 90 | null>(null);
   const [saving, setSaving] = useState(false);
   const policy = ctx.snapshot?.history_retention_days ?? 0;
@@ -35,10 +35,6 @@ export function PrivacyPane() {
     }
   };
 
-  const clear = async () => {
-    if (confirmedIds && !busy && await ctx.clearTransferHistory(confirmedIds)) setConfirmedIds(null);
-  };
-
   return (
     <>
       <Group title={t("记录")}>
@@ -47,7 +43,7 @@ export function PrivacyPane() {
             label={t("保留多久")}
             items={[["0", t("不按天清理")], ["30", t("30 天")], ["90", t("90 天")]]}
             value={String(policy)}
-            disabled={!ctx.snapshot || busy || !!confirmedIds || !!retention}
+            disabled={!ctx.snapshot || busy || !!retention}
             onChange={next => {
               if (next === "0") void saveRetention(0);
               else setRetention(next === "30" ? 30 : 90);
@@ -64,22 +60,9 @@ export function PrivacyPane() {
             onYes={() => void saveRetention(retention)}
           />
         )}
-        {confirmedIds
-          ? (
-            <ConfirmRow
-              title={t("清空 {n} 条传输记录？", { n: confirmedIds.length })}
-              sub={t("已经收到的文件不受影响，清空后不能恢复")}
-              yes={t("清空记录")}
-              busy={busy}
-              onNo={() => setConfirmedIds(null)}
-              onYes={() => void clear()}
-            />
-          )
-          : (
-            <Row title={t("清空记录")} sub={t("已经收到的文件不受影响")}>
-              <button type="button" className="btn" disabled={!ctx.transfers.length || busy || !!retention} onClick={() => setConfirmedIds(ctx.transfers.map(item => item.id))}>{t("清空…")}</button>
-            </Row>
-          )}
+        <Row title={t("清空记录")} sub={t("已经收到的文件不受影响")}>
+          <ClearHistory disabled={saving || !!retention} />
+        </Row>
       </Group>
       <Group title={t("隐私说明")}>
         <OkRow title={t("无需云账号")} />

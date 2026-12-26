@@ -133,7 +133,8 @@ impl TransferOffer {
     }
 }
 
-pub(super) fn validate_transfer_manifest_path(path: &str) -> Result<(), ProtocolError> {
+/// Apply the same portable path rules to stored records and incoming manifests.
+pub fn validate_transfer_manifest_path(path: &str) -> Result<(), ProtocolError> {
     let original = path;
     let trimmed = original.trim();
     if trimmed.is_empty() {

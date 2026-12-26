@@ -1,0 +1,51 @@
+/* A collapsible tool alongside the current page. Keep the main canvas usable at 940px. */
+#inbox-toggle { flex: none; }
+#inbox-toggle[aria-expanded=true] { background: var(--fill-2); color: var(--text); }
+.inbox-panel {
+  position: absolute; z-index: 2; inset: 52px 8px 8px auto; width: min(324px, 95%);
+  display: flex; flex-direction: column; border-radius: 18px;
+  background: var(--sidebar); color: var(--text); outline: none;
+  box-shadow: var(--card-shadow), 0 10px 36px rgba(0,0,0,.12);
+  -webkit-app-region: no-drag; animation: inbox-enter var(--d2) var(--ease);
+}
+@keyframes inbox-enter { from { transform: translateX(10px); opacity: 0; } }
+@media (min-width: 1260px) {
+  .main:has(> .inbox-panel) .content { margin-right: 332px; }
+  .inbox-panel { box-shadow: none; }
+}
+.inbox-panel > header { display: flex; align-items: center; gap: 10px; padding: 12px 12px 6px 18px; }
+.inbox-panel h2 { font-size: 14px; margin-right: auto; }
+.inbox-body {
+  min-height: 0; overflow: auto; padding: 4px 12px 18px; overflow-wrap: anywhere; scrollbar-width: thin;
+  -webkit-app-region: no-drag; overscroll-behavior: contain;
+}
+.inbox-live { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.inbox-live > .mono { font-size: 12px; color: var(--text-2); margin-left: 6px; user-select: text; }
+.inbox-live .gd-mine { margin: 0 6px; justify-content: flex-start; gap: 6px; }
+.inbox-live .gd-mine > span { width: 100%; font-size: 12px; }
+.inbox-live .gd-mine .btn { background: var(--card); }
+.inbox-live .gd-mine .btn:hover:not(:disabled) { box-shadow: var(--card-shadow); }
+.inbox-live .inbox-dir { justify-content: flex-start; margin: -2px 0 0; padding: 0 6px; }
+.inbox-dir bdi, .inbox-recent bdi { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.inbox-recent { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 10px 12px; background: var(--card); border-radius: 14px; }
+.inbox-recent span { font-size: 12px; color: var(--text-3); }
+.inbox-recent .received-actions { margin: 0; gap: 0; }
+.inbox-body .group { margin: 12px 0; }
+.inbox-body .group-h { margin-bottom: 4px; }
+.inbox-body .group-h h2 { font-size: 13px; }
+.inbox-body .group .list { padding: 0 14px; }
+.inbox-body .row:has(.seg), .inbox-body .limit-row { flex-wrap: wrap; row-gap: 8px; }
+.inbox-body .row:has(.seg) > .row-main { flex-basis: 100%; }
+.inbox-body .seg { max-width: 100%; border-radius: 15px; flex-wrap: wrap; }
+.inbox-body .seg button { padding: 0 9px; }
+.inbox-body .btn { white-space: normal; height: auto; min-height: 30px; }
+.inbox-body .auth-code, .inbox-body .decide-meta, .inbox-body .nums, .inbox-body .confirm-actions { flex-wrap: wrap; }
+.inbox-body .auth-code .pxcode { max-width: 100%; }
+.inbox-body .xfer { grid-template-columns: auto minmax(0, 1fr); }
+.inbox-body .xfer > :last-child { display: none; }
+.inbox-body .xfer-name { display: grid; }
+.shortcut-list { margin-top: 16px; }
+.shortcut-list summary { font-weight: 500; cursor: pointer; }
+.shortcut-list .list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(188px, 100%), 1fr)); gap: 8px 18px; padding-block: 14px; margin-top: 8px; }
+.shortcut-list .list > div { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.shortcut-list kbd { white-space: nowrap; }

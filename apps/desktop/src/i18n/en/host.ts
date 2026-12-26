@@ -1,5 +1,6 @@
 /* English · 宿主（Rust）报的错和说明；带 {占位} 的会反过来匹配拼好的句子 */
 export const host: Record<string, string> = {
+  "暂存内容已变化，未删除文件": "The staged copy changed. No files were deleted.",
   "共享状态已改变，请重新确认": "Sharing changed. Check the settings again",
   "该接收任务已结束或变更": "This transfer has ended or changed",
   "收件或清理正在进行，请稍后再试": "Receiving or cleaning up. Try again later.",
@@ -29,6 +30,9 @@ export const host: Record<string, string> = {
   "无法读取开机启动设置：{detail}": "Can't read the login item setting: {detail}",
   "无法修改开机启动设置：{detail}": "Can't change the login item setting: {detail}",
   "不支持的资料包类型：{value}": "Unsupported bundle type: {value}",
+  "无法生成资料包编号": "Couldn’t create a bundle ID.",
+  "请选择可读取的来源文件夹": "Choose a source folder you can read.",
+  "来源文件夹不能包含资料包输出目录": "The source folder can’t contain the bundle output folder.",
   "资料包名称不能为空": "The bundle needs a name",
   "来源应用不能为空": "The source app can't be empty",
   "无法创建资料包输出目录 {path}: {detail}": "Can't create the bundle output folder {path}: {detail}",

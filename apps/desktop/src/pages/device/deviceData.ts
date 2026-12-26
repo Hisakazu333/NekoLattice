@@ -1,8 +1,9 @@
 /* 设备页要的派生数据：和这台设备的往来、正在发给它 / 正在从它那里收的那一项。
    这里只整理 AppContext 里的真实状态，不发命令。 */
 import type { AppContextType } from "../../context/appContextTypes";
-import type { TransferDto, TransferStatusDto } from "../../types";
-import { isActiveTransfer } from "../../shell/model";
+import type { Translate } from "../../i18n";
+import type { PendingReceiveOfferDto, ReceiveReportDto, TransferDto, TransferStatusDto } from "../../types";
+import { artFor, isActiveTransfer, osLabel, type DeviceView } from "../../shell/model";
 
 /** 刚完成的传输在卡片上多留一会儿（原型的「刚刚送达」「已收到」） */
 export const DONE_WINDOW_MS = 2 * 60 * 1000;
@@ -11,6 +12,26 @@ import { isOk } from "../../context/receivedText";
 export { isOk, isTextSnippet } from "../../context/receivedText";
 
 export { transferStateText } from "../tasks/historySearch";
+
+/** 发来东西的设备：可信设备用它的页面数据，没配对的就用来件里自报的名字和指纹 */
+export function senderView(devices: DeviceView[], offer: PendingReceiveOfferDto | ReceiveReportDto, t: Translate): DeviceView {
+  const known = offer.security_mode === "authenticated_encrypted_session"
+    && devices.find((item) => item.id === offer.sender_device_id);
+  if (known) return known;
+  return {
+    id: offer.sender_device_id ?? `offer:${offer.transfer_id}`,
+    name: offer.sender_device_name || t("未知设备"),
+    art: artFor(""),
+    os: osLabel(""),
+    online: true,
+    trusted: null,
+    nearby: null,
+    host: "",
+    port: 0,
+    fingerprint: offer.sender_public_key_fingerprint ?? "",
+    lastSeenMs: 0
+  };
+}
 
 /** 和这台设备的往来，新的在前 */
 export function peerTransfers(transfers: TransferDto[], id: string): TransferDto[] {

@@ -32,7 +32,9 @@ export function receiveBundleStatusLabel(report: ReceiveReportDto) {
 }
 
 export function bundleStatusLabel(bundle: ReceivedBundleDto) {
-  if (bundle.staging_status === "imported") return "已导入";
+  if (bundle.staging_status === "imported") {
+    return nothingImported(bundle) ? "本次没有写入文件" : "已导入";
+  }
   if (bundle.staging_status === "rolled_back") return "已撤回";
   if (bundle.staging_status === "deleted") return "已删除";
   if (bundle.staging_status === "import_failed") return "导入失败";
@@ -40,6 +42,25 @@ export function bundleStatusLabel(bundle: ReceivedBundleDto) {
   if (bundle.import_conflict || bundle.import_blocking_reason === "destination_exists") return "已存在";
   if (bundle.can_import_now) return "可导入";
   return bundle.import_allowed ? "等待导入" : "仅保存";
+}
+
+function nothingImported(bundle: ReceivedBundleDto) {
+  return bundle.rollback_blocking_reason === "no_imported_files"
+    || (bundle.file_count > 0 && bundle.import_skipped_file_count === bundle.file_count);
+}
+
+/** Keep the toast and the settings row consistent even if another app created the last file. */
+export function bundleImportSummary(bundle: ReceivedBundleDto, t: Translate, showName = false) {
+  const skipped = bundle.import_skipped_file_count;
+  const strategy = bundle.imported_with_strategy;
+  const title = nothingImported(bundle)
+    ? [showName ? bundle.display_name : "", t("本次没有写入文件")].filter(Boolean).join(" · ")
+    : showName ? t("已导入：{name}", { name: bundle.display_name }) : t("已导入");
+  return [
+    title,
+    skipped > 0 ? t("跳过 {n} 个冲突", { n: skipped }) : "",
+    strategy && !(strategy === "skip_conflicts" && skipped > 0) ? t(bundleImportStrategyLabel(strategy)) : ""
+  ].filter(Boolean).join(" · ");
 }
 
 export function receiveBundleImportHint(bundle: ReceivedBundleDto) {
@@ -50,17 +71,18 @@ export function receiveBundleImportHint(bundle: ReceivedBundleDto) {
 export function bundleImportStatusView(bundle: ReceivedBundleDto, t: Translate = sourceText): BundleImportStatusView {
   const label = bundleStatusLabel(bundle);
   if (bundle.staging_status === "imported") {
-    const skipped = bundle.import_skipped_file_count > 0 ? t("跳过 {n} 个冲突", { n: bundle.import_skipped_file_count }) : null;
-    const strategy = bundle.imported_with_strategy ? ` · ${t(bundleImportStrategyLabel(bundle.imported_with_strategy))}` : "";
+    const detail = bundleImportSummary(bundle, t);
+    if (nothingImported(bundle)) {
+      return { label, detail, tone: "muted", nextAction: "none" };
+    }
     const receipt = bundle.has_import_receipt
       ? bundle.can_request_rollback
         ? ` · ${t("可撤回 {n} 个", { n: bundle.rollback_file_count })}`
         : ` · ${t(bundleRollbackBlockingLabel(bundle.rollback_blocking_reason))}`
       : "";
-    const detail = [t("已导入"), skipped].filter(Boolean).join(" · ");
     return {
       label,
-      detail: `${detail}${strategy}${receipt}`,
+      detail: `${detail}${receipt}`,
       tone: "success",
       nextAction: bundle.can_request_rollback ? "request_rollback" : "none"
     };
@@ -167,8 +189,19 @@ export function isPendingInboxBundle(bundle: ReceivedBundleDto) {
 export function bundleRollbackBlockingLabel(reason: string | null) {
   if (reason === "destination_missing") return "目标已不存在";
   if (reason === "imported_file_missing") return "部分文件不在原位";
+  if (reason === "imported_file_modified") return "文件已修改，无法撤回";
+  if (reason === "imported_file_unverified") return "无法核对文件，已保留";
+  if (reason === "receipt_unverified") return "导入记录缺少校验信息，已保留文件";
+  if (reason === "no_imported_files") return "本次没有写入文件";
+  if (reason === "import_changed") return "导入记录已变更，请重新确认";
   if (reason === "already_rolled_back") return "已撤回";
   return "不可撤回";
+}
+
+/** Some failures happen after preview, for example when another app saves an edit. */
+export function rollbackFailureLabel(error: string) {
+  const reason = error.match(/^资料包不能撤回: ([a-z_]+)$/)?.[1];
+  return reason ? bundleRollbackBlockingLabel(reason) : error;
 }
 
 export function bundleCanUseImportStrategy(bundle: ReceivedBundleDto, strategy: string) {
@@ -211,19 +244,15 @@ export function markBundleImportFailed(bundle: ReceivedBundleDto): ReceivedBundl
   };
 }
 
-export function bundleTypeLabel(type: string) {
-  switch (type) {
-    case "skill":
-      return "Skill";
-    case "session":
-      return "Session";
-    case "workspace":
-      return "Workspace";
-    case "agent_profile":
-      return "Agent profile";
-    case "config_snapshot":
-      return "Config";
-    default:
-      return type;
-  }
+export const BUNDLE_TYPES = [
+  ["skill", "Skill"],
+  ["session", "会话"],
+  ["workspace", "工作区"],
+  ["agent_profile", "Agent 配置"],
+  ["config_snapshot", "配置快照"]
+] as const;
+
+export function bundleTypeLabel(type: string, t: Translate = sourceText) {
+  const match = BUNDLE_TYPES.find(([key]) => key === type);
+  return match ? t(match[1]) : type;
 }

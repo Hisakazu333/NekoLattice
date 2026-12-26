@@ -1,41 +1,17 @@
-/* 进行中：原来的「等你决定」和「正在运行」合成一页。
-   上面是真实在等你的事（来件、配对请求、应用申请授权、应用想执行的动作、待导入的资料包），
-   下面是正在发、正在收、排队等发的传输。都没有时按现在的来件规则说清楚接下来会发生什么，并给出能做的事。 */
+/* 「等你决定」只列需要点选的请求。正在传、刚完成和排队任务共用下面的传输列表，
+   每行显示自己的状态，避免把暂停、失败或等待的任务也标成正在传。 */
 import { useWorkspaceTasks } from "../context/workspaceTasks";
-import { liveCopy } from "./workspace/copy";
 import { WorkspaceRunCard } from "./tasks/WorkspaceRunCard";
 import { isPendingInboxBundle } from "../bundleState";
 import { useAppContext } from "../context/AppContext";
-import type { Translate } from "../i18n";
-import { artFor, isActiveTransfer, osLabel, useDeviceViews, type DeviceView } from "../shell/model";
+import { isActiveTransfer, useDeviceViews } from "../shell/model";
 import { useNav } from "../shell/nav";
-import type { PendingReceiveOfferDto, ReceiveReportDto } from "../types";
 import { Empty } from "../ui/lattice";
-import { DONE_WINDOW_MS } from "./device/deviceData";
+import { DONE_WINDOW_MS, senderView } from "./device/deviceData";
 import { IncomingCard } from "./device/IncomingCard";
 import { IncomingPairCard } from "./pair/IncomingPairCard";
 import { BridgeActionCard, BridgeAuthCard, BundleCard } from "./tasks/DecideCards";
-import { QueueRunCard, ReceiveRunCard, SendRunCard } from "./tasks/RunCards";
-
-/** 发来东西的设备：可信设备用它的页面数据，没配对的就用来件里自报的名字和指纹 */
-function senderView(devices: DeviceView[], offer: PendingReceiveOfferDto | ReceiveReportDto, t: Translate): DeviceView {
-  const known = offer.security_mode === "authenticated_encrypted_session"
-    && devices.find((item) => item.id === offer.sender_device_id);
-  if (known) return known;
-  return {
-    id: offer.sender_device_id ?? `offer:${offer.transfer_id}`,
-    name: offer.sender_device_name || t("未知设备"),
-    art: artFor(""),
-    os: osLabel(""),
-    online: true,
-    trusted: null,
-    nearby: null,
-    host: "",
-    port: 0,
-    fingerprint: offer.sender_public_key_fingerprint ?? "",
-    lastSeenMs: 0
-  };
-}
+import { QueueRunCard, ReceivedRunCard, ReceiveRunCard, SendRunCard } from "./tasks/RunCards";
 
 export function ActivityPage() {
   const ctx = useAppContext();
@@ -52,8 +28,8 @@ export function ActivityPage() {
   const askingClient = ctx.localBridgeStatus?.pending_authorization ?? null;
 
   const decisions = [
-    sender && offer ? <IncomingCard key={`offer:${offer.decision_id}`} device={sender} receiving={null} /> : null,
-    ctx.pendingPairingRequest ? <IncomingPairCard key={`pair:${ctx.pendingPairingRequest.decision_id}`} request={ctx.pendingPairingRequest} /> : null,
+    sender && offer ? <IncomingCard key={`offer:${offer.decision_id}`} device={sender} receiving={null} inList /> : null,
+    ctx.pendingPairingRequest ? <IncomingPairCard key={`pair:${ctx.pendingPairingRequest.decision_id}`} request={ctx.pendingPairingRequest} inList /> : null,
     askingClient ? <BridgeAuthCard key={`auth:${askingClient.decision_id}`} request={askingClient} showAccess /> : null,
     ...ctx.localBridgePendingActions.map((action) => <BridgeActionCard key={JSON.stringify([action.client_id, action.client_app_kind, action.request_id, action.requested_at_ms])} action={action} />),
     ...bundles.map((bundle) => <BundleCard key={`b-${bundle.bundle_id}`} bundle={bundle} />)
@@ -68,12 +44,10 @@ export function ActivityPage() {
     && ctx.receiveTransferStatus.root_name === report?.root_name;
   const queued = ctx.sendQueue.filter((entry) => !entry.inFlight);
   const copies = useWorkspaceTasks();
-  const copying = copies.some(liveCopy);
-  const moving = showSend || showReceive || showReceived || queued.length > 0 || copies.length > 0;
-  const groupTitle = showReceive || isActiveTransfer(send) ? "正在传" : copying ? "传输"
-    : queued.length ? "排队等发" : copies.some(row => row.state === "failed" || row.state === "cancelled") ? "传输" : "完成";
+  const transfers = Number(showSend) + Number(showReceive) + Number(Boolean(showReceived))
+    + copies.length + queued.length;
 
-  if (decisions.length === 0 && !moving) {
+  if (decisions.length === 0 && transfers === 0) {
     const sub = ctx.receiveSession === null ? t("收件关着，别的设备现在发不过来。")
       : ctx.receivePolicy === "block_all" ? t("现在拒收所有来件。")
         : ctx.receivePolicy === "auto_accept_trusted" ? t("可信设备发来的会直接收下，进度显示在这里。")
@@ -93,22 +67,24 @@ export function ActivityPage() {
   }
 
   return (
-    <div className="page">
+    <div className="page activity-page">
       {decisions.length > 0 && (
         <section>
           <h2 className="section-title">{t("等你决定")}<span className="count">{decisions.length}</span></h2>
           <div className="decide-grid">{decisions}</div>
         </section>
       )}
-      {moving && (
+      {transfers > 0 && (
         <section>
-          {decisions.length > 0 && <h2 className="section-title">{t(groupTitle)}</h2>}
+          <h2 className="section-title">{t("传输")}<span className="count">{transfers}</span></h2>
           <div className="run-stack">
             {showSend && <SendRunCard />}
             {showReceive && <ReceiveRunCard />}
-            {showReceived && recentSender && <IncomingCard device={recentSender} receiving={null} />}
+            {showReceived && report && completed && recentSender && (
+              <ReceivedRunCard report={report} transfer={completed} sender={recentSender.name} />
+            )}
             {copies.map(task => <WorkspaceRunCard key={task.id} task={task} />)}
-            {queued.length > 0 && <QueueRunCard />}
+            {queued.length > 0 && <QueueRunCard queued={queued} />}
           </div>
         </section>
       )}

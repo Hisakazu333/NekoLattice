@@ -19,7 +19,7 @@ pub use bundle::{
     BundleImportConflictStrategy, BundleImportPlan, BundleImportPlanFile, BundleImportPolicy,
     BundleImportReceipt, BundleImportRollbackPlan, BundleImportRollbackPlanFile, DetectedBundle,
     ImportedBundle, ManualBundleCreateRequest, RolledBackBundleImport, StagedBundle,
-    BUNDLE_IMPORT_RECEIPT_SCHEMA_V1,
+    BUNDLE_IMPORT_RECEIPT_SCHEMA_V1, BUNDLE_IMPORT_RECEIPT_SCHEMA_V2,
 };
 pub use checksum::{sha256_file, verify_sha256_file, Checksum, ChecksumAlgorithm};
 pub use chunk::{ChunkPlan, ChunkRange};

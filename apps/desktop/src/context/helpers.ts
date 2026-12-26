@@ -142,6 +142,17 @@ export function deviceIdAtDropPosition(
   return zone?.dataset.deviceDropId ?? null;
 }
 
+/** Backdrop hits can resolve to the dialog itself. Check the bounds and the active editor. */
+export function draftAtPosition(position: { x: number; y: number }, devicePixelRatio: number, bundle = false) {
+  const x = position.x / (devicePixelRatio || 1);
+  const y = position.y / (devicePixelRatio || 1);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+  const dialog = document.elementFromPoint(x, y)?.closest("dialog[open]");
+  const rect = dialog?.getBoundingClientRect();
+  return !!rect && !!dialog?.querySelector(bundle ? ".bundle-editor" : ".draft-target") &&
+    x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom;
+}
+
 export function dropZoneAt(x: number, y: number): HTMLElement | null {
   if (!Number.isFinite(x) || !Number.isFinite(y) || dropBlocked()) return null;
   return document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-device-drop-id]") ?? null;
@@ -149,14 +160,6 @@ export function dropZoneAt(x: number, y: number): HTMLElement | null {
 
 export function dropBlocked() {
   return Boolean(document.querySelector("#prefs, [role=dialog], [role=alertdialog], [role=menu], dialog[open]"));
-}
-
-export function buildPathPayload(selectedPaths: string[], manualPaths: string): string[] {
-  const manual = manualPaths
-    .split("\n")
-    .map((p) => p.trim())
-    .filter(Boolean);
-  return uniquePaths([...selectedPaths, ...manual]);
 }
 
 export function keepIfEqual<T>(current: T, next: T): T {

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useAppContext } from "../../context/AppContext";
 import { copyTextToClipboard, errorMessage } from "../../context/helpers";
 import { buildDiscoveryCopy } from "../../networkPermissionHints";
-import { pickAndSend, toggleReceive } from "../../shell/actions";
+import { pickForDraft, toggleReceive } from "../../shell/actions";
 import { artFor, type DeviceView } from "../../shell/model";
 import { useNav } from "../../shell/nav";
 import type { DeviceDto, TransferStatusDto } from "../../types";
@@ -120,7 +120,7 @@ export function SendPanel({ peer, sending }: { peer: DeviceView; sending: Transf
   const failed = last !== null && FAILED.has(last.phase) && ctx.sendTargetId === peer.id;
   return (
     <Panel title={!target ? t("{name} 离线了", { name: peer.name }) : t(failed ? "没发出去，再试一次" : "拖个文件进来")}>
-      <button type="button" className="btn btn--primary lg" disabled={!target} onClick={() => { if (target) void pickAndSend(ctx, target); }}>{t("选择文件…")}</button>
+      <button type="button" className="btn btn--primary lg" disabled={!target} onClick={() => { if (target) void pickForDraft(ctx, target); }}>{t("选择文件…")}</button>
     </Panel>
   );
 }

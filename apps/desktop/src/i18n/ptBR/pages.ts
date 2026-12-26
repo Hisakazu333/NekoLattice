@@ -100,6 +100,7 @@ export const pages: Record<string, string> = {
   "已取消": "Cancelado",
   "你拒绝了": "Você recusou",
   "有冲突": "Com conflitos",
+  "{n} 个同名文件": "{n} nome repetido|{n} nomes repetidos",
   "失败": "Falhou",
   "正在找附近的设备…": "Procurando dispositivos por perto…",
   "核对两边的配对码": "Compare os códigos de pareamento",

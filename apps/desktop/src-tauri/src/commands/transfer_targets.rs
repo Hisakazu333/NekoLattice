@@ -21,6 +21,43 @@ pub(crate) struct TransferPeer {
     pub(super) target_host: Option<String>,
 }
 
+/// Re-pairing invalidates older selections even when the same public key is reused.
+/// Queue entries from earlier clients may have only the selection time.
+pub(super) fn send_selection_matches(
+    device: &TrustedDeviceRecord,
+    expected: Option<&str>,
+    enqueued_at_ms: u64,
+) -> bool {
+    device.paired_at_ms <= u128::from(enqueued_at_ms)
+        && expected.is_none_or(|value| !value.is_empty() && value == device.public_key_fingerprint)
+}
+
+pub(super) fn selected_device_target(
+    state: &AppState,
+    device_id: &str,
+    expected_fingerprint: Option<&str>,
+    enqueued_at_ms: u64,
+) -> Result<(Endpoint, TransferPeer), String> {
+    let (endpoint, peer) = endpoint_and_peer_for_device_id(state, device_id)?;
+    {
+        let trusted = state
+            .trusted_devices
+            .lock()
+            .map_err(|error| error.to_string())?;
+        let matches_selection = trusted.iter().any(|device| {
+            device.device_id == device_id
+                && peer.trusted_public_key.as_deref() == Some(device.public_key.as_str())
+                && peer.trusted_public_key_fingerprint.as_deref()
+                    == Some(device.public_key_fingerprint.as_str())
+                && send_selection_matches(device, expected_fingerprint, enqueued_at_ms)
+        });
+        if !matches_selection {
+            return Err("设备身份已变更，已停止发送".into());
+        }
+    }
+    Ok((endpoint, peer))
+}
+
 pub(super) fn endpoint_and_peer_for_device_id(
     state: &AppState,
     device_id: &str,

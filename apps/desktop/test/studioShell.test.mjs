@@ -26,7 +26,13 @@ test("settings panes are all implemented; none is a placeholder", () => {
   assert.match(appSource, /case "caps": return <CapsPage/);
   assert.doesNotMatch(navSource, /\["(notify|advanced)",/);
   assert.match(prefsSource, /privacy: \(\) => <PrivacyPane/);
-  assert.match(read("../src/prefs/DataPanes.tsx"), /<ConfirmRow[\s\S]*?onYes=\{\(\) => void clear\(\)\}/);
+  const privacy = read("../src/prefs/DataPanes.tsx");
+  const clear = read("../src/pages/tasks/ClearHistory.tsx");
+  assert.match(privacy, /<ClearHistory disabled=\{saving \|\| !!retention\}/);
+  assert.match(privacy, /<ConfirmRow[\s\S]*onYes=\{\(\) => void saveRetention/);
+  assert.match(clear, /<SendDialog title=\{t\("清空 \{n\} 条传输记录？"[\s\S]*onClick=\{\(\) => void clear\(\)\}/);
+  assert.match(clear, /await ctx\.clearTransferHistory\(ids\)/);
+  assert.match(read("../src/pages/HistoryPage.tsx"), /<ClearHistory compact/);
   for (const pane of panes) assert.match(prefsSource, new RegExp(`\\b${pane}: \\(\\) => <`));
   assert.doesNotMatch(prefsSource, /待移植|占位/);
   // 旧的模块注册表与顶栏标签不再存在
@@ -34,14 +40,16 @@ test("settings panes are all implemented; none is a placeholder", () => {
   assert.equal(existsSync(new URL("../src/components", import.meta.url)), false);
 });
 
-test("window follows prototype A: sidebar by place, toolbar, page, settings overlay — no tabs or inspector", () => {
+test("prototype A uses the sidebar, toolbar and settings overlay with an optional receive panel", () => {
   assert.match(appSource, /<Sidebar shares=\{shares\} \/>/);
   assert.match(appSource, /<Toolbar shares=\{shares\} onSend=\{send\} \/>/);
   assert.match(appSource, /\{nav\.prefsOpen && <Prefs \/>\}/);
   assert.doesNotMatch(appSource, /inspectorOpen|is-inspector-collapsed|from "\.\/components\//);
   const activity = read("../src/pages/ActivityPage.tsx");
   assert.match(activity, /等你决定/);
-  assert.match(activity, /正在传/);
+  assert.match(activity, /<h2 className="section-title">\{t\("传输"\)\}/);
+  assert.match(read("../src/pages/tasks/RunCards.tsx"), /t\(done \? "刚刚送达" : "正在传"\)/);
+  assert.match(activity, /<ReceivedRunCard/);
   assert.match(activity, /<ReceiveRunCard/);
   assert.match(activity, /<SendRunCard/);
   for (const label of ["这台电脑", "传输", "进行中", "记录", "设备", "在附近 · 未配对", "配对新设备", "共享位置", "远程工作区", "AI 与应用", "设置"]) {
@@ -62,14 +70,20 @@ test("window follows prototype A: sidebar by place, toolbar, page, settings over
 test("Send keeps code and pairing available offline and defers the picker until navigation is approved", () => {
   const palette = read("../src/shell/Palette.tsx");
   const pairPage = read("../src/pages/PairPage.tsx");
-  assert.match(toolbarSource, /if \(device\) \{ void pickAndSend\(ctx, device\); return; \}[\s\S]*?openPaletteForSend\(\)/);
-  assert.match(appSource, /setPaletteOpen\(true, ctx\.t\("发送文件给"\)\)/);
+  assert.match(toolbarSource, /id="sendBtn" onClick=\{onSend\}/);
+  assert.match(appSource, /ctx\.composer\.open\(/);
+  assert.match(appSource, /inboxOpen && !nav\.prefsOpen && <InboxPanel/);
+  const picker = read("../src/shell/DropPicker.tsx");
+  assert.match(picker, /t\("用收件码"\)/);
+  assert.match(picker, /composer\.minimize\(\); nav\.go\("pair"\)/);
+  assert.match(picker, /composer\.pick\("files"\)/);
+  assert.match(read("../src/pages/HistoryPage.tsx"), /setPaletteOpen\(true, t\("发送文件给"\)\)/);
   assert.match(palette, /q === nav\.paletteSeed.*return commands\.filter\(c => c\.sendChoice\)/);
   const routes = [...palette.matchAll(/go\("(pair-code|pair)"\),\s*\{[^}]*sendChoice: true/g)];
   assert.deepEqual(routes.map((match) => match[1]), ["pair-code", "pair"]);
   assert.match(appSource, /case "pair-code": return <PairPage [^>]*startWithCode/);
   assert.match(pairPage, /startWithCode \? "code" : "near"/);
-  assert.ok(palette.includes('nav.go(`dev:${d.id}`, () => void pickAndSend(ctx, target))'));
+  assert.ok(palette.includes('nav.go(`dev:${d.id}`, () => void pickForDraft(ctx, target))'));
   assert.match(navSource, /leave\(\(\) => \{[\s\S]*?setPage\(dest\);[\s\S]*?onProceed\?\.\(\);/);
 });
 
@@ -119,7 +133,7 @@ test("destructive confirmations stay readable in both themes and small labels ar
       assert.ok((hi + 0.05) / (lo + 0.05) >= floor, text + " on " + background);
     }
   }
-  for (const file of ["shell", "groups", "pages", "panels", "overlays", "guide"]) {
+  for (const file of ["shell", "groups", "pages", "panels", "overlays", "guide", "inbox"]) {
     const css = read("../src/styles/lattice/" + file + ".css");
     assert.doesNotMatch(css, /font-size:\s*(?:[1-9]|10|11)px/);
   }
@@ -131,11 +145,12 @@ test("device page puts the drop area first, then incoming, route and grants", ()
   const gridIdx = devicePageSource.indexOf('className="grid2"');
   const sendIdx = devicePageSource.indexOf("<SendColumn");
   const incomingIdx = devicePageSource.indexOf("<IncomingCard");
+  const routeIdx = devicePageSource.indexOf("<RouteCard");
   const folderIdx = devicePageSource.indexOf("<OpenToYouCard");
   const grantsIdx = devicePageSource.indexOf("<RulesCard");
   assert.ok(heroIdx !== -1 && heroIdx < gridIdx, "hero sits above the two columns");
   assert.ok(gridIdx < sendIdx && sendIdx < incomingIdx, "the drop area precedes incoming transfers");
-  assert.ok(incomingIdx < folderIdx && folderIdx < grantsIdx, "show the peer's shared folder and then local rules");
+  assert.ok(incomingIdx < routeIdx && routeIdx < folderIdx && folderIdx < grantsIdx, "show the peer's shared folder and then local rules");
 });
 
 test("settings expose receive mode, relay privacy notice, rate presets, text auto-copy and per-device folders", () => {

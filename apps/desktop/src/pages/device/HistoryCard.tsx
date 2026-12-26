@@ -15,7 +15,7 @@ export function HistoryCard({ device, history }: { device: DeviceView; history: 
   const { rowProps, moreButton, menu } = useTransferMenu();
 
   return (
-    <div className="card">
+    <div className="card device-history">
       <div className="card-h">
         <h2>{t("往来")}<span className="count">{history.length}</span></h2>
         <button type="button" className="btn btn--plain" onClick={() => nav.go("history")}>{t("全部")}</button>

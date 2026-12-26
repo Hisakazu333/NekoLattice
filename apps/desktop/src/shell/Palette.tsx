@@ -4,10 +4,12 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAppContext } from "../context/AppContext";
 import { useWorkspaceCount } from "../context/workspaceTasks";
 import { Art, FolderIc, Ic, LogoMark, Thumb, type IconName } from "../ui/icons";
+import { keyLabel } from "./Sidebar";
+import { useLocalPrefs, setInboxOpen, setThemePref } from "../prefs/localPrefs";
 import { PANES, useNav } from "./nav";
 import { ago, buildDevices, osLabel, pendingCount, runningCount, unpairedNearby, when } from "./model";
 import type { RemoteShare } from "./remoteShares";
-import { pickAndSend, toggleReceive } from "./actions";
+import { pickForDraft, toggleReceive } from "./actions";
 import { transferStateText } from "../pages/device/deviceData";
 
 interface Cmd {
@@ -35,6 +37,7 @@ export function Palette({ shares }: { shares: RemoteShare[] }) {
 
   useEffect(() => { inputRef.current?.focus(); }, []);
 
+  const { inboxOpen } = useLocalPrefs();
   const close = () => nav.setPaletteOpen(false);
   const go = (page: string) => nav.go(page);
 
@@ -55,22 +58,38 @@ export function Palette({ shares }: { shares: RemoteShare[] }) {
     add("接入", t("AI 与应用"), t("{n} 个应用已授权", { n: activeGrants(ctx.localBridgeAuthorizations).length }), <Ic name="bot" />, () => go("access"), { kw: "claude mcp agent ai 授权 撤销 接入 bridge" });
     devices.filter((d) => d.nearby).forEach((d) => add("操作", t("发送文件给 {name}…", { name: d.name }), "", <Ic name="send" />, () => {
       const target = d.nearby;
-      if (target) nav.go(`dev:${d.id}`, () => void pickAndSend(ctx, target));
+      if (target) nav.go(`dev:${d.id}`, () => void pickForDraft(ctx, target));
     }, { kw: "发送 传 send", sendChoice: true }));
     add("操作", t("用收件码"), t("无需配对，发送一次"), <Ic name="link" />, () => go("pair-code"),
       { kw: "发送 收件码 连接码 send code", sendChoice: true });
+    add("操作", t(ctx.composer.draft ? "草稿" : "新传输"), keyLabel("N"), <Ic name="send" />, () => ctx.composer.open(), { kw: "发送 传 send", sendChoice: true });
     const pending = pendingCount(ctx);
     const running = runningCount(ctx) + copies;
     add("任务", t("等你决定"), pending ? t("{n} 项待处理", { n: pending }) : t("没有待处理"), <Ic name="inbox" />, () => go("activity"), { kw: "请求 决定 授权 审批" });
     add("任务", t("正在运行"), running ? t("{n} 项", { n: running }) : t("没有"), <Ic name="pulse" />, () => go("running"), { kw: `${t("进行中")} ${t("传输")} ${t("工作区")} 进度 取消 队列 任务` });
     add("任务", t("记录"), t("文件往来和 AI 调用"), <Ic name="clock" />, () => go("history"), { kw: "历史 往来 审计 日志 log" });
     add("操作", t(ctx.receiveSession ? "关闭收件" : "打开收件"), t("这台电脑"), <Ic name="inbox" />, () => void toggleReceive(ctx), { kw: "收件 接收" });
-    if (ctx.connectionCode || ctx.receiveSession) {
+    if (ctx.receiveSession) {
       add("操作", t("复制局域网收件码"), `${t("局域网")} :${ctx.snapshot?.receive_port ?? ctx.bindPort}`, <Ic name="copy" />, () => void ctx.copyConnectionCode(), { kw: "收件码 连接码 code" });
     }
     add("操作", t("配对新设备"), t("核对 6 位配对码"), <Ic name="plus" />, () => go("pair"), { kw: "配对 pair", sendChoice: true });
+    add("操作", t("收件栏"), keyLabel("\\"), <Ic name="inbox" />, () => {
+      nav.closePrefs();
+      setInboxOpen(nav.prefsOpen || !inboxOpen);
+    }, { kw: "收件箱 接收端 收件 归档 限速 inbox inspector" });
+    add("设置", t("语言"), t("通用"), <Ic name="globe" />, () => nav.openPrefs("general"), { kw: "language locale" });
+    add("设置", t("快捷键"), t("通用"), <Ic name="info" />, () => {
+      nav.openPrefs("general");
+      requestAnimationFrame(() => {
+        const keys = document.querySelector<HTMLDetailsElement>("#prefs .shortcut-list");
+        if (!keys) return;
+        keys.open = true;
+        keys.querySelector("summary")?.focus({ preventScroll: true });
+        keys.scrollIntoView({ block: "nearest" });
+      });
+    }, { kw: "帮助 shortcuts help" });
     const dark = ctx.appearance === "dark";
-    add("操作", t(dark ? "切换到浅色外观" : "切换到深色外观"), "", <Ic name={dark ? "sun" : "moon"} />, () => ctx.setAppearance(dark ? "light" : "dark"), { kw: "外观 主题 dark light 深色 浅色" });
+    add("操作", t(dark ? "切换到浅色外观" : "切换到深色外观"), "", <Ic name={dark ? "sun" : "moon"} />, () => setThemePref(dark ? "light" : "dark", ctx.setAppearance), { kw: "外观 主题 dark light 深色 浅色" });
     PANES.forEach(([k, label, icon]) => add("设置", t(label), t("设置"), icon === "logo" ? <LogoMark size={20} radius={5} /> : <Ic name={icon as IconName} />, () => nav.openPrefs(k), { kw: k === "workspace" ? `${t("远程工作区")} ${t("隔离终端")} ${t("访问记录")} ${t("设备权限")}` : "设置 偏好" }));
     ctx.transfers.slice(0, 200).forEach((item) => {
       const out = item.direction === "send";
@@ -80,7 +99,7 @@ export function Palette({ shares }: { shares: RemoteShare[] }) {
         { onlyQuery: true, kw: `${transferStateText(item)} ${t(transferStateText(item))}` });
     });
     return cmds;
-  }, [ctx, shares, nav, copies]);
+  }, [ctx, shares, nav, copies, inboxOpen]);
 
   const needle = q.trim().toLowerCase();
   const results = useMemo(() => {

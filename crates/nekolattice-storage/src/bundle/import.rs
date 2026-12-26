@@ -1,21 +1,25 @@
-// bundle 导入：导入计划（不改盘）、按冲突策略执行导入、导入回执
-// 写入 / 读取 / 校验与回执列表。
+//! Prepare and verify copies privately. Publish without overwriting files created after preview.
 use std::{
-    fs,
+    collections::BTreeMap,
+    fs, io,
     path::{Path, PathBuf},
-    time::SystemTime,
 };
 
 use nekolattice_core::{NekoDropError, NekoDropResult};
 
 use super::detect::detect_bundle_directory;
-use super::fsutil::{read_json_file, validate_bundle_id_for_staging, write_json_file};
+use super::fsutil::validate_bundle_id_for_staging;
+use super::paths::{
+    bundle_writer, directory, ensure_parents, io_error, matches_digest, parents_exist,
+    payload_path, remove_created_directories, work_directory,
+};
+use super::receipt::{next_import_time, prepare_receipts, publish_receipt};
 use super::types::{
     BundleImportConflictStrategy, BundleImportPlan, BundleImportPlanFile, BundleImportPolicy,
-    BundleImportReceipt, ImportedBundle, BUNDLE_IMPORT_RECEIPT_SCHEMA_V1,
+    BundleImportReceipt, DetectedBundle, ImportedBundle, StagedBundle,
+    BUNDLE_IMPORT_RECEIPT_SCHEMA_V2,
 };
-
-const BUNDLE_IMPORT_RECEIPTS_DIR: &str = ".nekodrop_import_receipts";
+use crate::exclusive::{create_private, regular_reader, rename_new};
 
 pub fn import_staged_bundle(
     staged_bundle_root: &Path,
@@ -33,6 +37,7 @@ pub fn import_staged_bundle_with_strategy(
     import_root: &Path,
     conflict_strategy: BundleImportConflictStrategy,
 ) -> NekoDropResult<ImportedBundle> {
+    let _writer = bundle_writer();
     let plan = plan_staged_bundle_import(staged_bundle_root, import_root)?;
     if !plan.import_allowed {
         return Err(NekoDropError::Storage(format!(
@@ -54,123 +59,175 @@ pub fn import_staged_bundle_with_strategy(
         ))
     })?;
 
-    let detected = detect_bundle_directory(staged_bundle_root)?.ok_or_else(|| {
-        NekoDropError::Storage(format!(
-            "staged bundle is missing bundle.json: {}",
-            staged_bundle_root.display()
-        ))
-    })?;
-
-    let destination_path = match conflict_strategy {
-        BundleImportConflictStrategy::Reject | BundleImportConflictStrategy::SkipConflicts => {
-            plan.destination_path.clone()
-        }
-        BundleImportConflictStrategy::Rename => unique_bundle_import_destination(
-            import_root,
-            &plan.bundle_id,
-            plan.destination_exists || plan.conflict_count > 0,
-        ),
-    };
-    if destination_path.exists() && conflict_strategy == BundleImportConflictStrategy::Reject {
-        return Err(NekoDropError::Storage(format!(
-            "bundle import destination already exists: {}",
-            destination_path.display()
-        )));
+    if !directory(import_root).map_err(|e| io_error(import_root, e))? {
+        return Err(NekoDropError::Storage("bundle import root missing".into()));
     }
-
-    let temp_path = import_root.join(format!("{}.importing", plan.bundle_id));
-    if temp_path.exists() {
-        fs::remove_dir_all(&temp_path).map_err(|error| {
-            NekoDropError::Storage(format!(
-                "failed to clean stale bundle import temp {}: {error}",
-                temp_path.display()
-            ))
-        })?;
-    }
-
-    let write_root = if conflict_strategy == BundleImportConflictStrategy::SkipConflicts {
-        fs::create_dir_all(&destination_path).map_err(|error| {
-            NekoDropError::Storage(format!(
-                "failed to create bundle import destination {}: {error}",
-                destination_path.display()
-            ))
-        })?;
-        destination_path.clone()
+    let receipts = prepare_receipts(import_root)?;
+    let imported_at_ms = next_import_time(&receipts, &plan.bundle_id)?;
+    let destination = if conflict_strategy == BundleImportConflictStrategy::Rename {
+        unique_destination(import_root, &plan.bundle_id, imported_at_ms)?
     } else {
-        fs::create_dir_all(&temp_path).map_err(|error| {
-            NekoDropError::Storage(format!(
-                "failed to create bundle import temp {}: {error}",
-                temp_path.display()
-            ))
-        })?;
-        temp_path.clone()
+        plan.destination_path.clone()
     };
-
-    let mut imported_manifest_paths = Vec::new();
-    let mut skipped_manifest_paths = Vec::new();
-    let copy_result = detected.manifest.files.iter().try_for_each(|file| {
-        if conflict_strategy == BundleImportConflictStrategy::SkipConflicts
-            && import_payload_destination(&write_root, &file.path)?.exists()
-        {
-            skipped_manifest_paths.push(file.path.clone());
-            return Ok(());
-        }
-        copy_import_payload_file(staged_bundle_root, &write_root, &file.path)?;
-        imported_manifest_paths.push(file.path.clone());
-        Ok(())
-    });
-    if let Err(error) = copy_result {
-        if conflict_strategy != BundleImportConflictStrategy::SkipConflicts {
-            let _ = fs::remove_dir_all(&temp_path);
-        }
-        return Err(error);
-    }
-
-    if conflict_strategy != BundleImportConflictStrategy::SkipConflicts {
-        fs::rename(&temp_path, &destination_path).map_err(|error| {
-            let _ = fs::remove_dir_all(&temp_path);
-            NekoDropError::Storage(format!(
-                "failed to finalize bundle import {}: {error}",
-                destination_path.display()
-            ))
-        })?;
-    }
-
-    let imported_at_ms = unique_suffix();
-    let import_receipt = BundleImportReceipt {
-        schema: BUNDLE_IMPORT_RECEIPT_SCHEMA_V1.to_string(),
+    let mut receipt = BundleImportReceipt {
+        schema: BUNDLE_IMPORT_RECEIPT_SCHEMA_V2.to_string(),
         bundle_id: plan.bundle_id.clone(),
         bundle_type: plan.bundle_type,
         display_name: plan.display_name.clone(),
         source_app: plan.source_app.clone(),
-        destination_path: destination_path.display().to_string(),
+        destination_path: destination
+            .to_str()
+            .ok_or_else(|| {
+                NekoDropError::Storage("bundle destination requires a UTF-8 path".into())
+            })?
+            .to_owned(),
         conflict_strategy: conflict_strategy.as_str().to_string(),
-        imported_manifest_paths: imported_manifest_paths.clone(),
-        skipped_manifest_paths: skipped_manifest_paths.clone(),
+        imported_manifest_paths: Vec::new(),
+        skipped_manifest_paths: Vec::new(),
         imported_at_ms,
+        total_bytes: plan.total_bytes,
+        imported_sha256: BTreeMap::new(),
+        created_directories: Vec::new(),
     };
-    let import_receipt_path = write_bundle_import_receipt(
-        import_root,
-        &plan.bundle_id,
-        imported_at_ms,
-        &import_receipt,
-    )?;
+
+    let work = work_directory(&receipts, "import")?;
+    let payload = work.join("payload");
+    let mut published = Vec::new();
+    let result = (|| {
+        prepare_payload(
+            staged_bundle_root,
+            &payload,
+            &plan,
+            conflict_strategy,
+            &mut receipt,
+        )?;
+        if conflict_strategy == BundleImportConflictStrategy::SkipConflicts
+            && plan.destination_exists
+        {
+            merge_without_replacing(&payload, &destination, &mut receipt, &mut published)?;
+        } else {
+            rename_new(&payload, &destination).map_err(|e| io_error(&destination, e))?;
+            published.clone_from(&receipt.imported_manifest_paths);
+        }
+        publish_receipt(import_root, &work, &receipt)
+    })();
+    if result.is_err() && !published.is_empty() {
+        // A receipt write or publication failed. Never sweep a shared destination.
+        for path in &published {
+            let relative = payload_path(path)?;
+            let target = destination.join(relative);
+            if parents_exist(&destination, relative).unwrap_or(false)
+                && matches_digest(&target, &receipt.imported_sha256[path]).unwrap_or(false)
+            {
+                let _ = fs::remove_file(&target);
+            }
+        }
+        remove_created_directories(&destination, &receipt.created_directories);
+    }
+    // Only this call's private, exclusively created copies can remain in work.
+    let _ = fs::remove_dir_all(&work);
+    let import_receipt_path = result?;
 
     Ok(ImportedBundle {
         bundle_id: plan.bundle_id,
         bundle_type: plan.bundle_type,
         display_name: plan.display_name,
         source_app: plan.source_app,
-        destination_path,
+        destination_path: destination,
         file_count: plan.file_count,
         total_bytes: plan.total_bytes,
         conflict_strategy,
-        skipped_file_count: skipped_manifest_paths.len(),
-        imported_manifest_paths,
-        skipped_manifest_paths,
+        skipped_file_count: receipt.skipped_manifest_paths.len(),
+        imported_manifest_paths: receipt.imported_manifest_paths.clone(),
+        skipped_manifest_paths: receipt.skipped_manifest_paths.clone(),
         import_receipt_path,
-        import_receipt,
+        import_receipt: receipt,
     })
+}
+
+fn prepare_payload(
+    source: &Path,
+    temp: &Path,
+    plan: &BundleImportPlan,
+    strategy: BundleImportConflictStrategy,
+    receipt: &mut BundleImportReceipt,
+) -> NekoDropResult<()> {
+    fs::create_dir(temp).map_err(|e| io_error(temp, e))?;
+    receipt.created_directories.push(String::new());
+    for file in &plan.files {
+        if strategy == BundleImportConflictStrategy::SkipConflicts && file.destination_exists {
+            receipt
+                .skipped_manifest_paths
+                .push(file.manifest_path.clone());
+            continue;
+        }
+        let relative = payload_path(&file.manifest_path)?;
+        let path = source.join(&file.manifest_path);
+        let dest = temp.join(relative);
+        ensure_parents(temp, relative, &mut receipt.created_directories)?;
+        let mut input = regular_reader(&path).map_err(|e| io_error(&path, e))?;
+        let mut output = create_private(&dest).map_err(|e| io_error(&dest, e))?;
+        let bytes = io::copy(&mut input, &mut output).map_err(|e| io_error(&dest, e))?;
+        drop(output);
+        if bytes != file.size || !matches_digest(&dest, &file.sha256)? {
+            return Err(NekoDropError::Storage(format!(
+                "bundle changed during import: {}",
+                file.manifest_path
+            )));
+        }
+        receipt
+            .imported_manifest_paths
+            .push(file.manifest_path.clone());
+        receipt
+            .imported_sha256
+            .insert(file.manifest_path.clone(), file.sha256.clone());
+    }
+    Ok(())
+}
+
+fn merge_without_replacing(
+    temp: &Path,
+    destination: &Path,
+    receipt: &mut BundleImportReceipt,
+    published: &mut Vec<String>,
+) -> NekoDropResult<()> {
+    receipt.created_directories.clear();
+    if !directory(destination).map_err(|e| io_error(destination, e))? {
+        return Err(NekoDropError::Storage(
+            "bundle destination disappeared".into(),
+        ));
+    }
+    for path in &receipt.imported_manifest_paths {
+        let relative = payload_path(path)?;
+        ensure_parents(destination, relative, &mut receipt.created_directories)?;
+        let target = destination.join(relative);
+        rename_new(&temp.join(relative), &target).map_err(|e| io_error(&target, e))?;
+        published.push(path.clone());
+    }
+    Ok(())
+}
+
+fn unique_destination(root: &Path, id: &str, stamp: u128) -> NekoDropResult<PathBuf> {
+    for name in std::iter::once(id.to_owned())
+        .chain((2..=9999).map(|i| format!("{id}-{i}")))
+        .chain(std::iter::once(format!("{id}-{stamp}")))
+    {
+        let path = root.join(name);
+        if !entry_exists(&path)? {
+            return Ok(path);
+        }
+    }
+    Err(NekoDropError::Storage(
+        "bundle import destination already exists".into(),
+    ))
+}
+
+fn entry_exists(path: &Path) -> NekoDropResult<bool> {
+    match fs::symlink_metadata(path) {
+        Ok(_) => Ok(true),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(io_error(path, e)),
+    }
 }
 
 pub fn plan_staged_bundle_import(
@@ -183,22 +240,44 @@ pub fn plan_staged_bundle_import(
             staged_bundle_root.display()
         ))
     })?;
+    plan_for_detected(&detected, import_root)
+}
+
+impl StagedBundle {
+    /// Compute conflicts from the validated snapshot already loaded by the list command.
+    pub fn preview_import(&self, import_root: &Path) -> NekoDropResult<BundleImportPlan> {
+        plan_for_detected(&self.detected, import_root)
+    }
+}
+
+fn plan_for_detected(
+    detected: &DetectedBundle,
+    import_root: &Path,
+) -> NekoDropResult<BundleImportPlan> {
     validate_bundle_id_for_staging(&detected.manifest.bundle_id)?;
 
     let destination_path = import_root.join(&detected.manifest.bundle_id);
     let import_allowed = detected.import_policy == BundleImportPolicy::ImportAllowed;
-    let destination_exists = destination_path.exists();
+    let destination_exists = entry_exists(&destination_path)?;
     let files: Vec<BundleImportPlanFile> = detected
         .manifest
         .files
         .iter()
         .map(|file| {
-            let destination_path = import_payload_destination(&destination_path, &file.path)?;
+            let relative = payload_path(&file.path)?;
+            let parents = parents_exist(&destination_path, relative);
+            let destination_path = destination_path.join(relative);
+            // A regular-file parent is a conflict too. Rename remains available.
+            let exists = match parents {
+                Ok(true) => entry_exists(&destination_path)?,
+                Ok(false) => false,
+                Err(_) => true,
+            };
             Ok(BundleImportPlanFile {
                 manifest_path: file.path.clone(),
                 size: file.size,
                 sha256: file.sha256.clone(),
-                destination_exists: destination_path.exists(),
+                destination_exists: exists,
                 destination_path,
             })
         })
@@ -215,10 +294,10 @@ pub fn plan_staged_bundle_import(
     };
 
     Ok(BundleImportPlan {
-        bundle_id: detected.manifest.bundle_id,
+        bundle_id: detected.manifest.bundle_id.clone(),
         bundle_type: detected.manifest.bundle_type,
-        display_name: detected.manifest.display_name,
-        source_app: detected.manifest.source_app,
+        display_name: detected.manifest.display_name.clone(),
+        source_app: detected.manifest.source_app.clone(),
         destination_path,
         file_count: detected.manifest.summary.file_count,
         total_bytes: detected.manifest.summary.total_bytes,
@@ -229,170 +308,4 @@ pub fn plan_staged_bundle_import(
         files,
         conflict_count,
     })
-}
-
-pub fn list_bundle_import_receipts(import_root: &Path) -> NekoDropResult<Vec<BundleImportReceipt>> {
-    let receipts_root = bundle_import_receipts_root(import_root);
-    if !receipts_root.exists() {
-        return Ok(Vec::new());
-    }
-    let metadata = fs::symlink_metadata(&receipts_root).map_err(|error| {
-        NekoDropError::Storage(format!(
-            "failed to read bundle import receipts root {}: {error}",
-            receipts_root.display()
-        ))
-    })?;
-    if !metadata.is_dir() {
-        return Err(NekoDropError::Storage(format!(
-            "bundle import receipts root is not a directory: {}",
-            receipts_root.display()
-        )));
-    }
-
-    let mut receipts = Vec::new();
-    for entry in fs::read_dir(&receipts_root).map_err(|error| {
-        NekoDropError::Storage(format!(
-            "failed to read bundle import receipts root {}: {error}",
-            receipts_root.display()
-        ))
-    })? {
-        let entry = entry.map_err(|error| {
-            NekoDropError::Storage(format!(
-                "failed to read bundle import receipt entry: {error}"
-            ))
-        })?;
-        let path = entry.path();
-        if entry
-            .file_type()
-            .map_err(|error| {
-                NekoDropError::Storage(format!(
-                    "failed to read bundle import receipt file type {}: {error}",
-                    path.display()
-                ))
-            })?
-            .is_file()
-            && path.extension().and_then(|extension| extension.to_str()) == Some("json")
-        {
-            receipts.push(read_bundle_import_receipt(&path)?);
-        }
-    }
-    receipts.sort_by(|left, right| {
-        right
-            .imported_at_ms
-            .cmp(&left.imported_at_ms)
-            .then_with(|| left.bundle_id.cmp(&right.bundle_id))
-    });
-    Ok(receipts)
-}
-
-fn write_bundle_import_receipt(
-    import_root: &Path,
-    bundle_id: &str,
-    imported_at_ms: u128,
-    receipt: &BundleImportReceipt,
-) -> NekoDropResult<PathBuf> {
-    let receipts_root = bundle_import_receipts_root(import_root);
-    fs::create_dir_all(&receipts_root).map_err(|error| {
-        NekoDropError::Storage(format!(
-            "failed to create bundle import receipts root {}: {error}",
-            receipts_root.display()
-        ))
-    })?;
-    let path = receipts_root.join(format!("{bundle_id}-{imported_at_ms}.json"));
-    write_json_file(&path, receipt)?;
-    Ok(path)
-}
-
-fn read_bundle_import_receipt(path: &Path) -> NekoDropResult<BundleImportReceipt> {
-    let receipt: BundleImportReceipt = read_json_file(path)?;
-    validate_bundle_import_receipt(&receipt)?;
-    Ok(receipt)
-}
-
-pub(crate) fn validate_bundle_import_receipt(receipt: &BundleImportReceipt) -> NekoDropResult<()> {
-    if receipt.schema != BUNDLE_IMPORT_RECEIPT_SCHEMA_V1 {
-        return Err(NekoDropError::Storage(format!(
-            "unsupported bundle import receipt schema: {}",
-            receipt.schema
-        )));
-    }
-    validate_bundle_id_for_staging(&receipt.bundle_id)?;
-    if receipt.destination_path.trim().is_empty() {
-        return Err(NekoDropError::Storage(
-            "bundle import receipt destination_path is required".into(),
-        ));
-    }
-    for manifest_path in receipt
-        .imported_manifest_paths
-        .iter()
-        .chain(receipt.skipped_manifest_paths.iter())
-    {
-        let _ = import_payload_destination(Path::new("."), manifest_path)?;
-    }
-    Ok(())
-}
-
-fn bundle_import_receipts_root(import_root: &Path) -> PathBuf {
-    import_root.join(BUNDLE_IMPORT_RECEIPTS_DIR)
-}
-
-fn unique_bundle_import_destination(
-    import_root: &Path,
-    bundle_id: &str,
-    force_suffix: bool,
-) -> PathBuf {
-    let base = import_root.join(bundle_id);
-    if !force_suffix && !base.exists() {
-        return base;
-    }
-    for index in 2..=9999 {
-        let candidate = import_root.join(format!("{bundle_id}-{index}"));
-        if !candidate.exists() {
-            return candidate;
-        }
-    }
-    import_root.join(format!("{bundle_id}-{}", unique_suffix()))
-}
-
-fn unique_suffix() -> u128 {
-    SystemTime::now()
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .map(|duration| duration.as_millis())
-        .unwrap_or_default()
-}
-
-fn copy_import_payload_file(
-    staged_bundle_root: &Path,
-    import_temp_path: &Path,
-    bundle_manifest_path: &str,
-) -> NekoDropResult<()> {
-    let source = staged_bundle_root.join(bundle_manifest_path);
-    let destination = import_payload_destination(import_temp_path, bundle_manifest_path)?;
-    if let Some(parent) = destination.parent() {
-        fs::create_dir_all(parent).map_err(|error| {
-            NekoDropError::Storage(format!(
-                "failed to create bundle import directory {}: {error}",
-                parent.display()
-            ))
-        })?;
-    }
-    fs::copy(&source, &destination).map_err(|error| {
-        NekoDropError::Storage(format!(
-            "failed to import bundle payload {}: {error}",
-            bundle_manifest_path
-        ))
-    })?;
-    Ok(())
-}
-
-pub(crate) fn import_payload_destination(
-    import_root: &Path,
-    bundle_manifest_path: &str,
-) -> NekoDropResult<PathBuf> {
-    let payload_path = bundle_manifest_path.strip_prefix("files/").ok_or_else(|| {
-        NekoDropError::Storage(format!(
-            "bundle import payload path must be under files/: {bundle_manifest_path}"
-        ))
-    })?;
-    Ok(import_root.join(payload_path))
 }

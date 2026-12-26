@@ -150,6 +150,7 @@ fn local_bridge_bundle_detail_returns_imported_status_without_local_paths() {
     assert!(bundle.staging_path.is_empty());
     assert!(bundle.import_path.is_none());
     assert!(bundle.import_destination.is_none());
+    assert!(bundle.import_id.is_none());
     assert!(bundle.import_receipt_path.is_none());
     assert!(bundle.has_import_receipt);
     assert_eq!(bundle.rollback_file_count, 2);
@@ -168,8 +169,14 @@ fn local_bridge_bundle_detail_returns_rolled_back_status_without_local_paths() {
     let import_root = dir.join("bundle_imports");
     let bundle_root = create_desktop_test_bundle(&dir, "source", "bundle_1234567890");
     nekolattice_storage::stage_bundle_directory(&bundle_root, &staging_root).unwrap();
-    import_staged_bundle_at(&staging_root, &import_root, "bundle_1234567890").unwrap();
-    rollback_imported_bundle_at(&import_root, "bundle_1234567890").unwrap();
+    let imported =
+        import_staged_bundle_at(&staging_root, &import_root, "bundle_1234567890").unwrap();
+    rollback_imported_bundle_at(
+        &import_root,
+        "bundle_1234567890",
+        imported.import_id.as_deref(),
+    )
+    .unwrap();
     let request = serde_json::json!({
         "kind": "bundle.detail",
         "payload": {
@@ -209,6 +216,7 @@ fn local_bridge_bundle_detail_returns_rolled_back_status_without_local_paths() {
     assert!(bundle.staging_path.is_empty());
     assert!(bundle.import_path.is_none());
     assert!(bundle.import_destination.is_none());
+    assert!(bundle.import_id.is_none());
     assert!(bundle.import_receipt_path.is_none());
     assert!(bundle.has_import_receipt);
     assert_eq!(bundle.rollback_file_count, 2);
@@ -216,7 +224,7 @@ fn local_bridge_bundle_detail_returns_rolled_back_status_without_local_paths() {
     assert!(!bundle.can_request_rollback);
     assert_eq!(
         bundle.rollback_blocking_reason.as_deref(),
-        Some("destination_missing")
+        Some("already_rolled_back")
     );
     assert_eq!(bundle.rolled_back_file_count, 2);
 

@@ -3,7 +3,7 @@
    数量只在有东西时出现：没有就不写「无」「今天 0」这类占位。
    拖文件到在线设备行上会直接发给它（data-device-drop-id，由 AppContext 的拖放处理）。 */
 import { activeGrants } from "../pages/access/grants";
-import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useAppContext } from "../context/AppContext";
 import { useWorkspaceCount } from "../context/workspaceTasks";
 import { Art, FolderIc, Ic, Ring, type IconName } from "../ui/icons";
@@ -34,6 +34,11 @@ export function Sidebar({ shares }: { shares: RemoteShare[] }) {
 
   const devices = buildDevices(ctx.trustedDevices, ctx.nearbyDevices);
   const nearby = unpairedNearby(ctx.trustedDevices, ctx.nearbyDevices);
+  const [filter, setFilter] = useState<string | null>(null);
+  const needle = filter?.trim().toLowerCase() ?? "";
+  const matches = (...labels: Array<string | undefined>) => !needle || labels.some(label => label?.toLowerCase().includes(needle));
+  const pairedList = devices.filter(device => matches(device.name, device.trusted?.device_name, device.host));
+  const nearbyList = nearby.filter(device => matches(device.name, device.host));
   // 配对成功后引导还差「发文件」一步：人还在引导页就不收走入口
   const showGuide = ctx.trustedDevices.length === 0 || nav.page === "welcome";
   const guideDone = stepsDone(guideStep(guideFacts(ctx)));
@@ -44,7 +49,7 @@ export function Sidebar({ shares }: { shares: RemoteShare[] }) {
   const sending = isActiveTransfer(ctx.sendTransferStatus) ? ctx.sendTransferStatus : null;
   const sendingTo = sending ? ctx.sendTargetId : null;
   const bridge = ctx.localBridgeStatus;
-  const asking = Boolean(bridge?.pending_authorization_client);
+  const asking = Boolean(bridge?.pending_authorization);
   const grantedApps = activeGrants(ctx.localBridgeAuthorizations).length;
   const bridgeSub = !bridge?.active ? t("没有运行")
     : asking ? t("有应用申请授权")
@@ -101,8 +106,32 @@ export function Sidebar({ shares }: { shares: RemoteShare[] }) {
         <div className="side-h">{t("传输")}</div>
         {item("activity", <><Glyph name="pulse" /><span className="label">{t("进行中")}</span>{activityTrail}</>)}
         {item("history", <><Glyph name="clock" /><span className="label">{t("记录")}</span></>)}
-        <div className="side-h">{t("设备")}</div>
-        {devices.map((device) => item(
+        <div className="side-h devices-heading">
+          <button type="button" onClick={() => nav.openPrefs("devices")} title={t("设备与配对") + " " + keyLabel("2")}>
+            {t("设备")}<Ic name="chev" size="xs" />
+          </button>
+          <button type="button" aria-label={t("筛选设备")} title={t("筛选设备")} aria-expanded={filter !== null}
+            onClick={() => setFilter(filter === null ? "" : null)}>
+            <Ic name={filter === null ? "search" : "x"} size="xs" />
+          </button>
+        </div>
+        {filter !== null && <input className="device-filter" type="search" autoFocus value={filter}
+          aria-label={t("筛选设备")} placeholder={t("设备名称或地址")} onChange={event => setFilter(event.target.value)}
+          onKeyDown={event => {
+            if (event.nativeEvent.isComposing) return;
+            if (event.key === "Escape") {
+              event.preventDefault();
+              setFilter(null);
+              navRef.current?.querySelector<HTMLButtonElement>(".devices-heading [aria-expanded]")?.focus();
+            }
+            if (event.key === "Enter" && pairedList.length + nearbyList.length === 1) {
+              event.preventDefault();
+              nav.go(pairedList.length ? `dev:${pairedList[0].id}` : `near:${nearbyList[0].id}`);
+              setFilter(null);
+            }
+          }} />}
+        {!!needle && !pairedList.length && !nearbyList.length && <p className="side-no-match">{t("没有匹配的设备")}</p>}
+        {pairedList.map((device) => item(
           `dev:${device.id}`,
           <>
             <Art id={device.art} />
@@ -118,7 +147,7 @@ export function Sidebar({ shares }: { shares: RemoteShare[] }) {
           device.online ? undefined : "is-off",
           device.online ? device.id : undefined
         ))}
-        {nearby.map((device) => item(
+        {nearbyList.map((device) => item(
           `near:${device.id}`,
           <><Art id={osLabel(device.platform) === "Windows" ? "art-monitor" : "art-laptop-air"} /><span className="label">{device.name}<small>{t("在附近 · 未配对")}</small></span><span className="trail trail-pill">{t("配对")}</span></>,
           "is-ghost"

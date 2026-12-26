@@ -67,7 +67,10 @@ pub(super) fn handle_validated_local_bridge_request_with_auth_at(
                 "local bridge read-only snapshot",
                 trusted_devices.iter().map(trusted_device_to_dto).collect(),
                 if can_read_bundles {
-                    list_staged_bundle_dtos_at(staging_root, import_root)?
+                    crate::commands::staged_bundles::list_bridge_staged_bundle_dtos_at(
+                        staging_root,
+                        import_root,
+                    )?
                 } else {
                     Vec::new()
                 },

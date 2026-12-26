@@ -5,6 +5,7 @@ import {
   type QueuedSend, type QueuedSendKind
 } from "./helpers";
 import { invokeCommand } from "../tauri";
+import { collectPayload, type Destination } from "./sendDraft";
 import type { Translate } from "../i18n";
 import type { DeviceDto, SendReportDto, TransferDto } from "../types";
 
@@ -19,12 +20,6 @@ interface ActiveSend {
 interface SendDeps {
   onSendStart: () => void;
   busy: BusyMode | null;
-  transferPaths: string[];
-  selectedDevice: DeviceDto | null;
-  connectionCode: string;
-  setSelectedDeviceId: (id: string) => void;
-  setConnectionCodeOpen: (open: boolean) => void;
-  setConnectionCode: (code: string) => void;
   setBusy: (busy: BusyMode | null) => void;
   setError: (error: string | null) => void;
   setToast: (toast: string) => void;
@@ -35,8 +30,7 @@ interface SendDeps {
 }
 
 export function useSendDomain({
-  busy, transferPaths, selectedDevice, connectionCode, onSendStart, setSelectedDeviceId, setConnectionCodeOpen,
-  setConnectionCode, setBusy, setError, setToast, setSendReport, refreshTransfers, cancelSend, t
+  busy, onSendStart, setBusy, setError, setToast, setSendReport, refreshTransfers, cancelSend, t
 }: SendDeps) {
   const [sendQueue, setSendQueue] = useState(loadSendQueue);
   const queueRef = useRef(sendQueue);
@@ -129,37 +123,31 @@ export function useSendDomain({
     }
   }
 
-  async function sendFilesToDevice(device: DeviceDto) {
-    await dispatchSend("device", device.id, transferPaths, t("已发送到 {name}", { name: device.name }), device.public_key_fingerprint);
-  }
-
-  async function sendCurrentTransfer(textSnippet?: string): Promise<SendOutcome> {
-    const kind = connectionCode ? "code" : "device";
-    const target = connectionCode || selectedDevice?.id;
-    if (!target) {
-      setError("选择接收设备或填入对方连接码");
+  /** A send always targets the recipient that was confirmed, even while staging text. */
+  async function sendCurrentTransfer(destination: Destination, paths: string[], text: string, confirmedAt = Date.now()): Promise<SendOutcome> {
+    let payload: string[];
+    try {
+      payload = await collectPayload(paths, text, value =>
+        invokeCommand<string>("stage_text_snippet", { text: value }));
+    } catch (cause) {
+      setError(errorMessage(cause));
       return "failed";
     }
-
-    let payload = transferPaths;
-    if (textSnippet?.trim()) {
-      try {
-        const snippetPath = await invokeCommand<string>("stage_text_snippet", { text: textSnippet });
-        payload = uniquePaths([snippetPath, ...payload]);
-      } catch (error) {
-        setError(errorMessage(error));
-        return "failed";
-      }
+    if (destination.kind === "code") {
+      return dispatchSend("code", destination.code, payload, t("发送完成"), null, confirmedAt, destination.onStart);
     }
-    const successToast = kind === "device" ? t("已发送到 {name}", { name: selectedDevice?.name ?? "" }) : t("发送完成");
-    return dispatchSend(kind, target, payload, successToast, selectedDevice?.public_key_fingerprint);
+    const { device } = destination;
+    return dispatchSend("device", device.id, payload, t("已发送到 {name}", { name: device.name }),
+      device.public_key_fingerprint, confirmedAt,
+      !paths.length ? () => setToast(t("开始把文字发给 {name}", { name: device.name })) : undefined);
   }
 
   // 统一发送入口：空闲直发，忙线入队（函数式更新避免快速连点覆盖）
   async function dispatchSend(
-    kind: QueuedSendKind, target: string, paths: string[], successToast: string, fingerprint?: string | null
+    kind: QueuedSendKind, target: string, paths: string[], successToast: string, fingerprint?: string | null,
+    confirmedAt = Date.now(), onStart?: () => void
   ): Promise<SendOutcome> {
-    if (!paths.length || paths.some(path => !path.trim())) {
+    if (!target.trim() || !paths.length || paths.some(path => !path.trim())) {
       setError("未选择文件");
       return "failed";
     }
@@ -167,7 +155,7 @@ export function useSendDomain({
       setError("设备身份已变更，已停止发送");
       return "failed";
     }
-    const entry = queueEntry(kind, target, paths);
+    const entry = queueEntry(kind, target, paths, confirmedAt);
     if (kind === "device" && fingerprint) entry.fingerprint = fingerprint;
     if (busy !== null || sendInFlightRef.current || queueFlushInFlight.current || dequeueSend(queueRef.current).head) {
       if (!addToQueue(entry)) {
@@ -177,13 +165,14 @@ export function useSendDomain({
       setToast(t("已加入队列：{name}", { name: entry.label }));
       return "queued";
     }
+    onStart?.();
     return runSend(entry, successToast);
   }
 
-  function queueEntry(kind: QueuedSendKind, target: string, paths: string[]): QueuedSend {
+  function queueEntry(kind: QueuedSendKind, target: string, paths: string[], confirmedAt: number): QueuedSend {
     const pathsText = paths.join("\n");
     return { id: `queue-${Date.now()}-${++queueSeq.current}`, kind, target, pathsText, paths,
-      label: queuedSendLabel(paths, t), enqueuedAtMs: Date.now() };
+      label: queuedSendLabel(paths, t), enqueuedAtMs: confirmedAt };
   }
 
   function updateQueue(update: (current: QueuedSend[]) => QueuedSend[]) {
@@ -205,18 +194,7 @@ export function useSendDomain({
   async function sendDroppedPathsTo(device: DeviceDto, paths: string[]): Promise<SendOutcome> {
     const payload = uniquePaths(paths);
     if (payload.length === 0) return "failed";
-    setSelectedDeviceId(device.id);
-    setConnectionCodeOpen(false);
-    setConnectionCode("");
     return dispatchSend("device", device.id, payload, t("已发送到 {name}", { name: device.name }), device.public_key_fingerprint);
-  }
-
-  // 按对方的收件码发送（对方不在附近、走跨网时）：同样走队列
-  async function sendPathsToCode(code: string, paths: string[]): Promise<SendOutcome | null> {
-    const target = code.trim();
-    const payload = uniquePaths(paths);
-    if (!target || payload.length === 0) return null;
-    return dispatchSend("code", target, payload, t("发送完成"));
   }
 
   // 空闲时自动出队发送：执行前仅标记 inFlight，完成后再移出，防止崩溃丢失任务
@@ -266,6 +244,6 @@ export function useSendDomain({
   }
 
 
-  return { sendQueue, sendTargetId, canPauseSend, resendTransfer, sendInFlightRef, sendCurrentTransfer, sendFilesToDevice, sendDroppedPathsTo, sendPathsToCode,
+  return { sendQueue, sendTargetId, canPauseSend, resendTransfer, sendInFlightRef, sendCurrentTransfer, sendDroppedPathsTo,
     pauseCurrentTransfer, resumeQueuedSendById, cancelQueuedSend, clearSendQueue };
 }

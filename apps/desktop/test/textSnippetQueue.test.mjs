@@ -60,10 +60,11 @@ test("context wires queue lifecycle", () => {
   assert.match(contextSource, /function clearSendQueue/);
   // 文本快送走 stage_text_snippet
   assert.match(contextSource, /"stage_text_snippet"/);
-  assert.match(contextSource, /sendCurrentTransfer\(textSnippet\?/);
+  assert.match(contextSource, /sendCurrentTransfer\(destination: Destination, paths: string\[\], text: string, confirmedAt = Date\.now\(\)\)/);
+  assert.match(contextSource, /collectPayload\(paths, text, value =>\s*invokeCommand<string>\("stage_text_snippet", \{ text: value \}\)/);
 });
 
-test("device page sends pasted text as a snippet to that device", () => {
+test("paste prepares a snippet for the selected device and waits for manual confirmation", () => {
   // 原型投递区写着「或按 ⌘V 粘贴文字」：设备页真的接管粘贴
   assert.match(devicePageSource, /usePasteText\(device\)/);
   assert.match(dropZoneSource, /t\("或按 \{key\} 粘贴文字"\)/);
@@ -71,13 +72,21 @@ test("device page sends pasted text as a snippet to that device", () => {
   assert.match(pasteSource, /addEventListener\("paste", onPaste\)/);
   assert.match(pasteSource, /removeEventListener\("paste", onPaste\)/);
   // 只在设备在线、焦点不在输入框、设置和命令面板都没开时接管
-  assert.match(pasteSource, /if \(!online\) return;/);
+  assert.match(pasteSource, /enabled = device === "self" \|\| Boolean\(device\?\.nearby\)/);
+  assert.match(pasteSource, /if \(!enabled\) return;/);
+  assert.match(pasteSource, /if \(current !== "self" && !recipient\) return;/);
+  assert.match(pasteSource, /clipboardData\?\.files\.length/);
   assert.match(pasteSource, /shell\.prefsOpen \|\| shell\.paletteOpen/);
   assert.match(pasteSource, /event\.target\.closest\(EDITABLE\)/);
   assert.match(pasteSource, /if \(!text\.trim\(\)\) return;/);
   // 存成文字片段后走真实发送（忙线时由发送队列接住）
-  assert.match(pasteSource, /invokeCommand<string>\("stage_text_snippet", \{ text \}\)/);
-  assert.match(pasteSource, /sendDroppedPathsTo\(target, \[path\]\)/);
+  assert.match(pasteSource, /pinRecipient\(target, app\.trustedDevices\)/);
+  assert.match(pasteSource, /app\.composer\.open\(\{ recipient, text \}\)/);
+  assert.doesNotMatch(pasteSource, /stage_text_snippet|sendDroppedPathsTo|sendCurrentTransfer/);
+  const draft = readFileSync(new URL("../src/shell/DropPicker.tsx", import.meta.url), "utf8");
+  assert.match(draft, /ctx\.sendCurrentTransfer\(destination, batch\.paths, batch\.text, confirmedAt\)/);
+  assert.match(draft, /disabled=\{!valid\} onClick=\{\(\) => void submit\(\)\}/);
+  assert.match(contextSource, /dispatchSend\("device", device\.id, payload/);
 });
 
 test("queue state is visible and cancellable", () => {

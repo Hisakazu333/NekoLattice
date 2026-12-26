@@ -47,6 +47,15 @@ fn staging_replaces_existing_bundle_id_directory() {
 
     assert!(!stale_file.exists());
     assert!(staged.staging_path.join("bundle.json").is_file());
+    // Foreign data is not a disposable cache. Keep it out of both the active copy and pruning.
+    let backup = fs::read_dir(&staging_root)
+        .unwrap()
+        .filter_map(|entry| entry.ok())
+        .map(|entry| entry.path().join("previous/stale.txt"))
+        .find(|path| path.is_file())
+        .unwrap();
+    assert_eq!(fs::read(&backup).unwrap(), b"old");
+    assert_eq!(list_staged_bundles(&staging_root).unwrap().len(), 1);
 
     fs::remove_dir_all(dir).unwrap();
 }
@@ -123,5 +132,22 @@ fn rejects_staging_when_bundle_id_would_escape_staging_root() {
 
     assert!(error.to_string().contains("bundle_id"));
 
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn staging_a_bundle_already_at_its_destination_keeps_the_original() {
+    let dir = unique_temp_dir("bundle-stage-same-location");
+    let source = create_valid_bundle_with_id(&dir, "bundle_a", "bundle_a");
+    let original = fs::read(source.join("bundle.json")).unwrap();
+
+    let result = stage_bundle_directory(&source, &dir);
+
+    assert_eq!(fs::read(source.join("bundle.json")).ok(), Some(original));
+    assert_eq!(
+        fs::read(source.join("files/content.bin")).unwrap(),
+        b"hello bundle"
+    );
+    assert!(result.is_ok());
     fs::remove_dir_all(dir).unwrap();
 }

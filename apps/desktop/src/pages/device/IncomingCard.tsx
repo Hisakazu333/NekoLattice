@@ -9,12 +9,18 @@ import { progressPercent } from "../../transferProgress";
 import type { PendingReceiveOfferDto, TransferStatusDto } from "../../types";
 import { Ic, Thumb } from "../../ui/icons";
 import { useJust } from "../../ui/lattice";
+import { DecisionRow } from "../tasks/DecisionRow";
+import { ReceivedActions } from "../tasks/ReceivedActions";
 import { SecurityLabel } from "../tasks/transferMenu";
 import { DONE_WINDOW_MS, sameFingerprint, shortDir } from "./deviceData";
 
 const PREVIEW = 4;
 
-export function IncomingCard({ device, receiving }: { device: DeviceView; receiving: TransferStatusDto | null }) {
+export function IncomingCard({ device, receiving, inList = false }: {
+  device: DeviceView;
+  receiving: TransferStatusDto | null;
+  inList?: boolean;
+}) {
   const ctx = useAppContext();
   const { t } = ctx;
   const [declined, setDeclined] = useState<{ root: string; count: number } | null>(null);
@@ -34,16 +40,50 @@ export function IncomingCard({ device, receiving }: { device: DeviceView; receiv
         setDeclined(accept ? null : { root: offer.root_name, count: offer.file_count });
       }
     };
+    const fp = offer.security_mode === "authenticated_encrypted_session" ? offer.sender_public_key_fingerprint : null;
+    const mismatch = Boolean(device.trusted && fp && !sameFingerprint(fp, device.fingerprint));
+    const title = offer.file_count > 1 ? t("{name} 等 {n} 项", { name: offer.root_name, n: offer.file_count }) : offer.root_name;
+    const reject = <button type="button" className="btn" disabled={ctx.busy === "receive"}
+      onClick={() => void respond(false)}>{t("拒绝")}</button>;
+    const accept = <button type="button" className="btn btn--primary" disabled={ctx.busy === "receive"}
+      onClick={() => void respond(true)}>{t("接收")}</button>;
+    const content = (
+      <div className="decide-info">
+        {!inList && <div className="decide-title">{title}</div>}
+        <div className="decide-meta">
+          {!inList && <span className="num">{fmt(offer.total_bytes)}</span>}
+          {fp ? <Fingerprint value={fp} compact /> : <SecurityLabel transfer={offer} />}
+          {!inList && mismatch && <span className="state-bad"><Ic name="alert" size="xs" />{t("和配对时的指纹不一致")}</span>}
+          <ResumeInfo offer={offer} />
+        </div>
+        <OfferFiles offer={offer} />
+        <div className="dest"><Ic name="inbox" size="xs" />{t("存到 {dir}", { dir })}</div>
+      </div>
+    );
+
+    if (inList) {
+      const review = mismatch || !device.trusted || !fp;
+      return (
+        <DecisionRow icon="down" title={title} review={review}
+          meta={<>
+            <span>{t("来自 {name}", { name: device.name })} · {fmt(offer.total_bytes)}</span>
+            {mismatch ? <span className="state-bad"><Ic name="alert" size="xs" />{t("和配对时的指纹不一致")}</span>
+              : review ? <SecurityLabel transfer={offer} /> : <span title={t("已认证加密")}><Ic name="lock" size="xs" /></span>}
+          </>}
+          actions={<>{reject}{!review && accept}</>}
+        >
+          {content}
+          {review && <div className="actions">{reject}{accept}</div>}
+        </DecisionRow>
+      );
+    }
+
     return (
       <div className={`card decide${j}`}>
         <div className="decide-h"><span className="dot dot--live" />{t("{name} 想发给你", { name: device.name })}</div>
         <div className="decide-body">
-          <OfferBody offer={offer} device={device} />
-          <div className="dest"><Ic name="inbox" size="xs" />{t("存到 {dir}", { dir })}</div>
-          <div className="actions">
-            <button type="button" className="btn" disabled={ctx.busy === "receive"} onClick={() => void respond(false)}>{t("拒绝")}</button>
-            <button type="button" className="btn btn--primary" disabled={ctx.busy === "receive"} onClick={() => void respond(true)}>{t("接收")}</button>
-          </div>
+          {content}
+          <div className="actions">{reject}{accept}</div>
         </div>
       </div>
     );
@@ -89,9 +129,7 @@ export function IncomingCard({ device, receiving }: { device: DeviceView; receiv
           <div className="decide-meta"><span className="num">{fmt(recent.total_bytes)}</span><SecurityLabel transfer={recent} /></div>
           <div className="bar is-done"><i style={{ width: "100%" }} /></div>
           <div className="nums"><span>{t("存在 {dir}", { dir: shortDir(recent.receive_dir || ctx.receiveDir) })}</span></div>
-          <div className="actions" style={{ gridTemplateColumns: "1fr" }}>
-            <button type="button" className="btn" disabled={ctx.busy === "open"} onClick={() => void ctx.openTransferLocation(recent)}>{t("打开文件夹")}</button>
-          </div>
+          <ReceivedActions item={recent} />
         </div>
       </div>
     );
@@ -100,41 +138,35 @@ export function IncomingCard({ device, receiving }: { device: DeviceView; receiv
   return null;
 }
 
-function OfferBody({ offer, device }: { offer: PendingReceiveOfferDto; device: DeviceView }) {
+function ResumeInfo({ offer }: { offer: PendingReceiveOfferDto }) {
+  const { t } = useAppContext();
+  const resume = offer.resume_summary;
+  if (!resume) return null;
+  return (
+    <>
+      {resume.partial_file_count > 0 && <span>{t("可续传 {n} 个文件", { n: resume.partial_file_count })}</span>}
+      {resume.completed_file_count > 0 && <span>{t("跳过 {n} 个已完成文件", { n: resume.completed_file_count })}</span>}
+      {resume.received_bytes > 0 && <span>{t("已收到 {size}", { size: fmt(resume.received_bytes) })}</span>}
+    </>
+  );
+}
+
+function OfferFiles({ offer }: { offer: PendingReceiveOfferDto }) {
   const { t } = useAppContext();
   const shown = offer.files.slice(0, PREVIEW);
   const more = Math.max(0, offer.file_count - shown.length);
-  const fp = offer.security_mode === "authenticated_encrypted_session" ? offer.sender_public_key_fingerprint : null;
-  const mismatch = !!device.trusted && Boolean(fp) && !sameFingerprint(fp, device.fingerprint);
-  const resume = offer.resume_summary;
   const repeated = shown.length === 1 && offer.file_count === 1 && shown[0].manifest_path === offer.root_name;
-
+  if (!shown.length || repeated) return null;
   return (
-    <>
-      <div className="decide-title">
-        {offer.file_count > 1 ? t("{name} 等 {n} 项", { name: offer.root_name, n: offer.file_count }) : offer.root_name}
-      </div>
-      <div className="decide-meta">
-        <span className="num">{fmt(offer.total_bytes)}</span>
-        {!fp && <SecurityLabel transfer={offer} />}
-        {fp && <Fingerprint value={fp} compact />}
-        {mismatch && <span className="state-bad"><Ic name="alert" size="xs" />{t("和配对时的指纹不一致")}</span>}
-        {resume && resume.partial_file_count > 0 && <span>{t("可续传 {n} 个文件", { n: resume.partial_file_count })}</span>}
-        {resume && resume.completed_file_count > 0 && <span>{t("跳过 {n} 个已完成文件", { n: resume.completed_file_count })}</span>}
-        {resume && resume.received_bytes > 0 && <span>{t("已收到 {size}", { size: fmt(resume.received_bytes) })}</span>}
-      </div>
-      {shown.length > 0 && !repeated && (
-        <div className="files">
-          {shown.map((file) => (
-            <div className="file" key={file.manifest_path}>
-              <Thumb name={file.manifest_path} size="xs" />
-              <span>{lastPathSegment(file.manifest_path)}</span>
-              <small>{fmt(file.size)}</small>
-            </div>
-          ))}
-          {more > 0 && <div className="file"><span /><span>{t("还有 {n} 项", { n: more })}</span><small /></div>}
+    <div className="files">
+      {shown.map((file) => (
+        <div className="file" key={file.manifest_path}>
+          <Thumb name={file.manifest_path} size="xs" />
+          <span title={file.manifest_path}>{lastPathSegment(file.manifest_path)}</span>
+          <small>{fmt(file.size)}</small>
         </div>
-      )}
-    </>
+      ))}
+      {more > 0 && <div className="file"><span /><span>{t("还有 {n} 项", { n: more })}</span><small /></div>}
+    </div>
   );
 }

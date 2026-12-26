@@ -7,7 +7,7 @@ use nekolattice_protocol::BundleType;
 use crate::bundle::{
     import_staged_bundle, import_staged_bundle_with_strategy, list_bundle_import_receipts,
     plan_bundle_import_rollback, plan_staged_bundle_import, stage_bundle_directory,
-    BundleImportConflictStrategy, BUNDLE_IMPORT_RECEIPT_SCHEMA_V1,
+    BundleImportConflictStrategy, BUNDLE_IMPORT_RECEIPT_SCHEMA_V2,
 };
 
 use super::fixtures::{create_valid_bundle, unique_temp_dir};
@@ -36,7 +36,7 @@ fn imports_staged_bundle_payload_into_destination_directory() {
     assert!(imported.import_receipt_path.is_file());
     assert_eq!(
         imported.import_receipt.schema,
-        BUNDLE_IMPORT_RECEIPT_SCHEMA_V1
+        BUNDLE_IMPORT_RECEIPT_SCHEMA_V2
     );
     assert_eq!(imported.import_receipt.bundle_id, "bundle_1234567890");
     assert_eq!(imported.import_receipt.conflict_strategy, "reject");
@@ -317,5 +317,24 @@ fn failed_import_does_not_leave_partial_destination() {
     assert!(error.to_string().contains("already exists"));
     assert!(!import_root.join("bundle_1234567890.importing").exists());
 
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn an_unreadable_receipt_does_not_hide_other_imports_or_reactivate_an_older_record() {
+    let dir = unique_temp_dir("bundle-import-invalid-history");
+    let imports = dir.join("imports");
+    let source = super::fixtures::create_valid_bundle_with_id(&dir, "source", "draft");
+    let other = super::fixtures::create_valid_bundle_with_id(&dir, "other", "notes");
+    let older = import_staged_bundle(&source, &imports).unwrap();
+    let newer =
+        import_staged_bundle_with_strategy(&source, &imports, BundleImportConflictStrategy::Rename)
+            .unwrap();
+    let valid = import_staged_bundle(&other, &imports).unwrap();
+    fs::write(newer.import_receipt_path, b"{invalid json").unwrap();
+
+    let rows = list_bundle_import_receipts(&imports).unwrap();
+    assert_eq!(rows, vec![valid.import_receipt]);
+    assert!(older.destination_path.join("content.bin").is_file());
     fs::remove_dir_all(dir).unwrap();
 }

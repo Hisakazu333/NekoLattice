@@ -57,7 +57,7 @@
 }
 @media (max-width: 980px) {
   .window { grid-template-columns: 220px minmax(0, 1fr); }
-  .search { width: 160px; }
+  .search { max-width: 232px; }
 }
 /* 桌面窗口最窄 940px（tauri.conf.json），这里只照顾浏览器预览拉得更窄时内容不挤坏 */
 @media (max-width: 760px) {

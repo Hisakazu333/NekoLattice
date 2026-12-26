@@ -1,5 +1,6 @@
 /* Français · 宿主（Rust）报的错和说明；带 {占位} 的会反过来匹配拼好的句子 */
 export const host: Record<string, string> = {
+  "暂存内容已变化，未删除文件": "La copie temporaire a changé. Aucun fichier n’a été supprimé.",
   "共享状态已改变，请重新确认": "Le partage a changé. Vérifiez à nouveau les réglages",
   "该接收任务已结束或变更": "La réception est terminée ou a changé",
   "收件或清理正在进行，请稍后再试": "Réception ou nettoyage en cours. Réessayez plus tard.",
@@ -29,6 +30,9 @@ export const host: Record<string, string> = {
   "无法读取开机启动设置：{detail}": "Impossible de lire le réglage d'ouverture de session : {detail}",
   "无法修改开机启动设置：{detail}": "Impossible de modifier le réglage d'ouverture de session : {detail}",
   "不支持的资料包类型：{value}": "Type de lot non pris en charge : {value}",
+  "无法生成资料包编号": "Impossible de créer un identifiant de lot.",
+  "请选择可读取的来源文件夹": "Choisissez un dossier source accessible en lecture.",
+  "来源文件夹不能包含资料包输出目录": "Le dossier source ne peut pas contenir le dossier de sortie des lots.",
   "资料包名称不能为空": "Le lot doit avoir un nom",
   "来源应用不能为空": "L'app source ne peut pas être vide",
   "无法创建资料包输出目录 {path}: {detail}": "Impossible de créer le dossier de sortie du lot {path}: {detail}",

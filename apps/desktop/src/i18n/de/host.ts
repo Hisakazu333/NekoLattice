@@ -1,5 +1,6 @@
 /* Deutsch · 宿主（Rust）报的错和说明；带 {占位} 的会反过来匹配拼好的句子 */
 export const host: Record<string, string> = {
+  "暂存内容已变化，未删除文件": "Die zwischengespeicherte Kopie wurde geändert. Keine Dateien gelöscht.",
   "共享状态已改变，请重新确认": "Die Freigabe wurde geändert. Bitte erneut prüfen",
   "该接收任务已结束或变更": "Der Empfang wurde beendet oder hat sich geändert",
   "收件或清理正在进行，请稍后再试": "Empfang oder Bereinigung läuft. Bitte später erneut versuchen.",
@@ -29,6 +30,9 @@ export const host: Record<string, string> = {
   "无法读取开机启动设置：{detail}": "Anmeldestart-Einstellung nicht lesbar: {detail}",
   "无法修改开机启动设置：{detail}": "Anmeldestart-Einstellung kann nicht geändert werden: {detail}",
   "不支持的资料包类型：{value}": "Nicht unterstützter Pakettyp: {value}",
+  "无法生成资料包编号": "Paket-ID konnte nicht erstellt werden.",
+  "请选择可读取的来源文件夹": "Wähle einen lesbaren Quellordner.",
+  "来源文件夹不能包含资料包输出目录": "Der Quellordner darf den Ausgabeordner für Pakete nicht enthalten.",
   "资料包名称不能为空": "Das Paket braucht einen Namen",
   "来源应用不能为空": "Die Quell-App darf nicht leer sein",
   "无法创建资料包输出目录 {path}: {detail}": "Ausgabeordner des Pakets kann nicht erstellt werden {path}: {detail}",

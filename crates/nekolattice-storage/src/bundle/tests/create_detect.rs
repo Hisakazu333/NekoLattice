@@ -204,3 +204,44 @@ fn rejects_bundle_payload_symlinks() {
 
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn manual_bundle_creation_leaves_existing_output_and_unfinished_jobs_alone() {
+    let dir = unique_temp_dir("bundle-create-existing-output");
+    let source = dir.join("source");
+    let output = dir.join("out");
+    let target = output.join("bundle_work");
+    fs::create_dir(&source).unwrap();
+    fs::create_dir_all(&target).unwrap();
+    fs::write(target.join("notes.txt"), b"keep").unwrap();
+    let mut request = ManualBundleCreateRequest {
+        source_path: source.clone(),
+        output_root: output.clone(),
+        bundle_id: "bundle_work".into(),
+        bundle_type: BundleType::Workspace,
+        display_name: "project".into(),
+        source_app: "editor".into(),
+        sender: valid_bundle_manifest().sender,
+        created_at: "2026-06-14T00:00:00Z".into(),
+        permissions: None,
+    };
+    assert!(create_manual_bundle_directory(request.clone()).is_err());
+    assert_eq!(
+        fs::read(target.join("notes.txt")).ok().as_deref(),
+        Some(&b"keep"[..])
+    );
+
+    request.bundle_id = "bundle_empty".into();
+    assert!(create_manual_bundle_directory(request.clone()).is_err());
+    assert!(!output.join("bundle_empty").exists());
+    fs::write(source.join("readme"), b"retry").unwrap();
+    let staged = create_manual_bundle_directory(request.clone()).unwrap();
+    assert_eq!(staged.staging_path, output.join("bundle_empty"));
+    fs::write(source.join("readme"), b"later").unwrap();
+    assert!(create_manual_bundle_directory(request).is_err());
+    assert_eq!(
+        fs::read(staged.staging_path.join("files/readme")).unwrap(),
+        b"retry"
+    );
+    fs::remove_dir_all(dir).unwrap();
+}

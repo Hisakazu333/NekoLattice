@@ -181,6 +181,8 @@ pub struct ReceivedBundleDto {
     pub import_conflict_strategies: Vec<String>,
     pub imported_with_strategy: Option<String>,
     pub import_skipped_file_count: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub import_id: Option<String>,
     pub import_receipt_path: Option<String>,
     pub has_import_receipt: bool,
     pub imported_manifest_paths: Vec<String>,
@@ -229,6 +231,7 @@ pub struct ImportStagedBundleRequestDto {
 #[derive(Debug, Clone, Deserialize)]
 pub struct RollbackImportedBundleRequestDto {
     pub bundle_id: String,
+    pub import_id: String,
 }
 
 #[derive(Debug, Clone, Serialize)]

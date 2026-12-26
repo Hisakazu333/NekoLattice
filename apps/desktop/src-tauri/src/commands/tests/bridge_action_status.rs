@@ -79,6 +79,7 @@ fn local_bridge_action_results_returns_pending_queue_status_for_exact_lookup() {
                     display_name: "Local Agent App".to_string(),
                     app_kind: Some("agent".to_string()),
                 },
+                import_id: None,
                 bundle_id: "bundle_pending_rollback".to_string(),
                 requested_at_ms: 1_800,
             },
