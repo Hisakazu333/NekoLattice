@@ -75,9 +75,17 @@ node --test "apps/desktop/test/*.test.*" "scripts/*.test.mjs"
 
 ```sh
 python3 apps/desktop/test/browser/check_desktop.py
+python3 apps/desktop/test/browser/check_imports.py
+python3 apps/desktop/test/browser/check_recovery.py
 ```
 
-脚本在浏览器中拦截请求，从 `apps/desktop/dist` 读取页面，用独立样本模拟 Tauri 命令。覆盖发送清单、资料包、收件码、记录、共享开关、快捷键和减少动效。脚本还会在 940 × 640 的窗口中逐一切换十种语言，重新载入页面，检查语言偏好和控件宽度。测试不会读取本机配对列表或向设备发送文件。原生文件选择器、系统拖放和真实收发仍需用 Tauri 验证。
+三个脚本都从 `apps/desktop/dist` 读取页面，用独立样本模拟 Tauri 命令。它们不会读取本机配对列表或向设备发送文件。
+
+- `check_desktop.py` 覆盖发送清单、资料包、收件码、记录、共享开关和快捷键。在 940 × 640 的窗口中切换十种语言，重新载入并检查控件宽度。
+- `check_imports.py` 检查暂存和导入目录、撤回确认、键盘取消和确认期间文件发生变化的情况。
+- `check_recovery.py` 检查手动和自动复制文字、只读授权、保存失败后保留草稿，以及版本冲突后的人工确认。复制只写入测试页面内的数组。
+
+原生文件选择器、系统剪贴板、拖放和真实收发仍需在 Tauri 里验证。
 
 Rust 检查覆盖整个工作区。
 

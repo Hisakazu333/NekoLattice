@@ -106,3 +106,26 @@ fn prune_staged_bundles_older_than_removes_only_expired_bundles() {
 
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn pruning_a_renamed_staging_copy_preserves_the_fresh_copy_at_its_old_name() {
+    let dir = unique_temp_dir("bundle-prune-renamed-copy");
+    let staging = dir.join("staging");
+    let source = create_valid_bundle_with_id(&dir, "source", "current");
+    let first = stage_bundle_directory(&source, &staging).unwrap();
+    let archive = staging.join("old-copy");
+    fs::rename(first.staging_path, &archive).unwrap();
+    set_modified_time(&archive, SystemTime::UNIX_EPOCH);
+    let fresh = stage_bundle_directory(&source, &staging).unwrap();
+
+    let cutoff = SystemTime::UNIX_EPOCH + Duration::from_secs(60);
+    let pruned = prune_staged_bundles_older_than(&staging, cutoff).unwrap();
+    assert!(fresh.staging_path.join("files/content.bin").is_file());
+    assert!(archive.join("files/content.bin").is_file());
+    assert!(pruned.is_empty());
+    assert_eq!(
+        crate::bundle::list_staged_bundles(&staging).unwrap().len(),
+        1
+    );
+    fs::remove_dir_all(dir).unwrap();
+}

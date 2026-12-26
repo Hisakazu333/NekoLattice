@@ -54,7 +54,7 @@ workspace-fragment/
 }
 ```
 
-- `schema` 固定为 `nekolink.bundle.v1`。`bundle_id` 会用作暂存目录名，建议只用字母、数字、下划线和连字符。暂存时拒绝空值、首尾空白、斜杠、反斜杠、`..`、冒号和 NUL。
+- `schema` 固定为 `nekolink.bundle.v1`。`bundle_id` 会用作暂存目录名，建议只用字母、数字、下划线和连字符。暂存时按[跨平台文件名规则](../../crates/nekolattice-protocol/src/transfer.rs)检查单个目录名。拒绝空值、首尾空白、路径分隔符、`..`、设备保留名和内部凭据目录名。
 - `display_name`、`source_app`、`created_at` 和 `sender` 中各项不能为空。导出时使用 UTC 时间。`sender` 来自包内声明，判断对端身份应使用[传输会话](SECURITY.md#identity-and-pairing)。
 - `compatibility.min_nekolink_version` 必须大于零，`required_capabilities` 不能为空。导入程序还需要判断自己是否支持业务数据的版本。
 - `files` 每项都要给出路径、字节数、64 位十六进制 SHA-256 和非空的 `role`。`summary` 中的个数与总字节数必须和列表一致。
@@ -119,7 +119,7 @@ workspace-fragment/
 
 **接收。** 普通文件协议把目录传到接收端。校验后，[传输服务](../../crates/nekolattice-service/src/bundle_staging.rs)按会话类型决定能否暂存。`legacy_plain` 只保留普通文件。除 `config_snapshot` 外的四类包还要求已认证的加密会话，否则会返回 `sensitive_bundle_requires_authenticated_session`。TCP 和 iroh 适用相同规则。公共 n0 中继转发密文，可见 IP 和连接时间等元数据。
 
-**暂存。** 应用保存一份供预览的副本。[清理命令](../../apps/desktop/src-tauri/src/commands/bundles.rs)按暂存目录的修改时间清理超过 14 天的项目。不要把暂存区当作长期存储。
+**暂存。** 应用保存一份供预览的副本。[清理命令](../../apps/desktop/src-tauri/src/commands/bundles.rs)按暂存目录的修改时间清理超过 14 天的项目。目录名与清单里的 `bundle_id` 不一致时跳过，不会转去删除同名的新副本。不要把暂存区当作长期存储。
 
 **导入。** 桌面端仅写入自己的导入区。实际导入到另一款应用仍由该应用负责。[导入实现](../../crates/nekolattice-storage/src/bundle/import.rs)支持以下三种策略。
 
@@ -127,9 +127,19 @@ workspace-fragment/
 | --- | --- | --- |
 | `reject`（默认） | 拒绝导入 | 写到临时目录，完成后改名 |
 | `rename` | 另选目录 | 写到临时目录，完成后改名 |
-| `skip_conflicts` | 跳过同名文件 | 直接补写缺少的文件，中途失败可能留下已写入的文件 |
+| `skip_conflicts` | 跳过同名文件 | 先校验副本，再逐个移入空闲路径。目标在复制期间被占用时停止。 |
 
-**撤回。** `.nekodrop_import_receipts` 保存导入凭据，区分本次写入和跳过的路径。目标目录或文件缺失、目标变成符号链接或不再是普通文件时，[撤回操作](../../crates/nekolattice-storage/src/bundle/rollback.rs)会停止。它按导入凭据中的路径删文件，不会比较文件当前的 SHA-256。**修改过文件时，请先在导入区外另存副本。**
+**导入凭据**
+
+桌面端列清单时，文件信息未变化可在 60 秒内复用校验结果。内存里最多保存 2,048 项。导入、撤回和过期清理都重新校验文件。
+
+每次导入在 `.nekodrop_import_receipts` 中写入一条[本机记录](../../crates/nekolattice-storage/src/bundle/receipt.rs)。`nekodrop.bundle.import_receipt.v2` 保存实际写入路径的 SHA-256、跳过的路径和本次创建的目录。旧版 v1 凭据仍可查看，不能用当前文件的摘要补作导入时的校验值。传输中的 `nekolink.bundle.v1` 格式不变。遇到损坏的记录，清单会跳过这条记录和同一资料包更早的凭据，避免撤回旧版本。其他包仍可操作。
+
+**撤回**
+
+[撤回操作](../../crates/nekolattice-storage/src/bundle/rollback.rs)先检查整份清单。文件缺失、内容变更、路径经过链接或凭据无法确认时停止。检查通过后，应用把文件移入临时目录复核，再把凭据的扩展名改为 `.rolled-back`。同名文件后来重新出现也不会让这张凭据再次生效。清理只移除本次创建且仍为空的目录。
+
+复核失败时，应用尝试把文件移回原位。若原位置已被其他程序占用，按错误消息里的路径找回临时副本。此操作不保证在断电或进程被强制终止后自动恢复。
 
 ## 验证样例
 

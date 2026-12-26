@@ -32,7 +32,9 @@ export function receiveBundleStatusLabel(report: ReceiveReportDto) {
 }
 
 export function bundleStatusLabel(bundle: ReceivedBundleDto) {
-  if (bundle.staging_status === "imported") return "已导入";
+  if (bundle.staging_status === "imported") {
+    return nothingImported(bundle) ? "本次没有写入文件" : "已导入";
+  }
   if (bundle.staging_status === "rolled_back") return "已撤回";
   if (bundle.staging_status === "deleted") return "已删除";
   if (bundle.staging_status === "import_failed") return "导入失败";
@@ -40,6 +42,25 @@ export function bundleStatusLabel(bundle: ReceivedBundleDto) {
   if (bundle.import_conflict || bundle.import_blocking_reason === "destination_exists") return "已存在";
   if (bundle.can_import_now) return "可导入";
   return bundle.import_allowed ? "等待导入" : "仅保存";
+}
+
+function nothingImported(bundle: ReceivedBundleDto) {
+  return bundle.rollback_blocking_reason === "no_imported_files"
+    || (bundle.file_count > 0 && bundle.import_skipped_file_count === bundle.file_count);
+}
+
+/** Keep the toast and the settings row consistent even if another app created the last file. */
+export function bundleImportSummary(bundle: ReceivedBundleDto, t: Translate, showName = false) {
+  const skipped = bundle.import_skipped_file_count;
+  const strategy = bundle.imported_with_strategy;
+  const title = nothingImported(bundle)
+    ? [showName ? bundle.display_name : "", t("本次没有写入文件")].filter(Boolean).join(" · ")
+    : showName ? t("已导入：{name}", { name: bundle.display_name }) : t("已导入");
+  return [
+    title,
+    skipped > 0 ? t("跳过 {n} 个冲突", { n: skipped }) : "",
+    strategy && !(strategy === "skip_conflicts" && skipped > 0) ? t(bundleImportStrategyLabel(strategy)) : ""
+  ].filter(Boolean).join(" · ");
 }
 
 export function receiveBundleImportHint(bundle: ReceivedBundleDto) {
@@ -50,17 +71,18 @@ export function receiveBundleImportHint(bundle: ReceivedBundleDto) {
 export function bundleImportStatusView(bundle: ReceivedBundleDto, t: Translate = sourceText): BundleImportStatusView {
   const label = bundleStatusLabel(bundle);
   if (bundle.staging_status === "imported") {
-    const skipped = bundle.import_skipped_file_count > 0 ? t("跳过 {n} 个冲突", { n: bundle.import_skipped_file_count }) : null;
-    const strategy = bundle.imported_with_strategy ? ` · ${t(bundleImportStrategyLabel(bundle.imported_with_strategy))}` : "";
+    const detail = bundleImportSummary(bundle, t);
+    if (nothingImported(bundle)) {
+      return { label, detail, tone: "muted", nextAction: "none" };
+    }
     const receipt = bundle.has_import_receipt
       ? bundle.can_request_rollback
         ? ` · ${t("可撤回 {n} 个", { n: bundle.rollback_file_count })}`
         : ` · ${t(bundleRollbackBlockingLabel(bundle.rollback_blocking_reason))}`
       : "";
-    const detail = [t("已导入"), skipped].filter(Boolean).join(" · ");
     return {
       label,
-      detail: `${detail}${strategy}${receipt}`,
+      detail: `${detail}${receipt}`,
       tone: "success",
       nextAction: bundle.can_request_rollback ? "request_rollback" : "none"
     };

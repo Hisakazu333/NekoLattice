@@ -16,7 +16,8 @@ use super::paths::{
 use super::receipt::{next_import_time, prepare_receipts, publish_receipt};
 use super::types::{
     BundleImportConflictStrategy, BundleImportPlan, BundleImportPlanFile, BundleImportPolicy,
-    BundleImportReceipt, ImportedBundle, BUNDLE_IMPORT_RECEIPT_SCHEMA_V2,
+    BundleImportReceipt, DetectedBundle, ImportedBundle, StagedBundle,
+    BUNDLE_IMPORT_RECEIPT_SCHEMA_V2,
 };
 use crate::exclusive::{create_private, regular_reader, rename_new};
 
@@ -36,7 +37,9 @@ pub fn import_staged_bundle_with_strategy(
     import_root: &Path,
     conflict_strategy: BundleImportConflictStrategy,
 ) -> NekoDropResult<ImportedBundle> {
-    let _writer = IMPORT_WRITE.lock().unwrap_or_else(|poison| poison.into_inner());
+    let _writer = IMPORT_WRITE
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner());
     let plan = plan_staged_bundle_import(staged_bundle_root, import_root)?;
     if !plan.import_allowed {
         return Err(NekoDropError::Storage(format!(
@@ -74,9 +77,12 @@ pub fn import_staged_bundle_with_strategy(
         bundle_type: plan.bundle_type,
         display_name: plan.display_name.clone(),
         source_app: plan.source_app.clone(),
-        destination_path: destination.to_str().ok_or_else(|| {
-            NekoDropError::Storage("bundle destination requires a UTF-8 path".into())
-        })?.to_owned(),
+        destination_path: destination
+            .to_str()
+            .ok_or_else(|| {
+                NekoDropError::Storage("bundle destination requires a UTF-8 path".into())
+            })?
+            .to_owned(),
         conflict_strategy: conflict_strategy.as_str().to_string(),
         imported_manifest_paths: Vec::new(),
         skipped_manifest_paths: Vec::new(),
@@ -90,8 +96,16 @@ pub fn import_staged_bundle_with_strategy(
     let payload = work.join("payload");
     let mut published = Vec::new();
     let result = (|| {
-        prepare_payload(staged_bundle_root, &payload, &plan, conflict_strategy, &mut receipt)?;
-        if conflict_strategy == BundleImportConflictStrategy::SkipConflicts && plan.destination_exists {
+        prepare_payload(
+            staged_bundle_root,
+            &payload,
+            &plan,
+            conflict_strategy,
+            &mut receipt,
+        )?;
+        if conflict_strategy == BundleImportConflictStrategy::SkipConflicts
+            && plan.destination_exists
+        {
             merge_without_replacing(&payload, &destination, &mut receipt, &mut published)?;
         } else {
             rename_new(&payload, &destination).map_err(|e| io_error(&destination, e))?;
@@ -134,14 +148,19 @@ pub fn import_staged_bundle_with_strategy(
 }
 
 fn prepare_payload(
-    source: &Path, temp: &Path, plan: &BundleImportPlan, strategy: BundleImportConflictStrategy,
+    source: &Path,
+    temp: &Path,
+    plan: &BundleImportPlan,
+    strategy: BundleImportConflictStrategy,
     receipt: &mut BundleImportReceipt,
 ) -> NekoDropResult<()> {
     fs::create_dir(temp).map_err(|e| io_error(temp, e))?;
     receipt.created_directories.push(String::new());
     for file in &plan.files {
         if strategy == BundleImportConflictStrategy::SkipConflicts && file.destination_exists {
-            receipt.skipped_manifest_paths.push(file.manifest_path.clone());
+            receipt
+                .skipped_manifest_paths
+                .push(file.manifest_path.clone());
             continue;
         }
         let relative = payload_path(&file.manifest_path)?;
@@ -153,20 +172,32 @@ fn prepare_payload(
         let bytes = io::copy(&mut input, &mut output).map_err(|e| io_error(&dest, e))?;
         drop(output);
         if bytes != file.size || !matches_digest(&dest, &file.sha256)? {
-            return Err(NekoDropError::Storage(format!("bundle changed during import: {}", file.manifest_path)));
+            return Err(NekoDropError::Storage(format!(
+                "bundle changed during import: {}",
+                file.manifest_path
+            )));
         }
-        receipt.imported_manifest_paths.push(file.manifest_path.clone());
-        receipt.imported_sha256.insert(file.manifest_path.clone(), file.sha256.clone());
+        receipt
+            .imported_manifest_paths
+            .push(file.manifest_path.clone());
+        receipt
+            .imported_sha256
+            .insert(file.manifest_path.clone(), file.sha256.clone());
     }
     Ok(())
 }
 
 fn merge_without_replacing(
-    temp: &Path, destination: &Path, receipt: &mut BundleImportReceipt, published: &mut Vec<String>,
+    temp: &Path,
+    destination: &Path,
+    receipt: &mut BundleImportReceipt,
+    published: &mut Vec<String>,
 ) -> NekoDropResult<()> {
     receipt.created_directories.clear();
     if !directory(destination).map_err(|e| io_error(destination, e))? {
-        return Err(NekoDropError::Storage("bundle destination disappeared".into()));
+        return Err(NekoDropError::Storage(
+            "bundle destination disappeared".into(),
+        ));
     }
     for path in &receipt.imported_manifest_paths {
         let relative = payload_path(path)?;
@@ -188,7 +219,9 @@ fn unique_destination(root: &Path, id: &str, stamp: u128) -> NekoDropResult<Path
             return Ok(path);
         }
     }
-    Err(NekoDropError::Storage("bundle import destination already exists".into()))
+    Err(NekoDropError::Storage(
+        "bundle import destination already exists".into(),
+    ))
 }
 
 fn entry_exists(path: &Path) -> NekoDropResult<bool> {
@@ -209,6 +242,20 @@ pub fn plan_staged_bundle_import(
             staged_bundle_root.display()
         ))
     })?;
+    plan_for_detected(&detected, import_root)
+}
+
+impl StagedBundle {
+    /// Compute conflicts from the validated snapshot already loaded by the list command.
+    pub fn preview_import(&self, import_root: &Path) -> NekoDropResult<BundleImportPlan> {
+        plan_for_detected(&self.detected, import_root)
+    }
+}
+
+fn plan_for_detected(
+    detected: &DetectedBundle,
+    import_root: &Path,
+) -> NekoDropResult<BundleImportPlan> {
     validate_bundle_id_for_staging(&detected.manifest.bundle_id)?;
 
     let destination_path = import_root.join(&detected.manifest.bundle_id);
@@ -249,10 +296,10 @@ pub fn plan_staged_bundle_import(
     };
 
     Ok(BundleImportPlan {
-        bundle_id: detected.manifest.bundle_id,
+        bundle_id: detected.manifest.bundle_id.clone(),
         bundle_type: detected.manifest.bundle_type,
-        display_name: detected.manifest.display_name,
-        source_app: detected.manifest.source_app,
+        display_name: detected.manifest.display_name.clone(),
+        source_app: detected.manifest.source_app.clone(),
         destination_path,
         file_count: detected.manifest.summary.file_count,
         total_bytes: detected.manifest.summary.total_bytes,

@@ -36,7 +36,14 @@ pub fn sha256_file(path: &Path) -> NekoDropResult<Checksum> {
     sha256_reader(file, path)
 }
 
+#[cfg(test)]
+thread_local! {
+    pub(crate) static FILE_HASHES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 pub(crate) fn sha256_reader(mut file: File, path: &Path) -> NekoDropResult<Checksum> {
+    #[cfg(test)]
+    FILE_HASHES.set(FILE_HASHES.get() + 1);
     let mut hasher = Sha256::new();
     let mut buffer = [0_u8; 64 * 1024];
 

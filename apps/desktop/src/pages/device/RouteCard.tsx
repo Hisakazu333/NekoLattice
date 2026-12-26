@@ -6,7 +6,7 @@ import { Art, Ic } from "../../ui/icons";
 import { cx } from "../../ui/lattice";
 import { receivingFrom, sendTo } from "./deviceData";
 
-const modes = { off: "关闭", direct: "直连", relay: "经中继" };
+const modes = { off: "关", direct: "直连", relay: "经中继" };
 
 /** The line connects peers, not network hops. Discovery and local receive mode are separate facts. */
 export function RouteCard({ device }: { device: DeviceView }) {

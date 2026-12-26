@@ -9,7 +9,7 @@
 .group-h { display: flex; align-items: center; gap: 8px; min-height: 28px; margin: 0 4px 8px; }
 .group-h h2 { font-size: 13px; font-weight: 600; white-space: nowrap; }
 .group-h .count { font-size: 12px; color: var(--text-3); }
-.group-h .btn { margin-left: auto; }
+.group-h .btn, .group-h > .confirm-actions { margin-left: auto; }
 .group-foot { margin: 8px 4px 0; font-size: 12px; line-height: 1.55; color: var(--text-2); }
 .link { color: var(--accent-text); font-size: inherit; font-weight: 500; }
 .link:hover { text-decoration: underline; }

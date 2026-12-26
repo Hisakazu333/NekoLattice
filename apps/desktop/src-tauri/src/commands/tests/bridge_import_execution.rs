@@ -284,3 +284,102 @@ fn local_bridge_bundle_import_execution_skips_non_import_queue_head() {
 
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn local_bridge_bundle_rollback_is_bound_to_the_approved_import() {
+    let dir = unique_bundle_temp_dir("bridge-rollback-stale");
+    let staging = dir.join("staging");
+    let imports = dir.join("imports");
+    let id = "bundle_1234567890";
+    create_desktop_test_bundle(&staging, id, id);
+    let runtime = LocalBridgeRuntimeState::default();
+    runtime
+        .authorizations
+        .lock()
+        .unwrap()
+        .push(local_bridge_authorization(
+            "local-agent-app",
+            &[LocalBridgePermissionScope::BundleImportRequest],
+            1_000,
+            5_000,
+        ));
+    let first = import_staged_bundle_at(&staging, &imports, id).unwrap();
+    let request = serde_json::json!({
+        "kind": "bundle.rollback",
+        "payload": {
+            "request_id": "rollback-first",
+            "client": { "client_id": "local-agent-app", "display_name": "Local Agent App", "app_kind": "agent" },
+            "bundle_id": id
+        }
+    }).to_string();
+    let response = handle_local_bridge_request_with_runtime_at(
+        &request,
+        &[],
+        None,
+        &staging,
+        &imports,
+        &runtime,
+        false,
+        1_500,
+    )
+    .unwrap();
+    assert_eq!(response.status, "pending_runtime");
+    let LocalBridgePendingAction::RollbackBundleImport(action) =
+        runtime.pending_actions.lock().unwrap().pop().unwrap()
+    else {
+        panic!("expected pending rollback")
+    };
+    assert_eq!(action.import_id, first.import_id);
+    rollback_imported_bundle_at(&imports, id, first.import_id.as_deref()).unwrap();
+    let next = import_staged_bundle_at(&staging, &imports, id).unwrap();
+    assert_ne!(next.import_id, first.import_id);
+    assert!(
+        rollback_imported_bundle_at(&imports, id, first.import_id.as_deref())
+            .unwrap_err()
+            .contains("import_changed")
+    );
+    let result = execute_local_bridge_bundle_rollback_action(action, &imports, 2_000).unwrap();
+    assert_eq!(result.reason.as_deref(), Some("bundle_rollback_blocked"));
+    assert_eq!(
+        result.rollback_blocking_reason.as_deref(),
+        Some("import_changed")
+    );
+    assert_eq!(result.rolled_back_file_count, 0);
+    assert!(imports.join(id).join("content.bin").exists());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn local_bridge_bundle_rollback_reports_modified_files_and_keeps_the_rest() {
+    let dir = unique_bundle_temp_dir("bridge-rollback-edited");
+    let staging = dir.join("staging");
+    let imports = dir.join("imports");
+    let id = "bundle_1234567890";
+    create_desktop_test_bundle(&staging, id, id);
+    let imported = import_staged_bundle_at(&staging, &imports, id).unwrap();
+    let action = LocalBridgePendingRollbackBundleImportAction {
+        import_id: imported.import_id,
+        request_id: "changed".into(),
+        client: LocalBridgeClientIdentity {
+            client_id: "local-agent-app".into(),
+            display_name: "Local Agent App".into(),
+            app_kind: Some("agent".into()),
+        },
+        bundle_id: id.into(),
+        requested_at_ms: 1_500,
+    };
+    fs::write(imports.join(id).join("content.bin"), b"edited").unwrap();
+    let result = execute_local_bridge_bundle_rollback_action(action, &imports, 2_000).unwrap();
+    assert_eq!(result.reason.as_deref(), Some("bundle_rollback_blocked"));
+    assert_eq!(
+        result.rollback_blocking_reason.as_deref(),
+        Some("imported_file_modified")
+    );
+    assert_eq!(result.rolled_back_file_count, 0);
+    assert_eq!(
+        fs::read(imports.join(id).join("content.bin")).unwrap(),
+        b"edited"
+    );
+    assert!(imports.join(id).join("manifest.json").exists());
+    fs::remove_dir_all(dir).unwrap();
+}

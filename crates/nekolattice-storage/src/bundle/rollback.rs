@@ -9,9 +9,10 @@ use std::{
 use nekolattice_core::{NekoDropError, NekoDropResult};
 
 use super::paths::{
-    directory, ensure_parents, io_error, matches_digest, parents_exist, payload_path,
-    remove_created_directories, work_directory, IMPORT_WRITE,
+    directory, ensure_parents, io_error, parents_exist, payload_path, remove_created_directories,
+    work_directory, IMPORT_WRITE,
 };
+use super::preview::Check;
 use super::receipt::{consume_receipt, receipt_block, validate_bundle_import_receipt};
 use super::types::{
     BundleImportReceipt, BundleImportRollbackPlan, BundleImportRollbackPlanFile,
@@ -23,19 +24,31 @@ const UNSAFE: &str = "imported_file_unverified";
 const MISSING: &str = "imported_file_missing";
 const MODIFIED: &str = "imported_file_modified";
 
-fn check_file(root: &Path, relative: &str, expected: Option<&String>) -> Result<(), &'static str> {
+fn check_file(
+    root: &Path,
+    relative: &str,
+    expected: Option<&String>,
+    check: Check,
+) -> Result<(), &'static str> {
     if !parents_exist(root, relative).map_err(|_| UNSAFE)? {
         return Err(MISSING);
     }
     let path = root.join(relative);
     let metadata = fs::symlink_metadata(&path).map_err(|e| {
-        if e.kind() == io::ErrorKind::NotFound { MISSING } else { UNSAFE }
+        if e.kind() == io::ErrorKind::NotFound {
+            MISSING
+        } else {
+            UNSAFE
+        }
     })?;
     if !metadata.is_file() || is_reparse_point(&metadata) {
         return Err(UNSAFE);
     }
     if let Some(digest) = expected {
-        if !matches_digest(&path, digest).map_err(|_| UNSAFE)? {
+        if !check
+            .matches(&path, &metadata, digest)
+            .map_err(|_| UNSAFE)?
+        {
             return Err(MODIFIED);
         }
     }
@@ -44,6 +57,13 @@ fn check_file(root: &Path, relative: &str, expected: Option<&String>) -> Result<
 
 pub fn plan_bundle_import_rollback(
     receipt: &BundleImportReceipt,
+) -> NekoDropResult<BundleImportRollbackPlan> {
+    inspect_rollback(receipt, Check::Listing)
+}
+
+fn inspect_rollback(
+    receipt: &BundleImportReceipt,
+    check: Check,
 ) -> NekoDropResult<BundleImportRollbackPlan> {
     validate_bundle_import_receipt(receipt)?;
     let destination = PathBuf::from(&receipt.destination_path);
@@ -64,8 +84,12 @@ pub fn plan_bundle_import_rollback(
         let exists = if already_removed || blocked == Some("destination_missing") {
             false
         } else {
-            let digest = if blocked.is_none() { receipt.imported_sha256.get(path) } else { None };
-            match check_file(&destination, relative, digest) {
+            let digest = if blocked.is_none() {
+                receipt.imported_sha256.get(path)
+            } else {
+                None
+            };
+            match check_file(&destination, relative, digest, check) {
                 Ok(()) => true,
                 Err(reason) => {
                     blocked.get_or_insert(reason);
@@ -95,8 +119,10 @@ fn blocked(reason: &str) -> NekoDropError {
 pub fn rollback_bundle_import(
     receipt: &BundleImportReceipt,
 ) -> NekoDropResult<RolledBackBundleImport> {
-    let _writer = IMPORT_WRITE.lock().unwrap_or_else(|poison| poison.into_inner());
-    let plan = plan_bundle_import_rollback(receipt)?;
+    let _writer = IMPORT_WRITE
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner());
+    let plan = inspect_rollback(receipt, Check::Full)?;
     if let Some(reason) = plan.blocking_reason {
         return Err(blocked(&reason));
     }
@@ -118,8 +144,13 @@ pub fn rollback_bundle_import(
             moved.push(relative);
         }
         for (relative, file) in moved.iter().zip(&plan.files) {
-            check_file(&private, relative, receipt.imported_sha256.get(&file.manifest_path))
-                .map_err(blocked)?;
+            check_file(
+                &private,
+                relative,
+                receipt.imported_sha256.get(&file.manifest_path),
+                Check::Full,
+            )
+            .map_err(blocked)?;
         }
         if let Some(reason) = receipt_block(root, receipt) {
             return Err(blocked(reason));
@@ -139,7 +170,8 @@ pub fn rollback_bundle_import(
         }
         if retained {
             return Err(NekoDropError::Storage(format!(
-                "bundle rollback interrupted, recover files from {}: {error}", private.display()
+                "bundle rollback interrupted, recover files from {}: {error}",
+                private.display()
             )));
         }
         remove_created_directories(&private, &directories);

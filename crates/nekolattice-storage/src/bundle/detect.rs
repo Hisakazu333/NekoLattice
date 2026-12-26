@@ -5,7 +5,7 @@ use std::{collections::BTreeSet, fs, path::Path};
 use nekolattice_core::{NekoDropError, NekoDropResult};
 use nekolattice_protocol::{BundleChecksums, BundleManifest, BundlePermissions};
 
-use crate::checksum::sha256_file;
+use super::preview::Check;
 
 use super::fsutil::{
     map_protocol_error, path_to_bundle_manifest_path, protocol_to_storage_error, read_json_file,
@@ -13,6 +13,13 @@ use super::fsutil::{
 use super::types::{BundleImportPolicy, DetectedBundle};
 
 pub fn detect_bundle_directory(root: &Path) -> NekoDropResult<Option<DetectedBundle>> {
+    detect_with_check(root, Check::Full)
+}
+
+pub(super) fn detect_with_check(
+    root: &Path,
+    check: Check,
+) -> NekoDropResult<Option<DetectedBundle>> {
     let bundle_path = root.join("bundle.json");
     if !bundle_path.exists() {
         return Ok(None);
@@ -36,7 +43,7 @@ pub fn detect_bundle_directory(root: &Path) -> NekoDropResult<Option<DetectedBun
         None
     };
 
-    verify_payload_files(root, &manifest)?;
+    verify_payload_files(root, &manifest, check)?;
     reject_undeclared_payload_files(root, &manifest)?;
 
     let import_policy = match &permissions {
@@ -102,7 +109,11 @@ fn validate_manifest_payload_paths(manifest: &BundleManifest) -> NekoDropResult<
     Ok(())
 }
 
-fn verify_payload_files(root: &Path, manifest: &BundleManifest) -> NekoDropResult<()> {
+fn verify_payload_files(
+    root: &Path,
+    manifest: &BundleManifest,
+    check: Check,
+) -> NekoDropResult<()> {
     for file in &manifest.files {
         let payload_path = root.join(&file.path);
         let metadata = fs::symlink_metadata(&payload_path).map_err(|error| {
@@ -131,8 +142,7 @@ fn verify_payload_files(root: &Path, manifest: &BundleManifest) -> NekoDropResul
                 file.size
             )));
         }
-        let checksum = sha256_file(&payload_path)?;
-        if checksum.value != file.sha256 {
+        if !check.matches(&payload_path, &metadata, &file.sha256)? {
             return Err(NekoDropError::Storage(format!(
                 "checksum mismatch for {}",
                 file.path

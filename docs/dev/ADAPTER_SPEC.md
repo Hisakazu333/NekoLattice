@@ -54,7 +54,7 @@
 | `bundle.detail` | `bundle.read` | `staged_bundle_id`。查看导入计划、冲突和凭据状态。 |
 | `bundle.send` | `bundle.send` | `bundle_root`、`bundle_type`、`target_device_id`、`require_trusted_device`。目标是本机已配对的设备。 |
 | `bundle.import` | `bundle.import.request` | `staged_bundle_id`，可指定 `expected_bundle_type` 和 `conflict_strategy`。 |
-| `bundle.rollback` | `bundle.import.request` | `bundle_id`。查询最近一次导入凭据，撤回其中列出的文件。 |
+| `bundle.rollback` | `bundle.import.request` | `bundle_id`。只撤回请求入队时对应的那次导入。 |
 | `events.poll` | 对应事件的读取或操作权限 | `after_event_id`、`action_request_id`、`limit`、`timeout_ms` 均可省略。[工作区通知](#监听远程修改)需要显式开启。 |
 | `actions.results` | 对应操作权限 | 可按 `action_request_id` 查询，或指定 `after_claimed_at_ms` 和 `limit`。 |
 
@@ -200,8 +200,17 @@
 
 结果包含所用策略、`skipped_file_count`、`has_import_receipt`、`rollback_file_count` 和 `can_request_rollback`。导入目标是桌面端自己的导入区。第三方程序如果还要导入自己的数据目录，需要单独的权限和恢复方案。
 
-> [!WARNING]
-> `bundle.rollback` 会按导入凭据里的路径删除文件。它不会比较文件后来是否被编辑过。先让用户备份修改，再发出请求。
+发出 `bundle.rollback` 前先查 `bundle.detail`。只有 `can_request_rollback` 为真时才显示操作。用户确认之前或请求排队期间，文件和导入记录仍可能变化。若结果为 `bundle_rollback_blocked`，检查 `rollback_blocking_reason`，不要自动重试。
+
+| 原因 | 建议处理 |
+| --- | --- |
+| `imported_file_modified`、`imported_file_unverified` | 文件有改动或无法核验，请用户检查导入区。 |
+| `destination_missing`、`imported_file_missing` | 目录或文件缺失。不能据此认定撤回成功。 |
+| `receipt_unverified` | 缺少可核验的记录，保留文件。 |
+| `import_changed` | 同名资料包有了新的导入记录。重新获取详情，请用户确认。 |
+| `no_imported_files`、`already_rolled_back` | 这次没有写入文件，或已经撤回。 |
+
+桌面端的导入记录标识和本机路径不会随 `bundle.detail` 返回。
 
 ```json
 {

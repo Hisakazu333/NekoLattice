@@ -169,8 +169,14 @@ fn local_bridge_bundle_detail_returns_rolled_back_status_without_local_paths() {
     let import_root = dir.join("bundle_imports");
     let bundle_root = create_desktop_test_bundle(&dir, "source", "bundle_1234567890");
     nekolattice_storage::stage_bundle_directory(&bundle_root, &staging_root).unwrap();
-    let imported = import_staged_bundle_at(&staging_root, &import_root, "bundle_1234567890").unwrap();
-    rollback_imported_bundle_at(&import_root, "bundle_1234567890", imported.import_id.as_deref()).unwrap();
+    let imported =
+        import_staged_bundle_at(&staging_root, &import_root, "bundle_1234567890").unwrap();
+    rollback_imported_bundle_at(
+        &import_root,
+        "bundle_1234567890",
+        imported.import_id.as_deref(),
+    )
+    .unwrap();
     let request = serde_json::json!({
         "kind": "bundle.detail",
         "payload": {

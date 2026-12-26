@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { invokeCommand } from "../tauri";
 import { keepIfEqual, errorMessage, type BusyMode } from "./helpers";
-import { bundleImportStrategyLabel, markBundleDeleted, markBundleImportFailed, rollbackFailureLabel } from "../bundleState";
+import { bundleImportSummary, markBundleDeleted, markBundleImportFailed, rollbackFailureLabel } from "../bundleState";
 import type { Translate } from "../i18n";
 import type { ReceivedBundleDto, ReceiveReportDto } from "../types";
 
@@ -43,11 +43,7 @@ export function useInboxDomain(deps: InboxDeps) {
         if (!current?.bundle || current.bundle.bundle_id !== bundle.bundle_id) return current;
         return { ...current, bundle: imported };
       });
-      setToast([
-        t("已导入：{name}", { name: imported.display_name }),
-        imported.import_skipped_file_count > 0 ? t("跳过 {n} 个冲突", { n: imported.import_skipped_file_count }) : "",
-        imported.imported_with_strategy ? t(bundleImportStrategyLabel(imported.imported_with_strategy)) : ""
-      ].filter(Boolean).join(" · "));
+      setToast(bundleImportSummary(imported, t, true));
     } catch (nextError) {
       ++revision.current;
       setStagedBundles((current) =>

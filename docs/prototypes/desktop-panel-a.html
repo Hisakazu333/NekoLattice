@@ -450,7 +450,7 @@ kbd { font-family: var(--font); font-size: 12px; color: var(--text-2); padding: 
 .group-h { display: flex; align-items: center; gap: 8px; min-height: 28px; margin: 0 4px 8px; }
 .group-h h2 { font-size: 13px; font-weight: 600; white-space: nowrap; }
 .group-h .count { font-size: 12px; color: var(--text-3); }
-.group-h .btn { margin-left: auto; }
+.group-h .btn, .group-h > .confirm-actions { margin-left: auto; }
 .group-foot { margin: 8px 4px 0; font-size: 12px; line-height: 1.55; color: var(--text-2); }
 .link { color: var(--accent-text); font-size: inherit; font-weight: 500; }
 .link:hover { text-decoration: underline; }
@@ -1609,7 +1609,7 @@ let transferSerial = 0;
 const state = {
   page: 'studio', prev: [], theme: 'light', themePref: 'light',
   prefs: { lang: 'system', motion: 'system', name: 'MacBook Pro', login: true, background: true, menubar: true, perDevice: true, dupe: 'rename', afterRecv: 'notify', newPolicy: 'ask', bigAsk: true, clip: true, discover: true, port: '45821', nic: 'auto', limit: 'none', parallel: '2', nearbyPair: true, nOffer: true, nDone: true, nFail: true, nWs: true, sound: false, showName: true, bgOnly: true, keep: '90', cacheClean: '7', log: 'normal' },
-  platform: 'mac', firstRun: false, pal: { open: false, q: '', i: 0 }, prefsOpen: false, pane: 'general', paneQuery: '', diag: 'idle', cacheGB: 1.2,
+  platform: 'mac', firstRun: false, pal: { open: false, q: '', i: 0 }, prefsOpen: false, pane: 'general', paneQuery: '', diag: 'idle', cacheGB: 1.2, undoImport: 'idle',
   ws: { dir: [], sel: null, term: false, uploads: [], lines: null },
   policy: { studio: 'ask', air: 'auto', win: 'ask', nas: 'auto' },
   folders: [],
@@ -2132,7 +2132,7 @@ const PANES = [
   ['caps', '算力与工具', 'chip'],
   ['notify', '通知', 'bell'],
   ['privacy', '隐私与安全', 'lock'],
-  ['storage', '存储', 'disk'],
+  ['storage', '存储与记录', 'disk'],
   ['advanced', '高级', 'sliders'],
   ['about', '关于 NekoLattice', 'logo']
 ];
@@ -2240,6 +2240,29 @@ function stopDemoTerminal() {
   if (accessDemo.session) logAccess(accessDemo.session,'结束终端');
   accessDemo.session = null;
 }
+
+function importAreaDemo() {
+  const folders = `<div class="confirm-actions">
+    <button type="button" class="btn btn--plain" data-action="toast" data-msg="原型：打开暂存区">打开暂存区</button>
+    <button type="button" class="btn btn--plain" data-action="toast" data-msg="原型：打开导入区">打开导入区</button>
+  </div>`;
+  let row = prow('设计笔记', '工作区 · 128 MB · 已导入 · 可撤回 2 个',
+    '<button type="button" class="btn" data-action="ask-undo-import">撤回导入</button>');
+  if (state.undoImport === 'confirm') {
+    row = `<div class="row stack confirm" role="alertdialog" aria-label="撤回「设计笔记」的导入？">
+      <div class="row-main"><strong>撤回「设计笔记」的导入？</strong><span>将删除本次导入的 2 个文件。文件有改动时会停止。</span></div>
+      <div class="confirm-actions">
+        <button type="button" class="btn" data-action="cancel-undo-import">取消</button>
+        <button type="button" class="btn btn--danger-solid" data-action="undo-import">撤回导入</button>
+      </div>
+    </div>`;
+  } else if (state.undoImport === 'done') {
+    row = prow('设计笔记', '工作区 · 128 MB · 已撤回 2 个导入文件', '');
+  }
+  row += prow('参考素材', '工作区 · 252 MB · 已导入 · 文件已修改，无法撤回', '');
+  return group('资料包导入区', row, '', folders);
+}
+
 const PANE_BODY = {
   general: () => `
     ${group('外观与语言', `${prow('外观', '', seg('外观', [['system', '跟随系统'], ['light', '浅色'], ['dark', '深色']], state.themePref, 'data-theme-pick'))}
@@ -2321,9 +2344,9 @@ const PANE_BODY = {
       <div class="usage" role="img" aria-label="存储占用">${segs.map(([, v, col]) => `<i style="width:${(v / 40) * 100}%;background:${col}"></i>`).join('')}</div>
       <div class="legend">${segs.map(([n, v, col]) => `<span><i style="background:${col}"></i>${n} <b class="num">${v >= 1 ? `${v.toFixed(1)} GB` : `${Math.round(v * 1024)} MB`}</b></span>`).join('')}</div></div></section>
     ${group('明细', `<div class="row"><div class="row-main"><strong>收到的文件</strong><span class="mono">~/下载/NekoLattice · 1,862 个文件</span></div><button type="button" class="btn" data-action="toast" data-msg="原型：打开收到的文件所在的文件夹">打开所在文件夹</button></div>
-      <div class="row"><div class="row-main"><strong>资料包导入区</strong><span>3 个资料包</span></div><button type="button" class="btn" data-action="toast" data-msg="原型：打开导入区">打开</button></div>
       <div class="row"><div class="row-main"><strong>续传临时文件</strong></div><button type="button" class="btn" data-action="clean-cache" ${c > 0 ? '' : 'disabled'}>${c > 0 ? `清理 ${c.toFixed(1)} GB` : '已清理'}</button></div>
-      ${prow('自动清理续传临时文件', '', pselect('cacheClean', '自动清理续传临时文件', [['7', '7 天没续传就清理'], ['30', '30 天没续传就清理'], ['never', '从不']]))}`)}` },
+      ${prow('自动清理续传临时文件', '', pselect('cacheClean', '自动清理续传临时文件', [['7', '7 天没续传就清理'], ['30', '30 天没续传就清理'], ['never', '从不']]))}`)}
+    ${importAreaDemo()}` },
   advanced: () => `
     ${group('日志', `${prow('日志详细程度', '', pseg('log', '日志详细程度', [['normal', '普通'], ['verbose', '详细']]))}
       ${prow('日志文件夹', '<span class="mono">~/资料库/Logs/NekoLattice</span>', '<button type="button" class="btn" data-action="toast" data-msg="原型：打开日志文件夹">打开</button>')}`)}
@@ -2357,7 +2380,7 @@ function renderPrefs() {
   $('#prefsBody').innerHTML = PANE_BODY[state.pane]();
 }
 function openPrefs(pane) { state.prefsOpen = true; if (pane) state.pane = pane; renderPrefs(); renderSide(); renderToolbar(); $('#prefsBody').scrollTop = 0; }
-function closePrefs() { state.prefsOpen = false; renderPrefs(); renderSide(); renderToolbar(); }
+function closePrefs() { if (state.undoImport === 'confirm') state.undoImport = 'idle'; state.prefsOpen = false; renderPrefs(); renderSide(); renderToolbar(); }
 function capsPage() {
   const run = state.capRun;
   const cells = (n, color, busy, closed) => `<span class="lat-cells ${busy ? 'is-busy' : ''} ${closed ? 'is-closed' : ''}" style="--c:${color}" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i style="--n:${i}"></i>`).join('')}</span>`;
@@ -2984,6 +3007,9 @@ const ACTIONS = {
   pref: (el) => { state.prefs[el.dataset.k] = !state.prefs[el.dataset.k]; render(); },
   'prefs-close': () => closePrefs(),
   diag: () => { state.diag = 'running'; renderPrefs(); setTimeout(() => { state.diag = 'done'; if (state.prefsOpen) renderPrefs(); }, 1800); },
+  'ask-undo-import': () => { state.undoImport = 'confirm'; renderPrefs(); $('[data-action="cancel-undo-import"]').focus(); },
+  'cancel-undo-import': () => { state.undoImport = 'idle'; renderPrefs(); $('[data-action="ask-undo-import"]').focus(); },
+  'undo-import': () => { state.undoImport = 'done'; renderPrefs(); toast('已撤回：设计笔记'); },
   'clean-cache': () => { toast(`已清理 ${state.cacheGB.toFixed(1)} GB 续传临时文件`); state.cacheGB = 0; renderPrefs(); },
   'open-term': (el) => go(`ws:${el.dataset.id}`, { term: true }),
   'ws-term': toggleDemoPty,
@@ -3046,7 +3072,7 @@ document.addEventListener('click', (e) => {
   const prefsBtn = e.target.closest('[data-prefs]');
   if (prefsBtn) { openPrefs(prefsBtn.dataset.prefs); return; }
   const paneBtn = e.target.closest('[data-pane]');
-  if (paneBtn) { state.pane = paneBtn.dataset.pane; renderPrefs(); $('#prefsBody').scrollTop = 0; return; }
+  if (paneBtn) { if (state.undoImport === 'confirm') state.undoImport = 'idle'; state.pane = paneBtn.dataset.pane; renderPrefs(); $('#prefsBody').scrollTop = 0; return; }
   if (e.target.closest('[data-close-prefs]')) closePrefs();
   const plat = e.target.closest('[data-platform-set]');
   if (plat) { setPlatform(plat.dataset.platformSet); render(); return; }
@@ -3182,6 +3208,9 @@ window.addEventListener('keydown', (e) => {
     renderMain();
     $('#termInput')?.focus();
     return;
+  }
+  if (e.key === 'Escape' && state.prefsOpen && state.pane === 'storage' && state.undoImport === 'confirm') {
+    e.preventDefault(); ACTIONS['cancel-undo-import'](); return;
   }
   if (e.key === 'Escape' && state.prefsOpen) { closePrefs(); return; }
   if ((e.metaKey || e.ctrlKey) && e.key === '[') { e.preventDefault(); ACTIONS.back(); }

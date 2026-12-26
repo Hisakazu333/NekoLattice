@@ -363,5 +363,7 @@ pub(crate) fn local_bridge_bundle_rollback_blocking_reason(error: &str) -> Optio
         "no_imported_files",
         "already_rolled_back",
         "import_changed",
-    ].into_iter().find(|reason| error.ends_with(reason))
+    ]
+    .into_iter()
+    .find(|reason| error.ends_with(reason))
 }

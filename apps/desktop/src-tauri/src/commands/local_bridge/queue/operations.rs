@@ -203,7 +203,10 @@ pub(crate) fn local_bridge_pending_rollback_action_from_request(
         .client
         .clone()
         .ok_or_else(|| "authorized local bridge rollback requires a client identity".to_string())?;
-    let receipt = crate::commands::staged_bundles::find_latest_bundle_import_receipt(import_root, &request.bundle_id)?;
+    let receipt = crate::commands::staged_bundles::find_latest_bundle_import_receipt(
+        import_root,
+        &request.bundle_id,
+    )?;
     Ok(LocalBridgePendingRollbackBundleImportAction {
         import_id: receipt.map(|item| item.imported_at_ms.to_string()),
         request_id: request.request_id.clone(),

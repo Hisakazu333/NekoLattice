@@ -23,14 +23,19 @@ pub(super) fn io_error(path: &Path, error: io::Error) -> NekoDropError {
 pub(super) fn payload_path(manifest_path: &str) -> NekoDropResult<&str> {
     map_protocol_error(validate_transfer_manifest_path(manifest_path))?;
     manifest_path.strip_prefix("files/").ok_or_else(|| {
-        NekoDropError::Storage(format!("bundle import payload path must be under files/: {manifest_path}"))
+        NekoDropError::Storage(format!(
+            "bundle import payload path must be under files/: {manifest_path}"
+        ))
     })
 }
 
 pub(super) fn directory(path: &Path) -> io::Result<bool> {
     match fs::symlink_metadata(path) {
         Ok(m) if m.is_dir() && !is_reparse_point(&m) => Ok(true),
-        Ok(_) => Err(io::Error::new(io::ErrorKind::InvalidInput, "expected a directory without links")),
+        Ok(_) => Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "expected a directory without links",
+        )),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
         Err(e) => Err(e),
     }
@@ -57,7 +62,11 @@ pub(super) fn parents_exist(root: &Path, relative: &str) -> io::Result<bool> {
     Ok(true)
 }
 
-pub(super) fn ensure_parents(root: &Path, relative: &str, created: &mut Vec<String>) -> NekoDropResult<()> {
+pub(super) fn ensure_parents(
+    root: &Path,
+    relative: &str,
+    created: &mut Vec<String>,
+) -> NekoDropResult<()> {
     for (end, _) in relative.match_indices('/') {
         let segment = &relative[..end];
         let path = root.join(segment);
@@ -88,7 +97,10 @@ pub(super) fn work_directory(parent: &Path, purpose: &str) -> NekoDropResult<Pat
         use std::os::unix::fs::DirBuilderExt;
         builder.mode(0o700);
     }
-    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos();
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
     for index in 0..64 {
         let path = parent.join(format!(".{purpose}-{}-{now}-{index}", std::process::id()));
         match builder.create(&path) {
@@ -97,10 +109,14 @@ pub(super) fn work_directory(parent: &Path, purpose: &str) -> NekoDropResult<Pat
             Err(e) => return Err(io_error(&path, e)),
         }
     }
-    Err(NekoDropError::Storage("could not reserve a private bundle directory".into()))
+    Err(NekoDropError::Storage(
+        "could not reserve a private bundle directory".into(),
+    ))
 }
 
 pub(super) fn matches_digest(path: &Path, expected: &str) -> NekoDropResult<bool> {
     let reader = regular_reader(path).map_err(|e| io_error(path, e))?;
-    Ok(crate::checksum::sha256_reader(reader, path)?.value.eq_ignore_ascii_case(expected))
+    Ok(crate::checksum::sha256_reader(reader, path)?
+        .value
+        .eq_ignore_ascii_case(expected))
 }

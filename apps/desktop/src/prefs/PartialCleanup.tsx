@@ -81,7 +81,7 @@ export function PartialCleanup({ invalidate }: { invalidate: () => void }) {
       {review && !error && <>
         <Row title={t("可清理")} sub={t("仅清理本机创建且未被修改的断点文件")}>
           <button type="button" className="btn" disabled={busy || !items.length}
-            onClick={() => setPending({ kind: "clear", review })}>{t("清理")} · {size}</button>
+            onClick={() => setPending({ kind: "clear", review })}>{t("清理")} · {size.replace(" ", "\u00a0")}</button>
         </Row>
         {!!items.length && (
           <div className="row stack">
@@ -96,7 +96,7 @@ export function PartialCleanup({ invalidate }: { invalidate: () => void }) {
           onNo={() => { if (!lock.current) setPending(null); }} onYes={() => void run(pending)} />}
         <Row title={t("自动清理续传临时文件")} sub={t("启动时检查当前收件目录")}>
           <Seg label={t("自动清理续传临时文件")} value={String(review.days)} disabled={busy}
-            items={[["0", t("关闭")], ["7", t("7 天")], ["30", t("30 天")]]}
+            items={[["0", t("关")], ["7", t("7 天")], ["30", t("30 天")]]}
             onChange={next => {
               if (next === "0") void run({ kind: "policy", review, days: 0 });
               else setPending({ kind: "policy", review, days: next === "7" ? 7 : 30 });

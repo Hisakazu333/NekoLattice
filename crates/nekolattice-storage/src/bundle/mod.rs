@@ -8,6 +8,7 @@ mod detect;
 mod fsutil;
 mod import;
 mod paths;
+mod preview;
 mod receipt;
 mod rollback;
 mod staging;
@@ -16,8 +17,7 @@ mod types;
 pub use cleanup::{delete_staged_bundle, prune_staged_bundles_older_than};
 pub use detect::detect_bundle_directory;
 pub use import::{
-    import_staged_bundle, import_staged_bundle_with_strategy,
-    plan_staged_bundle_import,
+    import_staged_bundle, import_staged_bundle_with_strategy, plan_staged_bundle_import,
 };
 pub use receipt::list_bundle_import_receipts;
 pub use rollback::{plan_bundle_import_rollback, rollback_bundle_import};

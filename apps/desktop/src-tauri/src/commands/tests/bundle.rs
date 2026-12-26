@@ -267,7 +267,10 @@ fn missing_payload_is_not_a_successful_rollback() {
     let rows = list_staged_bundle_dtos_at(&staging, &imports).unwrap();
     assert_eq!(rows[0].staging_status, "imported");
     assert_eq!(rows[0].rolled_back_file_count, 0);
-    assert_eq!(rows[0].rollback_blocking_reason.as_deref(), Some("imported_file_missing"));
+    assert_eq!(
+        rows[0].rollback_blocking_reason.as_deref(),
+        Some("imported_file_missing")
+    );
     assert!(!rows[0].can_request_rollback);
     fs::remove_dir_all(dir).unwrap();
 }

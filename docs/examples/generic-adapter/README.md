@@ -2,8 +2,7 @@
 
 这个[示例程序](generic-adapter.mjs)演示笔记应用如何打包一个项目、预览导入结果，再根据凭据撤回。前四节只读写本机文件，无需启动桌面端。用仓库支持的 Node.js 版本，在仓库根目录运行命令。
 
-> [!WARNING]
-> `export` 会先删除并重建同名输出目录。请确认 `target/adapter-demo` 是空的或不存在。只用样例文件，别把自己的项目目录当作输出目录。
+请把输出目录放在源目录之外。`export` 发现同名目录会停止。重复运行时换一个 `--bundle-id`，并同步修改后续命令里的路径。
 
 ## 1. 导出两份文件
 
@@ -51,7 +50,9 @@ node docs/examples/generic-adapter/generic-adapter.mjs rollback-target --receipt
 
 `rollback-target` 使用示例程序自己的凭据。它会检查目标位置和文件类型，并核对凭据里保存的摘要。文件丢失或内容有变时，先处理 `imported_file_missing_changed_or_not_file`。
 
-**桌面端的 `bundle.rollback` 是另一项操作。** 它只认识 NekoLattice 导入区的凭据，按路径删除，不检查导入后是否编辑过。操作前[另存修改](../../guides/bundles.md#撤回导入)。
+没有原始摘要的记录不能自动撤回。同一条凭据只能用一次，重复提交会返回 `already_rolled_back`。如果看到 `rollback_interrupted`，请先检查目标目录里剩下的文件。
+
+桌面端的 [`bundle.rollback`](../../dev/ADAPTER_SPEC.md#导入与撤回)只处理 NekoLattice 导入区里的文件。它也会核对文件内容，详见[撤回导入](../../guides/bundles.md#撤回导入)。
 
 ## 4. 声明应用能做什么
 

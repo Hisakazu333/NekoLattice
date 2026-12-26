@@ -1,6 +1,6 @@
 // bundle 创建与暂存：从源目录手动打包、校验后复制进 staging 根、
 // 按 bundle_id 列出已暂存 bundle（条目级隔离，损坏条目跳过）。
-use std::{collections::BTreeMap, fs, path::Path};
+use std::{collections::BTreeMap, fs, path::Path, time::SystemTime};
 
 use nekolattice_core::{NekoDropError, NekoDropResult};
 use nekolattice_protocol::{
@@ -11,10 +11,11 @@ use walkdir::WalkDir;
 
 use crate::checksum::sha256_file;
 
-use super::detect::detect_bundle_directory;
+use super::detect::{detect_bundle_directory, detect_with_check};
 use super::fsutil::{
     path_to_bundle_manifest_path, validate_bundle_id_for_staging, write_json_file,
 };
+use super::preview::Check;
 use super::types::{ManualBundleCreateRequest, StagedBundle};
 
 pub fn create_manual_bundle_directory(
@@ -215,6 +216,13 @@ pub fn stage_bundle_directory(
 }
 
 pub fn list_staged_bundles(staging_root: &Path) -> NekoDropResult<Vec<StagedBundle>> {
+    list_staged_before(staging_root, None)
+}
+
+pub(super) fn list_staged_before(
+    staging_root: &Path,
+    cutoff: Option<SystemTime>,
+) -> NekoDropResult<Vec<StagedBundle>> {
     if !staging_root.exists() {
         return Ok(Vec::new());
     }
@@ -224,7 +232,7 @@ pub fn list_staged_bundles(staging_root: &Path) -> NekoDropResult<Vec<StagedBund
             staging_root.display()
         ))
     })?;
-    if !metadata.is_dir() {
+    if !metadata.is_dir() || crate::exclusive::is_reparse_point(&metadata) {
         return Err(NekoDropError::Storage(format!(
             "bundle staging root is not a directory: {}",
             staging_root.display()
@@ -251,13 +259,31 @@ pub fn list_staged_bundles(staging_root: &Path) -> NekoDropResult<Vec<StagedBund
             continue;
         }
 
-        let bundle_id = entry.file_name().to_string_lossy().into_owned();
+        let Ok(bundle_id) = entry.file_name().into_string() else {
+            continue;
+        };
+        let Ok(metadata) = fs::symlink_metadata(entry.path()) else {
+            continue;
+        };
+        if crate::exclusive::is_reparse_point(&metadata) {
+            continue;
+        }
+        // Expiry runs on a timer. Do not hash new payloads just to check their age.
+        if cutoff.is_some_and(|limit| !metadata.modified().is_ok_and(|time| time < limit)) {
+            continue;
+        }
         // 条目级隔离：单个损坏或外来目录不能让整个 staging 列表失败，
         // 否则其余完好 bundle 全部不可见，过期清理也会失效。
-        let detected = match validate_bundle_id_for_staging(&bundle_id)
-            .and_then(|()| detect_bundle_directory(&entry.path()))
-        {
-            Ok(Some(detected)) => detected,
+        let detected = match validate_bundle_id_for_staging(&bundle_id).and_then(|()| {
+            let check = if cutoff.is_some() {
+                Check::Full
+            } else {
+                Check::Listing
+            };
+            detect_with_check(&entry.path(), check)
+        }) {
+            Ok(Some(detected)) if detected.manifest.bundle_id == bundle_id => detected,
+            Ok(Some(_)) => continue,
             Ok(None) => {
                 eprintln!(
                     "nekolattice-storage: skipping staged entry without bundle.json: {}",

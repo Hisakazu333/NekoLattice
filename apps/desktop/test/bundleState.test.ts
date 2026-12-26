@@ -10,7 +10,8 @@ import {
   markBundleDeleted,
   markBundleImportFailed,
   receiveBundleImportHint,
-  receiveBundleStatusLabel
+  receiveBundleStatusLabel,
+  rollbackFailureLabel
 } from "../src/bundleState.ts";
 import type { ReceivedBundleDto, ReceiveReportDto } from "../src/types.ts";
 
@@ -151,9 +152,9 @@ test("summarizes renamed imports and skipped conflict counts", () => {
   assert.equal(view.label, "已导入");
   assert.equal(view.tone, "success");
   assert.equal(view.nextAction, "request_rollback");
-  assert.equal(view.detail, "已导入 · 跳过 2 个冲突 · 跳过冲突 · 可撤回 1 个");
+  assert.equal(view.detail, "已导入 · 跳过 2 个冲突 · 可撤回 1 个");
   assert.doesNotMatch(view.detail, /\/tmp\/imports/);
-  assert.equal(receiveBundleImportHint(imported), "已导入 · 跳过 2 个冲突 · 跳过冲突 · 可撤回 1 个");
+  assert.equal(receiveBundleImportHint(imported), "已导入 · 跳过 2 个冲突 · 可撤回 1 个");
 });
 
 test("summarizes imported bundle rollback state without a local receipt path", () => {
@@ -168,6 +169,37 @@ test("summarizes imported bundle rollback state without a local receipt path", (
   });
 
   assert.equal(receiveBundleImportHint(imported), "已导入 · 可撤回 1 个");
+});
+
+test("an all-skipped import does not claim to have written anything", () => {
+  const result = bundle({
+    staging_status: "imported", has_import_receipt: true,
+    rollback_blocking_reason: "no_imported_files",
+    imported_with_strategy: "skip_conflicts", import_skipped_file_count: 2
+  });
+  assert.equal(receiveBundleStatusLabel(report(result)), "本次没有写入文件");
+  const view = bundleImportStatusView(result);
+  assert.equal(view.detail, "本次没有写入文件 · 跳过 2 个冲突");
+  assert.equal(view.nextAction, "none");
+  assert.equal(view.tone, "muted");
+});
+
+test("blocked rollback keeps the reason and offers no destructive action", () => {
+  for (const [reason, label] of [
+    ["imported_file_modified", "文件已修改，无法撤回"],
+    ["imported_file_unverified", "无法核对文件，已保留"],
+    ["receipt_unverified", "导入记录缺少校验信息，已保留文件"],
+    ["no_imported_files", "本次没有写入文件"],
+    ["import_changed", "导入记录已变更，请重新确认"]
+  ]) {
+    const view = bundleImportStatusView(bundle({
+      staging_status: "imported", has_import_receipt: true, rollback_blocking_reason: reason
+    }));
+    assert.equal(view.nextAction, "none");
+    assert.equal(view.detail, reason === "no_imported_files" ? label : "已导入 · " + label);
+    assert.equal(rollbackFailureLabel("资料包不能撤回: " + reason), label);
+  }
+  assert.equal(rollbackFailureLabel("offline"), "offline");
 });
 
 test("summarizes import plan file counts for importable bundles", () => {

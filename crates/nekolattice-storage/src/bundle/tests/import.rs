@@ -319,3 +319,22 @@ fn failed_import_does_not_leave_partial_destination() {
 
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn an_unreadable_receipt_does_not_hide_other_imports_or_reactivate_an_older_record() {
+    let dir = unique_temp_dir("bundle-import-invalid-history");
+    let imports = dir.join("imports");
+    let source = super::fixtures::create_valid_bundle_with_id(&dir, "source", "draft");
+    let other = super::fixtures::create_valid_bundle_with_id(&dir, "other", "notes");
+    let older = import_staged_bundle(&source, &imports).unwrap();
+    let newer =
+        import_staged_bundle_with_strategy(&source, &imports, BundleImportConflictStrategy::Rename)
+            .unwrap();
+    let valid = import_staged_bundle(&other, &imports).unwrap();
+    fs::write(newer.import_receipt_path, b"{invalid json").unwrap();
+
+    let rows = list_bundle_import_receipts(&imports).unwrap();
+    assert_eq!(rows, vec![valid.import_receipt]);
+    assert!(older.destination_path.join("content.bin").is_file());
+    fs::remove_dir_all(dir).unwrap();
+}

@@ -4,7 +4,7 @@ use std::{fs, path::Path, time::SystemTime};
 use nekolattice_core::{NekoDropError, NekoDropResult};
 
 use super::fsutil::validate_bundle_id_for_staging;
-use super::staging::list_staged_bundles;
+use super::staging::list_staged_before;
 
 pub fn delete_staged_bundle(staging_root: &Path, bundle_id: &str) -> NekoDropResult<bool> {
     validate_bundle_id_for_staging(bundle_id)?;
@@ -18,7 +18,7 @@ pub fn delete_staged_bundle(staging_root: &Path, bundle_id: &str) -> NekoDropRes
             staging_path.display()
         ))
     })?;
-    if !metadata.is_dir() {
+    if !metadata.is_dir() || crate::exclusive::is_reparse_point(&metadata) {
         return Err(NekoDropError::Storage(format!(
             "staged bundle is not a directory: {}",
             staging_path.display()
@@ -39,7 +39,7 @@ pub fn prune_staged_bundles_older_than(
     cutoff: SystemTime,
 ) -> NekoDropResult<Vec<String>> {
     let mut pruned = Vec::new();
-    for staged in list_staged_bundles(staging_root)? {
+    for staged in list_staged_before(staging_root, Some(cutoff))? {
         let modified = fs::symlink_metadata(&staged.staging_path)
             .and_then(|metadata| metadata.modified())
             .map_err(|error| {
@@ -50,8 +50,11 @@ pub fn prune_staged_bundles_older_than(
             })?;
         if modified < cutoff {
             let bundle_id = staged.detected.manifest.bundle_id;
-            delete_staged_bundle(staging_root, &bundle_id)?;
-            pruned.push(bundle_id);
+            if staged.staging_path == staging_root.join(&bundle_id)
+                && delete_staged_bundle(staging_root, &bundle_id)?
+            {
+                pruned.push(bundle_id);
+            }
         }
     }
     Ok(pruned)

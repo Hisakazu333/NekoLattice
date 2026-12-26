@@ -6,9 +6,9 @@ use nekolattice_storage::{
     delete_staged_bundle as delete_staged_bundle_storage,
     import_staged_bundle as import_staged_bundle_storage, import_staged_bundle_with_strategy,
     list_bundle_import_receipts, list_staged_bundles as list_staged_bundles_storage,
-    plan_bundle_import_rollback, plan_staged_bundle_import, prune_staged_bundles_older_than,
-    rollback_bundle_import, BundleImportConflictStrategy, BundleImportPlan, BundleImportPolicy,
-    BundleImportReceipt, StagedBundle,
+    plan_bundle_import_rollback, prune_staged_bundles_older_than, rollback_bundle_import,
+    BundleImportConflictStrategy, BundleImportPlan, BundleImportPolicy, BundleImportReceipt,
+    StagedBundle,
 };
 
 use super::bundle_helpers::bundle_type_label;
@@ -19,7 +19,7 @@ fn staged_bundle_to_dto(
     import_root: &Path,
 ) -> Result<ReceivedBundleDto, String> {
     let manifest = &staged.detected.manifest;
-    let plan = plan_staged_bundle_import(&staged.staging_path, import_root).ok();
+    let plan = staged.preview_import(import_root).ok();
     let plan_files = plan
         .as_ref()
         .map(import_plan_files_to_dto)
@@ -125,9 +125,11 @@ pub(super) fn find_staged_bundle_dto_at(
     import_root: &Path,
     bundle_id: &str,
 ) -> Result<Option<ReceivedBundleDto>, String> {
-    Ok(list_bridge_staged_bundle_dtos_at(staging_root, import_root)?
-        .into_iter()
-        .find(|bundle| bundle.bundle_id == bundle_id))
+    Ok(
+        list_bridge_staged_bundle_dtos_at(staging_root, import_root)?
+            .into_iter()
+            .find(|bundle| bundle.bundle_id == bundle_id),
+    )
 }
 
 pub(super) fn prune_staged_bundle_dtos_at(
@@ -289,7 +291,11 @@ fn receipt_to_imported_bundle_dto(
         can_rollback_now: rollback_plan.can_rollback_now,
         can_request_rollback: can_request_rollback(&rollback_plan),
         rollback_blocking_reason: rollback_plan.blocking_reason,
-        rolled_back_file_count: if consumed { receipt.imported_manifest_paths.len() } else { 0 },
+        rolled_back_file_count: if consumed {
+            receipt.imported_manifest_paths.len()
+        } else {
+            0
+        },
     })
 }
 
