@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useAppContext } from "../../context/AppContext";
 import { copyTextToClipboard, errorMessage } from "../../context/helpers";
 import { buildDiscoveryCopy } from "../../networkPermissionHints";
-import { pickForDraft, toggleReceive } from "../../shell/actions";
+import { letOthersIn, pickForDraft } from "../../shell/actions";
 import { artFor, type DeviceView } from "../../shell/model";
 import { useNav } from "../../shell/nav";
 import type { DeviceDto, TransferStatusDto } from "../../types";
@@ -23,8 +23,8 @@ export function ReceivePanel() {
       <button
         type="button"
         className="btn btn--primary lg"
-        disabled={ctx.busy === "receive"}
-        onClick={() => void (hidden ? ctx.updateDiscoveryEnabled(true) : toggleReceive(ctx))}
+        disabled={ctx.busy !== null}
+        onClick={() => void letOthersIn(ctx)}
       >
         {t("现在打开")}
       </button>
@@ -121,16 +121,6 @@ export function SendPanel({ peer, sending }: { peer: DeviceView; sending: Transf
   return (
     <Panel title={!target ? t("{name} 离线了", { name: peer.name }) : t(failed ? "没发出去，再试一次" : "拖个文件进来")}>
       <button type="button" className="btn btn--primary lg" disabled={!target} onClick={() => { if (target) void pickForDraft(ctx, target); }}>{t("选择文件…")}</button>
-    </Panel>
-  );
-}
-
-export function DonePanel({ peer }: { peer: DeviceView }) {
-  const nav = useNav();
-  const { t } = useAppContext();
-  return (
-    <Panel title={t("连好了")}>
-      <button type="button" className="btn btn--primary lg" onClick={() => nav.go(`dev:${peer.id}`)}>{t("打开 {name}", { name: peer.name })}</button>
     </Panel>
   );
 }

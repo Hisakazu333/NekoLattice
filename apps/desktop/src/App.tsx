@@ -14,7 +14,7 @@ import { Palette } from "./shell/Palette";
 import { Toasts } from "./shell/Toasts";
 import { useRemoteShares, type RemoteShare } from "./shell/remoteShares";
 import { WelcomePage } from "./pages/WelcomePage";
-import { guideSettled, settleGuide } from "./pages/welcome/guide";
+import { guideSettled, settleGuide } from "./context/firstRun";
 import { SelfPage } from "./pages/SelfPage";
 import { DevicePage } from "./pages/DevicePage";
 import { PairPage } from "./pages/PairPage";
@@ -51,7 +51,8 @@ function PageView({ page, shares }: { page: PageId; shares: RemoteShare[] }) {
   }
   if (page.startsWith("history:")) return <HistoryPage key={page} initial={page.slice(8) === "ai" ? "ai" : "file"} />;
   switch (page) {
-    case "welcome": return <WelcomePage />;
+    case "welcome": return <WelcomePage key="welcome" />;
+    case "tour": return <WelcomePage key="tour" tour />;
     case "activity": return <ActivityPage />;
     case "history": return <HistoryPage key="history" />;
     case "access": return <AccessPage />;

@@ -4,14 +4,41 @@
     {
       "name": "proto-repo",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "4792", "--bind", "127.0.0.1", "--directory", "docs/prototypes"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4792",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "docs/prototypes"
+      ],
       "port": 4792
     },
     {
       "name": "desktop-vite",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--workspace", "apps/desktop", "run", "dev"],
+      "runtimeArgs": [
+        "--workspace",
+        "apps/desktop",
+        "run",
+        "dev"
+      ],
       "port": 1420
+    },
+    {
+      "name": "guide-check",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--workspace",
+        "apps/desktop",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "1431"
+      ],
+      "port": 1431
     }
   ]
 }

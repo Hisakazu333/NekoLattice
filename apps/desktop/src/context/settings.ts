@@ -78,6 +78,27 @@ export function useSettingsDomain(deps: SettingsDeps) {
     }
   }
 
+  /** 引导的第一步：把收件文件夹真的建出来。已经有了就不动 */
+  async function createReceiveDir() {
+    if (!snapshot || snapshot.receive_dir_ready) return;
+    setBusy("pick-receive");
+    setError(null);
+    try {
+      if (snapshot.receive_dir_is_default) await invokeCommand<string>("use_default_receive_dir");
+      else await invokeCommand<void>("set_receive_dir", { receiveDir: snapshot.receive_dir });
+      await refreshSnapshot();
+    } catch (nextError) {
+      setError(errorMessage(nextError));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /** 收件一打开，宿主就把文件夹建好了：不用再问一遍 */
+  function markReceiveDirReady() {
+    setSnapshot((current) => (current && !current.receive_dir_ready ? { ...current, receive_dir_ready: true } : current));
+  }
+
   async function saveReceivePort() {
     const nextReceivePort = parseReceivePortValue(bindPort);
     if (nextReceivePort === null) {
@@ -243,7 +264,7 @@ export function useSettingsDomain(deps: SettingsDeps) {
   return {
     snapshot, receiveDir, bindPort, receivePolicy, deviceNameInput,
     setReceiveDir, setBindPort, setReceivePolicy, setDeviceNameInput,
-    refreshSnapshot, chooseReceiveDir, resetReceiveDir, saveReceivePort, sendLimitInput, setSendLimitInput, saveSendLimit, updateOrganizeByDevice, updateDiscoveryEnabled, updateIrohReceiveMode,
+    refreshSnapshot, chooseReceiveDir, resetReceiveDir, createReceiveDir, markReceiveDirReady, saveReceivePort, sendLimitInput, setSendLimitInput, saveSendLimit, updateOrganizeByDevice, updateDiscoveryEnabled, updateIrohReceiveMode,
     updateReceivePolicy, saveDeviceName, openPath,
   };
 }

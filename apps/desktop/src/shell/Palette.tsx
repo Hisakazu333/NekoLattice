@@ -73,6 +73,7 @@ export function Palette({ shares }: { shares: RemoteShare[] }) {
       add("操作", t("复制局域网收件码"), `${t("局域网")} :${ctx.snapshot?.receive_port ?? ctx.bindPort}`, <Ic name="copy" />, () => void ctx.copyConnectionCode(), { kw: "收件码 连接码 code" });
     }
     add("操作", t("配对新设备"), t("核对 6 位配对码"), <Ic name="plus" />, () => go("pair"), { kw: "配对 pair", sendChoice: true });
+    add("操作", t("开始使用"), t("再看一遍"), <Ic name="spark" />, () => go("tour"), { onlyQuery: true, kw: "引导 教程 步骤 新手 帮助 guide tutorial help" });
     add("操作", t("收件栏"), keyLabel("\\"), <Ic name="inbox" />, () => {
       nav.closePrefs();
       setInboxOpen(nav.prefsOpen || !inboxOpen);
