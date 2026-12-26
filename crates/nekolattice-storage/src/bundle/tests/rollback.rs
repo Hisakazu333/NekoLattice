@@ -35,6 +35,75 @@ fn rollback_plan_blocks_when_imported_file_is_missing() {
 }
 
 #[test]
+fn rollback_rechecks_same_size_edits_after_preview_before_removing_any_file() {
+    let dir = unique_temp_dir("bundle-import-rollback-edited");
+    let staged = stage_bundle_directory(&create_valid_bundle(&dir, false), &dir.join("staging")).unwrap();
+    let imported = import_staged_bundle(&staged.staging_path, &dir.join("imports")).unwrap();
+    let receipt = &imported.import_receipt;
+    let original = fs::read(imported.destination_path.join("manifest.json")).unwrap();
+    assert!(plan_bundle_import_rollback(receipt).unwrap().can_rollback_now);
+
+    let edited = imported.destination_path.join("content.bin");
+    fs::write(&edited, b"hello editor").unwrap();
+    let plan = plan_bundle_import_rollback(receipt).unwrap();
+    let result = rollback_bundle_import(receipt);
+
+    assert_eq!(fs::read(&edited).ok().as_deref(), Some(&b"hello editor"[..]));
+    assert_eq!(fs::read(imported.destination_path.join("manifest.json")).unwrap(), original);
+    assert_eq!(plan.blocking_reason.as_deref(), Some("imported_file_modified"));
+    assert!(!plan.can_rollback_now);
+    assert!(result.unwrap_err().to_string().contains("imported_file_modified"));
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn rollback_preserves_unrelated_empty_directories_and_existing_destination() {
+    let dir = unique_temp_dir("bundle-import-rollback-user-folders");
+    let staged = stage_bundle_directory(&create_valid_bundle(&dir, false), &dir.join("staging")).unwrap();
+    let imports = dir.join("imports");
+    let existing = imports.join("bundle_1234567890");
+    fs::create_dir_all(existing.join("notes/empty")).unwrap();
+    let imported = import_staged_bundle_with_strategy(
+        &staged.staging_path, &imports, BundleImportConflictStrategy::SkipConflicts,
+    ).unwrap();
+    fs::create_dir(existing.join("later")).unwrap();
+    rollback_bundle_import(&imported.import_receipt).unwrap();
+    assert!(existing.join("notes/empty").is_dir());
+    assert!(existing.join("later").is_dir());
+    assert!(!existing.join("manifest.json").exists());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn rollback_receipt_cannot_be_replayed_against_a_later_import_at_the_same_path() {
+    let dir = unique_temp_dir("bundle-import-rollback-replay");
+    let staged = stage_bundle_directory(&create_valid_bundle(&dir, false), &dir.join("staging")).unwrap();
+    let root = dir.join("imports");
+    let first = import_staged_bundle(&staged.staging_path, &root).unwrap();
+    rollback_bundle_import(&first.import_receipt).unwrap();
+    let next = import_staged_bundle(&staged.staging_path, &root).unwrap();
+    assert_eq!(next.destination_path, first.destination_path);
+    assert!(rollback_bundle_import(&first.import_receipt).is_err());
+    assert_eq!(fs::read(next.destination_path.join("content.bin")).unwrap(), b"hello bundle");
+    assert!(plan_bundle_import_rollback(&next.import_receipt).unwrap().can_rollback_now);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn importing_preserves_existing_directory_with_legacy_temp_name() {
+    let dir = unique_temp_dir("bundle-import-keep-user-files");
+    let staged = stage_bundle_directory(&create_valid_bundle(&dir, false), &dir.join("staging")).unwrap();
+    let imports = dir.join("imports");
+    let existing = imports.join("bundle_1234567890.importing");
+    fs::create_dir_all(&existing).unwrap();
+    fs::write(existing.join("notes.txt"), b"user data").unwrap();
+    let imported = import_staged_bundle(&staged.staging_path, &imports).unwrap();
+    assert!(imported.destination_path.join("manifest.json").is_file());
+    assert_eq!(fs::read(existing.join("notes.txt")).unwrap(), b"user data");
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn rollback_bundle_import_removes_only_imported_files() {
     let dir = unique_temp_dir("bundle-import-rollback-execute");
     let source = create_valid_bundle(&dir, false);
