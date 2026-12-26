@@ -1,4 +1,4 @@
-/* 设备页左栏「发给它」：投递区、正在传（原型 xferCard）、排队等发，往来记录在 HistoryCard。
+/* 设备页的投递区、正在传和排队等发。队列独占一行，不挤占来件预览。
    拖到投递区的文件由 AppContext 的原生拖放按 data-device-drop-id 直接发给这台设备。 */
 import { useState } from "react";
 import { useAppContext } from "../../context/AppContext";
@@ -7,21 +7,18 @@ import { fmt, type DeviceView } from "../../shell/model";
 import { useNav } from "../../shell/nav";
 import { keyLabel } from "../../shell/Sidebar";
 import { progressPercent } from "../../transferProgress";
-import type { TransferDto, TransferStatusDto } from "../../types";
+import type { TransferStatusDto } from "../../types";
 import { Ic, Thumb } from "../../ui/icons";
 import { cx } from "../../ui/lattice";
 import { etaText, sendTo } from "./deviceData";
-import { HistoryCard } from "./HistoryCard";
 import { canTrySaved, emptyBundle, pinRecipient } from "../../context/sendDraft";
 import { CtxMenu } from "./CtxMenu";
 
-export function SendColumn({ device, history }: { device: DeviceView; history: TransferDto[] }) {
+export function SendColumn({ device }: { device: DeviceView }) {
   return (
     <>
       <DropZone device={device} />
       <XferCard device={device} />
-      <QueueCard device={device} />
-      {history.length > 0 && <HistoryCard device={device} history={history} />}
     </>
   );
 }
@@ -166,7 +163,7 @@ export function SendNums({ status, pct }: { status: TransferStatusDto; pct: numb
 }
 
 /** 发给它、还在排队的：暂停的可以继续，都可以移除 */
-function QueueCard({ device }: { device: DeviceView }) {
+export function QueueCard({ device }: { device: DeviceView }) {
   const ctx = useAppContext();
   const nav = useNav();
   const { t } = ctx;
@@ -174,7 +171,7 @@ function QueueCard({ device }: { device: DeviceView }) {
   if (queued.length === 0) return null;
 
   return (
-    <div className="card">
+    <div className="card device-queue">
       <div className="card-h"><h2>{t("排队等发")}<span className="count">{queued.length}</span></h2></div>
       {queued.map((entry) => (
         <div className="list-row" key={entry.id}>

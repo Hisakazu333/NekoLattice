@@ -111,8 +111,9 @@ pub(super) fn receipt_block(root: &Path, receipt: &BundleImportReceipt) -> Optio
     let path = receipt_path(root, receipt);
     let consumed = path.with_extension(CONSUMED);
     match fs::symlink_metadata(&consumed) {
-        Ok(_) if read_record(&consumed).as_ref().ok() == Some(receipt)
-            && matches!(fs::symlink_metadata(&path), Err(e) if e.kind() == std::io::ErrorKind::NotFound) =>
+        Ok(_)
+            if read_record(&consumed).as_ref().ok() == Some(receipt)
+                && matches!(fs::symlink_metadata(&path), Err(e) if e.kind() == std::io::ErrorKind::NotFound) =>
         {
             return Some("already_rolled_back");
         }

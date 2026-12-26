@@ -34,7 +34,10 @@ test("receive policy offers every supported policy in the transfer pane", async 
 test("pending actions and bundles carry distinct allow/deny semantics", () => {
   assert.match(decideSource, /respondLocalBridgePendingAction\(action, false\)\}>\{t\("拒绝"\)\}/);
   assert.match(decideSource, /respondLocalBridgePendingAction\(action, true\)\}>\{t\("允许"\)\}/);
-  assert.match(decideSource, /importCurrentStagedBundle\(bundle, strategy\)/);
+  assert.match(decideSource, /bundle\.can_import_now \? "reject" : rename \? "rename" : null/);
+  assert.match(decideSource, /importCurrentStagedBundle\(bundle, primary\)/);
+  assert.match(decideSource, /importCurrentStagedBundle\(bundle, "skip_conflicts"\)/);
+  assert.match(decideSource, /<ConfirmRow[\s\S]*?deleteCurrentStagedBundle\(bundle\)/);
   assert.match(decideSource, /deleteCurrentStagedBundle\(bundle\)/);
   assert.match(bundlesSource, /rollbackCurrentBundle\(bundle\)/);
   assert.match(bundlesSource, /nextAction === "request_rollback"/);

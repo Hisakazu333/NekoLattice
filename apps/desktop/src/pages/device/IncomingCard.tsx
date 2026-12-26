@@ -39,8 +39,10 @@ export function IncomingCard({ device, receiving }: { device: DeviceView; receiv
       <div className={`card decide${j}`}>
         <div className="decide-h"><span className="dot dot--live" />{t("{name} 想发给你", { name: device.name })}</div>
         <div className="decide-body">
-          <OfferBody offer={offer} device={device} />
-          <div className="dest"><Ic name="inbox" size="xs" />{t("存到 {dir}", { dir })}</div>
+          <div className="decide-info">
+            <OfferBody offer={offer} device={device} />
+            <div className="dest"><Ic name="inbox" size="xs" />{t("存到 {dir}", { dir })}</div>
+          </div>
           <div className="actions">
             <button type="button" className="btn" disabled={ctx.busy === "receive"} onClick={() => void respond(false)}>{t("拒绝")}</button>
             <button type="button" className="btn btn--primary" disabled={ctx.busy === "receive"} onClick={() => void respond(true)}>{t("接收")}</button>

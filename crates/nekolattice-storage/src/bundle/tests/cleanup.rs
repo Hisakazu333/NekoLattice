@@ -129,3 +129,19 @@ fn pruning_a_renamed_staging_copy_preserves_the_fresh_copy_at_its_old_name() {
     );
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn deleting_a_stale_card_does_not_remove_an_unrelated_folder_at_the_same_path() {
+    let dir = unique_temp_dir("bundle-delete-changed");
+    let root = dir.join("staging");
+    let source = create_valid_bundle_with_id(&dir, "source", "bundle_a");
+    let staged = stage_bundle_directory(&source, &root).unwrap();
+    let note = staged.staging_path.join("personal.txt");
+    fs::write(&note, b"keep").unwrap();
+
+    let outcome = delete_staged_bundle(&root, "bundle_a");
+    assert_eq!(fs::read(&note).ok().as_deref(), Some(&b"keep"[..]));
+    assert!(outcome.is_err());
+    assert!(staged.staging_path.join("bundle.json").is_file());
+    fs::remove_dir_all(dir).unwrap();
+}

@@ -14,7 +14,10 @@ use crate::exclusive::{is_reparse_point, regular_reader};
 
 /// Keep the desktop and Local Bridge writers from interleaving publication and rollback.
 /// Filesystem operations must still tolerate changes by other processes.
-pub(super) static IMPORT_WRITE: Mutex<()> = Mutex::new(());
+pub(super) fn bundle_writer() -> std::sync::MutexGuard<'static, ()> {
+    static WRITER: Mutex<()> = Mutex::new(());
+    WRITER.lock().unwrap_or_else(|poison| poison.into_inner())
+}
 
 pub(super) fn io_error(path: &Path, error: io::Error) -> NekoDropError {
     NekoDropError::Storage(format!("bundle path {}: {error}", path.display()))

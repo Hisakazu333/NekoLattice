@@ -9,8 +9,8 @@ use std::{
 use nekolattice_core::{NekoDropError, NekoDropResult};
 
 use super::paths::{
-    directory, ensure_parents, io_error, parents_exist, payload_path, remove_created_directories,
-    work_directory, IMPORT_WRITE,
+    bundle_writer, directory, ensure_parents, io_error, parents_exist, payload_path,
+    remove_created_directories, work_directory,
 };
 use super::preview::Check;
 use super::receipt::{consume_receipt, receipt_block, validate_bundle_import_receipt};
@@ -119,9 +119,7 @@ fn blocked(reason: &str) -> NekoDropError {
 pub fn rollback_bundle_import(
     receipt: &BundleImportReceipt,
 ) -> NekoDropResult<RolledBackBundleImport> {
-    let _writer = IMPORT_WRITE
-        .lock()
-        .unwrap_or_else(|poison| poison.into_inner());
+    let _writer = bundle_writer();
     let plan = inspect_rollback(receipt, Check::Full)?;
     if let Some(reason) = plan.blocking_reason {
         return Err(blocked(&reason));

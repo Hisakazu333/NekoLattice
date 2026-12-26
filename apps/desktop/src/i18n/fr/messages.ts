@@ -72,6 +72,8 @@ export const messages: Record<string, string> = {
   "剪贴板不可用": "Le presse-papiers n'est pas disponible",
   "已导入：{name}": "Importé : {name}",
   "已撤回：{name}": "Import annulé : {name}",
+  "只删除暂存副本。收件文件夹里的文件会保留。": "Seule la copie temporaire sera supprimée. Les fichiers du dossier de réception seront conservés.",
+  "暂存副本已不存在": "La copie temporaire n’existe plus.",
   "已删除暂存资料包": "Lot mis de côté supprimé",
   "{what}：{n} 个文件": "{what} : {n} fichier|{what} : {n} fichiers",
   "已发送到 {name}": "Envoyé à {name}",

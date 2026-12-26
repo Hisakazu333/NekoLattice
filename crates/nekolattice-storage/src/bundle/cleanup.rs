@@ -3,35 +3,42 @@ use std::{fs, path::Path, time::SystemTime};
 
 use nekolattice_core::{NekoDropError, NekoDropResult};
 
+use super::detect::detect_bundle_directory;
 use super::fsutil::validate_bundle_id_for_staging;
+use super::paths::{bundle_writer, directory, io_error, work_directory};
 use super::staging::list_staged_before;
+use crate::exclusive::rename_new;
 
 pub fn delete_staged_bundle(staging_root: &Path, bundle_id: &str) -> NekoDropResult<bool> {
     validate_bundle_id_for_staging(bundle_id)?;
-    let staging_path = staging_root.join(bundle_id);
-    if !staging_path.exists() {
+    let _writer = bundle_writer();
+    if !directory(staging_root).map_err(|e| io_error(staging_root, e))? {
         return Ok(false);
     }
-    let metadata = fs::symlink_metadata(&staging_path).map_err(|error| {
-        NekoDropError::Storage(format!(
-            "failed to read staged bundle {}: {error}",
-            staging_path.display()
-        ))
-    })?;
-    if !metadata.is_dir() || crate::exclusive::is_reparse_point(&metadata) {
-        return Err(NekoDropError::Storage(format!(
-            "staged bundle is not a directory: {}",
-            staging_path.display()
-        )));
-    }
+    remove_verified(staging_root, bundle_id)
+}
 
-    fs::remove_dir_all(&staging_path).map_err(|error| {
-        NekoDropError::Storage(format!(
-            "failed to delete staged bundle {}: {error}",
-            staging_path.display()
-        ))
-    })?;
-    Ok(true)
+// The list may be stale. Check the exact directory that was taken out of circulation,
+// and put it back without overwriting a replacement if it no longer matches the card.
+fn remove_verified(staging_root: &Path, bundle_id: &str) -> NekoDropResult<bool> {
+    let path = staging_root.join(bundle_id);
+    if !directory(&path).map_err(|e| io_error(&path, e))? {
+        return Ok(false);
+    }
+    let work = work_directory(staging_root, "stage")?;
+    let previous = work.join("previous");
+    let result = (|| {
+        rename_new(&path, &previous).map_err(|e| io_error(&path, e))?;
+        if !matches!(detect_bundle_directory(&previous), Ok(Some(bundle)) if bundle.manifest.bundle_id == bundle_id)
+        {
+            rename_new(&previous, &path).map_err(|e| io_error(&previous, e))?;
+            return Err(NekoDropError::Storage("staged bundle changed".into()));
+        }
+        fs::remove_dir_all(&previous).map_err(|e| io_error(&previous, e))?;
+        Ok(true)
+    })();
+    let _ = fs::remove_dir(&work);
+    result
 }
 
 pub fn prune_staged_bundles_older_than(
@@ -40,6 +47,10 @@ pub fn prune_staged_bundles_older_than(
 ) -> NekoDropResult<Vec<String>> {
     let mut pruned = Vec::new();
     for staged in list_staged_before(staging_root, Some(cutoff))? {
+        let _writer = bundle_writer();
+        if !directory(&staged.staging_path).unwrap_or(false) {
+            continue;
+        }
         let modified = fs::symlink_metadata(&staged.staging_path)
             .and_then(|metadata| metadata.modified())
             .map_err(|error| {
@@ -51,7 +62,7 @@ pub fn prune_staged_bundles_older_than(
         if modified < cutoff {
             let bundle_id = staged.detected.manifest.bundle_id;
             if staged.staging_path == staging_root.join(&bundle_id)
-                && delete_staged_bundle(staging_root, &bundle_id)?
+                && remove_verified(staging_root, &bundle_id)?
             {
                 pruned.push(bundle_id);
             }

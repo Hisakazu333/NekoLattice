@@ -95,14 +95,14 @@ export function useInboxDomain(deps: InboxDeps) {
     setBusy("receive");
     setError(null);
     try {
-      await invokeCommand<boolean>("delete_staged_bundle", { bundleId: bundle.bundle_id });
+      const removed = await invokeCommand<boolean>("delete_staged_bundle", { bundleId: bundle.bundle_id });
       ++revision.current;
       setStagedBundles((current) => current.filter((item) => item.bundle_id !== bundle.bundle_id));
       setReceiveReport((current) => {
         if (!current?.bundle || current.bundle.bundle_id !== bundle.bundle_id) return current;
         return { ...current, bundle: markBundleDeleted(current.bundle) };
       });
-      setToast("已删除暂存资料包");
+      setToast(removed ? t("已删除暂存资料包") : t("暂存副本已不存在"));
     } catch (nextError) {
       setError(errorMessage(nextError));
     } finally {

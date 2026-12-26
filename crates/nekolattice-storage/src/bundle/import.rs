@@ -10,8 +10,8 @@ use nekolattice_core::{NekoDropError, NekoDropResult};
 use super::detect::detect_bundle_directory;
 use super::fsutil::validate_bundle_id_for_staging;
 use super::paths::{
-    directory, ensure_parents, io_error, matches_digest, parents_exist, payload_path,
-    remove_created_directories, work_directory, IMPORT_WRITE,
+    bundle_writer, directory, ensure_parents, io_error, matches_digest, parents_exist,
+    payload_path, remove_created_directories, work_directory,
 };
 use super::receipt::{next_import_time, prepare_receipts, publish_receipt};
 use super::types::{
@@ -37,9 +37,7 @@ pub fn import_staged_bundle_with_strategy(
     import_root: &Path,
     conflict_strategy: BundleImportConflictStrategy,
 ) -> NekoDropResult<ImportedBundle> {
-    let _writer = IMPORT_WRITE
-        .lock()
-        .unwrap_or_else(|poison| poison.into_inner());
+    let _writer = bundle_writer();
     let plan = plan_staged_bundle_import(staged_bundle_root, import_root)?;
     if !plan.import_allowed {
         return Err(NekoDropError::Storage(format!(

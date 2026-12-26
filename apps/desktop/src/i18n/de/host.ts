@@ -1,5 +1,6 @@
 /* Deutsch · 宿主（Rust）报的错和说明；带 {占位} 的会反过来匹配拼好的句子 */
 export const host: Record<string, string> = {
+  "暂存内容已变化，未删除文件": "Die zwischengespeicherte Kopie wurde geändert. Keine Dateien gelöscht.",
   "共享状态已改变，请重新确认": "Die Freigabe wurde geändert. Bitte erneut prüfen",
   "该接收任务已结束或变更": "Der Empfang wurde beendet oder hat sich geändert",
   "收件或清理正在进行，请稍后再试": "Empfang oder Bereinigung läuft. Bitte später erneut versuchen.",

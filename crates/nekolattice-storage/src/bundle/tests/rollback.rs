@@ -395,6 +395,9 @@ fn a_broken_rollback_marker_does_not_mean_the_files_were_removed() {
     assert!(!plan.can_rollback_now);
     assert_eq!(plan.blocking_reason.as_deref(), Some("receipt_unverified"));
     assert!(rollback_bundle_import(&imported.import_receipt).is_err());
-    assert_eq!(fs::read(imported.destination_path.join("content.bin")).unwrap(), b"hello bundle");
+    assert_eq!(
+        fs::read(imported.destination_path.join("content.bin")).unwrap(),
+        b"hello bundle"
+    );
     fs::remove_dir_all(dir).unwrap();
 }

@@ -1,5 +1,5 @@
 /* 一台可信设备的页面。上面是 hero（插画、名字、在线状态、指纹、更多），
-   左栏「发给它」（投递区、正在传、排队、往来），右栏是它发来的东西、它开放给你的、这台电脑对它的规则。
+   收发与连接路线放在上面，往来记录和双方的共享权限在下面独立排布。
    解除配对从「更多」进，在 hero 下面就地确认。数据全部来自 AppContext 和宿主命令。 */
 import { useState } from "react";
 import { useAppContext } from "../context/AppContext";
@@ -10,12 +10,13 @@ import { grantFor, levelLabel } from "../shell/workspaceAccess";
 import { useHostShare } from "../shell/hostShare";
 import { useDeviceShare } from "../shell/remoteShares";
 import { Ic } from "../ui/icons";
-import { Empty, useJust } from "../ui/lattice";
+import { cx, Empty, useJust } from "../ui/lattice";
 import { DeviceHero } from "./device/DeviceHero";
 import { IncomingCard } from "./device/IncomingCard";
 import { OpenToYouCard } from "./device/OpenToYouCard";
 import { RouteCard } from "./device/RouteCard";
-import { SendColumn } from "./device/SendColumn";
+import { HistoryCard } from "./device/HistoryCard";
+import { QueueCard, SendColumn } from "./device/SendColumn";
 import { peerTransfers, receivingFrom, tildePath } from "./device/deviceData";
 import { usePasteText } from "./device/hooks";
 
@@ -50,17 +51,19 @@ function DeviceBody({ device }: { device: DeviceView }) {
   const receiving = receivingFrom(ctx, device.id);
 
   return (
-    <div className="page">
+    <div className="page device-page">
       <DeviceHero device={device} history={history} onAskUnpair={() => setUnpairAsk(true)} />
       {unpairAsk && <UnpairConfirm device={device} onCancel={() => setUnpairAsk(false)} />}
       <div className="grid2">
-        <div className="col"><SendColumn device={device} history={history} /></div>
-        <div className="col">
-          <IncomingCard device={device} receiving={receiving} />
-          <RouteCard device={device} />
-          {device.online && <OpenToYouCard device={device} share={share} />}
-          <RulesCard device={device} />
-        </div>
+        <div className="col device-send"><SendColumn device={device} /></div>
+        <IncomingCard device={device} receiving={receiving} />
+        <RouteCard device={device} />
+      </div>
+      <QueueCard device={device} />
+      <div className={cx("device-details", device.online && history.length > 0 && history.length <= 2 && "is-brief")}>
+        {history.length > 0 && <HistoryCard device={device} history={history} />}
+        {device.online && <OpenToYouCard device={device} share={share} />}
+        <RulesCard device={device} />
       </div>
     </div>
   );

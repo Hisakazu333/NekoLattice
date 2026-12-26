@@ -139,6 +139,8 @@ test("summarizes renamed imports and skipped conflict counts", () => {
   const imported = bundle({
     staging_status: "imported",
     import_path: "/tmp/imports/bundle_123-2",
+    file_count: 3,
+    imported_manifest_paths: ["files/new.md"],
     imported_with_strategy: "skip_conflicts",
     import_skipped_file_count: 2,
     import_receipt_path: "/tmp/imports/.nekodrop_import_receipts/bundle_123-1.json",

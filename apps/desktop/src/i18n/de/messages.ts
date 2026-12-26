@@ -72,6 +72,8 @@ export const messages: Record<string, string> = {
   "剪贴板不可用": "Die Zwischenablage ist nicht verfügbar",
   "已导入：{name}": "Importiert: {name}",
   "已撤回：{name}": "Import zurückgenommen: {name}",
+  "只删除暂存副本。收件文件夹里的文件会保留。": "Nur die zwischengespeicherte Kopie wird gelöscht. Die Dateien im Empfangsordner bleiben erhalten.",
+  "暂存副本已不存在": "Die zwischengespeicherte Kopie ist nicht mehr vorhanden.",
   "已删除暂存资料包": "Zwischengespeichertes Paket gelöscht",
   "{what}：{n} 个文件": "{what}: {n} Datei|{what}: {n} Dateien",
   "已发送到 {name}": "An {name} gesendet",

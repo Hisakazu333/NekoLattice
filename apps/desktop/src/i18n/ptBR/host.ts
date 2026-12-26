@@ -1,5 +1,6 @@
 /* Português (Brasil) · 宿主（Rust）报的错和说明；带 {占位} 的会反过来匹配拼好的句子 */
 export const host: Record<string, string> = {
+  "暂存内容已变化，未删除文件": "A cópia temporária mudou. Nenhum arquivo foi excluído.",
   "共享状态已改变，请重新确认": "O compartilhamento mudou. Confira as configurações",
   "该接收任务已结束或变更": "O recebimento terminou ou mudou",
   "收件或清理正在进行，请稍后再试": "Recebimento ou limpeza em andamento. Tente de novo mais tarde.",

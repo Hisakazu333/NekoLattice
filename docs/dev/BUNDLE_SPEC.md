@@ -119,7 +119,11 @@ workspace-fragment/
 
 **接收。** 普通文件协议把目录传到接收端。校验后，[传输服务](../../crates/nekolattice-service/src/bundle_staging.rs)按会话类型决定能否暂存。`legacy_plain` 只保留普通文件。除 `config_snapshot` 外的四类包还要求已认证的加密会话，否则会返回 `sensitive_bundle_requires_authenticated_session`。TCP 和 iroh 适用相同规则。公共 n0 中继转发密文，可见 IP 和连接时间等元数据。
 
-**暂存。** 应用保存一份供预览的副本。[清理命令](../../apps/desktop/src-tauri/src/commands/bundles.rs)按暂存目录的修改时间清理超过 14 天的项目。目录名与清单里的 `bundle_id` 不一致时跳过，不会转去删除同名的新副本。不要把暂存区当作长期存储。
+**暂存。** [手动打包](../../crates/nekolattice-storage/src/bundle/manual.rs)遇到同名输出时会失败，已排队的副本保持原样。[接收暂存](../../crates/nekolattice-storage/src/bundle/staging.rs)先复制到独立目录，核对清单、权限和文件后再发布。如果输入目录已经是目标暂存目录，则直接返回校验过的结果。
+
+收到相同 `bundle_id` 时，新副本就绪后才会替换旧副本。替换失败会尝试恢复原目录。恢复时遇到新的同名目录，或无法确认旧目录的内容时，旧目录保留在 `.stage-*/previous/` 中，需手动检查。
+
+[清理命令](../../apps/desktop/src-tauri/src/commands/bundles.rs)按暂存目录的修改时间清理超过 14 天的项目。目录名与清单里的 `bundle_id` 不一致时跳过，不会转去删除同名的新副本。不要把暂存区当作长期存储。
 
 **导入。** 桌面端仅写入自己的导入区。实际导入到另一款应用仍由该应用负责。[导入实现](../../crates/nekolattice-storage/src/bundle/import.rs)支持以下三种策略。
 

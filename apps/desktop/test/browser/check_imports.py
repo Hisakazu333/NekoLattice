@@ -59,6 +59,13 @@ PENDING = """
         import_conflict_count: 1, import_conflict_strategies: ["reject", "rename", "skip_conflicts"],
         file_count: 2, total_bytes: 735, source_app: "Studio"
     });
+    fixture.deletions = [];
+    fixture.handlers.delete_staged_bundle = ({bundleId}) => {
+        fixture.deletions.push(bundleId);
+        if (fixture.changed) throw "暂存内容已变化，未删除文件";
+        fixture.data.list_staged_bundles = fixture.data.list_staged_bundles.filter(b => b.bundle_id !== bundleId);
+        return !fixture.alreadyGone;
+    };
     fixture.imports = [];
     fixture.handlers.import_staged_bundle = ({request}) => {
         fixture.imports.push(request);
@@ -95,6 +102,44 @@ def check_conflict_choices(browser):
         else:
             expect(page.locator("body")).to_contain_text("已导入：Design notes")
         verify(page, errors)
+
+
+def check_staging_delete(browser):
+    page, errors = setup(browser, 1100, 740, "dark", "zh-CN", IMPORTS + PENDING)
+    page.locator(".side-item").filter(has_text="进行中").click()
+    card = page.locator(".decide").filter(has_text="Design notes")
+    remove = button(card, "删除")
+    remove.click()
+    dialog = page.get_by_role("alertdialog")
+    expect(dialog).to_contain_text("收件文件夹里的文件会保留")
+    expect(button(dialog, "取消")).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(remove).to_be_focused()
+    assert not page.evaluate("fixture.deletions")
+    remove.click()
+    button(dialog, "删除").click()
+    expect(card).to_have_count(0)
+    assert page.evaluate("fixture.deletions") == ["docs"]
+    assert not page.evaluate("fixture.imports")
+    verify(page, errors)
+
+
+def check_stale_staging(browser):
+    page, errors = setup(browser, 940, 640, "light", "zh-CN", IMPORTS + PENDING)
+    page.locator(".side-item").filter(has_text="进行中").click()
+    card = page.locator(".decide").filter(has_text="Design notes")
+    page.evaluate("fixture.changed = true")
+    button(card, "删除").click()
+    button(page.get_by_role("alertdialog"), "删除").click()
+    expect(page.locator("body")).to_contain_text("暂存内容已变化，未删除文件")
+    expect(button(card, "跳过冲突导入")).to_be_enabled()
+    page.evaluate("fixture.changed = false; fixture.alreadyGone = true")
+    button(card, "删除").click()
+    button(page.get_by_role("alertdialog"), "删除").click()
+    expect(card).to_have_count(0)
+    expect(page.locator("body")).to_contain_text("暂存副本已不存在")
+    expect(page.locator("body")).not_to_contain_text("已删除暂存资料包")
+    verify(page, errors)
 
 
 def check_confirmation(browser):
@@ -141,13 +186,31 @@ def check_edit_during_confirmation(browser):
 
 def check_locales(browser):
     for i, locale in enumerate(["zh-CN", "zh-TW", "en", "ja", "ko", "es", "fr", "de", "pt-BR", "ru"]):
-        page, errors, group = storage(browser, "dark" if i % 2 else "light", locale)
+        page, errors, group = storage(browser, "dark" if i % 2 else "light", locale, PENDING)
         check_layout(page, "imports")
+        jump = group.locator(".row").filter(has_text="Design notes").get_by_role("button")
+        lines = jump.evaluate("""el => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return new Set([...range.getClientRects()].map(r => Math.round(r.top))).size;
+        }""")
+        assert lines == 1, (locale, jump.inner_text(), "short button should fit")
         group.locator(".row").filter(has_text="Pixel Studio").get_by_role("button").click()
         expect(page.get_by_role("alertdialog")).to_be_visible()
         check_layout(page, "import confirmation")
         page.keyboard.press("Escape")
         assert not page.evaluate("fixture.undos")
+        page.keyboard.press("Escape")
+        page.set_viewport_size({"width": 1100, "height": 700})
+        page.locator(".side-item").filter(has=page.locator(".badge")).click()
+        card = page.locator(".decide").filter(has_text="Design notes")
+        expect(card.locator(".actions .btn")).to_have_count(2)
+        check_layout(page, "bundle conflict")
+        card.locator(".decide-h .btn").click()
+        expect(page.get_by_role("alertdialog")).to_be_visible()
+        check_layout(page, "staging removal")
+        page.keyboard.press("Escape")
+        assert not page.evaluate("fixture.deletions")
         verify(page, errors)
 
 
@@ -155,6 +218,8 @@ if __name__ == "__main__":
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome")
         check_conflict_choices(browser)
+        check_staging_delete(browser)
+        check_stale_staging(browser)
         check_confirmation(browser)
         check_edit_during_confirmation(browser)
         check_locales(browser)

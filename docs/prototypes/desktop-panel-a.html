@@ -401,6 +401,11 @@ kbd { font-family: var(--font); font-size: 12px; color: var(--text-2); padding: 
 .file small { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .dest { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 12px; color: var(--text-2); }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.decide-bundle .decide-h .btn { margin-left: auto; height: 24px; font-size: 12px; color: var(--text-2); }
+.decide-bundle .actions { grid-template-columns: repeat(auto-fit, minmax(min(154px, 100%), 1fr)); }
+.decide-bundle .actions .btn { height: auto; min-height: 30px; padding-block: 5px; white-space: normal; overflow-wrap: anywhere; }
+.decide-bundle .decide-title, .decide-bundle .decide-meta, .decide-bundle .row-main { overflow-wrap: anywhere; }
+.decide-bundle .row.confirm { display: grid; gap: 12px; padding: 16px; background: var(--danger-bg); }
 .resolved { display: flex; align-items: center; gap: 8px; padding: 14px 16px; color: var(--text-2); }
 
 /* ── 开放 / 权限行 ── */
@@ -609,7 +614,219 @@ kbd { font-family: var(--font); font-size: 12px; color: var(--text-2); padding: 
 .grant-until { display: block; color: var(--text-2); font-size: 12px; }
 .decide-meta .mono { max-width: 100%; overflow-wrap: anywhere; }
 .auth-code b { font-size: 20px; font-weight: 700; letter-spacing: .08em; text-align: right; }
-.run-stack { display: grid; gap: 16px; max-width: 760px; }
+.rule { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 0; }
+.rule + .rule { border-top: 1px solid var(--sep); }
+.rule > .i { color: var(--text-2); }
+.rule strong { display: block; font-weight: 500; }
+.rule span { font-size: 12px; color: var(--text-2); }
+
+/* 每项只露出标题、摘要和可用操作，点标题在原位展开。 */
+.activity-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  max-width: 1080px;
+  margin-inline: auto;
+}
+.activity-page .section-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+.activity-page .section-title .count {
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+.decide-grid, .run-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0 20px;
+  background: var(--card);
+  border-radius: 16px;
+  box-shadow: var(--card-shadow);
+}
+.activity-page :is(.decide-grid, .run-stack) > .card {
+  padding: 16px 0;
+  min-width: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+.activity-page .card + .card { border-top: 1px solid var(--sep); }
+.task-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+.task-toggle {
+  flex: 1 1 284px;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  text-align: start;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.task-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--fill);
+  color: var(--text-2);
+}
+.task-title, .task-meta { display: flex; align-items: center; gap: 6px; }
+.task-title { font-size: 15px; font-weight: 600; }
+.task-title > .i { color: var(--text-3); flex: none; transition: transform var(--d2) var(--ease); }
+.task-toggle:hover .task-title > .i, .task-toggle:focus-visible .task-title > .i { color: var(--text); }
+.task-toggle[aria-expanded=true] .task-title > .i { transform: rotate(90deg); }
+.task-meta {
+  margin-top: 3px;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-2);
+}
+.task-warn { color: var(--warn); display: inline-flex; gap: 4px; align-items: center; }
+.task-detail {
+  margin: 14px 0 0 50px;
+  padding: 14px 16px;
+  background: var(--fill);
+  border-radius: 12px;
+}
+.task-detail:not([hidden]) { animation: rise var(--d2) var(--ease) both; }
+.task-detail .decide-h {
+  padding: 0;
+  margin: 0 0 8px;
+  border: none;
+  flex-wrap: wrap;
+}
+.task-detail .decide-h .btn { margin-left: auto; }
+.task-detail .files, .task-detail .auth-code { background: transparent; padding: 0; }
+.task-detail .dest { margin-top: 8px; }
+.task-detail .auth-code .input { background: var(--card); }
+.task-detail .requested-scopes { margin-top: 6px; }
+.task-detail .requested-scopes > div { flex-wrap: wrap; gap: 4px 12px; }
+.activity-page .actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 100%;
+  margin: 0 0 0 auto;
+}
+.task-detail .actions { margin-top: 14px; }
+.activity-page .actions .btn {
+  min-width: 72px;
+  min-height: 32px;
+  height: auto;
+  padding-block: 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.activity-page .decide-bundle .row.confirm { border-radius: 12px; }
+.activity-page .run-stack .card-h { margin: 0; }
+.activity-page .run-stack .list-row:last-child { padding-bottom: 0; }
+.activity-page .run-stack .card:has(> .xfer) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 20px;
+  align-items: center;
+}
+.activity-page .run-stack .card:has(> .xfer) > .card-h {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+.activity-page .xfer {
+  grid-column: 1;
+  grid-row: 1;
+  grid-template-columns: 36px minmax(0, 1fr);
+}
+.activity-page .xfer > span:nth-child(3):empty { display: none; }
+.activity-page .xfer > .thumb, .activity-page .list-row > .thumb { justify-self: center; }
+.activity-page .xfer-name { flex-wrap: wrap; gap: 2px 8px; }
+.activity-page .xfer-name strong, .activity-page .list-row .t { font-size: 15px; font-weight: 600; }
+.activity-page .xfer-name span, .activity-page .list-row .m { white-space: normal; font-size: 13px; }
+.activity-page .list-row { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 14px; }
+.activity-page .nums { font-size: 13px; }
+.activity-page .run-stack .decide-body { padding: 0; }
+.activity-page .run-stack .decide-h { padding: 0 0 6px; border: 0; }
+@container main (max-width: 540px) {
+  .task-toggle { flex-basis: 100%; }
+  .task-detail { margin-left: 0; }
+  .activity-page .run-stack .card:has(> .xfer) { display: block; }
+  .activity-page .run-stack .card:has(> .xfer) > .card-h { display: flex; margin-bottom: 8px; }
+}
+
+/* 设备页。上半区成对排收发与连接，下半区独立排往来和双方权限。 */
+.device-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.device-details, .device-queue { margin-top: 16px; }
+.device-page :is(.drop, .decide, .offer-row, .rule, .card-h) { overflow-wrap: anywhere; }
+.device-page .drop .btn { white-space: normal; height: auto; min-height: 30px; padding-block: 6px; }
+.device-page .xfer-name { flex-wrap: wrap; gap: 2px 8px; overflow-wrap: anywhere; }
+.device-page .xfer-name span { white-space: normal; }
+@container main (min-width: 821px) {
+  .device-page > .grid2 { align-items: stretch; }
+  .device-send { display: flex; flex-direction: column; }
+  .device-send .drop { flex: 1; }
+  .device-page .route { display: flex; flex-direction: column; justify-content: center; }
+  .device-page .decide { grid-column: 1 / -1; grid-row: 1; }
+  .device-page .decide:has(.decide-info) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    display: flex;
+    flex-direction: column;
+  }
+  .device-page .decide:has(.decide-info) .decide-body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    flex: 1;
+  }
+  .device-page .decide-info:has(.files) { flex: 1; display: flex; flex-direction: column; }
+  .device-page .decide-info .files { flex: 1; display: grid; }
+  .device-details { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+  .device-details .device-history {
+    display: flex;
+    flex-direction: column;
+  }
+  .device-details .device-history > .list-row { flex: 1; }
+  .device-details .device-history:has(+ .card + .rules) { grid-row: span 2; }
+  .device-details .rules { display: grid; grid-template-rows: auto 1fr 1fr; }
+  .device-details .rules:only-child,
+  .device-details.is-brief .rules {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto;
+  }
+  .device-details .rules:only-child { grid-row: 1; }
+  .device-details.is-brief .device-history { grid-row: 1; }
+  .device-details .rules .card-h { grid-column: 1 / -1; }
+  .device-details .rules:only-child .rule + .rule,
+  .device-details.is-brief .rule + .rule {
+    border-top: 0;
+    border-left: 1px solid var(--sep);
+    padding-left: 18px;
+  }
+}
 .log-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
 .history-search { display: flex; align-items: center; gap: 7px; flex: 1 1 148px; max-width: 290px; min-width: 138px; padding: 0 12px; border-radius: 18px; background: var(--fill); color: var(--text-2); }
 .history-search:focus-within { box-shadow: 0 0 0 2px var(--accent); }
@@ -673,6 +890,7 @@ kbd { font-family: var(--font); font-size: 12px; color: var(--text-2); padding: 
 .prefs-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 36px 40px; scrollbar-width: thin; scrollbar-color: var(--fill-2) transparent; }
 .prefs-body > * { max-width: 680px; }
 .prefs-body .row-main, .prefs-bar h1 { overflow-wrap: anywhere; }
+.prefs-body .row > .row-main + .btn:last-child { flex: 0 0 auto; max-width: 48%; }
 .prefs-body .row:has(> .seg) { flex-wrap: wrap; row-gap: 8px; }
 .prefs-body .row:has(> .seg) > .row-main { flex: 1 1 136px; }
 .prefs-body .seg { max-width: 100%; border-radius: 16px; }
@@ -1616,7 +1834,7 @@ const state = {
   addApp: null,
   xfer: { name: '产品演示.mov', size: 1.84 * 1024 * MB, to: 'studio', p: 64, phase: 'active', speed: 41.2 },
   offer: { phase: 'pending', p: 0 },
-  agent: 'pending',
+  agent: 'pending', sampleBundle: 'pending',
   capRun: { on: true, tok: 1240 },
   queue: [{ id: 'q1', name: '日报.zip', act: '发给 Studio', by: '写作助手', why: '等前一个传输结束' }],
   logFilter: 'all',
@@ -1624,9 +1842,10 @@ const state = {
   guide: { found: false, sent: false, p: null, timer: null },
   host: { receive: true, cross: 'direct', share: false, terminal: false, confirm: false, bridge: true }
 };
-const pending = () => (state.offer.phase === 'pending' ? 1 : 0) + (state.agent === 'pending' ? 1 : 0) + needsOk().length;
+const pending = () => (state.offer.phase === 'pending' ? 1 : 0) + (state.agent === 'pending' ? 1 : 0)
+  + (['pending', 'confirm'].includes(state.sampleBundle) ? 1 : 0) + needsOk().length;
 const runningCount = () => (state.xfer.phase === 'active' ? 1 : 0)
-  + (state.offer.phase === 'receiving' ? 1 : 0) + (state.firstRun ? 0 : state.queue.length)
+  + (state.offer.phase === 'receiving' ? 1 : 0) + queuedTasks().length
   + demoTransfers.filter(job => !job.finished).length;
 
 /* AI 与应用：按应用、按权限授权，到期失效；Claude Code 的「发送」跟着等你决定里的申请走 */
@@ -1757,17 +1976,20 @@ function xferCard(id) {
       <div class="nums" data-bind="xnums">${done ? `<span class="ok-text">${ic('checkCircle', 'xs')}已送达 · SHA-256 已校验</span><span>${fmt(x.size)}</span>` : `<span><b>${Math.floor(x.p)}%</b></span><span>${fmt(x.size * x.p / 100)} / ${fmt(x.size)}</span><span>${x.speed.toFixed(1)} MB/s</span><span>剩约 ${Math.max(1, Math.round(left))} 秒</span>`}</div>
     </div><span></span></div></div>`;
 }
+function offerFiles() {
+  const files = [['图标导出.zip', '44.1 MB'], ['配色.pdf', '4.1 MB'], ['交接说明.md', '18 KB']];
+  return `<div class="files">${files.map(([n, s]) => `<div class="file">${thumb(n, 'xs')}<span>${esc(n)}</span><small>${s}</small></div>`).join('')}</div>`;
+}
 function offerCard() {
   const o = state.offer;
   const j = just('offer', o.phase);
   if (o.phase === 'declined') return `<div class="card decide${j}"><div class="resolved">${ic('x', 'sm')}已拒绝 Studio 发来的 3 项</div></div>`;
-  const files = [['图标导出.zip', '44.1 MB'], ['配色.pdf', '4.1 MB'], ['交接说明.md', '18 KB']];
   const body = `<div class="decide-title">图标导出.zip 等 3 项</div>
     <div class="decide-meta"><span class="num">48.2 MB</span><span>·</span><span style="display:inline-flex;align-items:center;gap:3px">${ic('lock', 'xs')}已认证加密</span><span>·</span><span>局域网</span></div>
-    <div class="files">${files.map(([n, s]) => `<div class="file">${thumb(n, 'xs')}<span>${esc(n)}</span><small>${s}</small></div>`).join('')}</div>`;
+    ${offerFiles()}`;
   if (o.phase === 'pending') {
-    return `<div class="card decide${j}"><div class="decide-h"><span class="dot dot--live"></span>Studio 想发给你<span class="time">刚刚</span></div><div class="decide-body">${body}
-      <div class="dest">${ic('inbox', 'xs')}存到 下载/NekoLattice/Studio</div>
+    return `<div class="card decide${j}"><div class="decide-h"><span class="dot dot--live"></span>Studio 想发给你<span class="time">刚刚</span></div><div class="decide-body"><div class="decide-info">${body}
+      <div class="dest">${ic('inbox', 'xs')}存到 下载/NekoLattice/Studio</div></div>
       <div class="actions"><button type="button" class="btn" data-action="offer-no">拒绝</button><button type="button" class="btn btn--primary" data-action="offer-yes">接收</button></div></div></div>`;
   }
   const done = o.phase === 'done';
@@ -1778,26 +2000,67 @@ function offerCard() {
 }
 function authorizationForm(id, actions, sample = '418-205', action = 'agent') {
   const code = sample.replace(' ', '-');
-  return `<form data-auth-check="${code}" data-approval="${action}">
-    <label class="auth-code">
+  const field = `<label class="auth-code">
       <span>授权码 · 示例 ${code}</span>
       <input class="input input--text num" aria-label="授权码" placeholder="输入它显示的授权码" autocomplete="off" spellcheck="false">
       <span id="${id}" class="code-error" role="alert" hidden>授权码不匹配</span>
-    </label>
+    </label>`;
+  return `<form data-auth-check="${code}" data-approval="${action}">
+    ${field}
     <div class="${actions}"><button type="button" class="btn" data-action="${action}-no">拒绝</button><button type="submit" class="btn btn--primary" disabled>一致，授权</button></div>
   </form>`;
 }
+const openTasks = new Set();
+function taskRow({ id, icon, title, meta, actions, detail, review = false }) {
+  const open = openTasks.has(id);
+  const more = review ? '<button type="button" class="btn btn--primary" data-action="task-review">查看申请</button>' : '';
+  return `<article class="card decide${id === 'bundle' ? ' decide-bundle' : ''}">
+    <div class="task-head">
+      <button type="button" class="task-toggle" data-action="task-toggle" aria-expanded="${open}" aria-controls="task-${id}">
+        <span class="task-icon">${pix(icon)}</span>
+        <span><span class="task-title">${esc(title)}${ic('chev','sm')}</span><span class="task-meta">${meta}</span></span>
+      </button>
+      <div class="actions"${review && open ? ' hidden' : ''}>${actions}${more}</div>
+    </div>
+    <div class="task-detail" id="task-${id}" tabindex="-1"${open ? '' : ' hidden'}>${detail}</div>
+  </article>`;
+}
+function toggleTask(el, review = false) {
+  const row = el.closest('.decide');
+  const trigger = row.querySelector('.task-toggle');
+  const detail = row.querySelector('.task-detail');
+  const key = detail.id.slice(5);
+  const open = detail.hidden;
+  if (open) openTasks.add(key); else openTasks.delete(key);
+  trigger.setAttribute('aria-expanded', String(open));
+  detail.hidden = !open;
+  const check = row.querySelector('[data-action="task-review"]');
+  if (check) check.parentElement.hidden = open;
+  if (!open) trigger.focus();
+  else if (review) (detail.querySelector('input') || detail).focus();
+}
+function incomingRow() {
+  return taskRow({
+    id: 'offer', icon: 'down', title: '图标导出.zip 等 3 项',
+    meta: `来自 Studio · 48.2 MB ${ic('lock','xs')}`,
+    actions: `<button type="button" class="btn" data-action="offer-no">拒绝</button>
+      <button type="button" class="btn btn--primary" data-action="offer-yes">接收</button>`,
+    detail: `<div class="decide-meta">已认证加密 · 局域网 · 刚刚</div>${offerFiles()}
+      <div class="dest">${ic('inbox', 'xs')}存到 下载/NekoLattice/Studio</div>`
+  });
+}
 function agentCard() {
-  const j = just('agent', state.agent);
-  if (state.agent === 'allowed') return `<div class="card decide${j}"><div class="resolved" style="color:var(--ok)">${ic('checkCircle', 'sm')}已授权 Claude Code 发送资料包 · 7 天</div></div>`;
-  if (state.agent === 'declined') return `<div class="card decide${j}"><div class="resolved">${ic('x', 'sm')}已拒绝 Claude Code 的授权申请</div></div>`;
-  return `<div class="card decide${j}"><div class="decide-h"><span class="dot dot--live"></span>Claude Code 申请授权<span class="time">2 分钟前</span></div><div class="decide-body">
-    <div class="decide-title">允许它发送资料包</div>
-    <div class="decide-meta"><span class="mono">${CLIENTS[0].cid}</span><span>·</span><span>周报.md → MacBook Air</span><span>·</span><span>7 天有效</span><span class="risk risk--write">会发出</span></div>
-    ${authorizationForm('pending-code-error', 'actions')}</div></div>`;
+  const info = `<div class="decide-h"><span class="mono">${CLIENTS[0].cid}</span> · 2 分钟前
+      <button type="button" class="btn btn--plain" data-page-link="access">查看接入</button></div>
+    <div class="decide-meta">周报.md → MacBook Air<span class="risk risk--write">会发出</span></div>`;
+  return taskRow({
+    id: 'agent', icon: 'key', title: 'Claude Code 申请授权', meta: '发送资料包 · 7 天有效',
+    actions: '<button type="button" class="btn" data-action="agent-no">拒绝</button>',
+    review: true, detail: info + authorizationForm('pending-code-error', 'actions')
+  });
 }
 function historyCard(d, title = '往来') {
-  return `<div class="card"><div class="card-h"><h2>${title}<span class="count">${d.history.length}</span></h2><button type="button" class="btn btn--plain" data-page-link="history">全部</button></div>
+  return `<div class="card device-history"><div class="card-h"><h2>${title}<span class="count">${d.history.length}</span></h2><button type="button" class="btn btn--plain" data-page-link="history">全部</button></div>
     ${d.history.map((h) => `<div class="list-row">${thumb(h.name, 'sm')}<div style="min-width:0"><span class="t">${esc(h.name)}</span><span class="m"><span class="dir">${ic(h.dir === 'out' ? 'up' : 'down')}</span>${h.dir === 'out' ? '发给' : '来自'} ${esc(d.name)} · ${h.meta}${h.note ? ` · ${h.note}` : ''}</span></div>
       <div class="end"><span>${h.time}</span>${h.ok ? `<span class="state-ok">${ic('check', 'xs')}已校验</span>` : `<span class="state-bad">${ic('alert', 'xs')}${esc(h.why)}</span>`}</div></div>`).join('')}</div>`;
 }
@@ -1824,7 +2087,7 @@ function routeCard(id) {
     note = '';
     status = lan ? '直接连接' : '直连';
   }
-  return `<div class="card route"><div class="card-h"><h2>连接路线</h2><span class="count" style="font-size:11px">${status}${flowing ? ' · 正在传' : ''}</span></div><div class="route-line">${me}${mid}${peer}</div>${note}</div>`;
+  return `<div class="card route"><div class="card-h"><h2>连接路线</h2><span class="count" style="font-size:12px">${status}${flowing ? ' · 正在传' : ''}</span></div><div class="route-line">${me}${mid}${peer}</div>${note}</div>`;
 }
 // 原型只使用虚构的完整示例指纹，复制原值，不把缩略值当作校验依据。
 function demoFingerprint(value, fold = false) {
@@ -1853,9 +2116,9 @@ function devicePage(id) {
       <button type="button" class="btn btn--plain" data-prefs="transfer">更改</button></div>
     <div class="rule">${ic('folderOpen','sm')}<div><strong>你的共享文件夹</strong><span>${folderAccess(id)}</span></div>
       <button type="button" class="btn btn--plain" data-prefs="workspace">更改</button></div></div>`;
-  const left = `${drop}${xferCard(id)}${id === 'nas' ? `<div class="card"><div class="card-h"><h2>没有发出</h2></div><div class="list-row">${thumb('备份.zip', 'sm')}<div style="min-width:0"><span class="t">备份.zip</span><span class="m">1.80 GB · 昨天 22:07 · 对方离线</span></div><button type="button" class="btn" disabled title="对方上线后可以重试">上线后重试</button></div></div>` : ''}${d.history.length ? historyCard(d) : ''}`;
-  const right = `${id === 'studio' ? offerCard() : ''}${d.online ? offers : ''}${grants}`;
-  return `<div class="page">
+  const left = `${drop}${xferCard(id)}${id === 'nas' ? `<div class="card"><div class="card-h"><h2>没有发出</h2></div><div class="list-row">${thumb('备份.zip', 'sm')}<div style="min-width:0"><span class="t">备份.zip</span><span class="m">1.80 GB · 昨天 22:07 · 对方离线</span></div><button type="button" class="btn" disabled title="对方上线后可以重试">上线后重试</button></div></div>` : ''}`;
+  const brief = d.online && d.history.length > 0 && d.history.length <= 2;
+  return `<div class="page device-page">
     <div class="hero device-hero ${d.online ? '' : 'is-off'}">
       <div class="hero-art">${art(d.art, '')}</div>
       <div><h1>${esc(d.name)}</h1><div class="hero-line">${esc(d.kind)} · <span class="num">${esc(d.addr)}</span></div>
@@ -1863,7 +2126,16 @@ function devicePage(id) {
       </div>
       <button class="btn btn--icon hero-more" aria-label="更多" data-action="toast" data-msg="原型：重命名、复制设备指纹、解除配对">${ic('more')}</button>
     </div>
-    <div class="grid2"><div class="col">${left}</div><div class="col">${right}</div></div>
+    <div class="grid2">
+      <div class="col device-send">${left}</div>
+      ${id === 'studio' ? offerCard() : ''}
+      ${routeCard(id)}
+    </div>
+    <div class="device-details${brief ? ' is-brief' : ''}">
+      ${d.history.length ? historyCard(d) : ''}
+      ${d.online ? offers : ''}
+      ${grants}
+    </div>
   </div>`;
 }
 const sw = (action, on, label, disabled = false, k = '') => `<button type="button" class="switch" role="switch" aria-checked="${on}" aria-label="${label}" data-action="${action}" ${k ? `data-k="${k}"` : ''} ${disabled ? 'disabled' : ''}></button>`;
@@ -2420,20 +2692,47 @@ function capsPage() {
 const emptyBlock = (icon, title, sub, action = '') => `<div class="empty"><span class="empty-ic">${pix(icon, 4)}</span><strong>${title}</strong>${sub ? `<p>${sub}</p>` : ''}${action}</div>`;
 function askCard(it) {
   const c = CLIENTS.find((x) => x.name === it.by);
-  return `<div class="card decide"><div class="decide-h"><span class="dot dot--live"></span>${esc(it.by)} 想发送<span class="time">刚刚</span></div><div class="decide-body">
-    <div class="decide-title">${esc(it.name)}</div>
-    <div class="decide-meta"><span class="mono">${c.cid}</span><span>·</span><span>${esc(it.act)}</span><span class="risk risk--write">会发出</span></div>
-    <div class="actions"><button type="button" class="btn" data-action="queue-remove" data-id="${it.id}">拒绝</button><button type="button" class="btn btn--primary" data-action="queue-ok" data-id="${it.id}">允许</button></div></div></div>`;
+  const reject = `<button type="button" class="btn" data-action="queue-remove" data-id="${it.id}">拒绝</button>`;
+  return taskRow({
+    id: 'job-' + it.id, icon: 'bot', title: it.name,
+    meta: `${esc(it.by)} · ${esc(it.act)}`, actions: reject, review: true,
+    detail: `<div class="decide-meta"><span class="mono">${esc(c.cid)}</span><span class="risk risk--write">会发出</span></div>
+      <div class="actions">${reject}<button type="button" class="btn btn--primary" data-action="queue-ok" data-id="${it.id}">允许</button></div>`
+  });
+}
+function pendingBundleCard() {
+  if (state.sampleBundle === 'confirm') {
+    return `<div class="card decide decide-bundle"><div class="row stack confirm" role="alertdialog" aria-label="确定删除「设计说明」？">
+      <div class="row-main"><strong>确定删除「设计说明」？</strong><span>只删除暂存副本。收件文件夹里的文件会保留。</span></div>
+      <div class="confirm-actions"><button type="button" class="btn" data-action="keep-stage">取消</button>
+        <button type="button" class="btn btn--danger-solid" data-action="delete-stage">删除</button></div>
+    </div></div>`;
+  }
+  if (state.sampleBundle !== 'pending') return '';
+  return taskRow({
+    id: 'bundle', icon: 'inbox', title: '设计说明',
+    meta: `资料包 · 128 MB <span class="task-warn">${ic('alert','xs')}1 个同名文件</span>`,
+    actions: `<button type="button" class="btn" data-action="import-skip">跳过冲突导入</button>
+      <button type="button" class="btn btn--primary" data-action="import-rename">重命名导入</button>`,
+    detail: `<div class="decide-h">工作区 · 2 个文件 · 来自 Studio
+      <button type="button" class="btn btn--plain" data-action="ask-delete-stage">删除</button></div>
+      <div class="dest">${ic('info', 'xs')}有 1 个目标文件已存在，可重命名或跳过冲突</div>`
+  });
 }
 function activityPage() {
-  const waiting = pending() > 0;
+  const waiting = pending();
   const moving = runningPage();
-  return `<div class="page">
-    ${waiting ? `<h2 class="section-title">等你决定</h2>
-      <div class="decide-grid">${state.offer.phase === 'pending' ? offerCard() : ''}${state.agent === 'pending' ? agentCard() : ''}
-      ${needsOk().map(askCard).join('')}</div>` : ''}
-    ${moving && waiting ? '<h2 class="section-title">传输</h2>' : ''}
-    ${moving || (waiting ? '' : emptyBlock('pulse', '暂无传输', ''))}
+  if (!waiting && !moving) return `<div class="page">${emptyBlock('pulse', '暂无传输', '')}</div>`;
+  return `<div class="page activity-page">
+    ${waiting ? `<section>
+      <h2 class="section-title">等你决定<span class="count">${waiting}</span></h2>
+      <div class="decide-grid">
+        ${state.offer.phase === 'pending' ? incomingRow() : ''}
+        ${state.agent === 'pending' ? agentCard() : ''}
+        ${pendingBundleCard()}${needsOk().map(askCard).join('')}
+      </div>
+    </section>` : ''}
+    ${moving}
   </div>`;
 }
 const AGE = { '刚刚': 0, '2 分钟前': 2, '昨天': 1440, '周二': 2880, '周一': 4320, '3 天前': 4320, '上周': 10080 };
@@ -2464,10 +2763,19 @@ function historyPage() {
   return `<div class="page"><div class="log-bar">${seg('记录类型', [['all', '全部'], ['file', '文件往来'], ['ai', 'AI 与应用']], state.logFilter, 'data-log')}<span class="count">${rows.length} 条</span></div>
     <div class="card">${rows.map((r) => r.html).join('')}</div></div>`;
 }
-function queueCard() {
-  const q = state.queue;
-  return `<div class="card"><div class="card-h"><h2>待执行<span class="count">${q.length}</span></h2></div>
-    ${q.length ? q.map((it) => { const need = needsOk().includes(it); const rm = `<button type="button" class="btn btn--plain" data-action="queue-remove" data-id="${it.id}">移除</button>`; return `<div class="list-row">${thumb(it.name, 'sm')}<div style="min-width:0"><span class="t">${esc(it.name)}</span><span class="m">${esc(it.by)} · ${esc(it.act)} · ${need ? '等你确认' : esc(it.why)}</span></div>${need ? `<div class="confirm-actions">${rm}<button type="button" class="btn" data-action="queue-ok" data-id="${it.id}">允许</button></div>` : rm}</div>`; }).join('') : `<div class="resolved" style="padding:6px 0 4px">${ic('checkCircle', 'sm')}队列是空的</div>`}</div>`;
+function queuedTasks() {
+  if (state.firstRun) return [];
+  const asking = new Set(needsOk());
+  return state.queue.filter(item => !asking.has(item));
+}
+function queueCard(q) {
+  return `<div class="card">
+    <div class="card-h"><h2>排队等发<span class="count">${q.length}</span></h2></div>
+    ${q.map(it => `<div class="list-row">${thumb(it.name, 'sm')}
+      <div style="min-width:0"><span class="t">${esc(it.name)}</span><span class="m">${esc(it.by)} · ${esc(it.act)} · ${esc(it.why)}</span></div>
+      <button type="button" class="btn btn--plain" data-action="queue-remove" data-id="${it.id}">移除</button>
+    </div>`).join('')}
+  </div>`;
 }
 function capJobCard(title) {
   const run = state.capRun;
@@ -2477,13 +2785,17 @@ function capJobCard(title) {
     <div class="capjob-nums" data-bind="capjob"><b class="num">42</b><span>token/s · 已生成 ${run.tok.toLocaleString()}</span></div></div></div>`;
 }
 function runningPage() {
-  const fr = state.firstRun;
   const parts = [];
   if (state.xfer.phase === 'active' || state.xfer.phase === 'done') parts.push(xferCard('*'));
-  if (state.offer.phase === 'receiving') parts.push(offerCard());
-  if (!fr && state.queue.length) parts.push(queueCard());
+  if (state.offer.phase === 'receiving' || state.offer.phase === 'done') parts.push(offerCard());
   parts.push(...demoTransfers.map(demoTransferCard));
-  return parts.length ? `<div class="run-stack">${parts.join('')}</div>` : '';
+  const queue = queuedTasks();
+  const count = parts.length + queue.length;
+  if (queue.length) parts.push(queueCard(queue));
+  return count ? `<section>
+    <h2 class="section-title">传输<span class="count">${count}</span></h2>
+    <div class="run-stack">${parts.join('')}</div>
+  </section>` : '';
 }
 function appCard(c) {
   const queued = state.queue.filter((q) => q.by === c.name).length;
@@ -2573,6 +2885,7 @@ function renderMain() {
 function softRender() { if (!state.page.startsWith('ws:')) renderMain(); renderSide(); }
 function render() { document.documentElement.dataset.motion = state.prefs.motion; renderSide(); renderToolbar(); renderMain(); renderPrefs(); renderDemoNotice(); }
 function go(page, opts = {}) {
+  if (page !== state.page) openTasks.clear();
   if (page === 'running') page = 'activity';
   const fromPrefs = state.prefsOpen;
   state.prefsOpen = false;
@@ -2580,6 +2893,7 @@ function go(page, opts = {}) {
   if (page === state.page) { if (opts.term && !state.ws.term) state.ws.waiting = true; if (opts.term || fromPrefs) render(); return; }
   if (state.page.startsWith('ws:') && !page.startsWith('ws:')) Object.assign(state.ws, {waiting:false,term:false,lines:null});
   state.prev.push(state.page);
+  if (state.sampleBundle === 'confirm') state.sampleBundle = 'pending';
   state.page = page;
   render();
   $('#content').scrollTop = 0;
@@ -2755,18 +3069,19 @@ window.addEventListener('resize', closeCtx);
 let frStash = null;
 function syncDemoFirst() { document.querySelectorAll('[data-demo-first]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.demoFirst === '1') === state.firstRun))); }
 function setFirstRun(on) {
+  openTasks.clear();
   demoTransfers.length = 0;
   if (on === state.firstRun) return;
   if (on) {
-    frStash = { offer: { ...state.offer }, agent: state.agent, xfer: state.xfer.phase, cross: state.host.cross, receive: state.host.receive, pairing: state.pairing };
-    Object.assign(state, { offer: { phase: 'idle', p: 0 }, agent: 'none', pairing: 'idle' });
+    frStash = { offer: { ...state.offer }, agent: state.agent, sampleBundle: state.sampleBundle, xfer: state.xfer.phase, cross: state.host.cross, receive: state.host.receive, pairing: state.pairing };
+    Object.assign(state, { offer: { phase: 'idle', p: 0 }, agent: 'none', sampleBundle: 'idle', pairing: 'idle' });
     state.xfer.phase = 'cancelled';
     state.host.cross = 'off';
     state.host.receive = false;
     clearTimeout(state.guide.timer);
     state.guide = { found: false, sent: false, p: null, timer: null };
   } else if (frStash) {
-    Object.assign(state, { offer: frStash.offer, agent: frStash.agent, pairing: frStash.pairing });
+    Object.assign(state, { offer: frStash.offer, agent: frStash.agent, sampleBundle: frStash.sampleBundle, pairing: frStash.pairing });
     state.xfer.phase = frStash.xfer;
     state.host.cross = frStash.cross;
     state.host.receive = frStash.receive;
@@ -2839,6 +3154,8 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && $('.ws-term-note')) { event.stopPropagation(); closeDemoTerm(); }
 }, true);
 const ACTIONS = {
+  'task-toggle': (el) => toggleTask(el),
+  'task-review': (el) => toggleTask(el, true),
   'task-pause': el => setDemoTransfer(el, 'pause'),
   'task-resume': el => setDemoTransfer(el, 'resume'),
   'task-cancel': el => setDemoTransfer(el, 'cancel'),
@@ -2882,6 +3199,11 @@ const ACTIONS = {
   'ws-trash': (el) => wsTrash(el.dataset.name),
   palette: () => openPal(),
   toast: (el) => toast(el.dataset.msg),
+  'ask-delete-stage': () => { state.sampleBundle = 'confirm'; renderMain(); $('[data-action="keep-stage"]').focus(); },
+  'keep-stage': () => { state.sampleBundle = 'pending'; renderMain(); $('[data-action="ask-delete-stage"]').focus(); },
+  'delete-stage': () => { state.sampleBundle = 'removed'; render(); toast('已删除暂存资料包'); },
+  'import-skip': () => { state.sampleBundle = 'skip'; render(); toast('已导入：设计说明 · 跳过 1 个冲突'); },
+  'import-rename': () => { state.sampleBundle = 'rename'; render(); toast('已导入：设计说明 · 重命名'); },
   'offer-yes': () => { state.offer = { phase: 'receiving', p: 0 }; render(); },
   'offer-no': () => { state.offer.phase = 'declined'; render(); },
   'agent-yes': () => { state.agent = 'allowed'; CLIENTS[0].grants.send = 'yes'; state.queue.push({ id: 'q2', name: '周报.md', act: '发给 MacBook Air', by: 'Claude Code', why: '排在后面' }); render(); toast('已授权 Claude Code 发送资料包'); },
@@ -3208,6 +3530,12 @@ window.addEventListener('keydown', (e) => {
     renderMain();
     $('#termInput')?.focus();
     return;
+  }
+  if (e.key === 'Escape' && !state.prefsOpen && e.target.closest('.decide:has(.task-toggle[aria-expanded="true"])')) {
+    e.preventDefault(); toggleTask(e.target); return;
+  }
+  if (e.key === 'Escape' && !state.prefsOpen && state.page === 'activity' && state.sampleBundle === 'confirm') {
+    e.preventDefault(); ACTIONS['keep-stage'](); return;
   }
   if (e.key === 'Escape' && state.prefsOpen && state.pane === 'storage' && state.undoImport === 'confirm') {
     e.preventDefault(); ACTIONS['cancel-undo-import'](); return;

@@ -144,7 +144,12 @@ pub(super) fn delete_staged_bundle_at(
     bundle_id: &str,
 ) -> Result<bool, String> {
     validate_safe_bundle_id(bundle_id)?;
-    delete_staged_bundle_storage(staging_root, bundle_id).map_err(|error| error.to_string())
+    delete_staged_bundle_storage(staging_root, bundle_id).map_err(|error| match error {
+        nekolattice_core::NekoDropError::Storage(detail) if detail == "staged bundle changed" => {
+            "暂存内容已变化，未删除文件".to_owned()
+        }
+        other => other.to_string(),
+    })
 }
 
 #[cfg(test)]

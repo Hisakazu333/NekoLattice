@@ -230,6 +230,14 @@ fn delete_staged_bundle_at_removes_saved_bundle() {
 
     assert!(removed);
     assert!(!staging_root.join("bundle_1234567890").exists());
+    assert!(!delete_staged_bundle_at(&staging_root, "bundle_1234567890").unwrap());
+
+    let staged = nekolattice_storage::stage_bundle_directory(&bundle_root, &staging_root).unwrap();
+    let note = staged.staging_path.join("note");
+    fs::write(&note, b"keep").unwrap();
+    let error = delete_staged_bundle_at(&staging_root, "bundle_1234567890").unwrap_err();
+    assert_eq!(error, "暂存内容已变化，未删除文件");
+    assert!(note.is_file());
 
     fs::remove_dir_all(dir).unwrap();
 }

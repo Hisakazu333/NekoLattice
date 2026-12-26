@@ -72,6 +72,8 @@ export const messages: Record<string, string> = {
   "剪贴板不可用": "The clipboard isn't available",
   "已导入：{name}": "Imported: {name}",
   "已撤回：{name}": "Import undone: {name}",
+  "只删除暂存副本。收件文件夹里的文件会保留。": "Only the staged copy will be deleted. Files in your receive folder will stay.",
+  "暂存副本已不存在": "The staged copy is already gone.",
   "已删除暂存资料包": "Staged bundle deleted",
   "{what}：{n} 个文件": "{what}: {n} file|{what}: {n} files",
   "已发送到 {name}": "Sent to {name}",

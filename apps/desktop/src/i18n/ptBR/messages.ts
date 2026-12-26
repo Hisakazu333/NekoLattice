@@ -72,6 +72,8 @@ export const messages: Record<string, string> = {
   "剪贴板不可用": "A área de transferência não está disponível",
   "已导入：{name}": "Importado: {name}",
   "已撤回：{name}": "Importação desfeita: {name}",
+  "只删除暂存副本。收件文件夹里的文件会保留。": "Só a cópia temporária será excluída. Os arquivos da pasta de recebimento serão mantidos.",
+  "暂存副本已不存在": "A cópia temporária não existe mais.",
   "已删除暂存资料包": "Pacote temporário excluído",
   "{what}：{n} 个文件": "{what}: {n} arquivo|{what}: {n} arquivos",
   "已发送到 {name}": "Enviado para {name}",

@@ -1,0 +1,172 @@
+/* 进行中。两组共用一条边线，行内操作随文字换行。 */
+.activity-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  max-width: 1080px;
+  margin-inline: auto;
+}
+.activity-page .section-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 9px;
+}
+.activity-page .section-title .count {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+.decide-grid, .run-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0 18px;
+  background: var(--card);
+  border-radius: 16px;
+  box-shadow: var(--card-shadow);
+}
+.activity-page :is(.decide-grid, .run-stack) > .card {
+  padding: 14px 0;
+  min-width: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+.activity-page .card + .card { border-top: 1px solid var(--sep); }
+.activity-page .decide-h {
+  padding: 0;
+  border: 0;
+  margin-bottom: 4px;
+  color: var(--text-2);
+}
+.activity-page .decide-h .btn { margin-left: auto; height: 24px; font-size: 12px; }
+.activity-page .decide-h .dot { color: var(--warn); }
+.activity-page .decide-body { padding: 0; }
+.activity-page .decide-grid .decide-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+}
+.activity-page .decide-info { flex: 1 1 300px; min-width: 0; }
+.activity-page .actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 100%;
+  margin: 0 0 0 auto;
+}
+.activity-page .actions .btn { min-width: 72px; }
+.activity-page .decide-title { font-size: 14px; }
+.activity-page .decide-meta .fingerprint { flex-basis: auto; }
+.activity-page .files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 6px;
+  background: none;
+  padding: 0;
+}
+.activity-page .file { gap: 6px; padding: 0; border: none; max-width: 100%; }
+.activity-page .dest { margin-top: 5px; }
+.activity-page .auth-code {
+  padding: 0;
+  margin-top: 6px;
+  background: none;
+  width: fit-content;
+  max-width: 100%;
+}
+.activity-page .auth-code .input { width: 240px; max-width: 100%; }
+.activity-page .requested-scopes { margin-top: 4px; }
+.activity-page .requested-scopes > div {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 4px 10px;
+  padding: 2px 0;
+  border: 0;
+}
+.activity-page .decide-bundle .row.confirm { border-radius: 12px; }
+.activity-page .run-stack .card-h { margin: 0; }
+.activity-page .run-stack .list-row:last-child { padding-bottom: 0; }
+.activity-page .run-stack .card:has(> .xfer) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+}
+.activity-page .run-stack .card:has(> .xfer) > .card-h {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+.activity-page .xfer {
+  grid-column: 1;
+  grid-row: 1;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.activity-page .xfer > span:empty { display: none; }
+.activity-page .xfer-name { flex-wrap: wrap; gap: 2px 8px; }
+.activity-page .xfer-name span { white-space: normal; }
+@container main (max-width: 540px) {
+  .activity-page .run-stack .card:has(> .xfer) { display: block; }
+  .activity-page .run-stack .card:has(> .xfer) > .card-h { display: flex; margin-bottom: 8px; }
+}
+
+/* 设备页。上半区成对排收发与连接，下半区独立排往来和双方权限。 */
+.device-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.device-details, .device-queue { margin-top: 16px; }
+.device-page :is(.drop, .decide, .offer-row, .rule, .card-h) { overflow-wrap: anywhere; }
+.device-page .drop .btn { white-space: normal; height: auto; min-height: 30px; padding-block: 6px; }
+.device-page .xfer-name { flex-wrap: wrap; gap: 2px 8px; overflow-wrap: anywhere; }
+.device-page .xfer-name span { white-space: normal; }
+@container main (min-width: 821px) {
+  .device-page > .grid2 { align-items: stretch; }
+  .device-send { display: flex; flex-direction: column; }
+  .device-send .drop { flex: 1; }
+  .device-page .route { display: flex; flex-direction: column; justify-content: center; }
+  .device-page .decide { grid-column: 1 / -1; grid-row: 1; }
+  .device-page .decide:has(.actions) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    display: flex;
+    flex-direction: column;
+  }
+  .device-page .decide:has(.actions) .decide-body {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    flex: 1;
+  }
+  .device-details { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+  .device-details .device-history {
+    display: flex;
+    flex-direction: column;
+  }
+  .device-details .device-history > .list-row { flex: 1; }
+  .device-details .device-history:has(+ .card + .rules) { grid-row: span 2; }
+  .device-details .rules { display: grid; grid-template-rows: auto 1fr 1fr; }
+  .device-details .rules:only-child,
+  .device-details.is-brief .rules {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto;
+  }
+  .device-details .rules:only-child { grid-row: 1; }
+  .device-details.is-brief .device-history { grid-row: 1; }
+  .device-details .rules .card-h { grid-column: 1 / -1; }
+  .device-details .rules:only-child .rule + .rule,
+  .device-details.is-brief .rule + .rule {
+    border-top: 0;
+    border-left: 1px solid var(--sep);
+    padding-left: 18px;
+  }
+}
