@@ -1175,7 +1175,7 @@ kbd { font-family: var(--font); font-size: 12px; color: var(--text-2); padding: 
 .empty .btn { margin-top: 12px; }
 .side-empty { margin: 2px 4px 4px; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--ctl-edge); font-size: 12px; color: var(--text-3); }
 
-/* ── 开始使用：连线台 + 四格进度 + 当前这一步 ── */
+/* ── 开始使用：连线台 + 六步进度 + 当前这一步 ── */
 .gd-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
 .gd-head h1 { font-size: 28px; font-weight: 700; letter-spacing: -.022em; line-height: 1.2; }
 .gd-head p { margin-top: 6px; font-size: 14px; color: var(--text-2); }
@@ -1203,7 +1203,7 @@ kbd { font-family: var(--font); font-size: 12px; color: var(--text-2); padding: 
 .gd-note .nums { justify-content: center; }
 
 /* 线是三排像素格；填充和底共用一张蒙版 */
-.gd-wire, .gd-steps i { -webkit-mask: conic-gradient(from 270deg at 4px 4px, #000 90deg, transparent 0) 0 0 / 6px 6px; mask: conic-gradient(from 270deg at 4px 4px, #000 90deg, transparent 0) 0 0 / 6px 6px; }
+.gd-wire { -webkit-mask: conic-gradient(from 270deg at 4px 4px, #000 90deg, transparent 0) 0 0 / 6px 6px; mask: conic-gradient(from 270deg at 4px 4px, #000 90deg, transparent 0) 0 0 / 6px 6px; }
 .gd-wire { position: relative; width: 100%; height: 16px; overflow: hidden; background: var(--track); }
 .gd-wire i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--accent); transition: width var(--d3) var(--ease); }
 .is-found .gd-wire i, .is-code .gd-wire i { width: 100%; opacity: .4; }
@@ -1215,17 +1215,22 @@ kbd { font-family: var(--font); font-size: 12px; color: var(--text-2); padding: 
 .pxcode { display: block; max-width: 100%; height: auto; color: var(--accent-text); }
 .pxcode rect { animation: px-in 240ms steps(2, end) both; animation-delay: calc(var(--d, 0) * 14ms); }
 
-/* 四格进度 */
-.gd-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 24px 0 0; padding: 0; list-style: none; }
-.gd-steps li { min-width: 0; font-size: 12px; color: var(--text-3); }
-.gd-steps i { position: relative; display: block; height: 10px; margin-bottom: 8px; overflow: hidden; background: var(--track); }
-.gd-steps i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 0; background: var(--accent); transition: width var(--d3) var(--ease); }
-.gd-steps .is-now i::after { width: 34%; }
-.gd-steps .is-done i::after { width: 100%; }
-.gd-steps span { display: inline-flex; align-items: center; gap: 5px; }
+/* 文件夹：没建时只有淡淡的轮廓，建好后像素沿对角线填上 */
+.gd-build { display: grid; justify-items: center; gap: 14px; color: var(--track); }
+.gd-build.is-built { color: var(--text); }
+.gd-build.is-built rect { animation: px-in 240ms steps(2, end) both; animation-delay: calc(var(--d, 0) * 40ms); }
+
+/* 六步进度：每步一块像素图标，中间用像素线连起来 */
+.gd-steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: min(660px, 100%); margin: 26px auto 0; padding: 0; list-style: none; }
+.gd-steps li { position: relative; display: grid; justify-items: center; gap: 6px; min-width: 0; font-size: 12px; line-height: 16px; color: var(--text-3); }
+.gd-steps li + li::before { content: ""; position: absolute; top: 16px; left: calc(-50% + 26px); width: calc(100% - 52px); height: 4px; background: var(--track); -webkit-mask: conic-gradient(from 270deg at 4px 4px, #000 90deg, transparent 0) 0 0 / 6px 6px; mask: conic-gradient(from 270deg at 4px 4px, #000 90deg, transparent 0) 0 0 / 6px 6px; }
+.gd-steps .is-done + li::before { background: var(--accent); }
+.gd-tile { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: var(--fill); }
 .gd-steps .is-done { color: var(--text-2); }
-.gd-steps .is-done .i { color: var(--ok); stroke-width: 2.4; }
+.gd-steps .is-done .gd-tile { background: var(--primary); color: var(--on-primary); }
 .gd-steps .is-now { font-weight: 600; color: var(--text); }
+.gd-steps .is-now .gd-tile { background: var(--card); color: var(--accent); box-shadow: 0 0 0 2px var(--main), 0 0 0 4px var(--accent); }
+.gd-steps .is-now rect { animation: px-live 1.8s var(--ease) infinite; animation-delay: calc(var(--d, 0) * 80ms); }
 
 /* 当前这一步 */
 .gd-panel { margin-top: 32px; outline: none; }
@@ -1573,6 +1578,7 @@ const PIX = {
   clock: '0111110 1100011 1001001 1001111 1000001 1100011 0111110',
   pulse: '0010000 0010000 0101000 0101001 1000101 0000101 0000010',
   down: '0001000 0001000 0101010 0011100 0001000 1000001 1111111',
+  up: '1111111 1000001 0001000 0011100 0101010 0001000 0001000',
   folderOpen: '1110000 1111111 1000001 1111111 1111111 1111111 1111111',
   spark: '0001000 0001000 0011100 1111111 0011100 0001000 0001000'
 };
@@ -1856,7 +1862,7 @@ const state = {
   queue: [{ id: 'q1', name: '日报.zip', act: '发给 Studio', by: '写作助手', why: '等前一个传输结束' }],
   logFilter: 'all',
   pairing: 'idle',
-  guide: { found: false, sent: false, p: null, timer: null },
+  guide: { folder: false, next: false, found: false, sent: false, got: false, p: null, timer: null },
   host: { receive: true, cross: 'direct', share: false, terminal: false, confirm: false, bridge: true }
 };
 const pending = () => (state.offer.phase === 'pending' ? 1 : 0) + (state.agent === 'pending' ? 1 : 0)
@@ -2197,10 +2203,11 @@ function selfPage() {
     ${recent.length ? `<section class="group">${historyCard({ ...DEVICES.studio, history: recent }, '最近收到')}</section>` : ''}
   </div>`;
 }
-/* ── 开始使用：打开收件 → 找到设备 → 配对 → 发第一个文件，全程在这一页 ──
-   状态和画法照客户端 src/pages/welcome/guide.ts；这里的「过一会儿找到」「发送进度」是演示。 */
-const GUIDE = [['receive', '打开收件'], ['find', '找到设备'], ['pair', '配对'], ['send', '发文件']];
-const guideStep = () => (state.pairing === 'done' ? (state.guide.sent ? 'done' : 'send') : !state.host.receive ? 'receive' : state.guide.found ? 'pair' : 'find');
+/* ── 开始使用：建文件夹 → 打开收件 → 找到设备 → 配对 → 发第一个 → 收第一个，全程在这一页 ──
+   状态和画法照客户端 src/pages/welcome/guide.ts；像素文件夹、开关、飞行的像素在客户端 src/ui/pixelField.ts 里画，这里只放静态示意。
+   这里的「过一会儿找到」「发送进度」「对方发来」是演示。 */
+const GUIDE = [['folder', '文件夹', 'folderOpen'], ['receive', '收件', 'inbox'], ['find', '设备', 'device'], ['pair', '配对', 'link'], ['send', '发送', 'up'], ['get', '收到', 'down']];
+const guideStep = () => (state.pairing === 'done' ? (!state.guide.sent ? 'send' : !state.guide.got ? 'get' : 'done') : !state.guide.next ? 'folder' : !state.host.receive ? 'receive' : state.guide.found ? 'pair' : 'find');
 const welcomeDone = () => { const i = GUIDE.findIndex(([k]) => k === guideStep()); return i < 0 ? GUIDE.length : i; };
 function welcomePage() {
   const g = state.guide;
@@ -2209,15 +2216,19 @@ function welcomePage() {
   const waiting = state.pairing === 'waiting';
   const sending = g.p !== null;
   if (step === 'find' && !g.timer) g.timer = setTimeout(() => { g.found = true; g.timer = null; render(); }, 2600);
-  const link = { receive: 'off', find: 'search', pair: waiting ? 'code' : 'found', send: sending ? 'send' : 'linked', done: 'linked' }[step];
+  const link = { folder: 'folder', get: 'linked', receive: 'off', find: 'search', pair: waiting ? 'code' : 'found', send: sending ? 'send' : 'linked', done: 'linked' }[step];
   const peer = step === 'pair' || state.pairing === 'done';
   const lit = state.host.receive || state.pairing === 'done';
-  const note = { off: '收件还没打开', search: '正在找附近的设备…', found: '同一个局域网', code: '两边要一模一样',
+  const note = { folder: g.folder ? '~/NekoLattice' : '还没有文件夹', off: '收件还没打开', search: '正在找附近的设备…', found: '同一个局域网', code: '两边要一模一样',
     send: `<span class="nums"><span><b>${g.p}%</b></span><span>${fmt(1.8e8 * g.p / 100)} / ${fmt(1.8e8)}</span></span>`,
-    linked: step === 'done' ? `<span class="ok-text">${ic('checkCircle', 'xs')}已送达 · SHA-256 已校验</span>` : `${ic('lock', 'xs')}已配对，内容端到端加密` }[link];
+    linked: step === 'done' ? `<span class="ok-text">${ic('checkCircle', 'xs')}已送达 · SHA-256 已校验</span>` : step === 'get' ? '等对方发过来' : `${ic('lock', 'xs')}已配对，内容端到端加密` }[link];
   const btn = (action, label, cls = '') => `<button type="button" class="btn ${cls} lg" data-action="${action}">${label}</button>`;
   const linkBtn = (page, label, cls = '') => `<button type="button" class="btn ${cls} lg" data-page-link="${page}">${label}</button>`;
   const panel = {
+    folder: g.folder
+      ? `<h2>文件夹建好了</h2><div class="gd-actions">${btn('guide-next', '下一步', 'btn--primary')}<button type="button" class="btn lg" data-action="toast" data-msg="原型：会在访达里打开 ~/NekoLattice">打开文件夹</button></div>`
+      : `<h2>先建一个文件夹，收到的都放这里</h2><p class="mono">~/NekoLattice</p><div class="gd-actions">${btn('guide-folder', '建好它', 'btn--primary')}<button type="button" class="btn lg" data-action="toast" data-msg="原型：会打开系统的选择窗口">换个位置…</button></div>`,
+    get: `<h2>让 会议室电脑 也发一个过来</h2><div class="gd-actions">${btn('guide-got', '演示：对方发来一个', 'btn--primary')}${linkBtn('room', '先到这里')}</div>`,
     receive: `<h2>先打开收件</h2><p>打开后，同一个网络里的设备才看得到这台电脑。没配对的设备发来的东西，总是先问你收不收。</p><div class="gd-actions">${btn('receive', '打开收件', 'btn--primary')}</div>`,
     find: `<h2>在另一台设备上打开 NekoLattice</h2><p>两台设备连同一个网络，那边也打开收件。它一出现，这里就进到下一步。</p><div class="gd-actions"><button type="button" class="btn btn--primary lg" data-action="toast" data-msg="下载链接已复制，发到另一台设备上打开">${ic('copy', 'sm')}复制下载链接</button><button type="button" class="btn lg" data-action="toast" data-msg="原型：会在浏览器里打开下载页">打开下载页</button></div><div class="gd-help">${ic('info', 'sm')}<span><b>一直没出现？</b> 看看两台是不是在同一个网络。${state.platform === 'win' ? 'Windows 防火墙要允许 NekoLattice 使用专用网络。' : 'macOS 问能不能访问本地网络时，要选「允许」。'}</span></div>`,
     pair: waiting
@@ -2232,10 +2243,10 @@ function welcomePage() {
     <header class="gd-head"><div><h1>${step === 'done' ? '两台设备已经连起来了' : '把两台设备连起来'}</h1><p>在你自己的设备之间传文件，不用注册账号，也不上传云端。</p></div>${state.pairing === 'done' ? '' : '<button type="button" class="btn btn--plain" data-page-link="self">先跳过</button>'}</header>
     <div class="gd-stage is-${link}${lit ? ' is-lit' : ''}${link === 'linked' || link === 'send' ? ' is-joined' : ''}">
       <div class="gd-end">${art('art-laptop-pro')}<input class="gd-name" aria-label="别的设备上显示的名字" value="${esc(state.prefs.name)}" data-pref-input="name" maxlength="32"><span>这台电脑</span></div>
-      <div class="gd-mid">${link === 'code' ? pxcode('3FA-9B2') : ''}<div class="gd-wire" aria-hidden="true"><i${sending ? ` style="width:${g.p}%"` : ''}></i></div><div class="gd-note">${note}</div></div>
+      <div class="gd-mid">${step === 'folder' ? `<div class="gd-build${g.folder ? ' is-built' : ''}">${pix('folderOpen', 14)}</div>` : `${link === 'code' ? pxcode('3FA-9B2') : ''}<div class="gd-wire" aria-hidden="true"><i${sending ? ` style="width:${g.p}%"` : ''}></i></div>`}<div class="gd-note">${note}</div></div>
       <div class="gd-end ${peer ? '' : 'is-ghost'}">${art(peer ? 'art-monitor' : 'art-laptop-air')}<strong>${peer ? '会议室电脑' : '另一台设备'}</strong><span>${peer ? 'Windows' : '还没出现'}</span></div>
     </div>
-    <ol class="gd-steps" aria-label="完成 ${done} / ${GUIDE.length}">${GUIDE.map(([k, label], i) => `<li class="${i < done ? 'is-done' : ''}${k === step ? ' is-now' : ''}"${k === step ? ' aria-current="step"' : ''}><i aria-hidden="true"></i><span>${label}${i < done ? ic('check', 'xs') : ''}</span></li>`).join('')}</ol>
+    <ol class="gd-steps" aria-label="完成 ${done} / ${GUIDE.length}">${GUIDE.map(([k, label, icon], i) => `<li class="${i < done ? 'is-done' : ''}${k === step ? ' is-now' : ''}"${k === step ? ' aria-current="step"' : ''}><span class="gd-tile">${pix(icon)}</span><span>${label}</span></li>`).join('')}</ol>
     <section class="gd-panel${just('gd-step', step)}">${panel}</section>
   </div>`;
 }
@@ -3128,7 +3139,7 @@ function setFirstRun(on) {
     state.host.cross = 'off';
     state.host.receive = false;
     clearTimeout(state.guide.timer);
-    state.guide = { found: false, sent: false, p: null, timer: null };
+    state.guide = { folder: false, next: false, found: false, sent: false, got: false, p: null, timer: null };
   } else if (frStash) {
     Object.assign(state, { offer: frStash.offer, agent: frStash.agent, sampleBundle: frStash.sampleBundle, pairing: frStash.pairing });
     state.xfer.phase = frStash.xfer;
@@ -3363,6 +3374,9 @@ const ACTIONS = {
   'terminal-yes': () => { Object.assign(state.host, { terminal: true, confirm: false }); render(); },
   'terminal-no': () => { state.host.confirm = false; render(); },
   'pair-start': () => { state.pairing = 'waiting'; render(); setTimeout(() => { if (state.pairing === 'waiting') { state.pairing = 'done'; render(); toast('已和会议室电脑配对'); } }, 3000); },
+  'guide-folder': () => { state.guide.folder = true; render(); },
+  'guide-next': () => { state.guide.next = true; render(); },
+  'guide-got': () => { state.guide.got = true; render(); },
   'guide-send': () => {
     const g = state.guide;
     g.p = 0;

@@ -39,9 +39,10 @@ test("guide completion follows only successful sends to the selected peer since 
     { ...sent, status: "failed" }, { ...sent, status: "cancelled" }, { ...sent, peer_device_id: "b" },
     { ...sent, direction: "receive" }, { ...sent, updated_at_ms: 19 }
   ];
-  assert.equal(deliveredSincePairing(others, peer), false);
-  assert.equal(deliveredSincePairing([sent], null), false);
-  assert.equal(deliveredSincePairing([...others, sent], peer), true);
+  assert.equal(deliveredSincePairing(others, peer, "send"), false);
+  assert.equal(deliveredSincePairing([sent], null, "send"), false);
+  assert.equal(deliveredSincePairing([...others, sent], peer, "send"), true);
+  assert.equal(deliveredSincePairing([sent], peer, "receive"), false, "a send never counts as the first received file");
 });
 
 test("receive code rejects ambiguous fields, malformed ports and oversized input before preflight", () => {
