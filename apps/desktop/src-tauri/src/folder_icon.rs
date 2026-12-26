@@ -26,6 +26,7 @@ mod macos {
     use std::ffi::{CStr, CString};
     use std::os::unix::ffi::OsStrExt;
     use std::path::Path;
+    use std::sync::Mutex;
 
     use nekolattice_storage::finder_icon::FINDER_ICON_FILE;
     use objc2::{rc::autoreleasepool, AnyThread};
@@ -37,17 +38,35 @@ mod macos {
     const DONE: &CStr = c"app.nekolattice.folder-icon";
     /// 访达「自定文件夹」（选颜色或符号）存放的位置。
     const FINDER_STYLE: &CStr = c"com.apple.icon.folder#S";
+    static BUSY: Mutex<()> = Mutex::new(());
 
     pub(super) fn decorate(path: &Path) {
         let Ok(raw) = CString::new(path.as_os_str().as_bytes()) else {
             return;
         };
+        // 一次只换一个：开收件和改位置可能同时走到这里，系统的换图标不能并着跑。
+        let _one_at_a_time = BUSY.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         if path.join(FINDER_ICON_FILE).exists() || has(&raw, DONE) || has(&raw, FINDER_STYLE) {
             return;
         }
-        if set_icon(path) {
+        if place(path, set_icon) {
             mark_done(&raw);
         }
+    }
+
+    /// 电脑忙的时候，系统会报失败却留下一个写了一半的图标文件；留着它，以后每次都会当成已经换过。
+    /// 所以失败就清掉再试，三次都不行就干净地留到下次。调用前已确认原来没有图标文件，清掉的只会是残留。
+    pub(super) fn place(path: &Path, mut set: impl FnMut(&Path) -> bool) -> bool {
+        for attempt in 0..3 {
+            if attempt > 0 {
+                std::thread::sleep(std::time::Duration::from_millis(60));
+            }
+            if set(path) {
+                return true;
+            }
+            let _ = std::fs::remove_file(path.join(FINDER_ICON_FILE));
+        }
+        false
     }
 
     fn set_icon(path: &Path) -> bool {
@@ -159,5 +178,27 @@ mod tests {
         fs::remove_file(own.join(FINDER_ICON_FILE)).unwrap();
         create_receive_folder(&own).unwrap();
         assert!(!has_icon(&own));
+    }
+
+    #[test]
+    fn a_half_written_icon_is_cleared_and_tried_again() {
+        let scratch = Scratch::new("half");
+        let icon = scratch.0.join(FINDER_ICON_FILE);
+
+        let mut tries = 0;
+        assert!(macos::place(&scratch.0, |_| {
+            tries += 1;
+            assert!(!icon.exists(), "each try starts clean");
+            fs::write(&icon, if tries == 1 { "half" } else { "whole" }).unwrap();
+            tries == 2
+        }));
+        assert_eq!(fs::read(&icon).unwrap(), b"whole");
+
+        fs::remove_file(&icon).unwrap();
+        assert!(!macos::place(&scratch.0, |_| {
+            fs::write(&icon, b"half").unwrap();
+            false
+        }));
+        assert!(!icon.exists(), "nothing is left to block the next launch");
     }
 }
