@@ -1,6 +1,6 @@
 /* 设置 · 通用、收发文件：只放真能改、改了马上生效的设置。
    登录时打开走宿主 get/set_launch_at_login（各系统自己的自启动登记）。
-   保存位置二选一：NekoLattice 自己的文件夹（~/Downloads/NekoLattice，没有就建）或自己选的文件夹；
+   保存位置二选一：NekoLattice 自己的文件夹（~/NekoLattice，没有就建）或自己选的文件夹；
    收件开着时改保存位置会静默重开收件让它马上生效（AppContext.reopenReceive），正在收东西时不让改。 */
 import { useEffect, useState } from "react";
 import { useAppContext } from "../context/AppContext";

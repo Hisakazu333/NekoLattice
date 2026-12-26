@@ -2,10 +2,12 @@ use std::fs;
 use std::path::PathBuf;
 
 use nekolattice_core::{
-    AppConfig, ReceivePolicy, RemoteAccessHostConfig, LEGACY_DEFAULT_RECEIVE_DIR,
+    AppConfig, ReceivePolicy, RemoteAccessHostConfig, DEFAULT_RECEIVE_DIR,
+    LEGACY_DEFAULT_RECEIVE_DIR, PREVIOUS_DEFAULT_RECEIVE_DIR,
 };
 use serde::{Deserialize, Serialize};
 
+use crate::commands::expand_home_dir;
 use crate::device_identity::app_config_dir;
 
 const APP_CONFIG_SCHEMA_VERSION: u16 = 1;
@@ -14,6 +16,8 @@ const APP_CONFIG_SCHEMA_VERSION: u16 = 1;
 struct PersistedAppConfig {
     schema_version: u16,
     receive_dir: String,
+    /// 保存这份配置时的默认收件文件夹；0.2.0 及更早的配置里没有。
+    default_receive_dir: Option<String>,
     receive_port: Option<u16>,
     launch_at_login: bool,
     tray_enabled: bool,
@@ -61,8 +65,10 @@ fn app_config_from_json(device_name: &str, content: &str) -> Result<AppConfig, S
     let persisted_dir = persisted.receive_dir.trim();
     let mut config = AppConfig {
         device_name: device_name.to_string(),
-        // 空值或原封不动的旧默认值（~/Downloads/NekoDrop）都换成新的默认文件夹；用户自己选的保留。
-        receive_dir: if persisted_dir.is_empty() || persisted_dir == LEGACY_DEFAULT_RECEIVE_DIR {
+        receive_dir: if stays_on_old_default(
+            persisted_dir,
+            persisted.default_receive_dir.as_deref(),
+        ) {
             default_config.receive_dir
         } else {
             persisted.receive_dir
@@ -100,6 +106,18 @@ fn app_config_from_json(device_name: &str, content: &str) -> Result<AppConfig, S
     Ok(config)
 }
 
+/// 保存位置还停在旧默认文件夹上（或是空的），说明用户没自己选过，跟到新的默认文件夹。
+/// 只改以后收到的文件存哪里，旧文件夹和里面的文件原样留着。
+///
+/// 收件一打开就会把默认文件夹写成完整路径，所以「下载」里那个要按展开后的路径比。
+/// 配置里已经记着新默认值的不再挪：那是用户后来特意选回去的。
+fn stays_on_old_default(saved: &str, saved_default: Option<&str>) -> bool {
+    saved.is_empty()
+        || saved == LEGACY_DEFAULT_RECEIVE_DIR
+        || (saved_default != Some(DEFAULT_RECEIVE_DIR)
+            && expand_home_dir(saved) == expand_home_dir(PREVIOUS_DEFAULT_RECEIVE_DIR))
+}
+
 pub fn save_app_config(config: &AppConfig) -> Result<(), String> {
     let path = app_config_file_path()?;
     if let Some(parent) = path.parent() {
@@ -116,6 +134,7 @@ fn app_config_to_json(config: &AppConfig) -> Result<String, String> {
     let persisted = PersistedAppConfig {
         schema_version: APP_CONFIG_SCHEMA_VERSION,
         receive_dir: config.receive_dir.clone(),
+        default_receive_dir: Some(DEFAULT_RECEIVE_DIR.to_string()),
         receive_port: Some(config.receive_port),
         launch_at_login: config.launch_at_login,
         tray_enabled: config.tray_enabled,
@@ -227,19 +246,47 @@ mod tests {
         // 旧默认值原样保留着 = 用户没改过，换成新的默认文件夹
         assert_eq!(
             config_with("~/Downloads/NekoDrop").receive_dir,
-            "~/Downloads/NekoLattice"
+            "~/NekoLattice"
         );
-        assert_eq!(config_with("").receive_dir, "~/Downloads/NekoLattice");
+        assert_eq!(
+            config_with("~/Downloads/NekoLattice").receive_dir,
+            "~/NekoLattice"
+        );
+        assert_eq!(config_with("").receive_dir, "~/NekoLattice");
+        // 收件打开过一次后，配置里存的是展开后的完整路径
+        let expanded = expand_home_dir("~/Downloads/NekoLattice");
+        assert_eq!(
+            config_with(&expanded.display().to_string().replace('\\', "\\\\")).receive_dir,
+            "~/NekoLattice"
+        );
         // 用户自己选的文件夹（哪怕名字里有 NekoDrop）保留
+        for own in [
+            "/Users/me/Downloads/NekoDrop",
+            "/Volumes/disk/Downloads/NekoLattice",
+            "~/Downloads/NekoLattice/Studio",
+            "~/Documents/收件",
+        ] {
+            assert_eq!(config_with(own).receive_dir, own);
+        }
+        assert_eq!(AppConfig::default().receive_dir, "~/NekoLattice");
+    }
+
+    #[test]
+    fn choosing_the_old_default_folder_again_is_respected() {
+        let picked = expand_home_dir("~/Downloads/NekoLattice")
+            .display()
+            .to_string();
+        let config = AppConfig {
+            receive_dir: picked.clone(),
+            ..AppConfig::default()
+        };
+
+        let saved = app_config_to_json(&config).unwrap();
+
         assert_eq!(
-            config_with("/Users/me/Downloads/NekoDrop").receive_dir,
-            "/Users/me/Downloads/NekoDrop"
+            app_config_from_json("Mac", &saved).unwrap().receive_dir,
+            picked
         );
-        assert_eq!(
-            config_with("~/Documents/收件").receive_dir,
-            "~/Documents/收件"
-        );
-        assert_eq!(AppConfig::default().receive_dir, "~/Downloads/NekoLattice");
     }
 
     #[test]
