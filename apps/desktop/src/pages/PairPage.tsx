@@ -9,18 +9,13 @@ import { useNav } from "../shell/nav";
 import { Seg } from "../ui/lattice";
 import { LinkStage } from "./link/LinkStage";
 import { FindPanel, Panel, PairPanel, ReceivePanel } from "./link/panels";
+import { STAGE_STATUS } from "./link/status";
 import { usePairing } from "./link/usePairing";
 import { CodePanel, useCodeLink } from "./pair/CodeLink";
 import { guideFacts } from "./welcome/facts";
 import { guideStep, linkKind } from "./welcome/guide";
 
 type Way = "near" | "code";
-/** 连线台画的是什么，用一句话说给读屏的人 */
-const STATUS = {
-  off: "收件已关", search: "正在找附近的设备…", found: "在附近 · 未配对", code: "核对两边的配对码",
-  linked: "已配对", away: "离线", send: "正在传", done: "已送达 · SHA-256 已校验",
-  key: "等你贴上收件码", dial: "正在连对方"
-} as const;
 
 export function PairPage({ nearbyId, startWithCode }: { nearbyId?: string; startWithCode?: boolean }) {
   const ctx = useAppContext();
@@ -30,16 +25,16 @@ export function PairPage({ nearbyId, startWithCode }: { nearbyId?: string; start
   const pairing = usePairing(nearbyId ?? null);
   const link = useCodeLink();
 
-  // 这一页只认这次配对的那台：配好了就停在「连上了」，不会跳去别的设备
+  // 这一页只认这次配对的那台，也不管文件夹（打开收件时会顺手建好）：配好了就停在「连上了」，不会跳去别的设备
   const friend = pairing.incoming ? null : buildDevices(ctx.trustedDevices, ctx.nearbyDevices).find((device) => device.id === pairing.picked) ?? null;
-  const step = pairing.asking || pairing.incoming ? "pair" : guideStep({ ...guideFacts(ctx), paired: friend !== null, sent: false });
+  const step = pairing.asking || pairing.incoming ? "pair" : guideStep({ ...guideFacts(ctx), folder: true, paired: friend !== null, sent: false });
   const near = linkKind(step, { code: pairing.code !== null, online: Boolean(friend?.online), sending: false });
   // 别的设备发来配对请求时，先把它摆到台上：那边在等人核对
   const byCode = way === "code" && !(ctx.pendingPairingRequest && link.outcome !== "going");
 
   const stage = byCode
-    ? { mode: link.mode, peer: link.peer, pct: link.pct, hub: link.ticket?.relay ?? false, status: t(link.ticket && link.mode === "found" ? "收件码格式正确" : STATUS[link.mode]) }
-    : { mode: near, peer: friend ? { name: friend.name, art: friend.art } : pairing.peer, code: step === "pair" ? pairing.code : null, status: t(near === "off" && ctx.receiveSession ? "附近发现已关" : STATUS[near]), dropId: friend?.online ? friend.id : undefined };
+    ? { mode: link.mode, peer: link.peer, pct: link.pct, hub: link.ticket?.relay ?? false, status: t(link.ticket && link.mode === "found" ? "收件码格式正确" : STAGE_STATUS[link.mode]) }
+    : { mode: near, peer: friend ? { name: friend.name, art: friend.art } : pairing.peer, code: step === "pair" ? pairing.code : null, status: t(near === "off" && ctx.receiveSession ? "附近发现已关" : STAGE_STATUS[near]), dropId: friend?.online ? friend.id : undefined };
   const scene = byCode ? `code${link.mode}${link.outcome}` : `near${step}${near === "code"}`;
 
   return (

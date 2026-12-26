@@ -26,7 +26,7 @@
   };
   const data = {
     get_app_snapshot: { device_identity: self, device_name: self.device_name, receive_dir: dir, default_receive_dir: dir,
-      receive_dir_is_default: true, receive_port: 45821, receive_policy: "always_ask", send_limit_kbps: 0,
+      receive_dir_is_default: true, receive_dir_ready: true, receive_port: 45821, receive_policy: "always_ask", send_limit_kbps: 0,
       history_limit: 80, organize_receive_by_device: false, iroh_receive_mode: "off", discovery_enabled: true },
     get_desktop_realtime_snapshot: live, start_receive_once: session, list_transfers: transfers,
     list_trusted_devices: [peer], list_nearby_devices: [device], workspace_copy_tasks: [],

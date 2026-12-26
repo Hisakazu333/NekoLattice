@@ -8,6 +8,8 @@ pub struct AppSnapshot {
     pub default_receive_dir: String,
     /// 现在的保存位置就是这个专属文件夹
     pub receive_dir_is_default: bool,
+    /// 保存位置这个文件夹真的在磁盘上；第一次打开还没建，由引导带着建
+    pub receive_dir_ready: bool,
     pub receive_port: u16,
     pub receive_policy: String,
     pub send_limit_kbps: u32,

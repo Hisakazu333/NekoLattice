@@ -7,6 +7,8 @@ export interface AppSnapshot {
   default_receive_dir: string;
   /** 现在的保存位置就是这个专属文件夹 */
   receive_dir_is_default: boolean;
+  /** 保存位置这个文件夹已经建好了 */
+  receive_dir_ready: boolean;
   receive_port: number;
   receive_policy: string;
   send_limit_kbps: number;

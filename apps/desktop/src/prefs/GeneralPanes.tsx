@@ -12,6 +12,7 @@ import { LOCALE_OPTIONS, type Locale } from "../i18n";
 import { keyLabel } from "../shell/Sidebar";
 import { shortcuts } from "../shell/shortcuts";
 import { toggleReceive } from "../shell/actions";
+import { useNav } from "../shell/nav";
 import { FolderTile } from "../ui/icons";
 import { Group, Row, Select, Seg, Switch, cx } from "../ui/lattice";
 import { setMotionPref, setOpenAfterReceive, setThemePref, themePrefOf, useLocalPrefs, type MotionPref, type ThemePref } from "./localPrefs";
@@ -48,6 +49,7 @@ function LaunchRow() {
 
 export function GeneralPane() {
   const ctx = useAppContext();
+  const nav = useNav();
   const { t } = ctx;
   const local = useLocalPrefs();
   const themes: ReadonlyArray<readonly [ThemePref, string]> = [["system", t("跟随系统")], ["light", t("浅色")], ["dark", t("深色")]];
@@ -81,6 +83,9 @@ export function GeneralPane() {
       </details>
       <Group title={t("启动")}>
         <LaunchRow />
+        <Row title={t("开始使用")}>
+          <button type="button" className="btn" onClick={() => nav.go("tour")}>{t("再看一遍")}</button>
+        </Row>
       </Group>
       <Group title={t("这台电脑")}>
         <Row title={t("名称")} sub={t("配对和发文件时别的设备看到的名字")}>

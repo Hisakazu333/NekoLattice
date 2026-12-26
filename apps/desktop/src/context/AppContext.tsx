@@ -10,12 +10,13 @@ import {
 import { parseReceivePortValue } from "./networkInput";
 import { createSnippetObserver } from "./receivedText";
 import { useSettingsDomain } from "./settings";
+import { guideSettled, onGuideSettled, waitsForGuide } from "./firstRun";
 import { useComposerDomain } from "./composer";
 import { useSendDomain } from "./send";
 import type { AppContextType } from "./appContextTypes";
 import { useInboxDomain } from "./inbox";
 import { useBridgeDomain } from "./bridge";
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { readInitialLocale, translate, writeLocale, type Locale } from "../i18n";
 import { listen } from "@tauri-apps/api/event";
 import { bindWindowDragDrop } from "../dragDrop";
@@ -117,6 +118,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const desktopRuntime = useMemo(() => isTauriRuntime(), []);
   const previousTransferStatus = useRef<TransferStatusDto | null>(null);
   const autoReceiveStarted = useRef(false);
+  /** 打开应用那一刻还没有收件文件夹 */
+  const noFolderAtLaunch = useRef<boolean | null>(null);
+  const settled = useSyncExternalStore(onGuideSettled, guideSettled);
   const realtimeRefreshInFlight = useRef(false);
   const directoryRefreshInFlight = useRef(false);
   const directoryRevision = useRef(0);
@@ -130,7 +134,7 @@ const {
     snapshot, receiveDir, bindPort, receivePolicy, deviceNameInput,
     sendLimitInput, setSendLimitInput, saveSendLimit, updateOrganizeByDevice, updateDiscoveryEnabled, updateIrohReceiveMode,
     setReceiveDir, setBindPort, setReceivePolicy, setDeviceNameInput,
-    refreshSnapshot, chooseReceiveDir, resetReceiveDir, saveReceivePort,
+    refreshSnapshot, chooseReceiveDir, resetReceiveDir, createReceiveDir, markReceiveDirReady, saveReceivePort,
     updateReceivePolicy, saveDeviceName, openPath,
   } = useSettingsDomain({
     setBusy, setError, setToast, reopenReceive, receiveInFlight, t
@@ -205,14 +209,18 @@ const {
   const hasActiveTransfer = Boolean(transferStatus && shouldShowActiveTransferBar(transferStatus));
 
   useEffect(() => {
-    if (!snapshot || receiveSession || autoReceiveStarted.current) return;
+    // 收件开过一次就不再自动打开：之后关掉是用户自己的决定
+    if (receiveSession) { autoReceiveStarted.current = true; return; }
+    if (!snapshot || autoReceiveStarted.current) return;
+    noFolderAtLaunch.current ??= !snapshot.receive_dir_ready;
+    if (waitsForGuide(noFolderAtLaunch.current, settled)) return;
     autoReceiveStarted.current = true;
     startReceive({
       receiveDirOverride: snapshot.receive_dir,
       receivePortOverride: snapshot.receive_port,
       silent: true, quiet: true
     }).catch((nextError) => setError(errorMessage(nextError)));
-  }, [snapshot, receiveSession]);
+  }, [snapshot, receiveSession, settled]);
 
   useEffect(() => {
     if (!desktopRuntime) return;
@@ -492,6 +500,7 @@ const {
         receiveDir: options.receiveDirOverride ?? receiveDir
       });
       setReceiveSession(session);
+      markReceiveDirReady();
       setBindPort(String(portFromBindAddr(session.bind_addr) ?? requestedPort));
       setReceiveStatus("等待接收中");
       if (!options.quiet) setToast(silent ? "已自动打开收件" : "收件已打开");
@@ -796,6 +805,7 @@ const {
     refreshReceiveState,
     chooseReceiveDir,
     resetReceiveDir,
+    createReceiveDir,
     saveReceivePort,
     sendLimitInput,
     setSendLimitInput,

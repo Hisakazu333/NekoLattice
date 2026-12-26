@@ -2,13 +2,20 @@ use super::*;
 
 #[tauri::command(async)]
 pub fn get_app_snapshot(state: State<'_, AppState>) -> Result<AppSnapshot, String> {
-    let config = state.config.lock().map_err(|error| error.to_string())?;
+    // 下面要看一眼磁盘，先把设置抄出来，不占着锁
+    let config = state
+        .config
+        .lock()
+        .map_err(|error| error.to_string())?
+        .clone();
     let identity = state.device_identity.public_identity();
     let default_dir = default_receive_dir();
+    let receive_dir = expand_home_dir(&config.receive_dir);
     Ok(AppSnapshot {
         device_name: config.device_name.clone(),
+        receive_dir_is_default: receive_dir == default_dir,
+        receive_dir_ready: receive_dir.is_dir(),
         receive_dir: config.receive_dir.clone(),
-        receive_dir_is_default: expand_home_dir(&config.receive_dir) == default_dir,
         default_receive_dir: default_dir.display().to_string(),
         receive_port: config.receive_port,
         receive_policy: receive_policy_label(config.receive_policy).to_string(),

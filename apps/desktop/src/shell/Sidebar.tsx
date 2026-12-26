@@ -14,7 +14,7 @@ import {
 } from "./model";
 import type { RemoteShare } from "./remoteShares";
 import { guideFacts } from "../pages/welcome/facts";
-import { GUIDE_STEPS, guideStep, stepsDone } from "../pages/welcome/guide";
+import { GUIDE_STEPS, stepsDone } from "../pages/welcome/guide";
 import { progressPercent } from "../transferProgress";
 
 const glyphStyle: CSSProperties = { width: 30, height: 20, borderRadius: 6, background: "none" };
@@ -39,9 +39,9 @@ export function Sidebar({ shares }: { shares: RemoteShare[] }) {
   const matches = (...labels: Array<string | undefined>) => !needle || labels.some(label => label?.toLowerCase().includes(needle));
   const pairedList = devices.filter(device => matches(device.name, device.trusted?.device_name, device.host));
   const nearbyList = nearby.filter(device => matches(device.name, device.host));
-  // 配对成功后引导还差「发文件」一步：人还在引导页就不收走入口
-  const showGuide = ctx.trustedDevices.length === 0 || nav.page === "welcome";
-  const guideDone = stepsDone(guideStep(guideFacts(ctx)));
+  // 配对成功后引导还差一发一收：人还在引导页就不收走入口
+  const showGuide = ctx.trustedDevices.length === 0 || nav.page === "welcome" || nav.page === "tour";
+  const guideDone = stepsDone(guideFacts(ctx));
   const pending = pendingCount(ctx);
   const running = runningCount(ctx) + useWorkspaceCount();
   const badgeJust = useJust(pending);
@@ -55,7 +55,7 @@ export function Sidebar({ shares }: { shares: RemoteShare[] }) {
     : asking ? t("有应用申请授权")
       : grantedApps ? t("{n} 个已授权", { n: grantedApps }) : null;
 
-  const current = (id: PageId) => !nav.prefsOpen && (nav.page === id || (id === "pair" && nav.page === "pair-code") || (id === "history" && nav.page.startsWith("history:")));
+  const current = (id: PageId) => !nav.prefsOpen && (nav.page === id || (id === "pair" && nav.page === "pair-code") || (id === "welcome" && nav.page === "tour") || (id === "history" && nav.page.startsWith("history:")));
   const item = (id: PageId, inner: ReactNode, cls?: string, dropId?: string) => (
     <button
       key={id}
