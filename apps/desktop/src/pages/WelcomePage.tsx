@@ -34,7 +34,8 @@ export function WelcomePage({ tour = false }: { tour?: boolean }) {
 
   // 正在回看的那一步；null 就跟着真实进度走
   const [seen, setSeen] = useState<StepId | null>(() => (tour || (!walked && !friend) ? "folder" : null));
-  const open = (id: StepId | null) => setSeen(id === real ? null : id);
+  // 都走完时最后一步就是收尾那一幕
+  const open = (id: StepId) => setSeen(id === real || (id === "get" && real === "done") ? null : id);
 
   const transfer = friend ? sendTo(ctx, friend.id) : null;
   const sending = isActiveTransfer(transfer) ? transfer : null;
