@@ -17,8 +17,8 @@ export function crossNote(mode: string): string {
   return "只和同一个网络里的设备互发。";
 }
 
-/** 资料包导入区就是暂存目录（资料包所在目录的上一级）；宿主没收过资料包时还没建它 */
-export function stagingDir(path: string | undefined): string | null {
+/** 暂存副本和已导入文件在不同的目录，分别由宿主返回的子目录定位。 */
+export function bundleParent(path: string | null | undefined): string | null {
   if (!path) return null;
   return path.replace(/[\\/]+$/, "").replace(/[\\/][^\\/]+$/, "") || null;
 }
@@ -64,10 +64,16 @@ export function ConfirmRow({ title, sub, yes, onNo, onYes, busy }: {
 }) {
   const { t } = useAppContext();
   return (
-    <div className="row stack confirm" role="alertdialog" aria-label={title}>
+    <div className="row stack confirm" role="alertdialog" aria-label={title}
+      onKeyDown={event => {
+        if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+        event.stopPropagation();
+        event.preventDefault();
+        if (!busy) onNo();
+      }}>
       <div className="row-main"><strong>{title}</strong><span>{sub}</span></div>
       <div className="confirm-actions">
-        <button type="button" className="btn" onClick={onNo}>{t("取消")}</button>
+        <button type="button" className="btn" autoFocus disabled={busy} onClick={onNo}>{t("取消")}</button>
         <button type="button" className="btn btn--danger-solid" disabled={busy} onClick={onYes}>{yes}</button>
       </div>
     </div>

@@ -7,7 +7,7 @@ use nekolattice_protocol::BundleType;
 use crate::bundle::{
     import_staged_bundle, import_staged_bundle_with_strategy, list_bundle_import_receipts,
     plan_bundle_import_rollback, plan_staged_bundle_import, stage_bundle_directory,
-    BundleImportConflictStrategy, BUNDLE_IMPORT_RECEIPT_SCHEMA_V1,
+    BundleImportConflictStrategy, BUNDLE_IMPORT_RECEIPT_SCHEMA_V2,
 };
 
 use super::fixtures::{create_valid_bundle, unique_temp_dir};
@@ -36,7 +36,7 @@ fn imports_staged_bundle_payload_into_destination_directory() {
     assert!(imported.import_receipt_path.is_file());
     assert_eq!(
         imported.import_receipt.schema,
-        BUNDLE_IMPORT_RECEIPT_SCHEMA_V1
+        BUNDLE_IMPORT_RECEIPT_SCHEMA_V2
     );
     assert_eq!(imported.import_receipt.bundle_id, "bundle_1234567890");
     assert_eq!(imported.import_receipt.conflict_strategy, "reject");

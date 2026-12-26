@@ -1,5 +1,5 @@
 // Bundle 领域类型与常量：检测、暂存、导入、回执、回滚各流程共享的 DTO。
-use std::path::PathBuf;
+use std::{collections::BTreeMap, path::PathBuf};
 
 use nekolattice_protocol::{
     BundleChecksums, BundleManifest, BundlePermissions, BundleSender, BundleType,
@@ -7,6 +7,7 @@ use nekolattice_protocol::{
 use serde::{Deserialize, Serialize};
 
 pub const BUNDLE_IMPORT_RECEIPT_SCHEMA_V1: &str = "nekodrop.bundle.import_receipt.v1";
+pub const BUNDLE_IMPORT_RECEIPT_SCHEMA_V2: &str = "nekodrop.bundle.import_receipt.v2";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BundleImportPolicy {
@@ -75,6 +76,14 @@ pub struct BundleImportReceipt {
     pub imported_manifest_paths: Vec<String>,
     pub skipped_manifest_paths: Vec<String>,
     pub imported_at_ms: u128,
+    #[serde(default)]
+    pub total_bytes: u64,
+    /// Keys are copied manifest paths only. V1 records have no trustworthy baseline.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub imported_sha256: BTreeMap<String, String>,
+    /// Relative to destination_path. The empty string denotes a newly created root.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub created_directories: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -239,7 +239,7 @@ pub(crate) fn handle_local_bridge_request_with_runtime_at(
                 return Ok(retry_response);
             }
             let action = LocalBridgePendingAction::RollbackBundleImport(
-                local_bridge_pending_rollback_action_from_request(request, now_ms)?,
+                local_bridge_pending_rollback_action_from_request(request, import_root, now_ms)?,
             );
             if let Some(result) = local_bridge_existing_action_result_for_retry(
                 &pending_actions,

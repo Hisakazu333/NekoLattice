@@ -254,3 +254,39 @@ fn prune_staged_bundle_dtos_at_removes_expired_bundles() {
 
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn missing_payload_is_not_a_successful_rollback() {
+    let dir = unique_bundle_temp_dir("desktop-bundle-missing-file");
+    let staging = dir.join("staging");
+    let imports = dir.join("imports");
+    let id = "bundle_1234567890";
+    create_desktop_test_bundle(&staging, id, id);
+    import_staged_bundle_at(&staging, &imports, id).unwrap();
+    fs::remove_file(imports.join(id).join("content.bin")).unwrap();
+    let rows = list_staged_bundle_dtos_at(&staging, &imports).unwrap();
+    assert_eq!(rows[0].staging_status, "imported");
+    assert_eq!(rows[0].rolled_back_file_count, 0);
+    assert_eq!(rows[0].rollback_blocking_reason.as_deref(), Some("imported_file_missing"));
+    assert!(!rows[0].can_request_rollback);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn an_import_stays_visible_in_settings_after_the_staging_copy_expires() {
+    let dir = unique_bundle_temp_dir("desktop-bundle-import-only");
+    let staging = dir.join("staging");
+    let imports = dir.join("imports");
+    let id = "bundle_1234567890";
+    create_desktop_test_bundle(&staging, id, id);
+    let imported = import_staged_bundle_at(&staging, &imports, id).unwrap();
+    prune_staged_bundle_dtos_at(&staging, SystemTime::now() + Duration::from_secs(5)).unwrap();
+    assert!(!staging.join(id).exists());
+    let rows = list_staged_bundle_dtos_at(&staging, &imports).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].bundle_id, id);
+    assert!(rows[0].staging_path.is_empty());
+    assert_eq!(rows[0].total_bytes, imported.total_bytes);
+    assert!(rows[0].can_request_rollback);
+    fs::remove_dir_all(dir).unwrap();
+}

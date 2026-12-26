@@ -196,13 +196,16 @@ pub(crate) fn local_bridge_pending_import_action_from_request(
 
 pub(crate) fn local_bridge_pending_rollback_action_from_request(
     request: &nekolattice_protocol::LocalBridgeRollbackBundleImportRequest,
+    import_root: &std::path::Path,
     now_ms: u128,
 ) -> Result<LocalBridgePendingRollbackBundleImportAction, String> {
     let client = request
         .client
         .clone()
         .ok_or_else(|| "authorized local bridge rollback requires a client identity".to_string())?;
+    let receipt = crate::commands::staged_bundles::find_latest_bundle_import_receipt(import_root, &request.bundle_id)?;
     Ok(LocalBridgePendingRollbackBundleImportAction {
+        import_id: receipt.map(|item| item.imported_at_ms.to_string()),
         request_id: request.request_id.clone(),
         client,
         bundle_id: request.bundle_id.clone(),

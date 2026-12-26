@@ -136,6 +136,7 @@ fn received_bundle_to_dto(bundle: &ReceivedBundleReport) -> ReceivedBundleDto {
         import_conflict_strategies: Vec::new(),
         imported_with_strategy: None,
         import_skipped_file_count: 0,
+        import_id: None,
         import_receipt_path: None,
         has_import_receipt: false,
         imported_manifest_paths: Vec::new(),

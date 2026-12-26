@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { invokeCommand } from "../tauri";
 import { keepIfEqual, errorMessage, type BusyMode } from "./helpers";
-import { bundleImportStrategyLabel, markBundleDeleted, markBundleImportFailed } from "../bundleState";
+import { bundleImportStrategyLabel, markBundleDeleted, markBundleImportFailed, rollbackFailureLabel } from "../bundleState";
 import type { Translate } from "../i18n";
 import type { ReceivedBundleDto, ReceiveReportDto } from "../types";
 
@@ -10,14 +10,22 @@ interface InboxDeps {
   setError: (message: string | null) => void;
   setToast: (message: string | null) => void;
   setReceiveReport: (updater: (current: ReceiveReportDto | null) => ReceiveReportDto | null) => void;
-  refreshDirectoryState: () => Promise<void>;
-  refreshReceiveState: (options?: { includeDiagnostics?: boolean }) => Promise<void>;
   t: Translate;
 }
 
 export function useInboxDomain(deps: InboxDeps) {
-  const { setBusy, setError, setToast, setReceiveReport, refreshDirectoryState, refreshReceiveState, t } = deps;
+  const { setBusy, setError, setToast, setReceiveReport, t } = deps;
   const [stagedBundles, setStagedBundles] = useState<ReceivedBundleDto[]>([]);
+
+  // A slow list requested before the last mutation must not bring a stale action back.
+  const revision = useRef(0);
+  const rollingBack = useRef(false);
+
+  async function refreshStagedBundles() {
+    const request = ++revision.current;
+    const bundles = await invokeCommand<ReceivedBundleDto[]>("list_staged_bundles");
+    if (request === revision.current) setStagedBundles(current => keepIfEqual(current, bundles));
+  }
 
   async function importCurrentStagedBundle(bundle: ReceivedBundleDto, conflictStrategy = "reject") {
     setBusy("bundle-import");
@@ -29,6 +37,7 @@ export function useInboxDomain(deps: InboxDeps) {
           conflict_strategy: conflictStrategy
         }
       });
+      ++revision.current;
       setStagedBundles((current) => current.map((item) => (item.bundle_id === imported.bundle_id ? imported : item)));
       setReceiveReport((current) => {
         if (!current?.bundle || current.bundle.bundle_id !== bundle.bundle_id) return current;
@@ -40,6 +49,7 @@ export function useInboxDomain(deps: InboxDeps) {
         imported.imported_with_strategy ? t(bundleImportStrategyLabel(imported.imported_with_strategy)) : ""
       ].filter(Boolean).join(" · "));
     } catch (nextError) {
+      ++revision.current;
       setStagedBundles((current) =>
         current.map((item) => (item.bundle_id === bundle.bundle_id ? markBundleImportFailed(item) : item))
       );
@@ -54,25 +64,33 @@ export function useInboxDomain(deps: InboxDeps) {
   }
 
   async function rollbackCurrentBundle(bundle: ReceivedBundleDto) {
+    if (rollingBack.current || !bundle.can_request_rollback || !bundle.import_id) return;
+    rollingBack.current = true;
     setBusy("bundle-import");
     setError(null);
     try {
       const rolledBack = await invokeCommand<ReceivedBundleDto>("rollback_imported_bundle", {
         request: {
-          bundle_id: bundle.bundle_id
+          bundle_id: bundle.bundle_id,
+          import_id: bundle.import_id
         }
       });
-      setStagedBundles((current) =>
-        current.map((item) => (item.bundle_id === bundle.bundle_id ? rolledBack : item))
-      );
+      ++revision.current;
+      setStagedBundles(current => current.map(item =>
+        item.bundle_id === bundle.bundle_id && item.import_id === bundle.import_id
+          ? { ...rolledBack, staging_path: item.staging_path }
+          : item
+      ));
       setReceiveReport((current) => {
         if (!current?.bundle || current.bundle.bundle_id !== bundle.bundle_id) return current;
         return { ...current, bundle: rolledBack };
       });
       setToast(t("已撤回：{name}", { name: rolledBack.display_name }));
     } catch (nextError) {
-      setError(errorMessage(nextError));
+      setError(t(rollbackFailureLabel(errorMessage(nextError))));
+      await refreshStagedBundles().catch(() => undefined);
     } finally {
+      rollingBack.current = false;
       setBusy(null);
     }
   }
@@ -82,6 +100,7 @@ export function useInboxDomain(deps: InboxDeps) {
     setError(null);
     try {
       await invokeCommand<boolean>("delete_staged_bundle", { bundleId: bundle.bundle_id });
+      ++revision.current;
       setStagedBundles((current) => current.filter((item) => item.bundle_id !== bundle.bundle_id));
       setReceiveReport((current) => {
         if (!current?.bundle || current.bundle.bundle_id !== bundle.bundle_id) return current;
@@ -95,7 +114,7 @@ export function useInboxDomain(deps: InboxDeps) {
     }
   }
   return {
-    stagedBundles, setStagedBundles,
+    stagedBundles, refreshStagedBundles,
     importCurrentStagedBundle, rollbackCurrentBundle, deleteCurrentStagedBundle,
   };
 }

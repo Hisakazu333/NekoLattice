@@ -326,6 +326,7 @@ export interface ReceivedBundleDto {
   import_conflict_strategies: Array<"reject" | "rename" | "skip_conflicts" | string>;
   imported_with_strategy: "reject" | "rename" | "skip_conflicts" | string | null;
   import_skipped_file_count: number;
+  import_id?: string | null;
   import_receipt_path: string | null;
   has_import_receipt: boolean;
   imported_manifest_paths: string[];

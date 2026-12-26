@@ -69,7 +69,9 @@ pub(crate) fn path_to_bundle_manifest_path(path: &Path) -> NekoDropResult<String
 
 pub(crate) fn validate_bundle_id_for_staging(bundle_id: &str) -> NekoDropResult<()> {
     let trimmed = bundle_id.trim();
-    if trimmed.is_empty()
+    if nekolattice_protocol::validate_transfer_manifest_path(bundle_id).is_err()
+        || bundle_id.eq_ignore_ascii_case(".nekodrop_import_receipts")
+        || trimmed.is_empty()
         || trimmed != bundle_id
         || bundle_id.contains('/')
         || bundle_id.contains('\\')

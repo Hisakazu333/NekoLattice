@@ -39,7 +39,7 @@ pub fn rollback_imported_bundle(
     request: RollbackImportedBundleRequestDto,
 ) -> Result<ReceivedBundleDto, String> {
     let import_root = bundle_import_root()?;
-    rollback_imported_bundle_at(&import_root, &request.bundle_id)
+    rollback_imported_bundle_at(&import_root, &request.bundle_id, Some(&request.import_id))
 }
 
 #[tauri::command(async)]

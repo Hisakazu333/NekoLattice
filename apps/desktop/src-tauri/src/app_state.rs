@@ -221,6 +221,8 @@ pub struct LocalBridgePendingImportBundleAction {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LocalBridgePendingRollbackBundleImportAction {
+    /// Bind this queued approval to the import observed when the request arrived.
+    pub import_id: Option<String>,
     pub request_id: String,
     pub client: LocalBridgeClientIdentity,
     pub bundle_id: String,

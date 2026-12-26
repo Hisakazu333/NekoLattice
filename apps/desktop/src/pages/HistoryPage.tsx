@@ -8,7 +8,7 @@ import { useNav } from "../shell/nav";
 import type { LocalBridgePendingActionResultDto, TransferDto } from "../types";
 import { Ic, Thumb } from "../ui/icons";
 import { Empty, Seg, Tier } from "../ui/lattice";
-import { bundleTypeLabel } from "../bundleState";
+import { bundleRollbackBlockingLabel, bundleTypeLabel } from "../bundleState";
 import { ClearHistory } from "./tasks/ClearHistory";
 import { transferTotals } from "./tasks/transferStats";
 import { matchesHistory, matchesTransfer } from "./tasks/historySearch";
@@ -52,7 +52,7 @@ export function HistoryPage({ initial = "all" }: { initial?: LogFilter }) {
     .filter(item => !query.trim() || matchesHistory(query, [
       item.client_display_name, item.bundle_type, item.bundle_type && bundleTypeLabel(item.bundle_type, t),
       item.action_kind, t(ACTION[item.action_kind] ?? item.action_kind),
-      item.lifecycle_status || item.status, t(resultLabel(item)), item.message, item.message && t(item.message)
+      item.lifecycle_status || item.status, t(resultLabel(item)), item.rollback_blocking_reason && t(bundleRollbackBlockingLabel(item.rollback_blocking_reason)), item.message, item.message && t(item.message)
     ]))
     .map(item => ({ at: item.claimed_at_ms || item.requested_at_ms, app: item }));
   const rows = [...files, ...apps].sort((a, b) => b.at - a.at).slice(0, limit);
@@ -172,12 +172,13 @@ function AppRow({ result }: { result: LocalBridgePendingActionResultDto }) {
   const what = t(ACTION[result.action_kind] ?? result.action_kind);
   const subject = result.bundle_type ? `${what} · ${bundleTypeLabel(result.bundle_type, t)}` : what;
   const at = result.claimed_at_ms || result.requested_at_ms;
+  const reason = result.rollback_blocking_reason && t(bundleRollbackBlockingLabel(result.rollback_blocking_reason));
   return (
     <div className="list-row">
       <span className="icon-tile icon-tile--sm"><Ic name="bot" /></span>
       <div style={{ minWidth: 0 }}>
         <span className="t">{subject}</span>
-        <span className="m">{result.client_display_name} · <Tier k="write" /></span>
+        <span className="m">{result.client_display_name} · <Tier k="write" />{reason && <> · {reason}</>}</span>
       </div>
       <div className="end"><span>{when(at, t)}</span><ResultState result={result} /></div>
     </div>
@@ -198,5 +199,5 @@ function ResultState({ result }: { result: LocalBridgePendingActionResultDto }) 
   const label = resultLabel(result);
   if (label === "完成") return <span className="state-ok"><Ic name="check" size="xs" />{t(label)}</span>;
   if (label === "进行中") return <span className="ok-text" style={{ color: "var(--accent-text)" }}>{t(label)}</span>;
-  return <span className="state-bad" title={t(result.message)}><Ic name="x" size="xs" />{t(label)}</span>;
+  return <span className="state-bad" title={result.rollback_blocking_reason ? t(bundleRollbackBlockingLabel(result.rollback_blocking_reason)) : t(result.message)}><Ic name="x" size="xs" />{t(label)}</span>;
 }

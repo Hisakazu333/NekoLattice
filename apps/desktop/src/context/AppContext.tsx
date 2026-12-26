@@ -49,7 +49,6 @@ import type {
   PendingPairingRequestDto,
   PendingReceiveOfferDto,
   ReceivePortDiagnosticsDto,
-  ReceivedBundleDto,
   ReceiveReportDto,
   ReceiveSessionDto,
   SendReportDto,
@@ -141,9 +140,9 @@ const {
   const { setScanStatus } = composer;
 
   const {
-    stagedBundles, setStagedBundles,
+    stagedBundles, refreshStagedBundles,
     importCurrentStagedBundle, rollbackCurrentBundle, deleteCurrentStagedBundle,
-  } = useInboxDomain({ setBusy, setError, setToast, setReceiveReport, refreshDirectoryState, refreshReceiveState, t });
+  } = useInboxDomain({ setBusy, setError, setToast, setReceiveReport, t });
 
   const {
     localBridgeStatus, setLocalBridgeStatus,
@@ -445,9 +444,9 @@ const {
         invokeCommand<TrustedDeviceDto[]>("list_trusted_devices"),
         refreshTransfers(),
         invokeCommand<string[]>("prune_staged_bundles").catch(() => undefined)
-          .then(() => invokeCommand<ReceivedBundleDto[]>("list_staged_bundles"))
+          .then(refreshStagedBundles)
       ]);
-      const [devices, trusted, , bundles] = results;
+      const [devices, trusted] = results;
       // A slow refresh must never resurrect forgotten devices or undo a rename/pairing.
       if (revision === directoryRevision.current) {
         if (devices.status === "fulfilled" && trusted.status === "fulfilled") {
@@ -457,7 +456,6 @@ const {
         }
         if (trusted.status === "fulfilled") setTrustedDevices(current => keepIfEqual(current, trusted.value));
       }
-      if (bundles.status === "fulfilled") setStagedBundles(current => keepIfEqual(current, bundles.value));
       setDirectoryReady(true);
       lastDirectoryRefreshAt.current = revision === directoryRevision.current ? Date.now() : 0;
       const failure = results.find(result => result.status === "rejected");

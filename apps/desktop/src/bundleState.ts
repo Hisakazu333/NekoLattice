@@ -167,8 +167,19 @@ export function isPendingInboxBundle(bundle: ReceivedBundleDto) {
 export function bundleRollbackBlockingLabel(reason: string | null) {
   if (reason === "destination_missing") return "目标已不存在";
   if (reason === "imported_file_missing") return "部分文件不在原位";
+  if (reason === "imported_file_modified") return "文件已修改，无法撤回";
+  if (reason === "imported_file_unverified") return "无法核对文件，已保留";
+  if (reason === "receipt_unverified") return "导入记录缺少校验信息，已保留文件";
+  if (reason === "no_imported_files") return "本次没有写入文件";
+  if (reason === "import_changed") return "导入记录已变更，请重新确认";
   if (reason === "already_rolled_back") return "已撤回";
   return "不可撤回";
+}
+
+/** Some failures happen after preview, for example when another app saves an edit. */
+export function rollbackFailureLabel(error: string) {
+  const reason = error.match(/^资料包不能撤回: ([a-z_]+)$/)?.[1];
+  return reason ? bundleRollbackBlockingLabel(reason) : error;
 }
 
 export function bundleCanUseImportStrategy(bundle: ReceivedBundleDto, strategy: string) {

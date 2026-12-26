@@ -30,9 +30,13 @@ impl Checksum {
 }
 
 pub fn sha256_file(path: &Path) -> NekoDropResult<Checksum> {
-    let mut file = File::open(path).map_err(|error| {
+    let file = File::open(path).map_err(|error| {
         NekoDropError::Storage(format!("failed to open {}: {error}", path.display()))
     })?;
+    sha256_reader(file, path)
+}
+
+pub(crate) fn sha256_reader(mut file: File, path: &Path) -> NekoDropResult<Checksum> {
     let mut hasher = Sha256::new();
     let mut buffer = [0_u8; 64 * 1024];
 

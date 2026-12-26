@@ -87,6 +87,7 @@ fn local_bridge_bundle_rollback_execution_removes_imported_files_and_records_res
             .exists()
     );
     let action = LocalBridgePendingRollbackBundleImportAction {
+        import_id: imported.import_id.clone(),
         request_id: "bridge-rollback-1".to_string(),
         client: LocalBridgeClientIdentity {
             client_id: "local-agent-app".to_string(),
@@ -123,6 +124,7 @@ fn local_bridge_bundle_rollback_execution_records_blocking_reason() {
     )
     .unwrap();
     let action = LocalBridgePendingRollbackBundleImportAction {
+        import_id: imported.import_id.clone(),
         request_id: "bridge-rollback-blocked-1".to_string(),
         client: LocalBridgeClientIdentity {
             client_id: "local-agent-app".to_string(),
