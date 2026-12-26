@@ -7,7 +7,7 @@ pub mod transfer;
 
 pub use config::{
     AppConfig, IrohReceiveMode, ReceivePolicy, RemoteAccessHostConfig, DEFAULT_RECEIVE_DIR,
-    LEGACY_DEFAULT_RECEIVE_DIR,
+    LEGACY_DEFAULT_RECEIVE_DIR, PREVIOUS_DEFAULT_RECEIVE_DIR,
 };
 pub use device::{Device, DeviceId, DevicePlatform, DeviceTrustState, TrustedDevice};
 pub use errors::{NekoDropError, NekoDropResult};

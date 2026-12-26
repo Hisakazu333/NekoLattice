@@ -2007,14 +2007,14 @@ function offerCard() {
     ${offerFiles()}`;
   if (o.phase === 'pending') {
     return `<div class="card decide${j}"><div class="decide-h"><span class="dot dot--live"></span>Studio 想发给你<span class="time">刚刚</span></div><div class="decide-body"><div class="decide-info">${body}
-      <div class="dest">${ic('inbox', 'xs')}存到 下载/NekoLattice/Studio</div></div>
+      <div class="dest">${ic('inbox', 'xs')}存到 ~/NekoLattice/Studio</div></div>
       <div class="actions"><button type="button" class="btn" data-action="offer-no">拒绝</button><button type="button" class="btn btn--primary" data-action="offer-yes">接收</button></div></div></div>`;
   }
   const done = o.phase === 'done';
   return `<div class="card decide${j}"><div class="decide-h" style="color:${done ? 'var(--ok)' : ''}">${done ? ic('checkCircle', 'sm') : '<span class="dot dot--live"></span>'}${done ? '已收到 · SHA-256 已校验' : '正在接收'}</div><div class="decide-body">${body}
     <div class="bar ${done ? 'is-done' : ''}"><i data-bind="obar" style="width:${o.p}%"></i></div>
-    <div class="nums" data-bind="onums">${done ? '<span>存在 下载/NekoLattice/Studio</span>' : `<b>${Math.floor(o.p)}%</b><span>38.6 MB/s</span>`}</div>
-    ${done ? '<div class="actions" style="grid-template-columns:1fr"><button type="button" class="btn" data-action="toast" data-msg="会打开 下载/NekoLattice/Studio">打开文件夹</button></div>' : ''}</div></div>`;
+    <div class="nums" data-bind="onums">${done ? '<span>存在 ~/NekoLattice/Studio</span>' : `<b>${Math.floor(o.p)}%</b><span>38.6 MB/s</span>`}</div>
+    ${done ? '<div class="actions" style="grid-template-columns:1fr"><button type="button" class="btn" data-action="toast" data-msg="会打开 ~/NekoLattice/Studio">打开文件夹</button></div>' : ''}</div></div>`;
 }
 function authorizationForm(id, actions, sample = '418-205', action = 'agent') {
   const code = sample.replace(' ', '-');
@@ -2066,7 +2066,7 @@ function incomingRow() {
     detail: `<div class="decide-info">
       <div class="decide-meta">${demoFingerprint(DEVICES.studio.fp)}<span>已认证加密 · 局域网 · 刚刚</span></div>
       ${offerFiles()}
-      <div class="dest">${ic('inbox', 'xs')}存到 下载/NekoLattice/Studio</div>
+      <div class="dest">${ic('inbox', 'xs')}存到 ~/NekoLattice/Studio</div>
     </div>`
   });
 }
@@ -2566,8 +2566,8 @@ const PANE_BODY = {
       ${prow('关闭窗口后继续收件', '', psw('background', '关闭窗口后继续收件'))}
       ${prow(`在${trayName()}显示图标`, '', psw('menubar', `在${trayName()}显示图标`))}`)}`,
   transfer: () => `
-    ${group('保存', `<div class="row"><div class="row-lead">${folder()}<div class="row-main"><strong>保存位置</strong><span class="mono">~/下载/NekoLattice</span></div></div><button type="button" class="btn" data-action="toast" data-msg="原型：会打开选择文件夹的窗口">更改…</button></div>
-      ${prow('按发送设备分子文件夹', '例如 下载/NekoLattice/Studio', psw('perDevice', '按发送设备分子文件夹'))}
+    ${group('保存', `<div class="row"><div class="row-lead">${folder()}<div class="row-main"><strong>保存位置</strong><span class="mono">~/NekoLattice</span></div></div><button type="button" class="btn" data-action="toast" data-msg="原型：会打开选择文件夹的窗口">更改…</button></div>
+      ${prow('按发送设备分子文件夹', '例如 ~/NekoLattice/Studio', psw('perDevice', '按发送设备分子文件夹'))}
       ${prow('遇到同名文件', '', pselect('dupe', '遇到同名文件', [['rename', '自动加编号'], ['ask', '每次问我'], ['replace', '直接替换']]))}
       ${prow('收完之后', '', pseg('afterRecv', '收完之后', [['notify', '只通知'], ['reveal', '打开所在文件夹']]))}`)}
     ${group('来件规则', `${prow('新配对的设备发来的东西', '', pseg('newPolicy', '新配对的设备发来的东西', [['ask', '每次问我'], ['auto', '直接收下']]))}
@@ -2636,7 +2636,7 @@ const PANE_BODY = {
     <section class="group"><div class="list usage-card"><div class="usage-top"><strong class="num">${total.toFixed(1)} GB</strong><span>NekoLattice 占用 · 磁盘还剩 212 GB</span></div>
       <div class="usage" role="img" aria-label="存储占用">${segs.map(([, v, col]) => `<i style="width:${(v / 40) * 100}%;background:${col}"></i>`).join('')}</div>
       <div class="legend">${segs.map(([n, v, col]) => `<span><i style="background:${col}"></i>${n} <b class="num">${v >= 1 ? `${v.toFixed(1)} GB` : `${Math.round(v * 1024)} MB`}</b></span>`).join('')}</div></div></section>
-    ${group('明细', `<div class="row"><div class="row-main"><strong>收到的文件</strong><span class="mono">~/下载/NekoLattice · 1,862 个文件</span></div><button type="button" class="btn" data-action="toast" data-msg="原型：打开收到的文件所在的文件夹">打开所在文件夹</button></div>
+    ${group('明细', `<div class="row"><div class="row-main"><strong>收到的文件</strong><span class="mono">~/NekoLattice · 1,862 个文件</span></div><button type="button" class="btn" data-action="toast" data-msg="原型：打开收到的文件所在的文件夹">打开所在文件夹</button></div>
       <div class="row"><div class="row-main"><strong>续传临时文件</strong></div><button type="button" class="btn" data-action="clean-cache" ${c > 0 ? '' : 'disabled'}>${c > 0 ? `清理 ${c.toFixed(1)} GB` : '已清理'}</button></div>
       ${prow('自动清理续传临时文件', '', pselect('cacheClean', '自动清理续传临时文件', [['7', '7 天没续传就清理'], ['30', '30 天没续传就清理'], ['never', '从不']]))}`)}
     ${importAreaDemo()}` },
@@ -2812,7 +2812,7 @@ function receiveTransferRow() {
     <div class="card-h"><h2>${done ? '已收到' : '正在接收'}</h2>
       ${done ? `<div class="received-actions">
         <button type="button" aria-label="打开首个文件" title="打开首个文件" class="btn btn--icon btn--plain" data-action="toast" data-msg="会先确认是否打开 图标导出.zip">${ic('ext','sm')}</button>
-        <button type="button" aria-label="打开文件夹" title="打开文件夹" class="btn btn--icon btn--plain" data-action="toast" data-msg="会打开 下载/NekoLattice/Studio">${ic('folderOpen')}</button>
+        <button type="button" aria-label="打开文件夹" title="打开文件夹" class="btn btn--icon btn--plain" data-action="toast" data-msg="会打开 ~/NekoLattice/Studio">${ic('folderOpen')}</button>
       </div>` : '<button type="button" class="btn btn--plain" data-action="cancel-receive">取消</button>'}
     </div>
     <div class="xfer">${folder()}
@@ -2820,7 +2820,7 @@ function receiveTransferRow() {
         <div class="xfer-name"><strong>图标导出.zip 等 3 项</strong><span>来自 Studio</span></div>
         <div class="bar ${done ? 'is-done' : ''}"><i data-bind="obar" style="width:${pct}%"></i></div>
         <div class="nums" data-bind="onums">${done
-          ? `<span class="ok-text" title="已收到 · SHA-256 已校验">${ic('checkCircle','xs')}已校验</span><span>48.2 MB</span><span>已认证加密</span><span>存在 下载/NekoLattice/Studio</span>`
+          ? `<span class="ok-text" title="已收到 · SHA-256 已校验">${ic('checkCircle','xs')}已校验</span><span>48.2 MB</span><span>已认证加密</span><span>存在 ~/NekoLattice/Studio</span>`
           : `<b>${Math.floor(pct)}%</b><span>38.6 MB/s</span>`}</div>
       </div>
     </div>

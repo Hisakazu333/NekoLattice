@@ -82,8 +82,10 @@ pub struct AppConfig {
     pub remote_access: RemoteAccessHostConfig,
 }
 
-/// 默认收件文件夹（品牌迁移后跟产品名一致）。
-pub const DEFAULT_RECEIVE_DIR: &str = "~/Downloads/NekoLattice";
+/// 默认收件文件夹：直接放在用户主目录下，跟产品同名。
+pub const DEFAULT_RECEIVE_DIR: &str = "~/NekoLattice";
+/// 上一个默认收件文件夹（放在「下载」里）。配置里仍停在这里的，读取时换成新的默认值。
+pub const PREVIOUS_DEFAULT_RECEIVE_DIR: &str = "~/Downloads/NekoLattice";
 /// 品牌迁移前的默认收件文件夹：配置里原样保留着它，说明用户从没改过，读取时换成新的默认值。
 pub const LEGACY_DEFAULT_RECEIVE_DIR: &str = "~/Downloads/NekoDrop";
 

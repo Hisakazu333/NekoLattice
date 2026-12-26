@@ -18,7 +18,7 @@ pub(crate) fn expand_home_dir(path: &str) -> PathBuf {
     PathBuf::from(path)
 }
 
-/// NekoLattice 自己的收件文件夹（~/Downloads/NekoLattice），收件第一次打开时自动建好。
+/// NekoLattice 自己的收件文件夹（~/NekoLattice），收件第一次打开时自动建好。
 pub(crate) fn default_receive_dir() -> PathBuf {
     expand_home_dir(DEFAULT_RECEIVE_DIR)
 }
@@ -30,8 +30,10 @@ pub(crate) fn existing_start_dir(path: &Path) -> Option<PathBuf> {
         .map(Path::to_path_buf)
 }
 
+/// Windows 上从桌面启动的程序没有 HOME，主目录在 USERPROFILE 里。
 fn home_dir() -> Option<PathBuf> {
-    std::env::var_os("HOME").map(PathBuf::from)
+    let name = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+    std::env::var_os(name).map(PathBuf::from)
 }
 
 pub(crate) fn bind_available_listener(
@@ -480,7 +482,9 @@ mod tests {
     }
 
     #[test]
-    fn default_receive_folder_is_the_nekolattice_folder() {
-        assert!(default_receive_dir().ends_with("Downloads/NekoLattice"));
+    fn default_receive_folder_sits_directly_in_the_home_folder() {
+        let folder = default_receive_dir();
+        assert!(folder.is_absolute());
+        assert_eq!(folder, home_dir().unwrap().join("NekoLattice"));
     }
 }

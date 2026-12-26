@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { activeGrants } from "../src/pages/access/grants.ts";
+import { shortDir, tildePath } from "../src/pages/device/paths.ts";
 import { deliveredSincePairing } from "../src/pages/welcome/guide.ts";
 import { checkRemoteCopy, copyFileName } from "../src/pages/workspace/saveCheck.ts";
 import { matchesTrustedDevice } from "../src/shell/peerIdentity.ts";
@@ -8,6 +9,17 @@ import { readTicket } from "../src/pages/pair/ticket.ts";
 import {
   loadSendQueue, MAX_SEND_QUEUE, retryableSendError, SEND_QUEUE_STORAGE_KEY
 } from "../src/context/helpers.ts";
+
+test("a folder in the home directory is shown as ~, never as the account name", () => {
+  for (const home of ["/Users/me", "/home/me", "C:\\Users\\me"]) {
+    assert.equal(shortDir(`${home}/NekoLattice`), "~/NekoLattice");
+    assert.equal(tildePath(`${home}/NekoLattice/Studio`), "~/NekoLattice/Studio");
+  }
+  assert.equal(shortDir("~/NekoLattice"), "~/NekoLattice");
+  assert.equal(shortDir("/Users/me/NekoLattice/Studio"), "NekoLattice/Studio");
+  assert.equal(shortDir("/Volumes/disk/收件"), "disk/收件");
+  assert.equal(shortDir(""), "");
+});
 
 test("all three saved identity fields and a live trusted status are required", () => {
   const saved = {device_id: "a", public_key: "key", public_key_fingerprint: "fp"};

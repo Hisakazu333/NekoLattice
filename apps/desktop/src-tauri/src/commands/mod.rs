@@ -76,8 +76,9 @@ use local_bridge_responses::{
     local_bridge_pending_confirmation_response, local_bridge_read_only_response,
     local_bridge_read_only_unsupported_response,
 };
+pub(crate) use path_dialog::expand_home_dir;
 use path_dialog::{
-    bind_available_listener, choose_paths, choose_paths_from, default_receive_dir, expand_home_dir,
+    bind_available_listener, choose_paths, choose_paths_from, default_receive_dir,
     open_path_with_system, PathDialogKind,
 };
 use receive_diagnostics::{receive_port_diagnostics_from_session, receive_session_to_dto};
