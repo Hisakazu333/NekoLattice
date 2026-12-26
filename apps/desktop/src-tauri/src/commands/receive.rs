@@ -74,7 +74,7 @@ fn start_listener(
                 .unwrap_or_else(|_| default_receive_dir().display().to_string())
         });
     let receive_dir_path = expand_home_dir(&receive_dir);
-    fs::create_dir_all(&receive_dir_path)
+    crate::folder_icon::create_receive_folder(&receive_dir_path)
         .map_err(|error| format!("无法创建接收目录 {}: {error}", receive_dir_path.display()))?;
     persist_receive_dir_path(&state, &receive_dir_path)?;
 

@@ -8,6 +8,7 @@ use nekolattice_core::{FileManifest, ManifestItem, NekoDropError, NekoDropResult
 use walkdir::WalkDir;
 
 use crate::checksum::sha256_file;
+use crate::finder_icon::is_finder_icon;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TransferSourceFile {
@@ -189,6 +190,9 @@ impl<'a> ManifestBuilder<'a> {
             if metadata.is_dir() {
                 self.push_directory(base, path, &metadata)?;
             } else if metadata.is_file() {
+                if is_finder_icon(entry.file_name()) {
+                    continue;
+                }
                 self.push_file(base, path, &metadata)?;
             } else {
                 return Err(NekoDropError::Storage(format!(

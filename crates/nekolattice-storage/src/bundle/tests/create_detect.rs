@@ -15,6 +15,38 @@ use crate::bundle::{
 
 use super::fixtures::{create_valid_bundle, unique_temp_dir, valid_bundle_manifest, write_json};
 
+#[cfg(unix)]
+#[test]
+fn a_finder_icon_in_the_source_folder_is_left_out_of_the_bundle() {
+    let dir = unique_temp_dir("bundle-finder-icon");
+    let source = dir.join("workspace");
+    fs::create_dir_all(&source).unwrap();
+    fs::write(source.join("Icon\r"), []).unwrap();
+    fs::write(source.join("README.md"), b"hello").unwrap();
+
+    let created = create_manual_bundle_directory(ManualBundleCreateRequest {
+        source_path: source,
+        output_root: dir.join("out"),
+        bundle_id: "bundle_icon_1".to_string(),
+        bundle_type: BundleType::Workspace,
+        display_name: "workspace".to_string(),
+        source_app: "NekoDrop".to_string(),
+        sender: BundleSender {
+            device_id: "device-1".to_string(),
+            device_name: "MacBook".to_string(),
+            fingerprint: "sha256:abc".to_string(),
+        },
+        created_at: "2026-06-14T00:00:00Z".to_string(),
+        permissions: None,
+    })
+    .unwrap();
+
+    let files = &created.detected.manifest.files;
+    assert_eq!(files.len(), 1);
+    assert_eq!(files[0].path, "files/README.md");
+    fs::remove_dir_all(dir).unwrap();
+}
+
 #[test]
 fn creates_manual_bundle_from_source_directory() {
     let dir = unique_temp_dir("bundle-create-manual");

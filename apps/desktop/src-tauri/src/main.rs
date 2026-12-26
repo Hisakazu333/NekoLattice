@@ -5,6 +5,7 @@ mod autostart;
 mod commands;
 mod device_identity;
 mod discovery;
+mod folder_icon;
 mod local_bridge_authorizations;
 mod local_bridge_runtime;
 mod network;

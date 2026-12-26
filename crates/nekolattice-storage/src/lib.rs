@@ -2,6 +2,7 @@ pub mod bundle;
 pub mod checksum;
 pub mod chunk;
 pub mod exclusive;
+pub mod finder_icon;
 pub mod manifest_builder;
 pub mod partial;
 pub mod receive_dir;

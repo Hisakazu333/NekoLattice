@@ -2,6 +2,61 @@
 
 use super::*;
 
+/// 访达给文件夹换图标时会放一个隐藏的空文件，名字是 Icon 加回车；对方不该收到一个多余的 Icon。
+#[cfg(unix)]
+#[test]
+fn a_folder_with_a_finder_icon_still_transfers() {
+    let dir = unique_temp_dir("service-finder-icon");
+    let source_root = dir.join("source").join("drop");
+    let receive_dir = dir.join("receive");
+    fs::create_dir_all(source_root.join("nested")).unwrap();
+    fs::create_dir_all(&receive_dir).unwrap();
+    fs::write(source_root.join("Icon\r"), []).unwrap();
+    fs::write(source_root.join("nested/Icon\r"), []).unwrap();
+    fs::write(source_root.join("nested/one.txt"), b"one").unwrap();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let endpoint = Endpoint::tcp("127.0.0.1", listener.local_addr().unwrap().port());
+    let sender = test_identity("neko-device-sender", "Sender Mac");
+    let receiver_identity = test_identity("neko-device-receiver", "Receiver Windows");
+
+    let receiver = thread::spawn({
+        let receive_dir = receive_dir.clone();
+        move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            accept_incoming_stream_with_encrypted_control_and_cancel(
+                &mut stream,
+                &receive_dir,
+                &receiver_identity,
+                |_| true,
+                |_| panic!("pairing should not be handled on encrypted transfer path"),
+                |_| {},
+                || false,
+            )
+        }
+    });
+
+    let plan = create_transfer_plan(std::slice::from_ref(&source_root)).unwrap();
+    let sent =
+        send_plan_with_encrypted_control_and_cancel(&endpoint, plan, &sender, |_| {}, || false);
+    let received = receiver.join().unwrap();
+
+    assert_eq!(sent.unwrap().sent_files.len(), 1);
+    let IncomingSessionReport::Transfer(received) = received.unwrap() else {
+        panic!("expected transfer report");
+    };
+    assert_eq!(received.files.len(), 1);
+    assert!(received.files[0].verified);
+    assert_eq!(
+        fs::read(receive_dir.join("drop/nested/one.txt")).unwrap(),
+        b"one"
+    );
+    assert!(!receive_dir.join("drop/Icon").exists());
+    assert!(!receive_dir.join("drop/nested/Icon").exists());
+    // 源文件夹自己的图标原样留着
+    assert!(source_root.join("Icon\r").exists());
+    fs::remove_dir_all(dir).unwrap();
+}
+
 #[test]
 fn encrypted_session_transfer_sends_control_and_file_payload_through_session() {
     let dir = unique_temp_dir("service-encrypted-session-loopback");

@@ -5,6 +5,8 @@ use std::path::Path;
 
 use serde::Serialize;
 
+use crate::finder_icon::is_finder_icon;
+
 const MAX_ENTRIES: usize = 50_000;
 const MAX_DEPTH: usize = 24;
 const MAX_SAMPLES: usize = 10;
@@ -91,7 +93,7 @@ impl FolderUsage {
                     Ok(children) => self.add_entries(root, children, depth + 1, remaining),
                     Err(_) => self.incomplete = true,
                 }
-            } else if metadata.is_file() {
+            } else if metadata.is_file() && !is_finder_icon(&entry.file_name()) {
                 self.add_file(root, &entry.path(), metadata.len());
             }
         }
@@ -122,6 +124,21 @@ impl FolderUsage {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn the_hidden_finder_icon_file_is_not_a_received_file() {
+        let root = std::env::temp_dir().join(format!(
+            "nl-usage-icon-{}-{}",
+            std::process::id(),
+            nekolattice_core::now_ms()
+        ));
+        fs::create_dir(&root).unwrap();
+        fs::write(root.join("Icon\r"), []).unwrap();
+        let usage = folder_usage(&root);
+        fs::remove_dir_all(&root).unwrap();
+        assert_eq!(usage.unwrap().files, 0);
+    }
 
     #[test]
     fn scan_is_bounded_and_returns_only_relative_candidates_without_touching_files() {
