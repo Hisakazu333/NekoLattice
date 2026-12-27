@@ -68,8 +68,8 @@ interface NavState {
 
 const NavContext = createContext<NavState | null>(null);
 
+/** 系统开了「减弱动态效果」就不动，应用里没有单独的开关 */
 export function motionOn(): boolean {
-  if (document.documentElement.dataset.motion === "reduce") return false;
   return !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 }
 

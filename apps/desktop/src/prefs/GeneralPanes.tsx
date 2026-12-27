@@ -15,7 +15,7 @@ import { toggleReceive } from "../shell/actions";
 import { useNav } from "../shell/nav";
 import { FolderTile } from "../ui/icons";
 import { Group, Row, Select, Seg, Switch, cx } from "../ui/lattice";
-import { setMotionPref, setOpenAfterReceive, setThemePref, themePrefOf, useLocalPrefs, type MotionPref, type ThemePref } from "./localPrefs";
+import { setOpenAfterReceive, setThemePref, themePrefOf, useLocalPrefs, type ThemePref } from "./localPrefs";
 
 /** 登录时打开：先读系统里现在登记没登记，改完再读一次，显示的永远是系统里的真实状态 */
 function LaunchRow() {
@@ -53,7 +53,6 @@ export function GeneralPane() {
   const { t } = ctx;
   const local = useLocalPrefs();
   const themes: ReadonlyArray<readonly [ThemePref, string]> = [["system", t("跟随系统")], ["light", t("浅色")], ["dark", t("深色")]];
-  const motions: ReadonlyArray<readonly [MotionPref, string]> = [["system", t("跟随系统")], ["reduce", t("减少")]];
   const locales = LOCALE_OPTIONS.map((option) => [option.id, option.label] as const);
   const savedName = ctx.snapshot?.device_name ?? "";
 
@@ -62,9 +61,6 @@ export function GeneralPane() {
       <Group title={t("外观与语言")}>
         <Row title={t("外观")}>
           <Seg label={t("外观")} items={themes} value={themePrefOf(local.followSystem, ctx.appearance)} onChange={(next) => setThemePref(next, ctx.setAppearance)} />
-        </Row>
-        <Row title={t("动态效果")}>
-          <Seg label={t("动态效果")} items={motions} value={local.motion} onChange={setMotionPref} />
         </Row>
         <Row title={t("语言")}>
           <Select<Locale> label={t("语言")} value={ctx.locale} options={locales} onChange={ctx.setLocale} />

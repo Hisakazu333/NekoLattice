@@ -360,7 +360,7 @@ export function createPixelField(canvas: HTMLCanvasElement, motionOn: () => bool
   function wake() { if (!raf) raf = requestAnimationFrame(step); }
 
   const theme = new MutationObserver(() => { readInk(); wake(); });
-  theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-motion"] });
+  theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   // 减少动效时没有下一帧。系统切回正常动效并不会修改页面属性，需要主动唤醒。
   const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
   reducedMotion?.addEventListener("change", wake);

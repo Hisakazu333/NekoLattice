@@ -1276,7 +1276,7 @@ kbd { font-family: var(--font); font-size: 12px; color: var(--text-2); padding: 
 
 /* ── 动效：只给「变化」做动画 ──
    像素图标亮起时沿对角线一格一格点亮；一直闪的只有「正在等」的状态（等应用发来申请、等你授权）。
-   系统或设置里选了「减少动态效果」就全部关掉，状态照样即时变化。 */
+   系统里开了「减弱动态效果」就全部关掉，状态照样即时变化。 */
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 @keyframes pop { 0% { opacity: 0; transform: scale(.6); } 70% { opacity: 1; transform: scale(1.1); } 100% { transform: none; } }
 @keyframes px-in { from { opacity: 0; } }
@@ -1350,9 +1350,6 @@ kbd { font-family: var(--font); font-size: 12px; color: var(--text-2); padding: 
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .spinner rect:first-child { opacity: 1; }
 }
-/* 设置里选了「减少」：和系统的减少动态效果一样处理 */
-:root[data-motion="reduce"] *, :root[data-motion="reduce"] *::before, :root[data-motion="reduce"] *::after { animation: none !important; transition: none !important; }
-:root[data-motion="reduce"] .spinner rect:first-child { opacity: 1; }
 /* Target-owned approvals. The live indicator stays above the settings sheet. */
 .access-banner { display: flex; flex: none; align-items: center; gap: 10px; height: 46px; padding: 0 20px; background: var(--warn-bg); color: var(--warn); font-size: 13px; -webkit-app-region: no-drag; animation: enter var(--d2) var(--ease); }
 .access-banner > strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
@@ -1591,7 +1588,7 @@ const pix = (n, p = 3) => {
   return `<svg class="pix" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">${cells}</svg>`;
 };
 /* ── 动效小工具 ── */
-const motionOn = () => state.prefs.motion !== 'reduce' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const motionOn = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* just(key, 值)：值和上次画的时候不一样，就给这一次加上 just，播一次状态变化动画 */
 const SEEN = {};
 const just = (key, val) => { const was = SEEN[key]; SEEN[key] = val; return was !== undefined && was !== val ? ' just' : ''; };
@@ -1849,7 +1846,7 @@ const demoFiles = {};
 let transferSerial = 0;
 const state = {
   page: 'studio', prev: [], theme: 'light', themePref: 'light',
-  prefs: { lang: 'system', motion: 'system', name: 'MacBook Pro', login: true, background: true, menubar: true, perDevice: true, dupe: 'rename', afterRecv: 'notify', newPolicy: 'ask', bigAsk: true, clip: true, discover: true, port: '45821', nic: 'auto', limit: 'none', parallel: '2', nearbyPair: true, nOffer: true, nDone: true, nFail: true, nWs: true, sound: false, showName: true, bgOnly: true, keep: '90', cacheClean: '7', log: 'normal' },
+  prefs: { lang: 'system', name: 'MacBook Pro', login: true, background: true, menubar: true, perDevice: true, dupe: 'rename', afterRecv: 'notify', newPolicy: 'ask', bigAsk: true, clip: true, discover: true, port: '45821', nic: 'auto', limit: 'none', parallel: '2', nearbyPair: true, nOffer: true, nDone: true, nFail: true, nWs: true, sound: false, showName: true, bgOnly: true, keep: '90', cacheClean: '7', log: 'normal' },
   platform: 'mac', firstRun: false, pal: { open: false, q: '', i: 0 }, prefsOpen: false, pane: 'general', paneQuery: '', diag: 'idle', cacheGB: 1.2, undoImport: 'idle',
   ws: { dir: [], sel: null, term: false, uploads: [], lines: null },
   policy: { studio: 'ask', air: 'auto', win: 'ask', nas: 'auto' },
@@ -2570,7 +2567,6 @@ function importAreaDemo() {
 const PANE_BODY = {
   general: () => `
     ${group('外观与语言', `${prow('外观', '', seg('外观', [['system', '跟随系统'], ['light', '浅色'], ['dark', '深色']], state.themePref, 'data-theme-pick'))}
-      ${prow('动态效果', '', pseg('motion', '动态效果', [['system', '跟随系统'], ['reduce', '减少']]))}
       ${prow('语言', '', pselect('lang', '语言', [['system', '跟随系统（简体中文）'], ['zh-CN', '简体中文'], ['zh-TW', '繁體中文'], ['en', 'English']]))}`)}
     ${group('这台电脑', prow('名称', '', `<label><span class="sr">名称</span><input class="input input--text" value="${esc(state.prefs.name)}" data-pref-input="name" maxlength="32"></label>`))}
     ${group('启动与后台', `${prow('开机时启动 NekoLattice', '', psw('login', '开机时启动'))}
@@ -2943,7 +2939,7 @@ function renderMain() {
   if (flush) { const tb = $('#termBody'); if (tb) tb.scrollTop = tb.scrollHeight; }
 }
 function softRender() { if (!state.page.startsWith('ws:')) renderMain(); renderSide(); }
-function render() { document.documentElement.dataset.motion = state.prefs.motion; renderSide(); renderToolbar(); renderMain(); renderPrefs(); renderDemoNotice(); }
+function render() { renderSide(); renderToolbar(); renderMain(); renderPrefs(); renderDemoNotice(); }
 function go(page, opts = {}) {
   if (page !== state.page) openTasks.clear();
   if (page === 'running') page = 'activity';
