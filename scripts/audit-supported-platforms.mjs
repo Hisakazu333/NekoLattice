@@ -253,7 +253,7 @@ async function main() {
   const targets = parseAuditTargets(process.env.NEKODROP_AUDIT_TARGETS);
   const threshold = normalizeSeverity(process.env.NEKODROP_AUDIT_THRESHOLD ?? DEFAULT_BLOCKING_SEVERITY);
 
-  console.log("NekoDrop supported-platform security audit");
+  console.log("NekoLattice supported-platform security audit");
   console.log(`Rust targets: ${targets.join(", ")}`);
   console.log(`Blocking severity: ${threshold}`);
 

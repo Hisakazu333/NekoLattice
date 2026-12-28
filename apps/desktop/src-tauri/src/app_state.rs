@@ -339,6 +339,6 @@ impl AppState {
 
 impl Default for AppState {
     fn default() -> Self {
-        Self::new().expect("failed to initialize NekoDrop app state")
+        Self::new().expect("failed to initialize NekoLattice app state")
     }
 }

@@ -122,7 +122,7 @@ function CodeEntry({ link }: { link: CodeLink }) {
         className={cx("gd-code", "mono", wrong && "is-bad")}
         aria-label={t("对方的收件码")}
         aria-invalid={wrong !== null}
-        placeholder="nekodrop-v1;…"
+        placeholder={t("对方的收件码")}
         spellCheck={false}
         autoComplete="off"
         autoFocus

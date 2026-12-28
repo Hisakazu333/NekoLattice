@@ -15,6 +15,9 @@ pub use manifest::{FileManifest, ManifestItem, ManifestItemKind};
 pub use pairing::{PairingRequest, PairingState};
 pub use transfer::{TransferDirection, TransferId, TransferJob, TransferStatus};
 
+/// Product name for generated labels. Persisted identifiers and wire formats are independent.
+pub const PRODUCT_NAME: &str = "NekoLattice";
+
 /// Unix 纪元以来的毫秒数；时钟异常时返回 0。
 pub fn now_ms() -> u128 {
     std::time::SystemTime::now()

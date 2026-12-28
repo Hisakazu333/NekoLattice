@@ -10,6 +10,9 @@ export function checkVersions(tag, tauri, desktop, lock, packages) {
     throw new Error("Expected a release tag such as v0.2.0");
   }
   const version = tag.slice(1);
+  if (tauri.productName !== "NekoLattice") {
+    throw new Error("tauri.conf.json: expected product name NekoLattice");
+  }
   const versions = [
     ["tauri.conf.json", tauri.version],
     ["apps/desktop/package.json", desktop.version],

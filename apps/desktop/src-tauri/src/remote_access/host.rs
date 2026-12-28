@@ -63,7 +63,7 @@ pub fn start_remote_access_listener(
     let stop = Arc::new(AtomicBool::new(false));
     let thread_stop = stop.clone();
     let thread = thread::Builder::new()
-        .name("nekodrop-remote-access".to_string())
+        .name("nekolattice-remote-access".to_string())
         .spawn(move || {
             accept_remote_access_connections(
                 listener,
@@ -120,7 +120,7 @@ fn accept_remote_access_connections(
                 let connection_counter = active_connections.clone();
                 let stopped = stop.clone();
                 let spawn_result = thread::Builder::new()
-                    .name("nekodrop-remote-request".to_string())
+                    .name("nekolattice-remote-request".to_string())
                     .spawn(move || {
                         let _connection = ActiveConnection(connection_counter);
                         let _ = handle_remote_access_request(
@@ -142,7 +142,7 @@ fn accept_remote_access_connections(
                 thread::sleep(Duration::from_millis(if active { 12 } else { 100 }));
             }
             Err(error) => {
-                eprintln!("nekodrop: remote access listener failed: {error}");
+                eprintln!("nekolattice: remote access listener failed: {error}");
                 thread::sleep(Duration::from_millis(500));
             }
         }

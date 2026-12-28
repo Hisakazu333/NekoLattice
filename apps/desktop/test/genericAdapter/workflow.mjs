@@ -122,7 +122,7 @@ test("generic adapter sample prints a full export send import rollback loop", ()
   assert.equal(workflow.steps[13].request.payload.action_request_id, "adapter-rollback-001");
   assert.equal(workflow.steps[14].request.kind, "bundle.detail");
   assert.equal(workflow.steps[15].command.at(2), "receipt-state");
-  assert.match(workflow.notes.join("\n"), /NekoDrop rollback only removes files imported into NekoDrop/);
+  assert.match(workflow.notes.join("\n"), /NekoLattice rollback only removes files imported into NekoLattice/);
   assert.match(workflow.notes.join("\n"), /Sensitive bundle types require trusted authenticated targets/);
   assert.match(workflow.notes.join("\n"), /retry the same action kind with the same request_id/);
 });
