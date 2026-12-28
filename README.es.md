@@ -1,7 +1,7 @@
 # NekoLattice
 
 <p align="center">
-  <img src="docs/assets/nekolattice-logo.webp" alt="NekoLattice" width="420" />
+  <img src="apps/desktop/src-tauri/icons/icon.png" alt="NekoLattice" width="128" height="128" />
 </p>
 
 **Languages:** [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md)
