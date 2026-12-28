@@ -1,7 +1,7 @@
 /* 移植自 docs/prototypes/desktop-panel-a.html（方向 A），类名与取值保持一致。 */
 /* ── 动效：只给「变化」做动画 ──
    像素图标亮起时沿对角线一格一格点亮；一直闪的只有「正在等」的状态（等应用发来申请、等你授权）。
-   系统或设置里选了「减少动态效果」就全部关掉，状态照样即时变化。 */
+   系统里开了「减弱动态效果」就全部关掉，状态照样即时变化。 */
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 @keyframes pop { 0% { opacity: 0; transform: scale(.6); } 70% { opacity: 1; transform: scale(1.1); } 100% { transform: none; } }
 @keyframes px-in { from { opacity: 0; } }
@@ -67,6 +67,3 @@
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .spinner rect:first-child { opacity: 1; }
 }
-/* 设置里选了「减少」：和系统的减少动态效果一样处理 */
-:root[data-motion="reduce"] *, :root[data-motion="reduce"] *::before, :root[data-motion="reduce"] *::after { animation: none !important; transition: none !important; }
-:root[data-motion="reduce"] .spinner rect:first-child { opacity: 1; }

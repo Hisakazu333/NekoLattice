@@ -5,7 +5,7 @@
 .gd-stage { --end: 216px; position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: var(--end) minmax(0, 1fr) var(--end); align-items: center; height: clamp(280px, 50vh, 480px); padding: 0 28px; border-radius: 24px; background: var(--card); box-shadow: var(--card-shadow); transition: box-shadow var(--d2) var(--ease); }
 .gd-stage.is-over { box-shadow: 0 0 0 2px var(--accent), var(--card-shadow); }
 .gd-field { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
-.gd-end { grid-row: 1; display: grid; justify-items: center; gap: 10px; min-width: 0; text-align: center; }
+.gd-end { position: relative; grid-row: 1; display: grid; justify-items: center; gap: 10px; min-width: 0; text-align: center; }
 .gd-end + .gd-end { grid-column: 3; }
 .gd-art { display: block; transition: opacity var(--d3) var(--ease), filter var(--d3) var(--ease); }
 .gd-art .art { display: block; width: 168px; height: 112px; transition: transform var(--d3) var(--spring); }
@@ -20,6 +20,16 @@
 .gd-name:focus { outline: 2px solid var(--accent); background: var(--card); text-overflow: clip; }
 .gd-skip { position: absolute; top: 14px; right: 14px; }
 .gd-skip:not(:hover) { background: var(--card); }
+/* 第一步只有文件夹：两台设备先让开，等文件夹飞进电脑再出来 */
+.is-folder .gd-end { visibility: hidden; }
+.gd-path { position: absolute; left: 50%; bottom: 14px; max-width: calc(100% - 48px); transform: translateX(-50%); padding: 0 12px; border-radius: 99px; background: var(--card); font-size: 13px; line-height: 26px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
+/* 盖在画出来的大文件夹、大开关上的点击区 */
+.gd-tap { position: absolute; top: var(--gd-y, 50%); left: 50%; width: 296px; height: 232px; border-radius: 24px; transform: translate(-50%, -50%); }
+.is-off .gd-tap { width: 216px; height: 108px; border-radius: 36px; }
+/* 建好的文件夹挂在这台电脑旁边，点一下打开；收到东西时跳一下 */
+.gd-home { position: absolute; top: 70px; left: calc(50% + 34px); display: grid; padding: 4px; border-radius: 12px; background: var(--card); box-shadow: var(--card-shadow); transition: transform var(--d2) var(--spring); animation: pop 480ms var(--ease) 620ms backwards; }
+.gd-home:hover { transform: translateY(-3px) rotate(-3deg); }
+.is-take .gd-home .pix { animation: gd-hop 900ms var(--ease) infinite; }
 /* --gd-y 是线的高度，由像素场量好写在连线台上 */
 .gd-pct { position: absolute; left: 50%; top: calc(var(--gd-y, 50%) + 26px); transform: translateX(-50%); font-size: 28px; font-weight: 400; line-height: 1; color: var(--text); }
 .has-hub .gd-pct { top: calc(var(--gd-y, 50%) + 58px); }
@@ -34,24 +44,35 @@
 .is-search .is-ghost .gd-art { animation: gd-ghost 2.1s ease-in-out infinite; }
 .gd-end:not(.is-ghost) .gd-art { animation: gd-in 620ms var(--spring) backwards; }
 .is-send .gd-end:not(.gd-end + .gd-end) .art { animation: gd-push 700ms ease-in-out infinite; }
-.is-done .gd-art .art { animation: gd-hop 720ms var(--ease); }
-.is-done .gd-end + .gd-end .art { animation-delay: 90ms; }
+.is-take .gd-end + .gd-end .art { animation: gd-pull 700ms ease-in-out infinite; }
+.gd-stage.is-done .gd-art .art { animation: gd-hop 720ms var(--ease); }
+.gd-stage.is-done .gd-end + .gd-end .art { animation-delay: 90ms; }
 @keyframes gd-ghost { 0%, 100% { opacity: .1; } 60% { opacity: .3; } }
 @keyframes gd-in { from { opacity: 0; transform: translateY(26px) scale(.5); } }
 @keyframes gd-push { 0%, 100% { transform: none; } 45% { transform: translateX(4px); } }
+@keyframes gd-pull { 0%, 100% { transform: none; } 45% { transform: translateX(-4px); } }
 @keyframes gd-hop { 0%, 100% { transform: none; } 30% { transform: translateY(-20px); } 58% { transform: none; } 76% { transform: translateY(-6px); } }
 
 /* 配对码：像素大字，沿对角线亮起来（配对页和来件卡用；引导页里由像素场拼） */
 .pxcode { display: block; max-width: 100%; height: auto; color: var(--text); }
 .pxcode rect { animation: px-in 240ms steps(2, end) both; animation-delay: calc(var(--d, 0) * 14ms); }
 
-/* 四格进度：每格四个像素，走完的填满，正在走的一颗颗点亮 */
-.gd-steps { display: flex; justify-content: center; gap: 12px; margin-top: 28px; }
-.gd-steps i { position: relative; width: 22px; height: 4px; overflow: hidden; background: var(--track); -webkit-mask: conic-gradient(from 270deg at 4px 4px, #000 90deg, transparent 0) 0 0 / 6px 6px; mask: conic-gradient(from 270deg at 4px 4px, #000 90deg, transparent 0) 0 0 / 6px 6px; }
-.gd-steps i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 0; background: var(--accent); }
-.gd-steps .is-done::after, .gd-steps .is-now::after { width: 100%; }
-.gd-steps .is-now::after { animation: gd-now 1.6s steps(5, jump-none) infinite; }
-@keyframes gd-now { from { width: 0; } to { width: 24px; } }
+/* 六步：走完的填墨打勾，正在走的在闪，没到的是灰的；中间用像素点连起来，走过的点变蓝 */
+.gd-steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: min(660px, 100%); margin: 26px auto 0; padding: 0; list-style: none; }
+.gd-steps li { position: relative; min-width: 0; }
+.gd-steps li + li::before { content: ""; position: absolute; top: 16px; left: calc(-50% + 26px); width: calc(100% - 52px); height: 4px; background: var(--track); -webkit-mask: conic-gradient(from 270deg at 4px 4px, #000 90deg, transparent 0) 0 0 / 6px 6px; mask: conic-gradient(from 270deg at 4px 4px, #000 90deg, transparent 0) 0 0 / 6px 6px; }
+.gd-steps .is-done + li::before { background: var(--accent); }
+.gd-steps button { display: grid; justify-items: center; gap: 6px; width: 100%; padding: 0 2px; border-radius: 12px; color: var(--text-3); cursor: default; }
+.gd-steps button:not(:disabled):not([aria-current]) { cursor: pointer; }
+.gd-tile { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: var(--fill); transition: transform var(--d2) var(--spring), background var(--d2) var(--ease); }
+.gd-steps .is-done .gd-tile { background: var(--primary); color: var(--on-primary); animation: pop 420ms var(--ease) both; }
+.gd-steps .is-now .gd-tile { box-shadow: 0 0 0 2px var(--main), 0 0 0 4px var(--accent); }
+.gd-steps .is-now:not(.is-done) .gd-tile { background: var(--card); color: var(--accent); }
+.gd-steps .is-now:not(.is-done) rect { animation: px-live 1.8s var(--ease) infinite; animation-delay: calc(var(--d, 0) * 80ms); }
+.gd-steps button:not(:disabled):not([aria-current]):hover .gd-tile { transform: translateY(-2px); }
+.gd-label { max-width: 100%; font-size: 12px; line-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gd-steps .is-done .gd-label { color: var(--text-2); }
+.gd-steps .is-now .gd-label { font-weight: 600; color: var(--text); }
 
 /* 收件码输入框：大、居中，字是等宽的；贴错了晃一下 */
 .gd-code { width: min(560px, 100%); height: 52px; margin-top: 20px; padding: 0 22px; border: 0; border-radius: 16px; background: var(--card); box-shadow: var(--card-shadow); font-size: 14px; text-align: center; text-overflow: ellipsis; color: var(--text); transition: box-shadow var(--d2) var(--ease); }
@@ -74,6 +95,10 @@
 .gd-picks button:hover { transform: translateY(-2px); }
 .gd-picks button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--text), var(--card-shadow); }
 .gd-picks .art { width: 36px; height: 24px; }
-@container main (max-width: 760px) { .gd-stage { --end: 160px; padding: 0 16px; } .gd-art .art { width: 132px; height: 88px; } }
+/* 对方要发来的那个文件 */
+.gd-file { display: flex; align-items: center; gap: 10px; max-width: min(420px, 100%); margin-top: 14px; padding: 8px 16px 8px 10px; border-radius: 14px; background: var(--card); box-shadow: var(--card-shadow); font-weight: 500; }
+.gd-file > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gd-file small { flex: none; color: var(--text-2); }
+@container main (max-width: 760px) { .gd-stage { --end: 160px; padding: 0 16px; } .gd-art .art { width: 132px; height: 88px; } .gd-home { top: 52px; left: calc(50% + 24px); } }
 /* 矮窗口：连线台收紧，主按钮留在第一屏 */
-@media (max-height: 720px) { .gd-steps { margin-top: 20px; } .gd-panel { margin-top: 14px; } .gd-panel h1 { font-size: 22px; } .gd-actions, .gd-picks { margin-top: 14px; } }
+@media (max-height: 720px) { .gd-stage { height: clamp(270px, 46vh, 480px); } .gd-steps { margin-top: 20px; } .gd-panel { margin-top: 14px; } .gd-panel h1 { font-size: 22px; } .gd-actions, .gd-picks { margin-top: 14px; } }

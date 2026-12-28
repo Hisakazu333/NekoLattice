@@ -2,13 +2,20 @@ use super::*;
 
 #[tauri::command(async)]
 pub fn get_app_snapshot(state: State<'_, AppState>) -> Result<AppSnapshot, String> {
-    let config = state.config.lock().map_err(|error| error.to_string())?;
+    // 下面要看一眼磁盘，先把设置抄出来，不占着锁
+    let config = state
+        .config
+        .lock()
+        .map_err(|error| error.to_string())?
+        .clone();
     let identity = state.device_identity.public_identity();
     let default_dir = default_receive_dir();
+    let receive_dir = expand_home_dir(&config.receive_dir);
     Ok(AppSnapshot {
         device_name: config.device_name.clone(),
+        receive_dir_is_default: receive_dir == default_dir,
+        receive_dir_ready: receive_dir.is_dir(),
         receive_dir: config.receive_dir.clone(),
-        receive_dir_is_default: expand_home_dir(&config.receive_dir) == default_dir,
         default_receive_dir: default_dir.display().to_string(),
         receive_port: config.receive_port,
         receive_policy: receive_policy_label(config.receive_policy).to_string(),
@@ -81,7 +88,7 @@ pub fn select_receive_dir(
 #[tauri::command(async)]
 pub fn use_default_receive_dir(state: State<'_, AppState>) -> Result<String, String> {
     let path = default_receive_dir();
-    fs::create_dir_all(&path)
+    crate::folder_icon::create_receive_folder(&path)
         .map_err(|error| format!("无法创建接收目录 {}: {error}", path.display()))?;
     persist_receive_dir_path(&state, &path)?;
     Ok(path.display().to_string())
@@ -186,7 +193,7 @@ pub(crate) fn persist_receive_dir(state: &AppState, receive_dir: &str) -> Result
         return Err("接收目录不能为空".to_string());
     }
     let receive_dir_path = expand_home_dir(receive_dir);
-    fs::create_dir_all(&receive_dir_path)
+    crate::folder_icon::create_receive_folder(&receive_dir_path)
         .map_err(|error| format!("无法创建接收目录 {}: {error}", receive_dir_path.display()))?;
     persist_receive_dir_path(state, &receive_dir_path)
 }

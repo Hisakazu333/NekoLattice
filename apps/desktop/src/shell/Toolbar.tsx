@@ -36,6 +36,7 @@ export function Toolbar({ shares, onSend }: { shares: RemoteShare[]; onSend: () 
     const bridge = ctx.localBridgeStatus;
     const titles: Record<string, [string, string]> = {
       welcome: [t("开始使用"), ""],
+      tour: [t("开始使用"), ""],
       self: [t("这台电脑"), ""],
       activity: [t("进行中"), activitySub],
       history: [t("记录"), ""],

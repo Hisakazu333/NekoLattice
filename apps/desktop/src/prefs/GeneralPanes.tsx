@@ -1,6 +1,6 @@
 /* 设置 · 通用、收发文件：只放真能改、改了马上生效的设置。
    登录时打开走宿主 get/set_launch_at_login（各系统自己的自启动登记）。
-   保存位置二选一：NekoLattice 自己的文件夹（~/Downloads/NekoLattice，没有就建）或自己选的文件夹；
+   保存位置二选一：NekoLattice 自己的文件夹（~/NekoLattice，没有就建）或自己选的文件夹；
    收件开着时改保存位置会静默重开收件让它马上生效（AppContext.reopenReceive），正在收东西时不让改。 */
 import { useEffect, useState } from "react";
 import { useAppContext } from "../context/AppContext";
@@ -12,9 +12,10 @@ import { LOCALE_OPTIONS, type Locale } from "../i18n";
 import { keyLabel } from "../shell/Sidebar";
 import { shortcuts } from "../shell/shortcuts";
 import { toggleReceive } from "../shell/actions";
+import { useNav } from "../shell/nav";
 import { FolderTile } from "../ui/icons";
 import { Group, Row, Select, Seg, Switch, cx } from "../ui/lattice";
-import { setMotionPref, setOpenAfterReceive, setThemePref, themePrefOf, useLocalPrefs, type MotionPref, type ThemePref } from "./localPrefs";
+import { setOpenAfterReceive, setThemePref, themePrefOf, useLocalPrefs, type ThemePref } from "./localPrefs";
 
 /** 登录时打开：先读系统里现在登记没登记，改完再读一次，显示的永远是系统里的真实状态 */
 function LaunchRow() {
@@ -48,10 +49,10 @@ function LaunchRow() {
 
 export function GeneralPane() {
   const ctx = useAppContext();
+  const nav = useNav();
   const { t } = ctx;
   const local = useLocalPrefs();
   const themes: ReadonlyArray<readonly [ThemePref, string]> = [["system", t("跟随系统")], ["light", t("浅色")], ["dark", t("深色")]];
-  const motions: ReadonlyArray<readonly [MotionPref, string]> = [["system", t("跟随系统")], ["reduce", t("减少")]];
   const locales = LOCALE_OPTIONS.map((option) => [option.id, option.label] as const);
   const savedName = ctx.snapshot?.device_name ?? "";
 
@@ -60,9 +61,6 @@ export function GeneralPane() {
       <Group title={t("外观与语言")}>
         <Row title={t("外观")}>
           <Seg label={t("外观")} items={themes} value={themePrefOf(local.followSystem, ctx.appearance)} onChange={(next) => setThemePref(next, ctx.setAppearance)} />
-        </Row>
-        <Row title={t("动态效果")}>
-          <Seg label={t("动态效果")} items={motions} value={local.motion} onChange={setMotionPref} />
         </Row>
         <Row title={t("语言")}>
           <Select<Locale> label={t("语言")} value={ctx.locale} options={locales} onChange={ctx.setLocale} />
@@ -81,6 +79,9 @@ export function GeneralPane() {
       </details>
       <Group title={t("启动")}>
         <LaunchRow />
+        <Row title={t("开始使用")}>
+          <button type="button" className="btn" onClick={() => nav.go("tour")}>{t("再看一遍")}</button>
+        </Row>
       </Group>
       <Group title={t("这台电脑")}>
         <Row title={t("名称")} sub={t("配对和发文件时别的设备看到的名字")}>

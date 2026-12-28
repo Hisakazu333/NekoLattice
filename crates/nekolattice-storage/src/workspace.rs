@@ -1,5 +1,6 @@
 //! Target-owned directory boundary. Callers supply only relative wire paths.
 use crate::exclusive;
+use crate::finder_icon::is_finder_icon;
 use std::fs;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Component, Path, PathBuf};
@@ -79,6 +80,9 @@ impl RemoteFileSystem {
                 break;
             }
             let item = item.map_err(display_io_error)?;
+            if is_finder_icon(&item.file_name()) {
+                continue;
+            }
             let file_type = item.file_type().map_err(display_io_error)?;
             let metadata = fs::symlink_metadata(item.path()).map_err(display_io_error)?;
             let path = item.path();

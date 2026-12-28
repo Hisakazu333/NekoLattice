@@ -40,6 +40,13 @@ test("settings panes are all implemented; none is a placeholder", () => {
   assert.equal(existsSync(new URL("../src/components", import.meta.url)), false);
 });
 
+test("motion follows the system setting only; the app has no switch of its own", () => {
+  assert.doesNotMatch(transferPane, /动态效果/);
+  assert.match(navSource, /function motionOn\(\): boolean \{\s*return !window\.matchMedia\?\.\("\(prefers-reduced-motion: reduce\)"\)\.matches;/);
+  const css = read("../src/styles/lattice/motion.css");
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\*, \*::before, \*::after \{ animation: none !important; transition: none !important; \}/);
+});
+
 test("prototype A uses the sidebar, toolbar and settings overlay with an optional receive panel", () => {
   assert.match(appSource, /<Sidebar shares=\{shares\} \/>/);
   assert.match(appSource, /<Toolbar shares=\{shares\} onSend=\{send\} \/>/);

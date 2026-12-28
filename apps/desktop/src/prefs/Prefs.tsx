@@ -26,7 +26,7 @@ const BODY: Record<PaneId, () => ReactNode> = {
 
 /** 每个分类里的设置项名字（和面板里的行标题一致），搜索时一起匹配 */
 const FIELDS: Record<PaneId, readonly string[]> = {
-  general: ["外观", "动态效果", "语言", "名称"],
+  general: ["外观", "语言", "名称"],
   transfer: ["保存位置", "按发送设备分子文件夹", "可信设备发来的东西", "收到文字时复制到剪贴板"],
   network: ["端口", "局域网收件码", "跨网收件", "跨网收件码", "发送限速", "连接诊断"],
   devices: ["可信设备", "配对新设备", "设备指纹"],

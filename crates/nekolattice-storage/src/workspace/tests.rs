@@ -54,6 +54,19 @@ fn file_operations_stay_inside_selected_workspace_root() {
 
 #[cfg(unix)]
 #[test]
+fn listing_leaves_out_the_hidden_finder_icon_file() {
+    let directory = TestDirectory::new("finder-icon");
+    fs::write(directory.0.join("Icon\r"), []).unwrap();
+    fs::write(directory.0.join("Icon"), b"a real file").unwrap();
+    let filesystem = RemoteFileSystem::open(&directory.0).unwrap();
+
+    let (entries, _) = filesystem.list_directory("").unwrap();
+    let names: Vec<_> = entries.iter().map(|entry| entry.name.as_str()).collect();
+    assert_eq!(names, ["Icon"]);
+}
+
+#[cfg(unix)]
+#[test]
 fn file_operations_reject_symlink_escape() {
     let workspace = TestDirectory::new("symlink-workspace");
     let outside = TestDirectory::new("symlink-outside");
