@@ -44,6 +44,8 @@ test("every dictionary shares exact non-empty key sets, placeholders and plural 
     const dict = DICTIONARIES[language];
     assert.deepEqual(Object.keys(dict).sort(), keys, `${language} has a different key set`);
     for (const key of keys) {
+      assert.doesNotMatch(key, /\bNekoDrop\b/i, "the source UI must use the current product name");
+      assert.doesNotMatch(dict[key], /\bNekoDrop\b/i, `${language} still shows the old product name`);
       const forms = dict[key].split("|");
       if (forms.length > 1) {
         assert.equal(forms.length, FORMS[language], `${language} has the wrong number of plural forms for ${key}`);
@@ -83,6 +85,23 @@ test("host errors are matched back to their entry in every language", () => {
   );
   // 认不出的句子原样显示，不吞掉
   assert.equal(translate("en", "没见过的报错"), "没见过的报错");
+});
+
+test("connection errors from old and new histories use the current wording in all ten languages", () => {
+  const messages = [
+    "对方连接已中断。请确认对方 NekoLattice 正在运行、收件已开启；如果设备显示离线，请刷新附近设备或重新复制连接码后再发送。",
+    "无法连接对方电脑。请确认对方 NekoLattice 正在运行、收件已开启、防火墙允许访问，且两台设备网络互通。"
+  ];
+  for (const { id } of LOCALE_OPTIONS) {
+    for (const message of messages) {
+      const current = translate(id, message);
+      assert.equal(current, id === "zh-CN" ? message : DICTIONARIES[id][message]);
+      assert.equal(translate(id, message.replace("NekoLattice", "NekoDrop")), current);
+      assert.doesNotMatch(current, /NekoDrop/i);
+    }
+    assert.equal(translate(id, "NekoDrop 文本 063616.txt"), "NekoDrop 文本 063616.txt");
+    assert.ok(translate(id, "路径不存在：/NekoDrop/备注.txt").includes("/NekoDrop/备注.txt"));
+  }
 });
 
 test("translate supports the source language, variable interpolation and plural forms", () => {

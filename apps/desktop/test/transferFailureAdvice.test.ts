@@ -4,11 +4,12 @@ import { test } from "node:test";
 import { transferFailureAdvice } from "../src/transferFailureAdvice.ts";
 
 test("suggests receive and firewall checks for refused connections", () => {
-  const advice = transferFailureAdvice(
-    "无法连接对方电脑。请确认对方 NekoDrop 正在运行、收件已开启、防火墙允许访问，且两台设备网络互通。"
-  );
-
-  assert.equal(advice, "确认对方已打开收件；Windows 允许专用网络");
+  for (const product of ["NekoLattice", "NekoDrop"]) {
+    const advice = transferFailureAdvice(
+      `无法连接对方电脑。请确认对方 ${product} 正在运行、收件已开启、防火墙允许访问，且两台设备网络互通。`
+    );
+    assert.equal(advice, "确认对方已打开收件；Windows 允许专用网络");
+  }
 });
 
 test("suggests same-network checks for connection timeouts", () => {

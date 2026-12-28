@@ -135,13 +135,13 @@ fn start_listener(
                     {
                         Ok(code) => Some((code, server)),
                         Err(error) => {
-                            eprintln!("nekodrop: iroh connection code failed: {error}");
+                            eprintln!("nekolattice: iroh connection code failed: {error}");
                             None
                         }
                     }
                 }
                 Err(error) => {
-                    eprintln!("nekodrop: iroh receive bind failed: {error}");
+                    eprintln!("nekolattice: iroh receive bind failed: {error}");
                     None
                 }
             }
@@ -265,7 +265,7 @@ fn start_listener(
                         continue;
                     }
                     if let Err(error) = stream.set_io_timeout(TCP_IO_STALL_TIMEOUT) {
-                        eprintln!("nekodrop: failed to set receive socket timeout: {error}");
+                        eprintln!("nekolattice: failed to set receive socket timeout: {error}");
                     }
                     let peer_host = peer_addr.ip().to_string();
                     handle_receive_connection(&mut stream, &peer_host, &tcp_ctx);
@@ -315,13 +315,13 @@ fn start_listener(
                 match iroh_server.accept_transfer_stream_with_deadline(Duration::from_millis(500)) {
                     Ok(Some(mut stream)) => {
                         if let Err(error) = stream.set_io_timeout(TCP_IO_STALL_TIMEOUT) {
-                            eprintln!("nekodrop: iroh receive timeout setup failed: {error}");
+                            eprintln!("nekolattice: iroh receive timeout setup failed: {error}");
                         }
                         handle_receive_connection(&mut stream, "iroh 跨网", ctx);
                     }
                     Ok(None) => continue,
                     Err(error) => {
-                        eprintln!("nekodrop: iroh accept loop ended: {error}");
+                        eprintln!("nekolattice: iroh accept loop ended: {error}");
                         return;
                     }
                 }
@@ -548,7 +548,7 @@ pub(crate) fn push_receive_failure_history(
     record.receive_dir = Some(receive_dir.display().to_string());
     record.error_message = Some(error_message);
     if let Err(error) = push_transfer_history_record(transfer_history, record) {
-        eprintln!("nekodrop: failed to persist transfer history: {error}");
+        eprintln!("nekolattice: failed to persist transfer history: {error}");
     }
 }
 

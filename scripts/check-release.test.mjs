@@ -16,6 +16,7 @@ const files = ["NekoLattice_0.2.0_aarch64.dmg", "NekoLattice_0.2.0_x64.dmg", "Ne
 
 test("release inputs must agree with the Git tag including inherited Cargo versions", () => {
   assert.deepEqual(checkVersions(...args), files);
+  assert.throws(() => checkVersions(tag, { version, productName: "NekoDrop" }, ...args.slice(2)), /product name/);
   assert.throws(() => checkVersions("v0.2.1", ...args.slice(1)), /tauri.conf.json/);
   assert.throws(() => checkVersions("v0.2.0/other", ...args.slice(1)), /release tag/);
   for (const select of [a => a[1], a => a[2], a => a[3].packages["apps/desktop"], a => a[4][0], a => a[4][1]]) {

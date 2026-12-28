@@ -76,6 +76,14 @@ test("context auto-copies fresh received snippets once", () => {
   assert.match(settingsSource, /onChange=\{ctx.setTextSnippetAutoCopy\}/);
 });
 
+test("new notes and pre-rename text files can both be copied and searched by their actual filenames", () => {
+  for (const name of ["NekoLattice 文本 063616.txt", "NekoDrop 文本 063616.txt"]) {
+    const item = { ...snippet(name, 1), root_name: name, received_paths: [`/incoming/${name}`] };
+    assert.ok(isTextSnippet(item));
+    assert.ok(matchesTransfer(name, item, "Laptop", text => text));
+  }
+});
+
 test("auto copy ignores mixed batches, failures and delayed old reads", () => {
   const item = snippet("a", 1);
   for (const change of [{ status: "failed" }, { direction: "send" }, { file_count: 2 }, { received_paths: [] },

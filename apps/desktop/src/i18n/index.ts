@@ -143,6 +143,11 @@ function translateHost(locale: Exclude<Locale, "zh-CN">, text: string): string {
 }
 
 export function translate(locale: Locale, text: string, vars?: TextVars): string {
+  // 旧版历史保存的是完整报错。只映射词典里能精确匹配的提示，保留文件名和路径。
+  if (text.includes("对方 NekoDrop 正在运行")) {
+    const current = text.replace("对方 NekoDrop 正在运行", "对方 NekoLattice 正在运行");
+    if (Object.hasOwn(HOST_ENTRIES, current)) text = current;
+  }
   if (locale === "zh-CN") return interpolate(text, vars);
   const entry = entryOf(locale, text);
   if (entry === undefined) return vars ? interpolate(text, vars) : translateHost(locale, text);

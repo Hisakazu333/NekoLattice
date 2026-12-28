@@ -11,7 +11,7 @@ export async function requestOsv(path, body) {
   try {
     response = await fetch(new URL(path, OSV_API_URL), {
       method: body ? "POST" : "GET",
-      headers: { "content-type": "application/json", "user-agent": "NekoDrop security audit" },
+      headers: { "content-type": "application/json", "user-agent": "NekoLattice security audit" },
       body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });

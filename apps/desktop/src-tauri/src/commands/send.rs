@@ -31,8 +31,7 @@ pub fn stage_text_snippet(text: String) -> Result<String, String> {
     if text.trim().is_empty() {
         return Err("文本内容为空".to_string());
     }
-    const MAX_TEXT_SNIPPET_BYTES: usize = 2 * 1024 * 1024;
-    if text.len() > MAX_TEXT_SNIPPET_BYTES {
+    if text.len() > nekolattice_service::MAX_TEXT_SNIPPET_BYTES {
         return Err("文本超过 2 MB 上限，请改用文件发送".to_string());
     }
     let now_millis = u64::try_from(nekolattice_core::now_ms()).unwrap_or(0);
@@ -342,7 +341,7 @@ pub(crate) fn send_paths_to_endpoint_with_history_id(
         }
         record.updated_at_ms = now_ms();
         if let Err(error) = push_transfer_history_record(&state.transfer_history, record) {
-            eprintln!("nekodrop: failed to persist transfer history: {error}");
+            eprintln!("nekolattice: failed to persist transfer history: {error}");
         }
         message
     })?;
@@ -384,7 +383,7 @@ pub(crate) fn send_paths_to_endpoint_with_history_id(
     record.updated_at_ms = now_ms();
     refresh_trusted_device_contact_from_peer(&state.trusted_devices, &peer);
     if let Err(error) = push_transfer_history_record(&state.transfer_history, record) {
-        eprintln!("nekodrop: failed to persist transfer history: {error}");
+        eprintln!("nekolattice: failed to persist transfer history: {error}");
     }
     Ok(send_report_to_dto(&report))
 }
@@ -476,9 +475,14 @@ mod text_snippet_tests {
     #[test]
     fn snippet_limits_are_enforced() {
         assert_eq!(MAX_TEXT_SNIPPET_BYTES, 2 * 1024 * 1024);
+        assert!(super::stage_text_snippet("  \n".into()).is_err());
+        assert!(super::stage_text_snippet("x".repeat(MAX_TEXT_SNIPPET_BYTES + 1)).is_err());
         let base = std::env::temp_dir().join(format!("nekodrop-cmd-test-{}", std::process::id()));
         let path = stage_text_snippet(&base, "桌面端直发", 1).unwrap();
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "桌面端直发");
+        let plan = nekolattice_service::create_transfer_plan(&[path]).unwrap();
+        let dto = super::source_plan_to_dto(&plan);
+        assert_eq!(dto.root_name, "NekoLattice 文本 000000.txt");
         let _ = std::fs::remove_dir_all(&base);
     }
 }

@@ -9,7 +9,7 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 
 usage() {
   cat <<'USAGE'
-NekoDrop desktop packaging
+NekoLattice desktop packaging
 
 Usage:
   bash scripts/package-desktop.sh [--skip-tests] [--no-copy] [--dmg]
