@@ -2,14 +2,16 @@
 
 [所有发布版本](https://github.com/Hisakazu333/NekoLattice/releases) · [完整提交历史](https://github.com/Hisakazu333/NekoLattice/commits/)
 
-## [Unreleased]
+## [0.2.0]
 
-[v0.2.0 升级说明](docs/release-notes/v0.2.0.md) · [已发布的 v0.1.1](docs/release-notes/v0.1.1.md)
+从 NekoDrop v0.1.1 升级前，请先看[收件目录和共享权限的变化](docs/release-notes/v0.2.0.md#从-nekodrop-升级)。
 
 ### 新增
 
 - 桌面端提供十种语言、浅色和深色主题。系统里打开「减弱动态效果」时，动画自动停下。
 - 首次打开的引导从建收件文件夹开始，带到收到第一个文件为止。可以跳过，也可以在「设置 → 通用」里再看一遍。
+- 「新传输」可以一起发送文字、文件和文件夹。打开工具栏的「收件栏」，切换页面也能处理来件。
+- 资料包导入时可以另建目录或跳过同名文件。撤回上一次导入前会核对文件，发现变化就停止。[资料包使用指南](docs/guides/bundles.md)
 - 「远程工作区」支持按设备和文件夹授权、浏览、编辑、上传、下载和本地访问记录。隔离终端需要单独批准和本机 Docker 环境。仅限局域网，仍在试验。
 - 工作区上传和下载可在「进行中」暂停、继续和取消。断线时自动尝试恢复，单次等待最长 10 分钟。退出应用后不会恢复这些任务。
 - 可按需统计收件目录的空间占用，检查中断文件，选择清理范围和历史保留期限。
@@ -18,6 +20,7 @@
 ### 变更
 
 - NekoDrop 更名为 NekoLattice。现有数据目录、配对记录和连接码仍沿用旧标识。[迁移说明](docs/dev/BRAND_MIGRATION.md)
+- 默认收件目录改为 `~/NekoLattice`。旧文件留在原处，自选目录保持不变。
 - 收件开关移到侧栏底部。设备页集中显示投递区和共享文件夹。指纹分组显示，可复制完整原值。
 - 远程访问默认关闭。旧版开启状态不会自动迁移。配对后仍需单独批准目录权限。
 - 仓库保留 `main` 和 `develop` 两条长期分支。日常 PR 提交到 `develop`。[贡献指南](CONTRIBUTING.zh-CN.md)
@@ -39,5 +42,5 @@
 
 2026 年 6 月开始实现 NekoLink 会话、设备身份、资料包与本机接入。7 月发布预览构建并加入通用 Adapter 示例。8 至 9 月调整了桌面界面、设备发现和传输错误处理。
 
-[Unreleased]: https://github.com/Hisakazu333/NekoLattice/compare/v0.1.1...develop
+[0.2.0]: docs/release-notes/v0.2.0.md
 [0.1.1]: https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.1.1
