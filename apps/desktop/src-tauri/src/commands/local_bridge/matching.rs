@@ -115,7 +115,7 @@ pub(crate) fn local_bridge_action_result_matches_action(
 }
 
 pub(crate) fn local_bridge_send_request_matches_pending_action(
-    request: &nekolink_protocol::LocalBridgeSendBundleRequest,
+    request: &nekolattice_protocol::LocalBridgeSendBundleRequest,
     action: &LocalBridgePendingAction,
 ) -> bool {
     match action {
@@ -127,7 +127,7 @@ pub(crate) fn local_bridge_send_request_matches_pending_action(
 }
 
 pub(crate) fn local_bridge_import_request_matches_pending_action(
-    request: &nekolink_protocol::LocalBridgeImportBundleRequest,
+    request: &nekolattice_protocol::LocalBridgeImportBundleRequest,
     action: &LocalBridgePendingAction,
 ) -> bool {
     match action {
@@ -139,7 +139,7 @@ pub(crate) fn local_bridge_import_request_matches_pending_action(
 }
 
 pub(crate) fn local_bridge_rollback_request_matches_pending_action(
-    request: &nekolink_protocol::LocalBridgeRollbackBundleImportRequest,
+    request: &nekolattice_protocol::LocalBridgeRollbackBundleImportRequest,
     action: &LocalBridgePendingAction,
 ) -> bool {
     match action {
@@ -151,7 +151,7 @@ pub(crate) fn local_bridge_rollback_request_matches_pending_action(
 }
 
 pub(crate) fn local_bridge_send_request_matches_send_action(
-    request: &nekolink_protocol::LocalBridgeSendBundleRequest,
+    request: &nekolattice_protocol::LocalBridgeSendBundleRequest,
     action: &LocalBridgePendingSendBundleAction,
 ) -> bool {
     request.target_device_id == action.target_device_id
@@ -161,7 +161,7 @@ pub(crate) fn local_bridge_send_request_matches_send_action(
 }
 
 pub(crate) fn local_bridge_import_request_matches_import_action(
-    request: &nekolink_protocol::LocalBridgeImportBundleRequest,
+    request: &nekolattice_protocol::LocalBridgeImportBundleRequest,
     action: &LocalBridgePendingImportBundleAction,
 ) -> bool {
     request.staged_bundle_id == action.staged_bundle_id
@@ -170,7 +170,7 @@ pub(crate) fn local_bridge_import_request_matches_import_action(
 }
 
 pub(crate) fn local_bridge_rollback_request_matches_rollback_action(
-    request: &nekolink_protocol::LocalBridgeRollbackBundleImportRequest,
+    request: &nekolattice_protocol::LocalBridgeRollbackBundleImportRequest,
     action: &LocalBridgePendingRollbackBundleImportAction,
 ) -> bool {
     request.bundle_id == action.bundle_id
@@ -209,7 +209,7 @@ pub(crate) fn local_bridge_rollback_result_matches_action(
 
 pub(crate) fn local_bridge_send_result_matches_request(
     result: &LocalBridgePendingActionResult,
-    request: &nekolink_protocol::LocalBridgeSendBundleRequest,
+    request: &nekolattice_protocol::LocalBridgeSendBundleRequest,
 ) -> bool {
     result.bundle_root.as_deref() == Some(request.bundle_root.as_str())
         && result.target_device_id.as_deref() == request.target_device_id.as_deref()
@@ -219,7 +219,7 @@ pub(crate) fn local_bridge_send_result_matches_request(
 
 pub(crate) fn local_bridge_import_result_matches_request(
     result: &LocalBridgePendingActionResult,
-    request: &nekolink_protocol::LocalBridgeImportBundleRequest,
+    request: &nekolattice_protocol::LocalBridgeImportBundleRequest,
 ) -> bool {
     result.bundle_id.as_deref() == Some(request.staged_bundle_id.as_str())
         && match request.expected_bundle_type {
@@ -234,7 +234,7 @@ pub(crate) fn local_bridge_import_result_matches_request(
 
 pub(crate) fn local_bridge_rollback_result_matches_request(
     result: &LocalBridgePendingActionResult,
-    request: &nekolink_protocol::LocalBridgeRollbackBundleImportRequest,
+    request: &nekolattice_protocol::LocalBridgeRollbackBundleImportRequest,
 ) -> bool {
     result.bundle_id.as_deref() == Some(request.bundle_id.as_str())
 }

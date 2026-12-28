@@ -21,8 +21,8 @@ fn local_identity_can_sign_session_identity_binding() {
         persisted: Arc::new(Mutex::new(new_device_identity().unwrap())),
     };
     let public = identity.public_identity();
-    let binding = nekolink_protocol::SessionIdentityBinding::new(
-        nekolink_protocol::SessionParticipantRole::Initiator,
+    let binding = nekolattice_protocol::SessionIdentityBinding::new(
+        nekolattice_protocol::SessionParticipantRole::Initiator,
         "session-1",
         &public,
         "base64-local-key",

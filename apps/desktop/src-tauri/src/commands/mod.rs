@@ -1,4 +1,4 @@
-use nekodrop_core::now_ms;
+use nekolattice_core::now_ms;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -9,26 +9,26 @@ use std::sync::{
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use nekodrop_core::{DeviceTrustState, NekoDropError, ReceivePolicy};
-use nekodrop_network::{
+use nekolattice_core::{DeviceTrustState, NekoDropError, ReceivePolicy};
+use nekolattice_network::{
     ConnectionTicket, Endpoint, PairingDecisionPayload, PairingRequestPayload, TransferOffer,
     TransferProgress, TransportStream, TCP_IO_STALL_TIMEOUT,
 };
-use nekodrop_service::{
+use nekolattice_protocol::{
+    BundleSender, BundleType, DeviceIdentity, LocalBridgeActionLifecycleStatus,
+    LocalBridgeActionUpdatedEvent, LocalBridgeAuthorizationRequest,
+    LocalBridgeBundleSendPreflightEvent, LocalBridgeBundleSendPreflightStatus,
+    LocalBridgeClientIdentity, LocalBridgeEvent, LocalBridgePermissionScope, LocalBridgeRequest,
+};
+use nekolattice_service::{
     accept_incoming_stream_with_authenticated_control_bundle_staging_peer_verifier_and_cancel,
     create_transfer_plan as create_service_transfer_plan, create_transfer_plan_with_scan_progress,
     send_pairing_request, send_plan_with_authenticated_session_peer_verifier_and_cancel,
     IncomingSessionReport, ReceivedBundleReport, TransferPlanScanProgress, TransferProgressEvent,
     TransferReceiveReport, TransferSecurityMode,
 };
-use nekodrop_storage::{
+use nekolattice_storage::{
     create_manual_bundle_directory, detect_bundle_directory, ManualBundleCreateRequest,
-};
-use nekolink_protocol::{
-    BundleSender, BundleType, DeviceIdentity, LocalBridgeActionLifecycleStatus,
-    LocalBridgeActionUpdatedEvent, LocalBridgeAuthorizationRequest,
-    LocalBridgeBundleSendPreflightEvent, LocalBridgeBundleSendPreflightStatus,
-    LocalBridgeClientIdentity, LocalBridgeEvent, LocalBridgePermissionScope, LocalBridgeRequest,
 };
 use tauri::Manager;
 use tauri::{AppHandle, Emitter, State};
@@ -45,7 +45,9 @@ mod receive_diagnostics;
 mod staged_bundles;
 mod transfer_dtos;
 mod transfer_feedback;
+mod transfer_io;
 mod transfer_targets;
+mod user_decisions;
 mod user_paths;
 pub use dto::*;
 
@@ -66,7 +68,7 @@ use local_bridge_dtos::{
     local_bridge_pending_action_result_to_dto, local_bridge_pending_action_to_dto,
     local_bridge_runtime_status_to_dto,
 };
-use local_bridge_events::{local_bridge_event_id, local_bridge_events_after};
+use local_bridge_events::local_bridge_event_snapshot;
 use local_bridge_responses::{
     local_bridge_action_results_response, local_bridge_authorized_runtime_pending_response,
     local_bridge_client_metadata, local_bridge_events_response,
@@ -74,8 +76,9 @@ use local_bridge_responses::{
     local_bridge_pending_confirmation_response, local_bridge_read_only_response,
     local_bridge_read_only_unsupported_response,
 };
+pub(crate) use path_dialog::expand_home_dir;
 use path_dialog::{
-    bind_available_listener, choose_paths, default_receive_dir, expand_home_dir,
+    bind_available_listener, choose_paths, choose_paths_from, default_receive_dir,
     open_path_with_system, PathDialogKind,
 };
 use receive_diagnostics::{receive_port_diagnostics_from_session, receive_session_to_dto};
@@ -91,13 +94,17 @@ use transfer_dtos::{
     transfer_security_mode_label, transfer_status_to_dto, transfer_to_dto,
 };
 use transfer_feedback::friendly_transfer_error;
+use transfer_io::transfer_io;
 use transfer_targets::{
     endpoint_and_peer_for_device_id, endpoint_and_peer_for_history_record,
-    endpoint_and_peer_from_connection_input, reject_self_peer, validate_endpoint_for_desktop_send,
-    verify_incoming_peer_against_trusted_devices, verify_peer_matches_transfer_peer, TransferPeer,
+    endpoint_and_peer_from_connection_input, reject_self_peer, selected_device_target,
+    validate_endpoint_for_desktop_send, verify_incoming_peer_against_trusted_devices,
+    verify_peer_matches_transfer_peer, TransferPeer,
 };
 #[cfg(test)]
-use transfer_targets::{is_current_lan_ip, trusted_peer_from_nearby_device};
+use transfer_targets::{
+    is_current_lan_ip, send_selection_matches, trusted_peer_from_nearby_device,
+};
 use user_paths::{parse_paths_text, path_bufs_to_strings, string_paths_to_path_bufs};
 
 use crate::app_config::{receive_policy_label, save_app_config};
@@ -133,19 +140,30 @@ mod bundles;
 mod devices;
 mod history;
 mod local_bridge;
+mod partials;
+mod project_links;
 mod receive;
 mod remote_access;
+mod remote_access_host;
+mod remote_terminal;
 mod send;
 mod settings;
+mod workspace_copy;
 
 pub(crate) use bundles::*;
 pub(crate) use devices::*;
 pub(crate) use history::*;
 pub(crate) use local_bridge::*;
+pub(crate) use partials::*;
+pub(crate) use project_links::*;
 pub(crate) use receive::*;
 pub(crate) use remote_access::*;
+pub(crate) use remote_access_host::*;
+pub(crate) use remote_terminal::*;
 pub(crate) use send::*;
 pub(crate) use settings::*;
+pub(crate) use user_decisions::*;
+pub(crate) use workspace_copy::*;
 
 pub(crate) fn status_from_progress_event(
     direction: &str,

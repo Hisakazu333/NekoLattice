@@ -1,4 +1,4 @@
-use nekolink_protocol::LocalBridgeClientIdentity;
+use nekolattice_protocol::LocalBridgeClientIdentity;
 
 use crate::app_state::PendingLocalBridgeAuthorization;
 
@@ -65,6 +65,7 @@ fn sanitize_local_bridge_bundle(mut bundle: ReceivedBundleDto) -> ReceivedBundle
     bundle.staging_path.clear();
     bundle.import_path = None;
     bundle.import_destination = None;
+    bundle.import_id = None;
     bundle.import_receipt_path = None;
     bundle.import_plan_files = bundle
         .import_plan_files

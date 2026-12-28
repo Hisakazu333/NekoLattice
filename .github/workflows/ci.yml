@@ -60,10 +60,8 @@ jobs:
       - name: Run Rust tests
         run: cargo test --workspace
 
-      - name: Run frontend helper tests
-        run: |
-          node --test apps/desktop/test/*.test.*
-          npm run test:security-audit
+      - name: Run frontend, audit and release tests
+        run: node --test apps/desktop/test/*.test.* scripts/*.test.mjs
 
       - name: Build frontend
         run: npm run build

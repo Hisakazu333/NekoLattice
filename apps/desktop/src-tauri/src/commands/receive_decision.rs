@@ -28,7 +28,7 @@ pub(crate) fn wait_for_receive_decision(
         return false;
     }
 
-    if trust_context == ReceiveTrustContext::Untrusted
+    if trust_context != ReceiveTrustContext::AuthenticatedTrusted
         && legacy_plain_offer_matches_trusted_device(offer, trusted_devices)
     {
         set_transfer_status(
@@ -59,7 +59,7 @@ pub(crate) fn wait_for_receive_decision(
                 file_count: offer.file_count,
                 file_index: 0,
                 current_file: None,
-                bytes_transferred: 0,
+                bytes_transferred: resume_summary.map_or(0, |summary| summary.received_bytes),
                 total_bytes: offer.total_bytes,
                 message: "可信设备已自动接受".to_string(),
                 updated_at_ms: now_ms(),
@@ -70,13 +70,24 @@ pub(crate) fn wait_for_receive_decision(
 
     let decision = Arc::new((Mutex::new(None), Condvar::new()));
     let pending = PendingReceiveOffer {
+        decision_id: next_decision_id(),
+        security_mode: match trust_context {
+            ReceiveTrustContext::Untrusted => TransferSecurityMode::LegacyPlain,
+            ReceiveTrustContext::AuthenticatedUnpaired
+            | ReceiveTrustContext::AuthenticatedTrusted => {
+                TransferSecurityMode::AuthenticatedEncryptedSession
+            }
+        },
         transfer_id: offer.transfer_id.clone(),
         root_name: offer.root_name.clone(),
         file_count: offer.file_count,
         total_bytes: offer.total_bytes,
         sender_device_id: offer.sender_device_id.clone(),
         sender_device_name: offer.sender_device_name.clone(),
-        sender_public_key_fingerprint: offer.sender_public_key_fingerprint.clone(),
+        sender_public_key_fingerprint: match trust_context {
+            ReceiveTrustContext::Untrusted => None,
+            _ => offer.sender_public_key_fingerprint.clone(),
+        },
         files: offer
             .files
             .iter()
@@ -124,7 +135,8 @@ pub(crate) fn wait_for_receive_decision(
             return false;
         };
         guard = next_guard;
-        if timeout.timed_out() {
+        if timeout.timed_out() && guard.is_none() {
+            *guard = Some(ReceiveDecision::Decline);
             set_transfer_status(
                 transfer_status,
                 TransferStatusState {

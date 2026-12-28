@@ -1,12 +1,12 @@
 use std::io::{Read, Write};
 
-use nekodrop_core::NekoDropError;
-use nekodrop_network::{
+use nekolattice_core::NekoDropError;
+use nekolattice_network::{
     read_session_control_payload_kind_once, read_session_hello, read_session_identity_binding,
     read_verified_session_ready, write_session_control_payload, write_session_hello,
     write_session_identity_binding, write_session_ready,
 };
-use nekolink_protocol::{
+use nekolattice_protocol::{
     default_session_cipher_preference, Capability, DeviceIdentity, MessageKind,
     SessionEphemeralKeyPair, SessionFrameKind, SessionIdentityBinding, SessionKeyMaterial,
     SessionReadyPayload, SessionReplayWindow, SessionTrafficCounters, SignedSessionIdentityBinding,
@@ -36,7 +36,7 @@ impl AuthenticatedSession {
         require_command_identity(local_identity)?;
         let key_pair = SessionEphemeralKeyPair::generate().map_err(protocol_error)?;
         let session_id = new_session_id()?;
-        let hello = nekolink_protocol::SessionHelloPayload::default_crypto(
+        let hello = nekolattice_protocol::SessionHelloPayload::default_crypto(
             session_id.clone(),
             local_identity.clone(),
             key_pair.public_key.clone(),
@@ -199,7 +199,7 @@ fn new_session_id() -> Result<String, String> {
     Ok(format!("remote-{}", hex::encode(random)))
 }
 
-fn protocol_error(error: nekolink_protocol::ProtocolError) -> String {
+fn protocol_error(error: nekolattice_protocol::ProtocolError) -> String {
     error.message
 }
 

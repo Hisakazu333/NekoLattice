@@ -5,10 +5,11 @@ use std::sync::{Arc, Mutex};
 
 use serde::{Deserialize, Serialize};
 
+use crate::atomic_file::replace_private_file;
 use crate::device_identity::app_config_dir;
 
 const TRANSFER_HISTORY_SCHEMA_VERSION: u16 = 1;
-const TRANSFER_HISTORY_LIMIT: usize = 80;
+pub(crate) const TRANSFER_HISTORY_LIMIT: usize = 80;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TransferHistoryRecord {
@@ -89,20 +90,77 @@ pub fn delete_transfer_history_record(
     transfer_id: &str,
 ) -> Result<(), String> {
     let mut records = records.lock().map_err(|error| error.to_string())?;
-    let before_len = records.len();
-    records.retain(|item| item.id != transfer_id);
-    if records.len() == before_len {
+    if !records.iter().any(|item| item.id == transfer_id) {
         return Err("找不到这条传输历史".to_string());
     }
-    save_transfer_history(&records)
+    remove_confirmed(
+        &mut records,
+        &HashSet::from([transfer_id]),
+        save_transfer_history,
+    )
 }
 
 pub fn clear_transfer_history_records(
     records: &Arc<Mutex<Vec<TransferHistoryRecord>>>,
+    confirmed: &[String],
 ) -> Result<(), String> {
     let mut records = records.lock().map_err(|error| error.to_string())?;
-    records.clear();
-    save_transfer_history(&records)
+    let ids = confirmed.iter().map(String::as_str).collect();
+    remove_confirmed(&mut records, &ids, save_transfer_history)
+}
+
+pub(crate) fn expire_records(
+    records: &mut Vec<TransferHistoryRecord>,
+    days: Option<u16>,
+    now: u128,
+) -> Result<(), String> {
+    expire_with(records, days, now, save_transfer_history)
+}
+
+fn expire_with(
+    records: &mut Vec<TransferHistoryRecord>,
+    days: Option<u16>,
+    now: u128,
+    persist: impl FnOnce(&[TransferHistoryRecord]) -> Result<(), String>,
+) -> Result<(), String> {
+    let Some(days @ (30 | 90)) = days else {
+        return Ok(());
+    };
+    let cutoff = now.saturating_sub(u128::from(days) * 86_400_000);
+    if records.iter().all(|record| record.updated_at_ms >= cutoff) {
+        return Ok(());
+    }
+    retain_records(records, |record| record.updated_at_ms >= cutoff, persist)
+}
+
+// 仅删除用户确认时看到的记录。持久化失败时继续保留旧列表，以便重试。
+fn remove_confirmed(
+    records: &mut Vec<TransferHistoryRecord>,
+    confirmed: &HashSet<&str>,
+    persist: impl FnOnce(&[TransferHistoryRecord]) -> Result<(), String>,
+) -> Result<(), String> {
+    retain_records(
+        records,
+        |record| !confirmed.contains(record.id.as_str()),
+        persist,
+    )
+}
+
+fn retain_records(
+    records: &mut Vec<TransferHistoryRecord>,
+    keep: impl Fn(&TransferHistoryRecord) -> bool,
+    persist: impl FnOnce(&[TransferHistoryRecord]) -> Result<(), String>,
+) -> Result<(), String> {
+    let remaining: Vec<_> = records
+        .iter()
+        .filter(|record| keep(record))
+        .cloned()
+        .collect();
+    if remaining.len() != records.len() {
+        persist(&remaining)?;
+        *records = remaining;
+    }
+    Ok(())
 }
 
 fn save_transfer_history(records: &[TransferHistoryRecord]) -> Result<(), String> {
@@ -113,7 +171,7 @@ fn save_transfer_history(records: &[TransferHistoryRecord]) -> Result<(), String
     }
     let json = serde_json::to_string_pretty(records)
         .map_err(|error| format!("无法序列化传输历史: {error}"))?;
-    fs::write(&path, json)
+    replace_private_file(&path, json.as_bytes())
         .map_err(|error| format!("无法写入传输历史文件 {}: {error}", path.display()))
 }
 
@@ -176,6 +234,85 @@ pub fn new_transfer_history_record(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn retention_requires_opt_in_and_commits_only_after_a_successful_save() {
+        const DAY: u128 = 86_400_000;
+        let mut records: Vec<_> = [1, 11, 70, 101]
+            .into_iter()
+            .map(|d: u128| {
+                let mut r = new_transfer_history_record(
+                    d.to_string(),
+                    "receive",
+                    "completed",
+                    "file",
+                    1,
+                    1,
+                    1,
+                    1,
+                );
+                r.updated_at_ms = d * DAY;
+                r
+            })
+            .collect();
+        for days in [None, Some(0), Some(1), Some(365)] {
+            expire_with(&mut records, days, 100 * DAY, |_| {
+                panic!("unsolicited write")
+            })
+            .unwrap();
+        }
+        expire_with(&mut records, Some(30), 1, |_| panic!("clock rollback")).unwrap();
+        assert!(expire_with(&mut records, Some(30), 100 * DAY, |_| Err(
+            "disk full".into()
+        ))
+        .is_err());
+        assert_eq!(records.len(), 4);
+        expire_with(&mut records, Some(90), 100 * DAY, |_| Ok(())).unwrap();
+        assert_eq!(records.len(), 3);
+        expire_with(&mut records, Some(30), 100 * DAY, |_| Ok(())).unwrap();
+        assert_eq!(
+            records.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(),
+            ["70", "101"]
+        );
+        expire_with(&mut records, Some(30), 100 * DAY, |_| panic!("no changes")).unwrap();
+    }
+
+    #[test]
+    fn clear_keeps_unseen_records_and_preserves_the_list_on_write_failure() {
+        let mut records: Vec<_> = ["arrived_later", "confirmed"]
+            .into_iter()
+            .map(|id| {
+                new_transfer_history_record(id.to_string(), "receive", "completed", id, 1, 1, 1, 1)
+            })
+            .collect();
+        let ids = HashSet::from(["confirmed"]);
+        assert!(remove_confirmed(&mut records, &ids, |_| Err("disk full".into())).is_err());
+        assert_eq!(records.len(), 2);
+        remove_confirmed(&mut records, &ids, |next| {
+            assert_eq!(next.len(), 1);
+            assert_eq!(next[0].id, "arrived_later");
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(records.len(), 1);
+        assert_eq!(records[0].id, "arrived_later");
+        remove_confirmed(&mut records, &ids, |_| panic!("stale confirmation")).unwrap();
+    }
+
+    #[test]
+    fn history_file_can_be_replaced_without_leaving_a_partial_file() {
+        let dir = std::env::temp_dir().join(format!("nl-history-{:x}", getrandom::u64().unwrap()));
+        fs::create_dir(&dir).unwrap();
+        let path = dir.join("transfer_history.json");
+        replace_private_file(&path, b"[1,2,3]").unwrap();
+        replace_private_file(&path, b"[]").unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"[]");
+        assert!(replace_private_file(&dir.join("sub"), b"[]").is_ok());
+        fs::create_dir(dir.join("blocked")).unwrap();
+        assert!(replace_private_file(&dir.join("blocked"), b"[]").is_err());
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 3);
+        fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn sorts_transfer_history_by_latest_update() {

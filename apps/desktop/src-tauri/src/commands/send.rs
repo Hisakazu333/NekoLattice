@@ -28,61 +28,80 @@ pub fn create_transfer_plan_from_text(
 /// regular send pipeline so receivers get a normal file transfer.
 #[tauri::command(async)]
 pub fn stage_text_snippet(text: String) -> Result<String, String> {
-    let text = text.trim().to_string();
-    if text.is_empty() {
+    if text.trim().is_empty() {
         return Err("文本内容为空".to_string());
     }
     const MAX_TEXT_SNIPPET_BYTES: usize = 2 * 1024 * 1024;
     if text.len() > MAX_TEXT_SNIPPET_BYTES {
         return Err("文本超过 2 MB 上限，请改用文件发送".to_string());
     }
-    let now_millis = u64::try_from(nekodrop_core::now_ms()).unwrap_or(0);
-    nekodrop_service::stage_text_snippet(&std::env::temp_dir(), &text, now_millis)
+    let now_millis = u64::try_from(nekolattice_core::now_ms()).unwrap_or(0);
+    nekolattice_service::stage_text_snippet(&std::env::temp_dir(), &text, now_millis)
         .map(|path| path.to_string_lossy().into_owned())
         .map_err(|error| error.to_string())
 }
 
-#[tauri::command(async)]
-pub fn send_paths_to_code(
-    state: State<'_, AppState>,
+#[tauri::command]
+pub async fn send_paths_to_code(
+    app: AppHandle,
     connection_code: String,
-    paths_text: String,
+    paths_text: Option<String>,
+    paths: Option<Vec<String>>,
 ) -> Result<SendReportDto, String> {
-    let (endpoint, peer) = endpoint_and_peer_from_connection_input(&connection_code)?;
-    send_paths_to_endpoint(&state, endpoint, paths_text, peer)
+    transfer_io(move || {
+        let state = app.state::<AppState>();
+        let (endpoint, peer) = endpoint_and_peer_from_connection_input(&connection_code)?;
+        let paths = selected_send_paths(paths, paths_text)?;
+        send_paths_to_endpoint_with_history_id(&state, endpoint, paths, peer, None)
+    })
+    .await
 }
 
-#[tauri::command(async)]
-pub fn send_paths_to_device(
-    state: State<'_, AppState>,
+#[tauri::command]
+pub async fn send_paths_to_device(
+    app: AppHandle,
     device_id: String,
-    paths_text: String,
+    expected_fingerprint: Option<String>,
+    enqueued_at_ms: u64,
+    paths_text: Option<String>,
+    paths: Option<Vec<String>>,
 ) -> Result<SendReportDto, String> {
-    let (endpoint, peer) = endpoint_and_peer_for_device_id(&state, &device_id)?;
-    send_paths_to_endpoint(&state, endpoint, paths_text, peer)
+    transfer_io(move || {
+        let state = app.state::<AppState>();
+        let (endpoint, peer) = selected_device_target(
+            &state,
+            &device_id,
+            expected_fingerprint.as_deref(),
+            enqueued_at_ms,
+        )?;
+        let paths = selected_send_paths(paths, paths_text)?;
+        send_paths_to_endpoint_with_history_id(&state, endpoint, paths, peer, None)
+    })
+    .await
 }
 
-#[tauri::command(async)]
-pub fn resend_transfer(
-    state: State<'_, AppState>,
-    transfer_id: String,
-) -> Result<SendReportDto, String> {
-    let record = transfer_history_record_by_id(&state, &transfer_id)?;
-    if record.direction != "send" {
-        return Err("接收记录不能重发".to_string());
-    }
-    if record.source_paths.is_empty() {
-        return Err("这条历史没有可重发的源路径".to_string());
-    }
+#[tauri::command]
+pub async fn resend_transfer(app: AppHandle, transfer_id: String) -> Result<SendReportDto, String> {
+    transfer_io(move || {
+        let state = app.state::<AppState>();
+        let record = transfer_history_record_by_id(&state, &transfer_id)?;
+        if record.direction != "send" {
+            return Err("接收记录不能重发".to_string());
+        }
+        if record.source_paths.is_empty() {
+            return Err("这条历史没有可重发的源路径".to_string());
+        }
 
-    let (endpoint, peer) = endpoint_and_peer_for_history_record(&state, &record)?;
-    send_paths_to_endpoint_with_history_id(
-        &state,
-        endpoint,
-        record.source_paths.join("\n"),
-        peer,
-        Some(record.id.clone()),
-    )
+        let (endpoint, peer) = endpoint_and_peer_for_history_record(&state, &record)?;
+        send_paths_to_endpoint_with_history_id(
+            &state,
+            endpoint,
+            string_paths_to_path_bufs(record.source_paths)?,
+            peer,
+            Some(record.id.clone()),
+        )
+    })
+    .await
 }
 
 #[tauri::command(async)]
@@ -91,23 +110,34 @@ pub fn open_transfer_location(
     transfer_id: String,
 ) -> Result<(), String> {
     let record = transfer_history_record_by_id(&state, &transfer_id)?;
-    let path = record
+    open_path_with_system(transfer_directory(&record)?)
+}
+
+/// Only ever hand a directory to the OS. This command can also run without
+/// a click, when the "open folder after receiving" preference is on.
+pub(super) fn transfer_directory(record: &TransferHistoryRecord) -> Result<PathBuf, String> {
+    if let Some(value) = record
         .received_paths
         .first()
         .or_else(|| record.source_paths.first())
-        .or(record.receive_dir.as_ref())
+    {
+        let path = expand_home_dir(value);
+        if let Some(dir) = path.parent().filter(|dir| dir.is_dir()) {
+            return Ok(dir.to_path_buf());
+        }
+        if record.receive_dir.is_none() {
+            return Err(format!("路径不存在：{}", path.display()));
+        }
+    }
+    let dir = record
+        .receive_dir
+        .as_ref()
         .map(|value| expand_home_dir(value))
         .ok_or_else(|| "这条历史没有可打开的位置".to_string())?;
-    let target = if path.exists() {
-        path
-    } else {
-        path.parent()
-            .filter(|parent| parent.exists())
-            .map(PathBuf::from)
-            .ok_or_else(|| format!("路径不存在：{}", path.display()))?
-    };
-
-    open_path_with_system(target)
+    if !dir.is_dir() {
+        return Err(format!("路径不存在：{}", dir.display()));
+    }
+    Ok(dir)
 }
 
 pub(crate) fn clear_active_send_cancel(
@@ -128,24 +158,36 @@ pub(crate) fn clear_active_send_cancel(
     }
 }
 
+// Native pickers and drops supply separate paths. A line break in a Unix file
+// name must never be interpreted as the start of another file to send.
+pub(super) fn selected_send_paths(
+    paths: Option<Vec<String>>,
+    legacy: Option<String>,
+) -> Result<Vec<PathBuf>, String> {
+    match paths {
+        Some(paths) => string_paths_to_path_bufs(paths),
+        None => parse_paths_text(legacy.as_deref().unwrap_or_default()),
+    }
+}
+
 pub(crate) fn send_paths_to_endpoint(
     state: &AppState,
     endpoint: Endpoint,
-    paths_text: String,
+    bundle_root: String,
     peer: TransferPeer,
 ) -> Result<SendReportDto, String> {
-    send_paths_to_endpoint_with_history_id(state, endpoint, paths_text, peer, None)
+    let paths = string_paths_to_path_bufs(vec![bundle_root])?;
+    send_paths_to_endpoint_with_history_id(state, endpoint, paths, peer, None)
 }
 
 pub(crate) fn send_paths_to_endpoint_with_history_id(
     state: &AppState,
     endpoint: Endpoint,
-    paths_text: String,
+    paths: Vec<PathBuf>,
     peer: TransferPeer,
     history_id_override: Option<String>,
 ) -> Result<SendReportDto, String> {
     validate_endpoint_for_desktop_send(&endpoint)?;
-    let paths = parse_paths_text(&paths_text)?;
     let source_paths = path_bufs_to_strings(&paths);
     let plan = create_service_transfer_plan(&paths).map_err(|error| error.to_string())?;
     let sender_identity = state.device_identity.public_identity();
@@ -194,7 +236,7 @@ pub(crate) fn send_paths_to_endpoint_with_history_id(
             let runtime_for_progress = local_bridge_runtime.clone();
             let transfer_id_for_progress = transfer_id.clone();
             let cancel_for_attempt = cancel_for_send.clone();
-            let mut pacer_for_attempt = nekodrop_service::SendPacer::from_kbps(send_limit_kbps);
+            let mut pacer_for_attempt = nekolattice_service::SendPacer::from_kbps(send_limit_kbps);
             let local_device_identity = local_device_identity.clone();
             let peer_for_verifier = peer.clone();
             send_plan_with_authenticated_session_peer_verifier_and_cancel(
@@ -211,7 +253,8 @@ pub(crate) fn send_paths_to_endpoint_with_history_id(
                         .map_err(NekoDropError::Network)
                 },
                 move |event| {
-                    if let nekodrop_service::TransferProgressEvent::Sending(ref progress) = event {
+                    if let nekolattice_service::TransferProgressEvent::Sending(ref progress) = event
+                    {
                         pacer_for_attempt.observe(progress.bytes_transferred);
                     }
                     if let Some(status) = status_from_progress_event("send", None, event) {
@@ -227,7 +270,7 @@ pub(crate) fn send_paths_to_endpoint_with_history_id(
                 || cancel_for_attempt.load(Ordering::SeqCst),
             )
         },
-        |retry_number, retry_limit, error: &nekodrop_core::NekoDropError| {
+        |retry_number, retry_limit, error: &nekolattice_core::NekoDropError| {
             let (file_index, current_file, bytes_transferred, _) =
                 current_transfer_progress(&state.send_transfer_status);
             let retrying_status = TransferStatusState {
@@ -249,9 +292,9 @@ pub(crate) fn send_paths_to_endpoint_with_history_id(
             set_transfer_status(&state.transfer_status, retrying_status);
         },
     )
-    .map_err(|error: nekodrop_core::NekoDropError| {
+    .map_err(|error: nekolattice_core::NekoDropError| {
         let cancelled = cancel.load(Ordering::SeqCst)
-            || matches!(error, nekodrop_core::NekoDropError::TransferCancelled);
+            || matches!(error, nekolattice_core::NekoDropError::TransferCancelled);
         let message = if cancelled {
             "传输已取消".to_string()
         } else {
@@ -362,10 +405,10 @@ pub(crate) const SEND_AUTO_RETRY_LIMIT: usize = 1;
 pub(crate) fn send_with_auto_retry<T, S, R>(
     mut send: S,
     mut on_retry: R,
-) -> Result<T, nekodrop_core::NekoDropError>
+) -> Result<T, nekolattice_core::NekoDropError>
 where
-    S: FnMut() -> Result<T, nekodrop_core::NekoDropError>,
-    R: FnMut(usize, usize, &nekodrop_core::NekoDropError),
+    S: FnMut() -> Result<T, nekolattice_core::NekoDropError>,
+    R: FnMut(usize, usize, &nekolattice_core::NekoDropError),
 {
     for attempt_index in 0..=SEND_AUTO_RETRY_LIMIT {
         match send() {
@@ -382,8 +425,8 @@ where
     unreachable!("send retry loop always returns from success or final error")
 }
 
-pub(crate) fn is_retryable_send_error(error: &nekodrop_core::NekoDropError) -> bool {
-    use nekodrop_core::NekoDropError;
+pub(crate) fn is_retryable_send_error(error: &nekolattice_core::NekoDropError) -> bool {
+    use nekolattice_core::NekoDropError;
     match error {
         // 语义结局：重试只会得到同样结果
         NekoDropError::TransferDeclined(_)
@@ -426,9 +469,9 @@ pub(crate) fn is_retryable_send_error(error: &nekodrop_core::NekoDropError) -> b
 
 #[cfg(test)]
 mod text_snippet_tests {
-    // 实现已下沉 nekodrop-service::stage_text_snippet；这里保留桌面命令侧的
+    // 实现已下沉 nekolattice-service::stage_text_snippet；这里保留桌面命令侧的
     // 长度上限与空文本行为断言。
-    use nekodrop_service::{stage_text_snippet, MAX_TEXT_SNIPPET_BYTES};
+    use nekolattice_service::{stage_text_snippet, MAX_TEXT_SNIPPET_BYTES};
 
     #[test]
     fn snippet_limits_are_enforced() {

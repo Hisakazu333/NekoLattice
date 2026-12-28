@@ -37,6 +37,17 @@ test("directory refresh is scoped to pages that need device or transfer lists", 
   assert.match(refreshScheduleSource, /hasActiveTransfer/);
 });
 
+test("activity, access, settings and workspace keep the live sidebar current between short transfers", async () => {
+  const { shouldRefreshDirectoryForMode, shouldRefreshDirectoryOnModeActivation } = await import("../src/refreshSchedule.ts");
+  for (const mode of ["settings", "remote", "transfers", "send"]) {
+    assert.equal(shouldRefreshDirectoryForMode(mode, false), true, mode);
+    assert.equal(shouldRefreshDirectoryOnModeActivation(mode, "overview", false), true, mode);
+    assert.equal(shouldRefreshDirectoryOnModeActivation(mode, mode, false), false);
+  }
+  assert.equal(shouldRefreshDirectoryForMode("other", false), false);
+  assert.equal(shouldRefreshDirectoryForMode("other", true), true);
+});
+
 test("directory refresh can run immediately when entering a page that owns lists", () => {
   assert.match(refreshScheduleSource, /export function shouldRefreshDirectoryOnModeActivation/);
   assert.match(refreshScheduleSource, /previousMode !== null/);

@@ -1,140 +1,5 @@
 use super::super::*;
 
-#[tauri::command(async)]
-pub fn confirm_local_bridge_authorization(
-    state: State<'_, AppState>,
-    authorization_code: String,
-) -> Result<LocalBridgeAuthorizationDto, String> {
-    let now_ms = now_ms();
-    let authorization = confirm_local_bridge_runtime_authorization_and_persist(
-        &state.local_bridge_runtime,
-        &authorization_code,
-        now_ms,
-    )?;
-    Ok(local_bridge_authorization_to_dto(authorization))
-}
-
-#[tauri::command(async)]
-pub fn get_local_bridge_runtime_status(
-    state: State<'_, AppState>,
-) -> Result<LocalBridgeRuntimeStatusDto, String> {
-    Ok(local_bridge_runtime_status_to_dto(
-        local_bridge_runtime::local_bridge_runtime_status(&state.local_bridge_runtime),
-    ))
-}
-
-#[tauri::command(async)]
-pub fn list_local_bridge_authorizations(
-    state: State<'_, AppState>,
-) -> Result<LocalBridgeAuthorizationListDto, String> {
-    let now_ms = now_ms();
-    let pruned_count =
-        prune_local_bridge_authorizations_and_persist(&state.local_bridge_runtime, now_ms)?;
-    Ok(LocalBridgeAuthorizationListDto {
-        authorizations: local_bridge_authorizations_to_dtos(list_local_bridge_authorizations_at(
-            &state.local_bridge_runtime,
-            now_ms,
-        )),
-        pruned_count,
-    })
-}
-
-#[tauri::command(async)]
-pub fn revoke_local_bridge_authorization(
-    state: State<'_, AppState>,
-    client_id: String,
-    scope: String,
-) -> Result<LocalBridgeAuthorizationRevokeDto, String> {
-    let now_ms = now_ms();
-    let scope = parse_local_bridge_permission_scope(&scope)?;
-    let revoked = revoke_local_bridge_authorization_and_persist(
-        &state.local_bridge_runtime,
-        &client_id,
-        scope,
-        now_ms,
-    )?;
-    Ok(LocalBridgeAuthorizationRevokeDto {
-        revoked,
-        authorizations: local_bridge_authorizations_to_dtos(list_local_bridge_authorizations_at(
-            &state.local_bridge_runtime,
-            now_ms,
-        )),
-    })
-}
-
-#[tauri::command(async)]
-pub fn prune_local_bridge_authorizations(
-    state: State<'_, AppState>,
-) -> Result<LocalBridgeAuthorizationListDto, String> {
-    let now_ms = now_ms();
-    let pruned_count =
-        prune_local_bridge_authorizations_and_persist(&state.local_bridge_runtime, now_ms)?;
-    Ok(LocalBridgeAuthorizationListDto {
-        authorizations: local_bridge_authorizations_to_dtos(list_local_bridge_authorizations_at(
-            &state.local_bridge_runtime,
-            now_ms,
-        )),
-        pruned_count,
-    })
-}
-
-pub(crate) fn confirm_local_bridge_runtime_authorization_at(
-    runtime: &LocalBridgeRuntimeState,
-    authorization_code: &str,
-    now_ms: u128,
-) -> Result<LocalBridgeAuthorizationRecord, String> {
-    let mut pending_guard = runtime
-        .pending_authorization
-        .lock()
-        .map_err(|error| error.to_string())?;
-    let pending = pending_guard
-        .as_ref()
-        .ok_or_else(|| "local bridge authorization request not found".to_string())?;
-    let authorization =
-        confirm_pending_local_bridge_authorization(pending, authorization_code, now_ms)?;
-    runtime
-        .authorizations
-        .lock()
-        .map_err(|error| error.to_string())?
-        .push(authorization.clone());
-    *pending_guard = None;
-    Ok(authorization)
-}
-
-pub(crate) fn confirm_local_bridge_runtime_authorization_and_persist(
-    runtime: &LocalBridgeRuntimeState,
-    authorization_code: &str,
-    now_ms: u128,
-) -> Result<LocalBridgeAuthorizationRecord, String> {
-    let authorization =
-        confirm_local_bridge_runtime_authorization_at(runtime, authorization_code, now_ms)?;
-    let authorizations = runtime
-        .authorizations
-        .lock()
-        .map_err(|error| error.to_string())?
-        .clone();
-    save_local_bridge_authorizations(&authorizations, now_ms)?;
-    Ok(authorization)
-}
-
-#[cfg(test)]
-pub(crate) fn confirm_local_bridge_runtime_authorization_and_save_at(
-    runtime: &LocalBridgeRuntimeState,
-    authorization_code: &str,
-    now_ms: u128,
-    authorizations_path: &Path,
-) -> Result<LocalBridgeAuthorizationRecord, String> {
-    let authorization =
-        confirm_local_bridge_runtime_authorization_at(runtime, authorization_code, now_ms)?;
-    let authorizations = runtime
-        .authorizations
-        .lock()
-        .map_err(|error| error.to_string())?
-        .clone();
-    save_local_bridge_authorizations_at(authorizations_path, &authorizations, now_ms)?;
-    Ok(authorization)
-}
-
 pub(crate) fn list_local_bridge_authorizations_at(
     runtime: &LocalBridgeRuntimeState,
     now_ms: u128,
@@ -152,41 +17,6 @@ pub(crate) fn list_local_bridge_authorizations_at(
         .unwrap_or_default();
     sort_local_bridge_authorizations(&mut authorizations);
     authorizations
-}
-
-pub(crate) fn revoke_local_bridge_authorization_and_persist(
-    runtime: &LocalBridgeRuntimeState,
-    client_id: &str,
-    scope: LocalBridgePermissionScope,
-    now_ms: u128,
-) -> Result<bool, String> {
-    let path = local_bridge_authorizations_file_path()?;
-    revoke_local_bridge_authorization_at(runtime, client_id, scope, now_ms, &path)
-}
-
-pub(crate) fn revoke_local_bridge_authorization_at(
-    runtime: &LocalBridgeRuntimeState,
-    client_id: &str,
-    scope: LocalBridgePermissionScope,
-    now_ms: u128,
-    authorizations_path: &Path,
-) -> Result<bool, String> {
-    let mut authorizations = runtime
-        .authorizations
-        .lock()
-        .map_err(|error| error.to_string())?;
-    let mut revoked = false;
-    for record in authorizations
-        .iter_mut()
-        .filter(|record| record.client_id == client_id)
-    {
-        let before_scope_count = record.scopes.len();
-        record.scopes.retain(|candidate| *candidate != scope);
-        revoked |= record.scopes.len() != before_scope_count;
-    }
-    authorizations.retain(|record| !record.scopes.is_empty());
-    save_local_bridge_authorizations_at(authorizations_path, &authorizations, now_ms)?;
-    Ok(revoked)
 }
 
 pub(crate) fn prune_local_bridge_authorizations_and_persist(
@@ -209,7 +39,10 @@ pub(crate) fn prune_local_bridge_authorizations_at(
     let before_len = authorizations.len();
     authorizations.retain(|record| local_bridge_authorization_is_active(record, now_ms));
     let pruned_count = before_len.saturating_sub(authorizations.len());
-    save_local_bridge_authorizations_at(authorizations_path, &authorizations, now_ms)?;
+    if pruned_count > 0 {
+        save_local_bridge_authorizations_at(authorizations_path, &authorizations, now_ms)?;
+        super::events::wake_event_polls(runtime);
+    }
     Ok(pruned_count)
 }
 
@@ -321,6 +154,10 @@ pub(crate) fn local_bridge_authorized_scopes_used_by_response(
                             LocalBridgePermissionScope::BundleRead,
                         );
                     }
+                    Some("workspace.changed") => push_local_bridge_scope_once(
+                        &mut scopes,
+                        LocalBridgePermissionScope::WorkspaceChangesRead,
+                    ),
                     Some("transfer.updated") => {
                         push_local_bridge_scope_once(
                             &mut scopes,
@@ -413,6 +250,7 @@ pub(crate) fn pending_local_bridge_authorization_from_request(
     let ttl_ms = u128::from(request.ttl_seconds.unwrap_or(900)).saturating_mul(1_000);
     let expires_at_ms = now_ms.saturating_add(ttl_ms);
     Ok(PendingLocalBridgeAuthorization {
+        decision_id: next_decision_id(),
         request_id: request.request_id.clone(),
         client: request.client.clone(),
         requested_scopes: request.requested_scopes.clone(),
@@ -440,6 +278,7 @@ pub(crate) fn confirm_pending_local_bridge_authorization(
         app_kind: pending.client.app_kind.clone(),
         scopes: dedupe_local_bridge_permission_scopes(&pending.requested_scopes),
         granted_at_ms: now_ms,
+        workspace_after_id: None,
         last_used_at_ms: now_ms,
         expires_at_ms: Some(pending.expires_at_ms),
     })
@@ -552,6 +391,7 @@ pub(crate) fn local_bridge_permission_scope_label(
     match scope {
         LocalBridgePermissionScope::DeviceRead => "device.read",
         LocalBridgePermissionScope::TransferStatusRead => "transfer.status.read",
+        LocalBridgePermissionScope::WorkspaceChangesRead => "workspace.changes.read",
         LocalBridgePermissionScope::BundleRead => "bundle.read",
         LocalBridgePermissionScope::BundleSend => "bundle.send",
         LocalBridgePermissionScope::BundleImportRequest => "bundle.import.request",
@@ -575,6 +415,7 @@ pub(crate) fn parse_local_bridge_permission_scope(
     match value {
         "device.read" => Ok(LocalBridgePermissionScope::DeviceRead),
         "transfer.status.read" => Ok(LocalBridgePermissionScope::TransferStatusRead),
+        "workspace.changes.read" => Ok(LocalBridgePermissionScope::WorkspaceChangesRead),
         "bundle.read" => Ok(LocalBridgePermissionScope::BundleRead),
         "bundle.send" => Ok(LocalBridgePermissionScope::BundleSend),
         "bundle.import.request" => Ok(LocalBridgePermissionScope::BundleImportRequest),

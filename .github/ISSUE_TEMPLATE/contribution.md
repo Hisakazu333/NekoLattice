@@ -1,18 +1,22 @@
 ---
 name: "Contribution / 开源协作"
-about: "认领任务或提出长期技术合作"
+about: "Pick up an issue or propose a change / 认领任务或讨论改动"
 title: "[Contribution] "
 labels: help wanted
 ---
 
-## 感兴趣的方向 / Area of interest
+## What would you like to work on? / 想做哪项改动？
 
-Rust、计算机网络、协议、安全、桌面 UI、跨平台测试、文档或其他。
+<!-- Link the issue if one exists. Include a concrete example. -->
+<!-- 已有问题单请贴链接。举一个现在不方便的例子就好。 -->
 
-## 希望推进的具体任务 / Proposed task
+## How would you check it? / 怎么判断改动有效？
 
-## 计划与验证 / Approach and verification
+<!-- One or two steps another contributor can try. -->
+<!-- 写一两个其他人能照着做的步骤。 -->
 
-可选：相关公开项目、可投入的时间范围。不必提供实名、学历证明、手机号等个人资料。
+## Where could you use a hand? / 哪一步需要协助？
 
-本项目为自愿无薪开源协作，贡献通过 Fork 与 PR；唯一合并维护者为 @Hisakazu333。请阅读 CONTRIBUTING.md 与 GOVERNANCE.md。
+<!-- Optional. No personal details needed. Contributions are voluntary and unpaid.
+不用留下姓名、联系方式或履历。项目接受自愿、无薪的开源贡献。
+https://github.com/Hisakazu333/NekoLattice/blob/main/CONTRIBUTING.md -->

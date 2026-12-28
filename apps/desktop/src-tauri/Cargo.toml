@@ -1,18 +1,24 @@
 [package]
-name = "nekodrop-desktop"
-version = "0.1.0"
+name = "nekolattice-desktop"
+version.workspace = true
 edition = "2021"
 license.workspace = true
+
+# 包名跟随内部 crate 命名（单独跑测试用 cargo test -p nekolattice-desktop）；
+# 可执行文件按品牌命名，开发时 Dock / 任务管理器里显示的就是它。
+[[bin]]
+name = "NekoLattice"
+path = "src/main.rs"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-nekolink-protocol = { path = "../../../crates/nekolink-protocol" }
-nekodrop-core = { path = "../../../crates/nekodrop-core" }
-nekodrop-network = { path = "../../../crates/nekodrop-network" }
-nekodrop-service = { path = "../../../crates/nekodrop-service" }
-nekodrop-storage = { path = "../../../crates/nekodrop-storage" }
+nekolattice-protocol = { path = "../../../crates/nekolattice-protocol" }
+nekolattice-core = { path = "../../../crates/nekolattice-core" }
+nekolattice-network = { path = "../../../crates/nekolattice-network" }
+nekolattice-service = { path = "../../../crates/nekolattice-service", features = ["remote-workspace"] }
+nekolattice-storage = { path = "../../../crates/nekolattice-storage" }
 getrandom = "0.3"
 hex = "0.4"
 mdns-sd = "0.20"
@@ -22,3 +28,10 @@ sha2 = "0.10"
 time = { version = "0.3", features = ["formatting"] }
 tauri = { version = "2", features = ["macos-private-api"] }
 window-vibrancy = "0.6"
+
+# 给 NekoLattice 自己的文件夹换图标（folder_icon.rs）
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSImage", "NSWorkspace"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSData", "NSString"] }

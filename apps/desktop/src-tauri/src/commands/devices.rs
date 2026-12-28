@@ -3,24 +3,6 @@ use super::*;
 pub(crate) const TRANSFER_SCAN_PROGRESS_EVENT: &str = "transfer_scan_progress";
 
 #[tauri::command(async)]
-pub fn get_app_snapshot(state: State<'_, AppState>) -> Result<AppSnapshot, String> {
-    let config = state.config.lock().map_err(|error| error.to_string())?;
-    let identity = state.device_identity.public_identity();
-    Ok(AppSnapshot {
-        device_name: config.device_name.clone(),
-        receive_dir: config.receive_dir.clone(),
-        receive_port: config.receive_port,
-        receive_policy: receive_policy_label(config.receive_policy).to_string(),
-        send_limit_kbps: config.send_limit_kbps,
-        organize_receive_by_device: config.organize_receive_by_device,
-        iroh_receive_mode: config.iroh_receive_mode.as_str().to_string(),
-        discovery_enabled: config.discovery_enabled,
-        tray_enabled: config.tray_enabled,
-        device_identity: device_identity_to_dto(&identity),
-    })
-}
-
-#[tauri::command(async)]
 pub fn list_nearby_devices(state: State<'_, AppState>) -> Result<Vec<DeviceDto>, String> {
     let devices = state
         .nearby_devices
@@ -57,56 +39,24 @@ pub fn list_trusted_devices(state: State<'_, AppState>) -> Result<Vec<TrustedDev
     Ok(trusted_devices.iter().map(trusted_device_to_dto).collect())
 }
 
+/// Validate a pasted code locally before offering a file picker. This performs
+/// no connection and the send command repeats these checks on the actual target.
 #[tauri::command(async)]
-pub fn trust_nearby_device(
+pub fn validate_connection_code(
     state: State<'_, AppState>,
-    device_id: String,
-) -> Result<TrustedDeviceDto, String> {
-    let device = {
-        let devices = state
-            .nearby_devices
-            .lock()
-            .map_err(|error| error.to_string())?;
-        devices
-            .iter()
-            .find(|device| device.id.as_str() == device_id)
-            .cloned()
-            .ok_or_else(|| "设备不在线或尚未被自动扫描到".to_string())?
-    };
-
-    let local_identity = state.device_identity.public_identity();
-    let record = trust_device_record(&local_identity, &device)?;
-    {
-        let mut trusted_devices = state
-            .trusted_devices
-            .lock()
-            .map_err(|error| error.to_string())?;
-        let mut next_trusted_devices = trusted_devices.clone();
-        upsert_trusted_device(&mut next_trusted_devices, record.clone());
-        save_trusted_devices(&next_trusted_devices)?;
-        *trusted_devices = next_trusted_devices;
-    }
-    {
-        // 锁中毒时恢复数据继续执行，而非静默跳过（跳过会让状态永久卡住）
-        let mut devices = state
-            .nearby_devices
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if let Some(device) = devices
-            .iter_mut()
-            .find(|device| device.id.as_str() == device_id)
-        {
-            device.trust_state = DeviceTrustState::Trusted;
-        }
-    }
-
-    Ok(trusted_device_to_dto(&record))
+    connection_code: String,
+) -> Result<(), String> {
+    let (endpoint, peer) = endpoint_and_peer_from_connection_input(connection_code.trim())?;
+    validate_endpoint_for_desktop_send(&endpoint)?;
+    reject_self_peer(&state.device_identity.public_identity(), &peer)
 }
 
 #[tauri::command(async)]
 pub fn request_device_pairing(
     state: State<'_, AppState>,
     device_id: String,
+    expected_pairing_code: String,
+    expected_public_key: String,
 ) -> Result<TrustedDeviceDto, String> {
     let device = {
         let devices = state
@@ -125,6 +75,11 @@ pub fn request_device_pairing(
     let local_public_key = state.device_identity.public_key()?;
     let pairing_code = pairing_code_for_device(&local_identity, &device)
         .ok_or_else(|| "这个设备缺少公开指纹，当前不能发起配对。".to_string())?;
+    if pairing_code != expected_pairing_code
+        || device.public_key.as_deref() != Some(expected_public_key.as_str())
+    {
+        return Err("配对请求已变更或过期，请重新核对".to_string());
+    }
     let request = PairingRequestPayload {
         request_id: format!("pairing-{}", now_ms()),
         device_id: local_identity.device_id.clone(),
@@ -148,19 +103,6 @@ pub fn request_device_pairing(
 
     let record = trust_device_record(&local_identity, &device)?;
     persist_trusted_device(&state, record.clone())?;
-    {
-        // 锁中毒时恢复数据继续执行，而非静默跳过（跳过会让状态永久卡住）
-        let mut devices = state
-            .nearby_devices
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if let Some(device) = devices
-            .iter_mut()
-            .find(|device| device.id.as_str() == device_id)
-        {
-            device.trust_state = DeviceTrustState::Trusted;
-        }
-    }
     Ok(trusted_device_to_dto(&record))
 }
 
@@ -193,6 +135,7 @@ pub fn forget_trusted_device(state: State<'_, AppState>, device_id: String) -> R
         next_trusted_devices.retain(|device| device.device_id != device_id);
         save_trusted_devices(&next_trusted_devices)?;
         *trusted_devices = next_trusted_devices;
+        state.remote_access_host.refresh_trust(&trusted_devices);
     }
     {
         // 锁中毒时恢复数据继续执行，而非静默跳过（跳过会让状态永久卡住）
@@ -211,48 +154,10 @@ pub fn forget_trusted_device(state: State<'_, AppState>, device_id: String) -> R
 }
 
 #[tauri::command(async)]
-pub fn get_pending_pairing_request(
-    state: State<'_, AppState>,
-) -> Result<Option<PendingPairingRequestDto>, String> {
-    let request = state
-        .pending_pairing_request
-        .lock()
-        .map_err(|error| error.to_string())?;
-    Ok(request.as_ref().map(pending_pairing_request_to_dto))
-}
-
-#[tauri::command(async)]
 pub fn get_desktop_realtime_snapshot(
     state: State<'_, AppState>,
 ) -> Result<DesktopRealtimeSnapshotDto, String> {
     desktop_realtime_snapshot(&state)
-}
-
-#[tauri::command(async)]
-pub fn respond_pairing_request(state: State<'_, AppState>, accept: bool) -> Result<(), String> {
-    let request = state
-        .pending_pairing_request
-        .lock()
-        .map_err(|error| error.to_string())?
-        .clone()
-        .ok_or_else(|| "当前没有等待确认的配对请求".to_string())?;
-    let (decision_lock, decision_cvar) = &*request.decision;
-    let mut decision = decision_lock.lock().map_err(|error| error.to_string())?;
-    *decision = Some(if accept {
-        ReceiveDecision::Accept
-    } else {
-        ReceiveDecision::Decline
-    });
-    decision_cvar.notify_all();
-    {
-        // 锁中毒时恢复数据继续执行，而非静默跳过（跳过会让状态永久卡住）
-        let mut pending = state
-            .pending_pairing_request
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        *pending = None;
-    }
-    Ok(())
 }
 
 pub(crate) fn desktop_realtime_snapshot(
@@ -299,12 +204,7 @@ pub(crate) fn desktop_realtime_snapshot(
         .map_err(|error| error.to_string())?
         .as_ref()
         .map(transfer_status_to_dto);
-    let receive_transfer_status = state
-        .receive_transfer_status
-        .lock()
-        .map_err(|error| error.to_string())?
-        .as_ref()
-        .map(transfer_status_to_dto);
+    let receive_transfer_status = receive_snapshot(state)?;
     let device_count = state
         .nearby_devices
         .lock()
@@ -351,6 +251,7 @@ pub(crate) fn wait_for_pairing_decision(
 
     let decision = Arc::new((Mutex::new(None), Condvar::new()));
     let pending = PendingPairingRequest {
+        decision_id: next_decision_id(),
         request_id: request.request_id.clone(),
         device_id: request.device_id.clone(),
         device_name: request.device_name.clone(),
@@ -382,13 +283,19 @@ pub(crate) fn wait_for_pairing_decision(
             return PairingDecisionPayload::reject("配对确认状态异常");
         };
         guard = next_guard;
-        if timeout.timed_out() {
+        if timeout.timed_out() && guard.is_none() {
+            *guard = Some(ReceiveDecision::Decline);
             {
                 // 锁中毒时恢复数据继续执行，而非静默跳过（跳过会让状态永久卡住）
                 let mut request_slot = pending_pairing_request
                     .lock()
                     .unwrap_or_else(|poisoned| poisoned.into_inner());
-                *request_slot = None;
+                if request_slot
+                    .as_ref()
+                    .is_some_and(|p| Arc::ptr_eq(&p.decision, &decision))
+                {
+                    *request_slot = None;
+                }
             }
             return PairingDecisionPayload::reject("等待确认超时");
         }
@@ -431,7 +338,7 @@ pub(crate) fn persist_trusted_device_records(
 ) -> Result<(), String> {
     let mut trusted_devices = trusted_devices.lock().map_err(|error| error.to_string())?;
     let mut next_trusted_devices = trusted_devices.clone();
-    upsert_trusted_device(&mut next_trusted_devices, record);
+    upsert_trusted_device(&mut next_trusted_devices, record)?;
     save_trusted_devices(&next_trusted_devices)?;
     *trusted_devices = next_trusted_devices;
     Ok(())

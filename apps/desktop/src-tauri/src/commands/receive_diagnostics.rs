@@ -80,7 +80,7 @@ fn parse_receive_bind_addr(bind_addr: &str) -> Option<(IpAddr, u16)> {
 fn receive_port_diagnostic_checks() -> Vec<String> {
     vec![
         "确认两台设备在同一局域网，且没有被路由器 AP 隔离".to_string(),
-        "Windows 防火墙需要允许 NekoDrop 访问专用网络".to_string(),
+        "Windows 防火墙需要允许 NekoLattice 访问专用网络".to_string(),
         "VPN、代理或虚拟网卡可能让连接码拿到错误地址".to_string(),
     ]
 }

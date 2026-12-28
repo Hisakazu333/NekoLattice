@@ -1,4 +1,4 @@
-use nekodrop_core::now_ms;
+use nekolattice_core::now_ms;
 use std::fs;
 use std::path::PathBuf;
 #[cfg(any(
@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use std::process::Command;
 use std::sync::{Arc, Mutex};
 
-use nekolink_protocol::{
+use nekolattice_protocol::{
     Capability, DeviceIdentity, DeviceIdentitySigningKey, DeviceKind, PlatformKind,
     SessionIdentityBinding, SignedSessionIdentityBinding, DEVICE_IDENTITY_SIGNING_KEY_LEN,
 };
@@ -83,6 +83,16 @@ impl LocalDeviceIdentity {
             signing_key_from_seed_hex(&persisted.signing_seed_hex)?
         };
         SignedSessionIdentityBinding::sign(binding, &signing_key).map_err(|error| error.message)
+    }
+
+    /// 测试用：内存中生成一份新身份，不读写用户配置目录。
+    #[cfg(test)]
+    pub fn generate_for_tests() -> Self {
+        Self {
+            persisted: Arc::new(Mutex::new(
+                new_device_identity().expect("generate test device identity"),
+            )),
+        }
     }
 }
 

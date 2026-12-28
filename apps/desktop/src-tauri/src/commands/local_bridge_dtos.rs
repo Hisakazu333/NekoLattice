@@ -146,6 +146,7 @@ pub(super) fn local_bridge_runtime_status_to_dto(
         request_path: status.request_path,
         max_request_bytes: status.max_request_bytes,
         pending_authorization_client: status.pending_authorization_client,
+        pending_authorization: status.pending_authorization,
         authorization_count: status.authorization_count,
         pending_action_count: status.pending_action_count,
         last_error: status.last_error,

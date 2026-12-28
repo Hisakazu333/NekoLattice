@@ -1,8 +1,8 @@
 use std::net::IpAddr;
 
-use nekodrop_core::Device;
-use nekodrop_network::{ConnectionTicket, Endpoint};
-use nekolink_protocol::{DeviceIdentity, SignedSessionIdentityBinding};
+use nekolattice_core::Device;
+use nekolattice_network::{ConnectionTicket, Endpoint};
+use nekolattice_protocol::{DeviceIdentity, SignedSessionIdentityBinding};
 
 use super::transfer_feedback::friendly_transfer_error;
 use super::ReceiveTrustContext;
@@ -19,6 +19,43 @@ pub(crate) struct TransferPeer {
     pub(super) trusted_public_key: Option<String>,
     pub(super) trusted_public_key_fingerprint: Option<String>,
     pub(super) target_host: Option<String>,
+}
+
+/// Re-pairing invalidates older selections even when the same public key is reused.
+/// Queue entries from earlier clients may have only the selection time.
+pub(super) fn send_selection_matches(
+    device: &TrustedDeviceRecord,
+    expected: Option<&str>,
+    enqueued_at_ms: u64,
+) -> bool {
+    device.paired_at_ms <= u128::from(enqueued_at_ms)
+        && expected.is_none_or(|value| !value.is_empty() && value == device.public_key_fingerprint)
+}
+
+pub(super) fn selected_device_target(
+    state: &AppState,
+    device_id: &str,
+    expected_fingerprint: Option<&str>,
+    enqueued_at_ms: u64,
+) -> Result<(Endpoint, TransferPeer), String> {
+    let (endpoint, peer) = endpoint_and_peer_for_device_id(state, device_id)?;
+    {
+        let trusted = state
+            .trusted_devices
+            .lock()
+            .map_err(|error| error.to_string())?;
+        let matches_selection = trusted.iter().any(|device| {
+            device.device_id == device_id
+                && peer.trusted_public_key.as_deref() == Some(device.public_key.as_str())
+                && peer.trusted_public_key_fingerprint.as_deref()
+                    == Some(device.public_key_fingerprint.as_str())
+                && send_selection_matches(device, expected_fingerprint, enqueued_at_ms)
+        });
+        if !matches_selection {
+            return Err("设备身份已变更，已停止发送".into());
+        }
+    }
+    Ok((endpoint, peer))
 }
 
 pub(super) fn endpoint_and_peer_for_device_id(
@@ -160,7 +197,7 @@ pub(super) fn verify_incoming_peer_against_trusted_devices(
         .iter()
         .find(|record| record.device_id == identity.device_id)
     else {
-        return Ok(ReceiveTrustContext::Untrusted);
+        return Ok(ReceiveTrustContext::AuthenticatedUnpaired);
     };
 
     verify_signed_session_against_trusted_pin(
@@ -202,24 +239,25 @@ pub(super) fn endpoint_and_peer_for_history_record(
     state: &AppState,
     record: &TransferHistoryRecord,
 ) -> Result<(Endpoint, TransferPeer), String> {
-    if let Some(device_id) = record.peer_device_id.as_deref() {
-        return endpoint_and_peer_for_device_id(state, device_id)
-            .map_err(|error| format!("这条历史记录绑定的设备当前不能重发：{error}"));
-    }
-
-    let target_host = record
-        .target_host
+    let device_id = record
+        .peer_device_id
         .as_deref()
         .ok_or_else(|| "这条历史没有可重连的目标地址".to_string())?;
-    let endpoint = endpoint_from_label(target_host)?;
-    let peer = TransferPeer {
-        device_id: record.peer_device_id.clone(),
-        name: record.peer_name.clone(),
-        fingerprint: None,
-        trusted_public_key: None,
-        trusted_public_key_fingerprint: None,
-        target_host: Some(endpoint_label(&endpoint)),
-    };
+    let (endpoint, peer) = endpoint_and_peer_for_device_id(state, device_id)
+        .map_err(|error| format!("这条历史记录绑定的设备当前不能重发：{error}"))?;
+    let trusted = state
+        .trusted_devices
+        .lock()
+        .map_err(|error| error.to_string())?;
+    if !trusted.iter().any(|pin| {
+        pin.device_id == device_id
+            && pin.paired_at_ms <= record.created_at_ms
+            && peer.trusted_public_key.as_deref() == Some(pin.public_key.as_str())
+            && peer.trusted_public_key_fingerprint.as_deref()
+                == Some(pin.public_key_fingerprint.as_str())
+    }) {
+        return Err("设备身份已变更，已停止发送".into());
+    }
     Ok((endpoint, peer))
 }
 
@@ -280,7 +318,11 @@ fn endpoint_from_label(value: &str) -> Result<Endpoint, String> {
 }
 
 pub(super) fn validate_endpoint_for_desktop_send(endpoint: &Endpoint) -> Result<(), String> {
-    if endpoint.transport.as_str() != "tcp" {
+    if endpoint.transport == nekolattice_network::TransportKind::Iroh {
+        return nekolattice_network::iroh_transport::validate_destination(endpoint)
+            .map_err(|_| "连接码无效，请重新复制对方生成的连接码。".to_string());
+    }
+    if endpoint.transport != nekolattice_network::TransportKind::Tcp {
         return Err(friendly_transfer_error(&format!(
             "unsupported transport: requested {}",
             endpoint.transport.as_str()

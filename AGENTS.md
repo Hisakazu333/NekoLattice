@@ -5,10 +5,10 @@
 ## 项目事实与职责边界
 
 - 开始工作前读取 `README.md`、`docs/product/STATUS.md`、相关代码和测试，检查 `git status --short`，保留已有变更；按实际调用链确认本次范围。
-- 当前技术栈：React 19 + Vite + TypeScript 前端（`apps/desktop/src`）、Tauri 2 / Rust 宿主（`apps/desktop/src-tauri`）、Rust workspace 五 crate（`crates/nekodrop-core|network|service|storage` 与 `nekolink-protocol`）、sidecar CLI（`apps/sidecar`）。沿用既有分层与锁文件，不为局部迭代引入另一套框架。
-- crate 职责：`nekodrop-core` 配置与领域类型；`nekolink-protocol` 线格式与会话加密；`nekodrop-network` 传输（TCP / iroh）与帧收发；`nekodrop-service` 传输编排（计划、限速、文本暂存）；`nekodrop-storage` 落盘与历史。`src-tauri/commands` 只做桥接，业务下沉 crate。
-- 布局按「任务式」组织：左侧工具栏负责导航、可信设备直发和收件箱，中间发送文件和选择目标，底部队列管理发送，右侧固定展示接收端（`App.tsx` / `Rail.tsx` / `HomeView.tsx` / `TransferTimeline.tsx` / `TransferPanel.tsx`）。改界面先读这套结构，不回退到横幅藏状态或居中聊天页式布局。
-- 线格式是契约：连接码 `nekodrop-v1;transport=…` 字段、serde snake_case 枚举、存储 schema version，变更必须提供兼容或迁移及对应测试。对外路径（如 `nekolink_protocol::SessionTrafficFrameHeader`）保持稳定，模块拆分不得改变引用方。
+- 当前技术栈：React 19 + Vite + TypeScript 前端（`apps/desktop/src`）、Tauri 2 / Rust 宿主（`apps/desktop/src-tauri`）、Rust workspace 五 crate（`crates/nekolattice-core|network|service|storage|protocol`）、sidecar CLI（`apps/sidecar`）。沿用既有分层与锁文件，不为局部迭代引入另一套框架。
+- crate 职责：`nekolattice-core` 配置与领域类型；`nekolattice-protocol` 线格式与会话加密；`nekolattice-network` 传输（TCP / iroh）与帧收发；`nekolattice-service` 传输编排（计划、限速、文本暂存）；`nekolattice-storage` 落盘与历史。`src-tauri/commands` 只做桥接，业务下沉 crate。
+- 布局照桌面原型 `docs/prototypes/desktop-panel-a.html`（方向 A）：左侧侧栏按位置导航（这台电脑、任务、设备、共享位置、能力、接入、设置，底部收件开关），右侧工具栏 + 当前页面，设置盖在主区上（`App.tsx` / `shell/Sidebar.tsx` / `shell/Toolbar.tsx` / `pages/*` / `prefs/*`）。改界面先对照原型，不回退到顶栏标签加右侧检查器的旧布局。
+- 线格式是契约：连接码 `nekodrop-v1;transport=…` 字段、serde snake_case 枚举、存储 schema version，变更必须提供兼容或迁移及对应测试。对外路径（如 `nekolattice_protocol::SessionTrafficFrameHeader`）保持稳定，模块拆分不得改变引用方。2026-12-19 内部 crate 由 `nekodrop-*` / `nekolink-protocol` 一次性改名为 `nekolattice-*`（所有者有意为之，见 `docs/dev/BRAND_MIGRATION.md`），此后不再改 crate 名；mDNS 服务类型、连接码前缀、续传后缀、数据目录、Tauri identifier 等线上与数据标识仍保留 NekoDrop / nekodrop 旧名。下文「已完成」与盘点表是当日快照，保留当时路径。
 - 安全立场：默认零云端零遥测；iroh 跨网收件默认关闭，「直连」纯打洞零第三方，「中继」经 n0 公共中继仅转发密文但元数据可见——涉及中继的界面与文档必须保留这条披露。任何「已接入 / 已完成」的声明必须有一个真实调用点或测试作证，只写不验的死代码按未完成处理。
 - 已知平台坑：macOS 上 `-webkit-app-region: drag` 区域会吞掉滚轮事件（滚动容器必须 no-drag）；iroh 端点随最后持有者 drop 会吞掉发送队列（服务端必须活过传输期）；Node 25 的 `node --test` 不接受目录参数，必须用 glob 形式。
 
@@ -57,14 +57,15 @@ PY
 
 | 文件 | 当前行数 | 拆分方向 |
 | --- | --- | --- |
-| `apps/desktop/src-tauri/src/commands/tests.rs` | 6205 | 按被测域拆为多个测试文件（send / receive / pairing / local_bridge / device） |
-| `crates/nekolink-protocol/src/lib.rs` | 5219 | session traffic 已拆出；继续按 control frame / identity / pairing / cipher 拆 |
-| `crates/nekodrop-service/src/lib.rs` | 3262 | 按发送编排 / 接收编排 / 限速 / 文本暂存 / 决策等待拆分 |
-| `crates/nekodrop-network/src/tcp_file.rs` | 3111 | 按帧读写、加密会话收发、resume 计划分文件 |
 | `apps/desktop/test/genericAdapterSample.test.mjs` | 2286 | 按被测行为拆分测试文件 |
 | `docs/examples/generic-adapter/generic-adapter.mjs` | 2268 | 示例按能力分节拆文件 |
 | `crates/nekodrop-storage/src/bundle.rs` | 2157 | 按暂存 / 导入 / 回滚 / 清理拆分 |
-| `apps/desktop/src-tauri/src/commands/local_bridge/queue.rs` | 1550 | 按请求队列 / 授权 / 事件拆分 |
+
+已完成：`apps/desktop/src-tauri/src/commands/tests.rs`（原 6205 行）于 2026-12-09 按被测域拆为 `commands/tests/` 下 18 个测试模块与共享夹具 `fixtures.rs`，均在 500 行档内（#283）。
+已完成：`crates/nekodrop-network/src/tcp_file.rs`（原 3146 行）于 2026-12-10 拆为 `tcp_file/` 下的帧编解码、明文/加密收发、控制帧、握手、会话控制与 resume 模块，测试按关注点拆入 `tcp_file/tests/`，公开路径不变，均在 500 行档内（#286）。
+已完成：`apps/desktop/src-tauri/src/commands/local_bridge/queue.rs`（原 1550 行）于 2026-12-10 拆为 `local_bridge/queue/` 下的命令入口、队列操作、重试、预检、执行、结果记录与 worker 七个模块，均在 500 行档内（#287）。
+已完成：`crates/nekodrop-service/src/lib.rs`（原 3360 行）于 2026-12-10 拆为发送、接收入口、来件决策、会话编排、Bundle 暂存、传输计划、限速与文本暂存模块，测试按工作流拆入 `src/tests/`，公开 API 不变，均在 500 行档内（#285）。
+已完成：`crates/nekolink-protocol/src/lib.rs`（原 5267 行）于 2026-12-10 按契约拆为 envelope、errors、identity、pairing、device_keys、session_handshake / transcript / identity / keys / payload、transfer、bundle、bridge_request / bridge_event 模块（session_traffic 保持不变），80 个测试按契约拆入 `src/tests/`；v1 线格式、加密输入顺序与 `nekolink_protocol::X` 公开路径不变，均在 500 行档内（#284）。
 
 ## Git 与发布流程
 

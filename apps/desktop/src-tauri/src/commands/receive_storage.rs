@@ -3,7 +3,7 @@ use super::*;
 /// 接收按设备归档：把本次收到的文件移入 receive_dir/<净化后的设备名>/。
 /// 目标重名时追加 " (n)"；移动失败跳过该文件（保持原路径可用）。
 pub(crate) fn organize_received_files_by_sender(
-    files: &mut [nekodrop_storage::ReceivedFile],
+    files: &mut [nekolattice_storage::ReceivedFile],
     sender_name: &str,
     receive_dir: &Path,
 ) -> Option<PathBuf> {
@@ -82,14 +82,14 @@ mod organize_tests {
         std::fs::write(&a, "1").unwrap();
         std::fs::write(&b, "2").unwrap();
         let mut files = vec![
-            nekodrop_storage::ReceivedFile {
+            nekolattice_storage::ReceivedFile {
                 path: a,
                 manifest_path: "a.txt".into(),
                 bytes_written: 1,
                 sha256: String::new(),
                 verified: true,
             },
-            nekodrop_storage::ReceivedFile {
+            nekolattice_storage::ReceivedFile {
                 path: b,
                 manifest_path: "b.txt".into(),
                 bytes_written: 1,

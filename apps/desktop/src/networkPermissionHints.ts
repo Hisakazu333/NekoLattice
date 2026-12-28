@@ -12,21 +12,21 @@ export interface DiscoveryCopy {
 export type NetworkGuidancePlatform = string | null | undefined;
 
 export function discoveryTroubleshootingHint(platform?: NetworkGuidancePlatform) {
-  if (isWindows(platform)) return "确认同一局域网；Windows 允许专用网络；可用备用码";
-  if (isMacos(platform)) return "确认同一局域网；macOS 允许本地网络；可用备用码";
-  return "确认同一局域网；Windows 允许专用网络；macOS 允许本地网络；可用备用码";
+  if (isWindows(platform)) return "确认同一局域网；Windows 允许专用网络；可用收件码";
+  if (isMacos(platform)) return "确认同一局域网；macOS 允许本地网络；可用收件码";
+  return "确认同一局域网；Windows 允许专用网络；macOS 允许本地网络；可用收件码";
 }
 
 export function unavailableDiscoveryHint(platform?: NetworkGuidancePlatform) {
-  if (isWindows(platform)) return "检查 Windows 防火墙和专用网络权限；可用备用码";
-  if (isMacos(platform)) return "检查 macOS 本地网络权限；可用备用码";
-  return "检查 Windows 防火墙或 macOS 本地网络权限；可用备用码";
+  if (isWindows(platform)) return "检查 Windows 防火墙和专用网络权限；可用收件码";
+  if (isMacos(platform)) return "检查 macOS 本地网络权限；可用收件码";
+  return "检查 Windows 防火墙或 macOS 本地网络权限；可用收件码";
 }
 
 export function broadcastTroubleshootingHint(platform?: NetworkGuidancePlatform) {
-  if (isWindows(platform)) return "允许 NekoLattice 访问 Windows 专用网络；可用备用码";
-  if (isMacos(platform)) return "允许 NekoLattice 访问 macOS 本地网络；可用备用码";
-  return "允许 NekoLattice 访问专用网络或本地网络；可用备用码";
+  if (isWindows(platform)) return "允许 NekoLattice 访问 Windows 专用网络；可用收件码";
+  if (isMacos(platform)) return "允许 NekoLattice 访问 macOS 本地网络；可用收件码";
+  return "允许 NekoLattice 访问专用网络或本地网络；可用收件码";
 }
 
 export function buildDiscoveryCopy(
@@ -51,7 +51,7 @@ export function buildDiscoveryCopy(
       subtitle: status.last_error ? "mDNS 异常" : "不可用",
       emptyTitle: "发现异常",
       emptyBody: unavailableDiscoveryHint(platform),
-      targetLabel: "发现异常 · 备用码",
+      targetLabel: "发现异常 · 收件码",
       isError: true
     };
   }

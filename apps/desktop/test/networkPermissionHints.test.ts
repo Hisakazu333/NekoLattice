@@ -36,17 +36,17 @@ test("no-device discovery hint names Windows and macOS network permissions", () 
 test("platform-specific discovery hints focus on the current system", () => {
   assert.equal(
     discoveryTroubleshootingHint("windows"),
-    "确认同一局域网；Windows 允许专用网络；可用备用码"
+    "确认同一局域网；Windows 允许专用网络；可用收件码"
   );
   assert.equal(
     discoveryTroubleshootingHint("macos"),
-    "确认同一局域网；macOS 允许本地网络；可用备用码"
+    "确认同一局域网；macOS 允许本地网络；可用收件码"
   );
 });
 
 test("discovery failure hints keep connection code as the fallback", () => {
-  assert.match(unavailableDiscoveryHint(), /备用码/);
-  assert.match(broadcastTroubleshootingHint(), /备用码/);
+  assert.match(unavailableDiscoveryHint(), /收件码/);
+  assert.match(broadcastTroubleshootingHint(), /收件码/);
 });
 
 test("builds actionable copy for unavailable discovery", () => {
@@ -60,7 +60,7 @@ test("builds actionable copy for unavailable discovery", () => {
   assert.equal(copy.isError, true);
   assert.match(copy.emptyBody, /Windows/);
   assert.doesNotMatch(copy.emptyBody, /macOS/);
-  assert.match(copy.emptyBody, /备用码/);
+  assert.match(copy.emptyBody, /收件码/);
 });
 
 test("builds actionable copy when discovery is not advertised because of a network error", () => {
@@ -81,5 +81,5 @@ test("keeps no-device discovery copy short and non-error", () => {
   assert.equal(copy.label, "扫描中");
   assert.equal(copy.isError, false);
   assert.match(copy.emptyBody, /同一局域网/);
-  assert.match(copy.emptyBody, /备用码/);
+  assert.match(copy.emptyBody, /收件码/);
 });

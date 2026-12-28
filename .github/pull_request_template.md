@@ -1,34 +1,21 @@
-## 改动 / Summary
+<!-- Open against develop. The owner uses develop → main for releases.
+请把目标分支设为 develop。只有发布 PR 才从 develop 合入 main。 -->
 
-关联 Issue / Related issue:
-解决的问题 / Problem:
-实现方式 / Changes:
+## What changed? / 改了什么？
 
-## 范围 / Scope
+<!-- Link the issue and describe what a user or contributor can do after this change.
+关联问题单。说清改动前后的差别即可。 -->
 
-- [ ] Bug fix / 修复
-- [ ] Feature / 功能
-- [ ] Documentation / 文档
-- [ ] Tests / 测试
-- [ ] UI / 界面
-- [ ] Protocol, security, dependencies or release / 协议、安全、依赖或发布（先讨论）
+## How did you test it? / 怎么验证的？
 
-## 验证 / Verification
+<!-- Include the commands and results. Note the platforms you tried and anything you couldn't test.
+UI changes benefit from a screenshot. For transfers, describe both ends. For protocol changes, cover old clients.
+列出实际执行的命令、结果、系统和未验证项。界面改动附截图，传输改动说明两端结果，协议改动说明旧版兼容性。 -->
 
-列出实际运行的命令、结果、测试环境；未运行的检查请说明原因。UI 附截图，协议改动附兼容性及回归证据。
+## Before review / 提交前
 
-- [ ] `git diff --check`
-- [ ] `cargo fmt --all --check` / `cargo clippy --workspace --all-targets` / `cargo test --workspace`（Rust 适用时）
-- [ ] `node --test apps/desktop/test/*.test.*` / `npm run build`（前端适用时）
-- [ ] `npm audit --omit=dev` / `npm run security:audit`（依赖或安全适用时）
-- [ ] 已说明实机验证、兼容性、权限影响及未验证项。
+- [ ] I checked the diff and removed unrelated changes, secrets and personal data. / 已检查差异，排除无关改动、凭据和个人数据。
+- [ ] I have the right to contribute this work under Apache-2.0. / 有权按 Apache-2.0 提交这些内容。
+- [ ] I updated the affected docs and ran the [relevant checks](https://github.com/Hisakazu333/NekoLattice/blob/develop/CONTRIBUTING.md#verification). / 已同步相关文档并执行适用的检查。
 
-## 提交确认 / Contributor checklist
-
-- [ ] 所有工作分支 PR 指向 develop；只有 develop → main 是发布 PR。 / Topic PRs target develop; only develop opens release PRs to main.
-- [ ] 单一目标、已核查来源及 Apache-2.0 许可，无私有代码、凭据或个人数据。
-- [ ] 已更新受影响文档，未把计划中功能描述为已完成。
-- [ ] 已阅读 [贡献指南](../CONTRIBUTING.md) 和 [治理规则](../GOVERNANCE.md)，理解只有 @Hisakazu333 可以合并上游 PR；CI 通过不等于批准。
-
-## 已知限制 / Remaining limitations
-
+<!-- Only the repository owner can merge. See https://github.com/Hisakazu333/NekoLattice/blob/main/GOVERNANCE.md -->

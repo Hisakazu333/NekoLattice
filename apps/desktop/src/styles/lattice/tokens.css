@@ -1,0 +1,153 @@
+/* 移植自 docs/prototypes/desktop-panel-a.html（方向 A），类名与取值保持一致。
+   Fragment Mono（OFL，许可证见 assets/fonts/FragmentMono-OFL.txt）随应用打包，不从网上加载；
+   正文字体只认本机已装的 HarmonyOS Sans SC，没有就回退系统字体，安装包里不带。 */
+@font-face { font-family: "Fragment Mono"; src: local("Fragment Mono"), local("FragmentMono-Regular"), url("../../assets/fonts/FragmentMono-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+:root {
+  --font: "HarmonyOS Sans SC", system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC", sans-serif;
+  --mono: "Fragment Mono", ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+  /* 动效：缓动和官网同一条；120ms 悬停按下，220ms 开关和状态，360ms 换页 */
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+  --d1: 120ms;
+  --d2: 220ms;
+  --d3: 360ms;
+  /* 像素光晕的蒙版：由 scripts/pixel-halo.mjs 生成，两处必须相同；颜色在各主题的 --halo-ink */
+  --halo: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA8AAAAHgAgMAAAAXi+wXAAAADFBMVEUAAAAAAAAAAAAAAAA16TeWAAAABHRSTlMAWqX/LMpq3QAAAupJREFUeNrt3T1ugzAYgOEsXbrkal16v849XW6QDllcAcYG4/jneRUhVFWRngXxWYbcbtIlfXx/AQMDAwMDA0uSJEmSJEmSJEmSJEmSmi3cXJZ+nnJM/05gYGBgYOBZwZIkSZIkzduxcf/z9ydyzF0SAAYGBgYGnhUsabpeV6b0c2BgYGBgYGBJHbU1Xl8x7qccU5YEgIGBgYGBRwFLciv+b5Q/c+zg+gQMDAwMDCxJ+dekk0P/6xM/f/8yADAwMDAwsNVpSS2N/vfnI3LsZhkAGBgYGBhYknLG/azRPxzl789H1uc9ywDAwMDAwMANgSVN0fJx58Rx//VZnq8uBgADAwMDAwNLGmylOr7pLHfujy8DLEd/YGBgYGDgmcCShr213h36t8b91dE/vkkNGBgYGBgYWFIXK8/hecpmtJNDf/ip8fNTwMDAwMDADYElTXTLHdmGFh/3I1epRjemAQMDAwMDW5GWVOJaVX/039qYVunNpcDAwMDAwE2AJQ1Vkc1ou6N/eMUCBgYGBgYGltTRKnTl0b+tN5cCAwMDAwN7v7SkKqN/+ma0/h6VBgYGBgYGtl9aUollgNVnO4psRssd/YGBgYGBgUcHSxp8dfr8Czu3hv5Gf0sLGBgYGBhYktLG/fB8dQGg4E6085vRLnlzKTAwMDAwcCWwpIlWpEv9nFR89B/n2XBgYGBgYGBJ069UF9yYFrlive3xaGBgYGBgYG/tkFR3GSCyGJC1Da3pzWjAwMDAwMCSdHT0j2xP232pZ/g/q+dZo3/VN5cCAwMDAwO/ASxp8Nvs+BB/7AgMDAwMDAwsaeBb6N1lgMPH5jajAQMDAwMD2yMt6frC8X15vhzxu38kGhgYGBgYWJLWRvz435dj+pnFgK1vS9+YBgwMDAwMPApYklvxlfOtcb/7aw8wMDAwMLAklbs+pQz0XT4GDQwMDAwMLEmSJEmSmhz9y54DAwMDAwMDS5IkSZIkSZIkSZIkSSreH+M5LEEwWWBYAAAAAElFTkSuQmCC");
+  /* 产品 logo：docs/assets/nekolattice-logo.webp（480×320，图标方块约在 x133–347 / y35–249） */
+  --logo: url("data:image/webp;base64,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");
+}
+.logo-mark { --s: 32px; display: inline-block; flex: none; width: var(--s); height: var(--s); border-radius: 23%; background: var(--logo) no-repeat; background-size: calc(var(--s) * 480 / 214) auto; background-position: calc(var(--s) * -133 / 214) calc(var(--s) * -35 / 214); box-shadow: 0 0 0 .5px rgba(25, 35, 36, .3), 0 2px 6px rgba(16, 28, 32, .2); }
+.wordmark { font-weight: 700; letter-spacing: -.015em; }
+.wordmark b, .burst { color: var(--gb); background: linear-gradient(90deg, var(--ga), var(--gb)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.wordmark b { font-weight: 700; }
+:root[data-theme="light"] {
+  color-scheme: light;
+  /* 配色学 Gemini：侧栏是偏暖的浅灰，主区是没有色偏的近白，卡片纯白；选中用灰，不用蓝。
+     蓝只出现在「信号」上：像素光晕、进度、通着的线、徽标、链接。底色、按钮、图标块都不掺蓝 */
+  --wall: #E3E1DF;
+  --sidebar: #EFEDEB;
+  --sidebar-edge: rgba(31, 30, 28, .08);
+  --side-hover: rgba(31, 30, 28, .05);
+  --side-active: rgba(31, 30, 28, .1);
+  --side-card: #FFFFFF;
+  --side-card-edge: rgba(31, 30, 28, .07);
+  --main: #F9F9F9;
+  --toolbar: #F9F9F9;
+  --card: #FFFFFF;
+  --card-edge: rgba(31, 30, 28, .08);
+  --card-hi: rgba(255, 255, 255, 1);
+  --sh1: rgba(31, 30, 28, .04);
+  --sh2: rgba(31, 30, 28, .14);
+  /* 对比度：正文 12:1 以上，次要 7:1 以上，最弱的说明文字 4.5:1 以上（侧栏、选中底色、浅灰底上都算过） */
+  --text: #1F1F1F;
+  --text-2: #474645;
+  --text-3: #5C5B59;
+  --sep: rgba(31, 30, 28, .08);
+  --fill: rgba(31, 30, 28, .06);
+  --fill-2: rgba(31, 30, 28, .11);
+  --track: rgba(31, 30, 28, .12);
+  /* 颜色分工：蓝 = 正在发生（进度、连通、徽标）和链接；墨色 = 选中、主要按钮；开着的开关是最淡的一档天蓝；
+     琥珀 = 等你处理；红 = 危险；绿只用在小圆点和短状态上 */
+  --accent: #2A7DF0;
+  --accent-top: #5B9DF5;
+  --accent-text: #0B57D0;
+  --accent-bg: rgba(88, 172, 250, .16);
+  --accent-strong: #0B57D0;
+  --on: #A8D4FE;
+  --on-top: #93C9FD;
+  --on-knob: #0A305C;
+  --c-violet: #8466B8;
+  --c-amber: #AD7F4B;
+  --ga: #4B62B6;
+  --gb: #2F7A70;
+  --primary: #1F1F1F;
+  --primary-hover: #3A3938;
+  --on-primary: #FFFFFF;
+  --ok: #1A6B3F;
+  --ok-bg: #E6F4EA;
+  --warn: #79500B;
+  --warn-bg: #FDF1D8;
+  --danger: #B3261E;
+  --danger-bg: #FCE8E6;
+  --info: #0B57D0;
+  --info-bg: #E4F1FE;
+  --btn-edge: rgba(31, 30, 28, .16);
+  --win-shadow: 0 0 0 1px rgba(31,30,28,.1), 0 24px 60px -20px rgba(31,30,28,.3);
+  --drop-bg: #FFFFFF;
+  --drop-edge: rgba(31, 30, 28, .22);
+  --ctl-edge: rgba(31, 30, 28, .18);
+  --switch-edge: rgba(31, 30, 28, .5);
+  --on-accent: #FFFFFF;
+  --card-shadow: 0 0 0 1px rgba(31, 30, 28, .045), 0 1px 2px var(--sh1), 0 10px 26px -16px var(--sh2);
+  /* 像素光晕：Gemini 首页那团很淡的天蓝，用像素点画 */
+  --halo-ink: linear-gradient(100deg, #BFE0FC 22%, #D3E6FC 68%);
+  /* 会动的像素场（引导页的连线台）由外到里三档 */
+  --px-1: #DDEDFC;
+  --px-2: #B5D8FB;
+  --px-3: #7DB9F8;
+  --seg-on: #FFFFFF;
+  --seg-shadow: 0 0 0 1px rgba(31, 30, 28, .05), 0 1px 3px rgba(31, 30, 28, .14);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  /* 深色同样不掺蓝：中性的炭黑，侧栏比主区亮一档 */
+  --wall: #0A0A0A;
+  --sidebar: #1C1B1B;
+  --sidebar-edge: rgba(255, 255, 255, .08);
+  --side-hover: rgba(255, 255, 255, .06);
+  --side-active: rgba(255, 255, 255, .12);
+  --side-card: #272625;
+  --side-card-edge: rgba(255, 255, 255, .07);
+  --main: #131313;
+  --toolbar: #131313;
+  --card: #1E1E1E;
+  --card-edge: rgba(255, 255, 255, .08);
+  --card-hi: rgba(255, 255, 255, .04);
+  --sh1: rgba(0, 0, 0, .3);
+  --sh2: rgba(0, 0, 0, .22);
+  /* 对比度：次要 7:1 以上，最弱的说明文字 4.5:1 以上（各种底色上都算过） */
+  --text: #EDEDEC;
+  --text-2: #C6C4C2;
+  --text-3: #A3A19F;
+  --sep: rgba(255, 255, 255, .08);
+  --fill: rgba(255, 255, 255, .07);
+  --fill-2: rgba(255, 255, 255, .13);
+  --track: rgba(255, 255, 255, .15);
+  --accent: #6FB0FB;
+  --accent-top: #94C5FC;
+  --accent-text: #A8CFFC;
+  --accent-bg: rgba(111, 176, 251, .14);
+  --accent-strong: #1F66C7;
+  --on: #8CC4FC;
+  --on-top: #A3D0FD;
+  --on-knob: #06264A;
+  --c-violet: #B9A2E6;
+  --c-amber: #DDB381;
+  --ga: #9DB0F2;
+  --gb: #7CCBBD;
+  --primary: #EDEDEC;
+  --primary-hover: #FFFFFF;
+  --on-primary: #1F1F1F;
+  --ok: #86D9A9;
+  --ok-bg: rgba(134, 217, 169, .1);
+  --warn: #EFC47E;
+  --warn-bg: rgba(239, 196, 126, .1);
+  --danger: #FF9A90;
+  --danger-bg: rgba(255, 154, 144, .11);
+  --info: #A8CFFC;
+  --info-bg: rgba(111, 176, 251, .12);
+  --btn-edge: rgba(255, 255, 255, .17);
+  --win-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 0 0 2px rgba(0,0,0,.5), 0 24px 60px -16px rgba(0,0,0,.7);
+  --drop-bg: #1E1E1E;
+  --drop-edge: rgba(255, 255, 255, .24);
+  --ctl-edge: rgba(255, 255, 255, .2);
+  --switch-edge: rgba(255, 255, 255, .55);
+  --on-accent: #131313;
+  --card-shadow: 0 0 0 1px rgba(255, 255, 255, .055);
+  --halo-ink: linear-gradient(100deg, #1F4261 22%, #234058 68%);
+  --px-1: #172A3C;
+  --px-2: #1F4669;
+  --px-3: #3576B2;
+  --seg-on: #3D3C3B;
+  --seg-shadow: none;
+}

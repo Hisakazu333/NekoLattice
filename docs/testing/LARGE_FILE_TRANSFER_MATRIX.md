@@ -1,156 +1,90 @@
-# Large File Transfer Test Matrix
+# Desktop file transfer tests
 
-This matrix is the release gate for NekoDrop desktop transfer reliability. It
-turns Mac / Windows testing into repeatable evidence instead of ad hoc checks.
+Use one Mac and one Windows 11 PC. Install the exact packages under test and run each direction separately. Start a new [result sheet](RESULT_TEMPLATE.md) for each build. [Workspace uploads and downloads](REMOTE_WORKSPACE.md) use a different protocol and have their own tests.
 
-Use this document before publishing a DMG, NSIS installer, MSI, or GitHub
-release. A transfer is not considered verified unless the result is recorded
-with the exact build, artifact hash, operating systems, network, payload, and
-tester notes.
+## Release criteria
 
-## Release Gate
+| Build | Required evidence |
+| --- | --- |
+| Internal test build | All six P0 cases pass in the indicated directions. Record both installer paths and SHA-256 values. |
+| Public beta | Use clean installations of a tagged build or release candidate. All P0 and P1 cases pass. Document other known failures and any workarounds. |
 
-For an internal test build:
+A checksum mismatch, a file in the wrong location or a failed transfer presented as complete blocks release. A workaround does not turn a required case into a pass. Never carry a pass forward to another installer.
 
-- All `P0` cases must pass on `macOS -> Windows 11` and `Windows 11 -> macOS`.
-- No completed transfer may fail SHA-256 verification.
-- A failed or cancelled transfer must not leave a misleading final file.
-- The result record must include the installer path and SHA-256.
+Record the commit, OS versions, CPU architectures, network topology, firewall, VPN, virtual adapters, receive directories and free space. Keep machine names and IP addresses in the private test log. Use labels such as `Mac A` and `PC B` in public reports.
 
-For a public beta:
+## Test files
 
-- All `P0` and `P1` cases must pass on clean installs.
-- Any remaining failure must be documented as a known issue with a workaround.
-- The tested build must be produced from a tagged commit or release candidate
-  branch.
+Use a fresh directory for every run. Keep the source unchanged while a test is in progress. For folders, compare relative paths, file counts, sizes and SHA-256 for every file. Include at least one name with spaces, parentheses, `+`, `-`, `_` and `.` in the folder tests (`spaces-symbols`).
 
-## Test Environments
+| Payload | Contents |
+| --- | --- |
+| `small-single` | One text file under 1 MB |
+| `small-folder` | A nested tree with 10–30 files |
+| `unicode-path` | A path such as `项目/设计稿/封面.png`, using the local system’s separators |
+| `many-small` | About 2,000 small files across several levels |
+| `large-1g`, `large-5g`, `large-10g` | One file of the specified size in GiB |
 
-Record these fields for every run:
+Run only the commands for the sizes you need. Creating all three takes 16 GiB on the source alone. Use an empty test directory and check free space first. For resume cases, also try a file with varying content so a misplaced block cannot hide among identical zero bytes.
 
-- Build commit and branch
-- macOS version and CPU architecture
-- Windows 11 version and CPU architecture
-- DMG path and SHA-256
-- NSIS / MSI path and SHA-256
-- Sender machine name and local IP
-- Receiver machine name and local IP
-- Network type: same Wi-Fi, wired plus Wi-Fi, hotspot, or isolated network
-- Windows firewall state
-- VPN / proxy / virtual adapter state
-- Receive directory path and available disk space
+**macOS**
 
-Use [RESULT_TEMPLATE.md](RESULT_TEMPLATE.md) for the actual run log.
-
-## Test Payloads
-
-Create fresh payloads for each release candidate.
-
-| Payload ID | Contents | Purpose |
-| --- | --- | --- |
-| `small-single` | One text file under 1 MB | Basic send / receive smoke test |
-| `small-folder` | Nested folder with 10-30 files | Folder manifest and structure preservation |
-| `unicode-path` | Unicode path format: `xxx\xxx\文件名.ext` on Windows, `xxx/xxx/文件名.ext` on macOS | Detect path mojibake such as `�` and unsafe path handling |
-| `spaces-symbols` | File and folder names containing spaces, parentheses, `+`, `-`, `_`, and `.` | Common filename compatibility |
-| `large-1g` | One 1 GiB file | Baseline large transfer |
-| `large-5g` | One 5 GiB file | Practical large transfer |
-| `large-10g` | One 10 GiB file | Stress transfer |
-| `many-small` | 2,000 small files in nested folders | Manifest scale and folder performance |
-
-Suggested macOS payload commands:
-
-```bash
-mkdir -p ~/NekoDropTest/payloads/large
-mkfile 1g ~/NekoDropTest/payloads/large/large-1g.bin
-mkfile 5g ~/NekoDropTest/payloads/large/large-5g.bin
-mkfile 10g ~/NekoDropTest/payloads/large/large-10g.bin
+```sh
+mkfile 1g large-1g.bin
+mkfile 5g large-5g.bin
+mkfile 10g large-10g.bin
+shasum -a 256 large-1g.bin
 ```
 
-Suggested Windows PowerShell payload commands:
+**Windows PowerShell**
 
 ```powershell
-New-Item -ItemType Directory -Force "$env:USERPROFILE\NekoDropTest\payloads\large"
-fsutil file createnew "$env:USERPROFILE\NekoDropTest\payloads\large\large-1g.bin" 1073741824
-fsutil file createnew "$env:USERPROFILE\NekoDropTest\payloads\large\large-5g.bin" 5368709120
-fsutil file createnew "$env:USERPROFILE\NekoDropTest\payloads\large\large-10g.bin" 10737418240
+fsutil file createnew large-1g.bin 1073741824
+fsutil file createnew large-5g.bin 5368709120
+fsutil file createnew large-10g.bin 10737418240
+Get-FileHash -Algorithm SHA256 -LiteralPath .\large-1g.bin
 ```
 
-## P0 Smoke Cases
+Use the hash command on both the source and the received file, changing the filename as needed. Windows may print uppercase hex.
 
-| ID | Direction | Discovery | Payload | Steps | Expected |
-| --- | --- | --- | --- | --- | --- |
-| `P0-001` | macOS -> Windows 11 | Nearby device | `small-single` | Install both apps, open receive on Windows, pair or trust if needed, send one file from macOS. | Receiver prompts or auto-accepts by policy, file lands in receive directory, SHA-256 passes, history records both sides. |
-| `P0-002` | Windows 11 -> macOS | Nearby device | `small-single` | Repeat `P0-001` in reverse. | Same as `P0-001`. |
-| `P0-003` | macOS -> Windows 11 | Connection code | `small-folder` | Disable reliance on nearby list by using the receiver connection code. | Folder structure is preserved and history can reveal/open location. |
-| `P0-004` | Windows 11 -> macOS | Connection code | `small-folder` | Repeat `P0-003` in reverse. | Same as `P0-003`. |
-| `P0-005` | macOS -> Windows 11 | Manual `IP:port` | `small-single` | Send using manual endpoint fallback. | Transfer succeeds or fails with a clear reachable-address error. |
-| `P0-006` | Windows 11 -> macOS | Manual `IP:port` | `small-single` | Repeat `P0-005` in reverse. | Transfer succeeds or fails with a clear reachable-address error. |
+## P0 · Installation and first transfer
 
-## P1 Release-Blocking Reliability Cases
+Each row describes two runs. Record a result for each ID, even if the reverse direction is blocked.
 
-| ID | Direction | Discovery | Payload | Steps | Expected |
-| --- | --- | --- | --- | --- | --- |
-| `P1-001` | macOS -> Windows 11 | Nearby device | `unicode-path` | Pick a source file whose full path contains Chinese characters. | The selected path, transfer offer, manifest path, received filename, and history do not contain `�`. |
-| `P1-002` | Windows 11 -> macOS | Nearby device | `unicode-path` | Repeat `P1-001` in reverse. | Same as `P1-001`. |
-| `P1-003` | macOS -> Windows 11 | Nearby device | `large-1g` | Send one 1 GiB file. | Progress, speed, ETA, completion, and SHA-256 all work. |
-| `P1-004` | Windows 11 -> macOS | Nearby device | `large-1g` | Repeat `P1-003` in reverse. | Same as `P1-003`. |
-| `P1-005` | macOS -> Windows 11 | Nearby device | `large-5g` | Send one 5 GiB file. | Transfer completes without UI freeze or incorrect failure state. |
-| `P1-006` | Windows 11 -> macOS | Nearby device | `large-5g` | Repeat `P1-005` in reverse. | Same as `P1-005`. |
-| `P1-007` | macOS -> Windows 11 | Nearby device | `large-1g` | Cancel during transfer, then retry or continue from history. | Partial file is cleaned or resumed according to current product behavior; final SHA-256 passes. |
-| `P1-008` | Windows 11 -> macOS | Nearby device | `large-1g` | Repeat `P1-007` in reverse. | Same as `P1-007`. |
-| `P1-009` | macOS -> Windows 11 | Nearby device | `many-small` | Send a nested folder with about 2,000 small files. | Manifest scan, transfer, and receive history complete without missing files. |
-| `P1-010` | Windows 11 -> macOS | Nearby device | `many-small` | Repeat `P1-009` in reverse. | Same as `P1-009`. |
-| `P1-011` | macOS -> Windows 11 | Nearby device | `large-5g` | Choose a receive directory with less free space than the remaining transfer size. | Receiver declines before payload streaming or fails early with a clear disk-space message. |
-| `P1-012` | Windows 11 -> macOS | Nearby device | `large-5g` | Repeat `P1-011` in reverse. | Same as `P1-011`. |
+| Mac → PC | PC → Mac | Method | What to verify |
+| --- | --- | --- | --- |
+| `P0-001` | `P0-002` | Open receiving, discover the peer, pair it and send `small-single`. | The receiver follows its approval policy. Both histories agree and the file opens from the expected location. |
+| `P0-003` | `P0-004` | Send `small-folder` using the receiver’s current connection code. | Directory names and contents survive. Reveal the result from history. |
+| `P0-005` | `P0-006` | Enter the reachable `IP:port` manually and send `small-single`. | The file arrives. Separately try an unavailable test endpoint and check that the sender reports a connection error without hanging. |
 
-## P2 Stress and Network Cases
+## P1 · Reliability
 
-| ID | Direction | Network | Payload | Steps | Expected |
-| --- | --- | --- | --- | --- | --- |
-| `P2-001` | macOS -> Windows 11 | Same Wi-Fi | `large-10g` | Send one 10 GiB file. | Transfer completes or fails with a recoverable, documented reason. |
-| `P2-002` | Windows 11 -> macOS | Same Wi-Fi | `large-10g` | Repeat `P2-001` in reverse. | Same as `P2-001`. |
-| `P2-003` | macOS -> Windows 11 | Wired plus Wi-Fi on same router | `large-1g` | Send one 1 GiB file. | Nearby discovery works or connection code fallback works. |
-| `P2-004` | Windows 11 -> macOS | Wired plus Wi-Fi on same router | `large-1g` | Repeat `P2-003` in reverse. | Same as `P2-003`. |
-| `P2-005` | macOS -> Windows 11 | Isolated Wi-Fi or guest network | `small-single` | Attempt nearby discovery, then connection code fallback. | Discovery failure is clear; fallback either works or explains unreachable network. |
-| `P2-006` | Windows 11 -> macOS | Windows firewall blocks app | `small-single` | Block inbound traffic for NekoDrop on Windows and try to send to it. | Sender shows a clear timeout/firewall-style error; app does not hang. |
-| `P2-007` | macOS -> Windows 11 | Same Wi-Fi | `large-1g` | Kill or close receiver during transfer, reopen, then retry. | Sender exits failure state cleanly; retry path is understandable. |
-| `P2-008` | Windows 11 -> macOS | Same Wi-Fi | `large-1g` | Repeat `P2-007` in reverse. | Same as `P2-007`. |
+Use paired devices on the same LAN. For every successful transfer, compare the output with the original and check both histories.
 
-## Failure Triage
+| Mac → PC | PC → Mac | Test | What to verify |
+| --- | --- | --- | --- |
+| `P1-001` | `P1-002` | Select `unicode-path` in the native picker. | Compare the picker, offer, manifest, disk and history. No character becomes `�`. |
+| `P1-003` | `P1-004` | Send `large-1g`. | Progress advances. Speed and ETA update as samples arrive. The final digest matches. |
+| `P1-005` | `P1-006` | Send `large-5g`. | Both windows respond throughout scanning, transfer and verification. |
+| `P1-007` | `P1-008` | Cancel `large-1g` partway through, then retry from the sender. | No incomplete file is presented as final. Record the retained prefix and resumed offset, or why a fresh transfer began. Check the final digest. |
+| `P1-009` | `P1-010` | Send `many-small`. | Every relative path and file arrives once. Record scan and transfer times separately. |
+| `P1-011` | `P1-012` | Select a disposable test volume with less space than the remaining bytes of `large-5g`. | The receiver declines or reports insufficient space before streaming the payload. No final file appears. Do not fill the system disk to run this case. |
 
-When a case fails, record the observed phase:
+## P2 · Network and stress tests
 
-- File selection
-- Manifest scan
-- Nearby discovery
-- Pairing / trust check
-- Transfer offer
-- Accept / decline decision
-- Payload streaming
-- Cancellation
-- Resume / retry
-- Finalization
-- SHA-256 verification
-- History update
-- Reveal/open location
+| ID | Direction | Test | What to verify |
+| --- | --- | --- | --- |
+| `P2-001` | Mac → PC | Send `large-10g` over Wi-Fi. | Record completion, throughput and digest, or the exact failure and recovery steps. |
+| `P2-002` | PC → Mac | Repeat the 10 GiB run. | Compare both directions. |
+| `P2-003` | Mac → PC | Send `large-1g` between Ethernet and Wi-Fi on the same router. | Try discovery first. Record the result of a connection code separately. |
+| `P2-004` | PC → Mac | Reverse the mixed network run. | Record which interface each side used. |
+| `P2-005` | Mac → PC | On an isolated guest network, try discovery and a code with `small-single`. | Record whether multicast or all peer traffic is blocked. A failed connection should leave the UI usable. |
+| `P2-006` | Mac → PC | Send `small-single` to a Windows test host whose firewall blocks inbound traffic for the app. | The sender reports a timeout or reachability error. Restore the test host’s original policy afterwards. |
+| `P2-007` | Mac → PC | Quit the receiving process during `large-1g`, reopen and retry. | The sender leaves the active state. The retry produces one verified file. |
+| `P2-008` | PC → Mac | Repeat with the Mac as receiver. | Quitting the process matters here. Closing a window may leave the app running. |
 
-Common signatures:
+## When a run fails
 
-- A path containing `�` means the Windows file picker, shell output encoding,
-  IPC boundary, manifest builder, or UI rendering must be inspected.
-- Large files failing before the receiver accepts the offer usually point to
-  manifest scan, offer validation, free-space preflight, or timeout behavior.
-- Large files failing during payload streaming usually point to network reset,
-  cancellation handling, partial file behavior, or sender-side retry logic.
-- Nearby devices not appearing usually points to mDNS, firewall, network
-  isolation, VPN, proxy, or virtual adapters.
-- Successful transfer with wrong output path is a release blocker even if
-  checksum passes.
+Write down the last successful step on each machine. A path that first changes in the picker suggests a different bug from one that changes during manifest creation. If the recipient never sees the offer, check discovery, pairing, the scan, size validation and free space. For a mid-transfer failure, record the last confirmed byte count, disconnect, cancellation and retry behavior. After verification, check publication, history and the reveal action separately.
 
-## Result Rules
-
-- Do not mark a case as passed without the exact artifact hash.
-- Do not reuse a previous result for a new commit or installer.
-- Do not mark "not applicable" unless the reason is written.
-- Attach logs or screenshots when an issue is opened.
-- If a manual workaround is required, the case is not a public-beta pass.
+Link a redacted log or screenshot to the case ID. Mark unavailable hardware or a missing installer as `BLOCKED`. Explain any `SKIPPED` case. The [June 2026 build record](results/2026-06-12-830e4d8-codex.md) shows how to report a package build when no second machine was available.

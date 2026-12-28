@@ -5,10 +5,10 @@ import { test } from "node:test";
 const helpersSource = readFileSync(new URL("../src/context/helpers.ts", import.meta.url), "utf8");
 const contextSource = readFileSync(new URL("../src/context/AppContext.tsx", import.meta.url), "utf8");
 const sendDomain = readFileSync(new URL("../src/context/send.ts", import.meta.url), "utf8");
-const bannerSource = readFileSync(new URL("../src/components/TransferTimeline.tsx", import.meta.url), "utf8");
-const historySource = readFileSync(new URL("../src/components/HistoryView.tsx", import.meta.url), "utf8");
-const devicesSource = readFileSync(new URL("../src/components/DevicesView.tsx", import.meta.url), "utf8");
-const sidebarSource = readFileSync(new URL("../src/components/HomeView.tsx", import.meta.url), "utf8");
+const bannerSource = readFileSync(new URL("../src/pages/tasks/RunCards.tsx", import.meta.url), "utf8");
+const historySource = readFileSync(new URL("../src/pages/tasks/transferMenu.tsx", import.meta.url), "utf8");
+const devicesSource = readFileSync(new URL("../src/pages/device/DeviceHero.tsx", import.meta.url), "utf8");
+const sidebarSource = readFileSync(new URL("../src/shell/Sidebar.tsx", import.meta.url), "utf8");
 const rustHistory = readFileSync(new URL("../src-tauri/src/commands/history.rs", import.meta.url), "utf8");
 const rustDevices = readFileSync(new URL("../src-tauri/src/commands/devices.rs", import.meta.url), "utf8");
 const rustStore = readFileSync(new URL("../src-tauri/src/trusted_devices.rs", import.meta.url), "utf8");
@@ -65,8 +65,13 @@ test("trusted device alias flows end to end", () => {
   assert.match(rustDevices, /pub fn set_trusted_device_alias/);
   assert.match(contextSource, /setTrustedDeviceAlias/);
   // 设备页提供行内重命名
-  assert.match(devicesSource, /renamingId/);
-  assert.match(devicesSource, /setTrustedDeviceAlias\(device\.device_id, aliasDraft\)/);
+  assert.match(devicesSource, /function RenameInput/);
+  assert.match(devicesSource, /onBlur=\{\(\) => void save\(\)\}/);
+  assert.match(devicesSource, /setTrustedDeviceAlias\(device\.id, alias\)/);
   // 侧栏优先显示备注名
-  assert.match(sidebarSource, /trusted\.get\(device\.id\)\?\.alias \|\| device\.name/);
+  const model = readFileSync(new URL("../src/shell/model.ts", import.meta.url), "utf8");
+  assert.match(model, /device\.alias\?\.trim\(\) \|\| device\.device_name/);
+  assert.match(model, /name: trustedName\(device\)/);
+  assert.match(sidebarSource, /buildDevices\(ctx.trustedDevices, ctx.nearbyDevices\)/);
+  assert.match(sidebarSource, /className="label">\{device.name\}/);
 });
