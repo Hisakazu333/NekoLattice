@@ -31,6 +31,8 @@ NekoLattice 是面向人和 AI Agent 的跨设备通信、数据传输与远程�
 - Observable：状态、校验结果、失败原因可见；不可用能力明确返回限制。
 - User control：敏感资料必须显式授权，默认不交换凭据和私钥。
 
+> **v0.2.0** · [远程工作区](../dev/REMOTE_WORKSPACE.md)已支持按设备和目录授权，默认只读。终端需要单独批准，只在隔离环境中运行。
+
 ## 当前范围与未来边界
 
 现有桌面传输仍是独立可用的产品主线；远程工作区属于实验功能，Bundle / Bridge 已有部分实现。NekoPapa 桌面与 NekoBuddy 移动接入、通用 Agent 任务协议、SDK / MCP 属于规划。

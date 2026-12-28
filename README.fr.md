@@ -26,6 +26,10 @@ Core / Protocol mutualise l'identité des appareils, l'appairage, les sessions c
 
 ## Fonctionnalités
 
+![Envoi depuis Work Mac vers Studio PC](docs/assets/desktop/fr.png)
+
+Dans cet exemple, Studio PC a aussi partagé le dossier `Design`. Pour un simple envoi, vous n’avez aucun dossier à partager.
+
 | Fonction | État |
 | --- | --- |
 | Fichiers, dossiers, texte | Implémenté : fichiers multiples, manifestes, glisser-déposer, acceptation, SHA-256, copie facultative dans le presse-papiers |
@@ -106,7 +110,15 @@ permissions.json permissions and import declarations
 ### Espace de travail distant (expérimental)
 
 > [!IMPORTANT]
+> **v0.2.0** · L’[espace de travail distant](docs/dev/REMOTE_WORKSPACE.md) est expérimental et limité au réseau local. L’hôte choisit le dossier et autorise chaque appareil séparément. Par défaut, l’accès se limite à la lecture et prend fin quand l’hôte quitte l’application. Le terminal isolé nécessite une autorisation distincte.
+
+<details>
+<summary>Autorisations avant la v0.2.0</summary>
+
+> [!IMPORTANT]
 > L'espace de travail distant est désactivé par défaut. L'ordinateur cible n'écoute sur le port TCP 45822 qu'après que son utilisateur l'a activé dans les Réglages, et refuse toute requête de fichier tant que cet utilisateur n'a pas choisi un dossier partagé avec son propre sélecteur de dossiers ; l'appairage seul n'accorde aucun accès et le poste de contrôle ne peut ni choisir ni voir d'autres chemins. Les messages chiffrés authentifiés `AgentCommand` / `AgentResult` permettent les opérations sur fichiers dans le dossier partagé ; édition texte limitée à 256 KiB. Le terminal distant est un interrupteur séparé : il s'exécute avec les droits de l'utilisateur cible, sans validation par commande ni restriction au dossier partagé. Ne l'activez que pour des appareils totalement fiables et n'exposez jamais ce port sur Internet. Les pipes stdin/stdout ne sont pas un PTY : pas d'applications plein écran comme vim/top ni de redimensionnement. Le contrôle distant iroh n'est pas intégré. Permissions fines, isolation et audit sont nécessaires.
+
+</details>
 
 ### NekoLattice MCP (prévu)
 
@@ -142,6 +154,15 @@ sequenceDiagram
 
 macOS Apple Silicon / Intel : DMG ; Windows 10/11 x64 : NSIS. Linux/headless : sidecar Rust compilable depuis les sources, sans installateur Linux de bureau officiel. Android/iOS/HarmonyOS, NAS et autres nœuds agents sont prévus. Pas d'interopérabilité native AirDrop, Quick Share ou LocalSend.
 
+[Télécharger NekoLattice v0.2.0](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.2.0) · [Guide en anglais](docs/guides/transfer.en.md)
+
+Les installateurs ne portent pas de signature de l’éditeur. Vérifiez la somme SHA-256 avant installation dans [`SHA256SUMS.txt`](https://github.com/Hisakazu333/NekoLattice/releases/download/v0.2.0/SHA256SUMS.txt).
+
+NekoDrop v0.1.1 ne vérifie pas les mises à jour. Avant de passer à NekoLattice, consultez le [guide de migration vers la v0.2.0](docs/release-notes/v0.2.0.md#upgrading-from-nekodrop) (en anglais).
+
+<details>
+<summary>NekoDrop v0.1.1</summary>
+
 Installateurs officiels uniquement sur GitHub Releases. v0.1.1 porte le nom NekoDrop. Installateurs actuellement non signés, mises à jour limitées à une notification. Ne pas exécuter si la provenance ou le hash diffère, ou en cas d'alerte malware.
 
 | Fichier | Plateforme |
@@ -157,6 +178,10 @@ shasum -a 256 NekoDrop_0.1.1_aarch64.dmg
 ```powershell
 Get-FileHash .\NekoDrop_0.1.1_x64-setup.exe -Algorithm SHA256
 ```
+
+</details>
+
+Sur des réseaux différents, activez la réception interréseaux côté destinataire et utilisez le code correspondant. Même si le destinataire choisit le mode direct, la v0.1.1 de l’expéditeur peut contacter n0. Les relais publics ne transmettent que des données chiffrées, mais voient les adresses IP et les heures de connexion.
 
 Ouvrir l'application sur les deux appareils, vérifier le dossier de réception et les permissions réseau, découvrir/appairer ou utiliser code/IP, envoyer, accepter et attendre la vérification. L'acceptation automatique exige une session authentifiée et une clé publique correspondante. Entre réseaux, activer le mode réception et partager le code iroh. En cas d'échec de découverte, vérifier réseau privé Windows, accès réseau local macOS, VPN/adaptateurs virtuels, isolation du routeur et mDNS. Grands dossiers, reprise, déchiffrement en flux et limitation de débit pris en charge ; aucun benchmark reproductible suffisamment complet pour annoncer un débit maximal universel.
 

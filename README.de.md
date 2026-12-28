@@ -26,6 +26,10 @@ Core / Protocol vereinheitlicht Geräteidentität, Pairing, verschlüsselte Sitz
 
 ## Funktionen
 
+![Auf Work Mac ist Studio PC als Ziel ausgewählt](docs/assets/desktop/de.png)
+
+Das Beispiel zeigt eine zusätzliche Freigabe für den Ordner `Design` auf Studio PC. Zum Senden von Dateien brauchst du keine Ordnerfreigabe.
+
 | Funktion | Status |
 | --- | --- |
 | Dateien, Ordner, Text | Implementiert: mehrere Dateien, Manifest, Drag-and-drop, Annahme, SHA-256, optionales Kopieren in die Zwischenablage |
@@ -106,7 +110,15 @@ Nur Loopback: `POST /bridge/request`. Aktionen: `devices.list`, `bundle.detail`,
 ### Remote-Workspace (experimentell)
 
 > [!IMPORTANT]
+> **v0.2.0** · Der experimentelle [Remote-Arbeitsbereich](docs/dev/REMOTE_WORKSPACE.md) funktioniert nur im LAN. Auf dem freigebenden Rechner wählst du den Ordner und erteilst jedem Gerät einzeln Zugriff. Standardmäßig gilt der Lesezugriff bis zum Beenden der App auf diesem Rechner. Ein isoliertes Terminal erfordert eine eigene Bestätigung.
+
+<details>
+<summary>Frühere Zugriffsrechte vor v0.2.0</summary>
+
+> [!IMPORTANT]
 > Der Remote-Workspace ist standardmäßig ausgeschaltet. Der Zielrechner lauscht erst auf TCP-Port 45822, nachdem sein Benutzer ihn in den Einstellungen einschaltet, und lehnt jede Dateianfrage ab, bis dieser Benutzer mit der eigenen Ordnerauswahl einen freigegebenen Ordner wählt; Pairing allein gewährt keinen Zugriff, und die steuernde Seite kann keine anderen Pfade wählen oder sehen. Authentifizierte verschlüsselte `AgentCommand` / `AgentResult`-Nachrichten ermöglichen Dateioperationen im freigegebenen Ordner; Textbearbeitung bis 256 KiB. Das Remote-Terminal ist ein eigener Schalter: Es läuft mit Rechten des Zielbenutzers, ohne Freigabe pro Befehl und ohne Beschränkung auf den freigegebenen Ordner. Nur für vollständig vertrauenswürdige Geräte einschalten; den Port niemals öffentlich freigeben. stdin/stdout-Pipes statt PTY: keine Vollbildprogramme wie vim/top oder Größenänderung. iroh-Fernsteuerung fehlt. Feingranulare Rechte, Isolation und Audit sind Voraussetzungen für Agentenintegration.
+
+</details>
 
 ### NekoLattice MCP (geplant)
 
@@ -142,6 +154,15 @@ sequenceDiagram
 
 macOS Apple Silicon / Intel: DMG; Windows 10/11 x64: NSIS. Linux/Headless: Rust-Sidecar aus Quellcode, kein offizieller Linux-Desktop-Installer. Android/iOS/HarmonyOS, NAS und andere Agentenknoten geplant. Keine native AirDrop-, Quick Share- oder LocalSend-Interoperabilität.
 
+[Download NekoLattice v0.2.0](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.2.0) · [Anleitung auf Englisch](docs/guides/transfer.en.md)
+
+Installer ohne Herausgebersignatur. Vergleiche den SHA-256-Wert vor der Installation mit [`SHA256SUMS.txt`](https://github.com/Hisakazu333/NekoLattice/releases/download/v0.2.0/SHA256SUMS.txt).
+
+NekoDrop v0.1.1 sucht nicht automatisch nach Updates. Lies vor dem Wechsel zu NekoLattice die [Hinweise zum Upgrade auf v0.2.0](docs/release-notes/v0.2.0.md#upgrading-from-nekodrop) (Englisch).
+
+<details>
+<summary>NekoDrop v0.1.1</summary>
+
 Offizielle Installer ausschließlich GitHub Releases. v0.1.1 trägt den Namen NekoDrop. Installer derzeit unsigniert, Updates nur als Hinweis. Bei abweichender Quelle/Prüfsumme oder Malwarewarnung nicht ausführen.
 
 | Datei | Plattform |
@@ -157,6 +178,10 @@ shasum -a 256 NekoDrop_0.1.1_aarch64.dmg
 ```powershell
 Get-FileHash .\NekoDrop_0.1.1_x64-setup.exe -Algorithm SHA256
 ```
+
+</details>
+
+Bei getrennten Netzwerken aktiviere auf dem Zielrechner den netzübergreifenden Empfang und verwende den zugehörigen Code. Auch im Direktmodus des Empfängers kann der Sender mit v0.1.1 Kontakt zu n0 aufnehmen. Öffentliche Relays leiten nur verschlüsselte Daten weiter, sehen aber IP-Adressen und Verbindungszeiten.
 
 App auf beiden Geräten öffnen, Empfangsordner und Netzwerkrechte prüfen, Gegenstelle erkennen/koppeln oder Code/IP nutzen, senden, Annahme und Integritätsprüfung abwarten. Automatische Annahme setzt authentifizierte Sitzung und passenden öffentlichen Schlüssel voraus. Netzübergreifend Empfangsmodus aktivieren und iroh-Code teilen. Bei Erkennungsproblemen Windows-Privatnetz, macOS-Lokalnetzrechte, VPN/virtuelle Adapter, Router-Isolation und mDNS prüfen. Große Verzeichnisse, Wiederaufnahme, Streaming-Entschlüsselung und Drosselung sind möglich; kein ausreichend umfassender reproduzierbarer Spitzenwert.
 

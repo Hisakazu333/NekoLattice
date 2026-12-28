@@ -26,6 +26,10 @@ Core / Protocol은 기기 ID, 페어링, 암호화 세션, 전송, 번들 및 �
 
 ## 핵심 기능
 
+![Work Mac에서 Studio PC로 파일을 보내는 화면](docs/assets/desktop/ko.png)
+
+개발 버전의 예시 화면입니다. Studio PC가 `Design` 폴더에 별도로 접근을 허용했습니다. 일반 파일 전송에는 폴더를 공유할 필요가 없습니다.
+
 | 기능 | 상태 |
 | --- | --- |
 | 파일·폴더·텍스트 | 구현: 다중 파일, 매니페스트, 드래그 앤 드롭, 수신 확인, SHA-256, 선택적 클립보드 복사 |
@@ -106,7 +110,15 @@ permissions.json permissions and import declarations
 ### 원격 작업 공간(실험적)
 
 > [!IMPORTANT]
+> **v0.2.0** · [원격 작업 공간](docs/dev/REMOTE_WORKSPACE.md)은 LAN에서만 사용할 수 있는 실험 기능입니다. 공유하는 쪽이 폴더를 고르고 기기별로 권한을 부여합니다. 기본 권한은 읽기 전용이며 공유하는 쪽에서 앱을 종료하면 만료됩니다. 격리된 터미널은 별도 승인이 필요합니다.
+
+<details>
+<summary>v0.2.0 이전의 접근 권한</summary>
+
+> [!IMPORTANT]
 > 원격 작업 공간은 기본적으로 꺼져 있습니다. 대상 컴퓨터 사용자가 설정에서 켠 뒤에만 TCP 45822에서 대기하며, 그 사용자가 자신의 폴더 선택기로 공유 폴더를 고르기 전까지 모든 파일 요청을 거부합니다. 페어링만으로는 접근 권한이 생기지 않으며, 제어하는 쪽은 다른 경로를 지정하거나 볼 수 없습니다. 인증 암호화 `AgentCommand` / `AgentResult`로 공유 폴더 안의 파일을 조작하며 텍스트 편집은 256 KiB까지입니다. 원격 터미널은 별도 스위치로, 대상 사용자 권한으로 실행되고 명령별 승인이나 공유 폴더 제한이 없습니다. 완전히 신뢰하는 기기에만 켜고 이 포트를 인터넷에 노출하지 마세요. stdin/stdout 파이프는 PTY가 아니므로 vim/top 등 전체 화면 프로그램과 크기 변경을 지원하지 않습니다. iroh 원격 제어 미구현. 세분화 권한, 격리, 감사가 필요합니다.
+
+</details>
 
 ### NekoLattice MCP(계획)
 
@@ -142,6 +154,15 @@ sequenceDiagram
 
 macOS Apple Silicon / Intel DMG, Windows 10/11 x64 NSIS 설치 파일 제공. Linux / headless Rust sidecar는 소스 빌드 가능하나 공식 Linux 데스크톱 설치 파일 없음. Android/iOS/HarmonyOS, NAS 및 다른 Agent 노드는 계획입니다. AirDrop, Quick Share, LocalSend와 기본 호환되는 구현은 아닙니다.
 
+[다운로드 NekoLattice v0.2.0](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.2.0) · [사용 안내서(영어)](docs/guides/transfer.en.md)
+
+설치 파일에 게시자 서명이 없습니다. 설치 전 SHA-256 값을 확인하세요. [`SHA256SUMS.txt`](https://github.com/Hisakazu333/NekoLattice/releases/download/v0.2.0/SHA256SUMS.txt)
+
+NekoDrop v0.1.1은 업데이트를 자동으로 확인하지 않습니다. NekoLattice로 전환하기 전에 [v0.2.0 업그레이드 안내](docs/release-notes/v0.2.0.md#upgrading-from-nekodrop)(영문)를 읽어 주세요.
+
+<details>
+<summary>NekoDrop v0.1.1</summary>
+
 공식 배포는 GitHub Releases만 사용합니다. v0.1.1은 이전 NekoDrop 명칭입니다. 설치 파일은 서명되지 않았고 앱 업데이트는 알림만 제공합니다. 출처·해시 불일치 또는 악성코드 경고 시 실행하지 마세요.
 
 | 파일 | 플랫폼 |
@@ -157,6 +178,10 @@ shasum -a 256 NekoDrop_0.1.1_aarch64.dmg
 ```powershell
 Get-FileHash .\NekoDrop_0.1.1_x64-setup.exe -Algorithm SHA256
 ```
+
+</details>
+
+서로 다른 네트워크에서는 받는 쪽에서 외부 네트워크 수신을 켜고 전용 코드를 사용하세요. 받는 쪽이 직접 연결을 선택해도 v0.1.1을 쓰는 발신 기기가 n0에 접속할 수 있습니다. 공개 릴레이는 암호화된 데이터만 전달하지만 IP 주소와 연결 시간을 볼 수 있습니다.
 
 양쪽에서 앱 실행, 수신 폴더 및 네트워크 권한 확인, 검색·페어링 또는 연결 코드/IP 사용, 전송·수신 승인·무결성 검증. 자동 수신은 인증 세션과 일치 공개키 필요. 다른 네트워크에서는 수신 모드를 활성화하고 iroh 코드를 공유합니다. 검색 실패 시 Windows 개인 네트워크, macOS 로컬 네트워크 권한, VPN/가상 NIC, 라우터 격리와 mDNS 확인. 대용량 디렉터리, 이어받기, 스트리밍 복호화 및 속도 제한을 지원하지만 재현 가능한 충분한 범용 최대 속도 벤치마크는 없습니다.
 

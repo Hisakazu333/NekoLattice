@@ -26,6 +26,10 @@ NekoLattice Core / Protocol 負責裝置身分、配對、加密工作階段、�
 
 ## 核心能力
 
+![在 Work Mac 選取 Studio PC，準備傳送檔案](docs/assets/desktop/zh-TW.png)
+
+畫面使用範例裝置。Studio PC 另外授權了 `Design` 資料夾。一般傳檔無須開啟共享。
+
 | 能力 | 現況 |
 | --- | --- |
 | 檔案、資料夾、文字 | 已整合：多檔案、清單、拖放、接收確認、SHA-256、可選剪貼簿複製 |
@@ -106,7 +110,15 @@ permissions.json permissions and import declarations
 ### 遠端工作區（實驗）
 
 > [!IMPORTANT]
+> **v0.2.0** · [遠端工作區](docs/dev/REMOTE_WORKSPACE.md) 是區域網路內的實驗功能。共享端選擇資料夾後逐一授權裝置，預設唯讀，結束應用程式即失效。隔離終端機需另行同意。
+
+<details>
+<summary>v0.2.0 之前的工作區權限</summary>
+
+> [!IMPORTANT]
 > 遠端工作區預設關閉。目標電腦的使用者在設定中開啟後才會監聽 TCP 45822；在該使用者以本機資料夾選擇器選定共享資料夾之前，一切檔案請求都會被拒絕。配對本身不授予任何存取權，控制端無法指定或看到其他路徑。認證加密 `AgentCommand` / `AgentResult` 支援共享資料夾內的檔案操作，文字編輯上限 256 KiB。遠端終端機是單獨開關：以目標使用者權限執行，沒有逐命令批准，不受共享資料夾限制，只對完全可信的裝置開啟，勿向公網暴露此連接埠。stdin/stdout 管線非 PTY，不支援 vim/top 等全螢幕應用及終端機尺寸調整，亦未接入 iroh 遠端操作。需完善細粒度權限、隔離與稽核。
+
+</details>
 
 ### NekoLattice MCP（規劃）
 
@@ -142,6 +154,15 @@ sequenceDiagram
 
 macOS Apple Silicon / Intel 有 DMG；Windows 10/11 x64 有 NSIS。Linux 無介面 sidecar 可從原始碼建置，無正式 Linux 桌面安裝檔。Android/iOS/HarmonyOS、NAS 及其他 Agent 節點為規劃。非 AirDrop、Quick Share、LocalSend 原生互通。
 
+[下載 NekoLattice v0.2.0](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.2.0) · [使用說明（簡體中文）](docs/guides/transfer.md)
+
+安裝檔沒有發行者簽章。安裝前請核對同一版本的校驗清單。 [`SHA256SUMS.txt`](https://github.com/Hisakazu333/NekoLattice/releases/download/v0.2.0/SHA256SUMS.txt)
+
+NekoDrop v0.1.1 不會自動檢查更新。改用 NekoLattice 前，請先閱讀 [v0.2.0 升級說明](docs/release-notes/v0.2.0.md#从-nekodrop-升级)。
+
+<details>
+<summary>NekoDrop v0.1.1</summary>
+
 唯一官方管道 GitHub Releases，v0.1.1 仍用舊名 NekoDrop。安裝檔未簽章；更新只通知，不自動下載或安裝。來源或雜湊不符、惡意軟體警告時勿執行。
 
 | 檔案 | 平台 |
@@ -157,6 +178,10 @@ shasum -a 256 NekoDrop_0.1.1_aarch64.dmg
 ```powershell
 Get-FileHash .\NekoDrop_0.1.1_x64-setup.exe -Algorithm SHA256
 ```
+
+</details>
+
+跨網傳送時，接收端需先開啟跨網收件，改用跨網連線碼。即使接收端選擇直連，v0.1.1 傳送端仍可能連上 n0。公共中繼只轉送密文，但能看見 IP 位址及連線時間。
 
 兩台電腦開啟應用，確認接收目錄及網路權限；探索配對或使用連線碼/IP；選檔並傳送；接收方確認並等待校驗。可信自動接收須認證工作階段及公鑰匹配。跨網路啟用接收模式並分享 iroh 碼。探索失敗檢查防火牆、macOS 本機網路權限、VPN/虛擬網卡、路由器隔離與 mDNS。支援大目錄、串流解密與續傳，尚無充分可重現的跨平台峰值測試。
 

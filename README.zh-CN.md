@@ -47,6 +47,12 @@ NekoLattice 不绑定某个模型、Agent 框架或私有应用数据格式。�
 
 ## 核心能力
 
+![在 Work Mac 上选择 Studio PC，投递区可以拖入文件或粘贴文字](docs/assets/desktop/zh-CN.png)
+
+上图是开发版，设备和文件夹为示例。图中的 `Design` 是 Studio PC 单独授权的文件夹。只想发文件的话，无需开启共享。
+
+按 `⌘N` 或 `Ctrl+N`，可以[把说明和文件一起发出去](docs/guides/transfer.md#把说明和文件一起发出去)。点工具栏的「收件栏」，切到其他页面也能处理来件、查看进度。
+
 | 能力 | 当前实现 | 状态 |
 | --- | --- | --- |
 | 文件与文件夹互传 | 多文件、目录清单、拖拽直发、接收确认、SHA-256 校验 | 已接入 |
@@ -214,12 +220,20 @@ permissions.json  权限及导入声明
 
 ### 远程工作区（实验性）
 
+> [!IMPORTANT]
+> **v0.2.0** · [远程工作区](docs/dev/REMOTE_WORKSPACE.md) 仍在试验，只能在局域网使用。共享方选择文件夹，逐台设备授权。默认只读，退出共享端应用后失效。隔离终端需要另行批准。
+
+<details>
+<summary>v0.2.0 之前的工作区权限</summary>
+
 已配对设备可通过认证加密的 `AgentCommand` / `AgentResult` 控制消息浏览和操作另一台电脑的文件，或启动目标系统默认 Shell。
 
 > [!IMPORTANT]
 > 远程工作区默认关闭。目标电脑的用户在设置中开启后才会监听 TCP 45822；在该用户用本机文件夹选择器选定共享文件夹之前，一切文件请求都会被拒绝。配对本身不授予任何访问权，控制端无法指定或看到其他路径。文本编辑上限为 256 KiB。远程终端是单独开关：以目标端当前用户权限运行，没有逐命令批准，也不受共享文件夹约束。只对完全可信的设备开启，不要向公网暴露该端口。
 >
 > 当前使用 stdin/stdout 管道而非 PTY，不支持 vim、top 等全屏终端程序，也未接入 iroh 跨网远程控制。细粒度操作权限、任务隔离和完整操作审计是正式 Agent 接入前需要完成的工作。
+
+</details>
 
 ### NekoLattice MCP（规划）
 
@@ -278,6 +292,15 @@ NekoLattice 不是 AirDrop、Quick Share 或 LocalSend 的原生互操作实现�
 
 ## 下载与安装
 
+[下载安装包 NekoLattice v0.2.0](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.2.0) · [使用指南](docs/guides/transfer.md)
+
+安装包没有发行者签名。安装前请对照同一版本的校验清单核验文件。 [`SHA256SUMS.txt`](https://github.com/Hisakazu333/NekoLattice/releases/download/v0.2.0/SHA256SUMS.txt)
+
+NekoDrop v0.1.1 不会自动检查更新。换用 NekoLattice 前，请先看 [v0.2.0 升级说明](docs/release-notes/v0.2.0.md#从-nekodrop-升级)。
+
+<details>
+<summary>NekoDrop v0.1.1</summary>
+
 **唯一官方安装包渠道：[GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases)。** 当前已发布版本（旧品牌 NekoDrop）[v0.1.1](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.1.1)：
 
 | 文件 | 适用设备 |
@@ -299,6 +322,10 @@ Windows：
 ```powershell
 Get-FileHash .\NekoDrop_0.1.1_x64-setup.exe -Algorithm SHA256
 ```
+
+</details>
+
+跨网发送时，接收方要先开启跨网收件，改用跨网连接码。即使接收方选了直连，v0.1.1 发送方仍可能联系 n0。公共中继只转发密文，但能看到 IP 地址和连接时间。
 
 ### 快速开始
 

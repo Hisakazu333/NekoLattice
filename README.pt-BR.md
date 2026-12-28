@@ -26,6 +26,10 @@ Core / Protocol compartilha identidade dos dispositivos, pareamento, sessões cr
 
 ## Recursos
 
+![Work Mac com o Studio PC selecionado para receber arquivos](docs/assets/desktop/pt-BR.png)
+
+Neste exemplo, o Studio PC também compartilhou a pasta `Design`. Para enviar arquivos, você não precisa compartilhar uma pasta.
+
 | Recurso | Estado |
 | --- | --- |
 | Arquivos, pastas e texto | Implementado: múltiplos arquivos, manifestos, arrastar e soltar, confirmação, SHA-256, cópia opcional para a área de transferência |
@@ -106,7 +110,15 @@ Somente loopback: `POST /bridge/request`. Ações: `devices.list`, `bundle.detai
 ### Espaço de trabalho remoto (experimental)
 
 > [!IMPORTANT]
+> **v0.2.0** · O [espaço de trabalho remoto](docs/dev/REMOTE_WORKSPACE.md) é experimental e funciona apenas na rede local. Quem compartilha escolhe a pasta e autoriza cada dispositivo. Por padrão, o acesso é somente para leitura e termina quando o aplicativo é encerrado no computador que compartilha a pasta. O terminal isolado exige autorização à parte.
+
+<details>
+<summary>Permissões anteriores à v0.2.0</summary>
+
+> [!IMPORTANT]
 > O espaço remoto vem desativado por padrão. O computador de destino só escuta na porta TCP 45822 depois que o usuário o ativa nas Configurações, e recusa toda solicitação de arquivo até que esse usuário escolha uma pasta compartilhada com o próprio seletor de pastas; o pareamento sozinho não concede acesso e o lado que controla não pode escolher nem ver outros caminhos. Mensagens criptografadas autenticadas `AgentCommand` / `AgentResult` permitem operar arquivos dentro da pasta compartilhada; edição de texto até 256 KiB. O terminal remoto é uma chave separada: executa com os privilégios do usuário de destino, sem aprovação por comando e sem a restrição da pasta compartilhada. Ative-o apenas para dispositivos plenamente confiáveis e nunca exponha a porta à internet. Pipes stdin/stdout não são PTY: sem aplicativos de tela cheia como vim/top ou redimensionamento de terminal. Controle remoto via iroh não implementado. Permissões granulares, isolamento e auditoria são necessários.
+
+</details>
 
 ### NekoLattice MCP (planejado)
 
@@ -142,6 +154,15 @@ sequenceDiagram
 
 macOS Apple Silicon / Intel: DMG; Windows 10/11 x64: NSIS. Linux/headless: sidecar Rust compilável do código-fonte, sem instalador desktop Linux oficial. Android/iOS/HarmonyOS, NAS e outros nós de agentes planejados. Não é interoperabilidade nativa com AirDrop, Quick Share ou LocalSend.
 
+[Baixar NekoLattice v0.2.0](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.2.0) · [Guia em inglês](docs/guides/transfer.en.md)
+
+Os instaladores não têm assinatura do editor. Antes de instalar, confira o SHA-256 em [`SHA256SUMS.txt`](https://github.com/Hisakazu333/NekoLattice/releases/download/v0.2.0/SHA256SUMS.txt).
+
+O NekoDrop v0.1.1 não verifica se há atualizações. Antes de migrar para o NekoLattice, leia as [instruções de atualização para a v0.2.0](docs/release-notes/v0.2.0.md#upgrading-from-nekodrop) (em inglês).
+
+<details>
+<summary>NekoDrop v0.1.1</summary>
+
 Instaladores oficiais somente pelo GitHub Releases. v0.1.1 conserva o nome NekoDrop. Instaladores não assinados, atualizações apenas notificam. Não execute se a origem ou hash divergir ou houver alerta de malware.
 
 | Arquivo | Plataforma |
@@ -157,6 +178,10 @@ shasum -a 256 NekoDrop_0.1.1_aarch64.dmg
 ```powershell
 Get-FileHash .\NekoDrop_0.1.1_x64-setup.exe -Algorithm SHA256
 ```
+
+</details>
+
+Se as redes forem diferentes, ative o recebimento entre redes no destino e use o código correspondente. Mesmo que o destinatário escolha a conexão direta, o remetente com a v0.1.1 pode se conectar à n0. Os relays públicos encaminham apenas dados criptografados, mas veem endereços IP e horários de conexão.
 
 Abra o aplicativo em ambos os dispositivos, verifique pasta de recebimento e permissões de rede, descubra/pareie ou use código/IP, envie, confirme a recepção e aguarde a verificação. A aceitação automática exige sessão autenticada e chave pública correspondente. Entre redes, habilite o modo de recepção e compartilhe o código iroh. Se a descoberta falhar, verifique rede privada do Windows, acesso à rede local do macOS, VPN/adaptadores virtuais, isolamento do roteador e mDNS. Suporte a diretórios grandes, retomada, descriptografia em fluxo e limitação de velocidade; não há benchmark reproduzível suficientemente completo para afirmar um máximo universal.
 

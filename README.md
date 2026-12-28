@@ -39,6 +39,12 @@ NekoLattice is independent of any model, agent framework or private application 
 
 ## Capabilities
 
+![Work Mac showing the drop target and shared folder for Studio PC](docs/assets/desktop/en.png)
+
+This screenshot uses example devices. Studio PC has granted Work Mac access to the `Design` folder. You can send files without sharing a folder.
+
+Press `⌘N` or `Ctrl+N` to [send a note with your files](docs/guides/transfer.en.md#send-a-note-with-your-files). Choose **Receive panel** in the toolbar to keep incoming requests and progress visible as you switch pages.
+
 | Capability | Current implementation | Status |
 | --- | --- | --- |
 | File and folder transfer | Multiple files, directory manifests, drag and drop, acceptance, SHA-256 | Implemented |
@@ -204,12 +210,20 @@ User-confirmed, time-limited and revocable authorization is required. Requests s
 
 ### Remote workspace (experimental)
 
+> [!IMPORTANT]
+> **v0.2.0** · The experimental [remote workspace](docs/dev/REMOTE_WORKSPACE.md) works on the LAN. The host chooses a folder and grants access to each device separately. By default, access is read-only and ends when the host quits the app. An isolated terminal requires separate approval.
+
+<details>
+<summary>Workspace permissions before v0.2.0</summary>
+
 Paired devices can use authenticated encrypted `AgentCommand` / `AgentResult` messages to browse and manipulate remote files or start the target system's default shell.
 
 > [!IMPORTANT]
 > Remote workspace is off by default. The target computer only listens on TCP port 45822 after its user turns it on in Settings, and every file request is refused until that user chooses a shared folder with their own folder picker; pairing alone grants no access, and the controller cannot choose or see other paths. Text editing is limited to 256 KiB. The remote terminal is a separate switch: it runs with the target user's privileges, without per-command approval and without the shared-folder constraint. Turn it on only for fully trusted devices; never expose this port to the public internet.
 >
 > The shell uses stdin/stdout pipes, not a PTY; full-screen programs such as vim and top and terminal resizing are not supported. Remote control over iroh is not integrated. Fine-grained permissions, isolation and operation auditing are prerequisites for formal agent integration.
+
+</details>
 
 ### NekoLattice MCP (planned)
 
@@ -266,6 +280,15 @@ Not a native AirDrop, Quick Share or LocalSend implementation. Transfers require
 
 ## Download and installation
 
+[Download NekoLattice v0.2.0](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.2.0) · [Transfer guide](docs/guides/transfer.en.md)
+
+Installers have no publisher signature. Before installing, check the file against [`SHA256SUMS.txt`](https://github.com/Hisakazu333/NekoLattice/releases/download/v0.2.0/SHA256SUMS.txt).
+
+NekoDrop v0.1.1 does not check for updates. Read the [v0.2.0 upgrade notes](docs/release-notes/v0.2.0.md#upgrading-from-nekodrop) before switching to NekoLattice.
+
+<details>
+<summary>NekoDrop v0.1.1</summary>
+
 **Official installers: [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) only.** Published version [v0.1.1](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.1.1) retains the former NekoDrop brand.
 
 | File | Platform |
@@ -287,6 +310,10 @@ Windows:
 ```powershell
 Get-FileHash .\NekoDrop_0.1.1_x64-setup.exe -Algorithm SHA256
 ```
+
+</details>
+
+On different networks, turn on cross-network receiving and use the receiver's cross-network code. A v0.1.1 sender may contact n0 even when the receiver selects direct mode. Public relays forward ciphertext and can see IP addresses and connection times.
 
 ### Quick start
 

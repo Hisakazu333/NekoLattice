@@ -26,6 +26,10 @@ NekoLattice Core / Protocol は端末 ID、ペアリング、暗号化セッシ�
 
 ## 主な機能
 
+![Work Mac から Studio PC にファイルを送る画面](docs/assets/desktop/ja.png)
+
+画面は開発版の例です。Studio PC は `Design` フォルダーへのアクセスを別途許可しています。通常のファイル転送ではフォルダーを共有する必要はありません。
+
 | 機能 | 状況 |
 | --- | --- |
 | ファイル・フォルダー・テキスト | 実装済み：複数ファイル、マニフェスト、ドラッグ＆ドロップ、受信確認、SHA-256、任意のクリップボードコピー |
@@ -106,7 +110,15 @@ permissions.json permissions and import declarations
 ### リモートワークスペース（実験的）
 
 > [!IMPORTANT]
+> **v0.2.0** · [リモートワークスペース](docs/dev/REMOTE_WORKSPACE.md) は LAN 内限定の実験機能です。共有側がフォルダーを選び、端末ごとに許可します。初期設定は読み取り専用で、共有側がアプリを終了すると権限が失効します。隔離されたターミナルの利用には別途承認が必要です。
+
+<details>
+<summary>v0.2.0 より前のアクセス権</summary>
+
+> [!IMPORTANT]
 > 遠隔ワークスペースは既定でオフです。対象コンピューターのユーザーが設定で有効にした後にのみ TCP 45822 を待ち受け、そのユーザーが自分のフォルダー選択画面で共有フォルダーを選ぶまではすべてのファイル要求を拒否します。ペアリングだけではアクセス権は与えられず、操作側は他のパスを指定することも見ることもできません。認証暗号化 `AgentCommand` / `AgentResult` で共有フォルダー内のファイルを操作し、テキスト編集は 256 KiB まで。遠隔ターミナルは別のスイッチで、対象ユーザー権限で動作し、コマンドごとの承認も共有フォルダーの制約もありません。完全に信頼できる端末に限って有効にし、公開インターネットに露出させないでください。stdin/stdout パイプは PTY ではなく vim/top 等やサイズ変更は非対応。iroh 遠隔操作も未実装。細粒度権限、隔離、監査が必要です。
+
+</details>
 
 ### NekoLattice MCP（計画中）
 
@@ -142,6 +154,15 @@ sequenceDiagram
 
 macOS Apple Silicon / Intel は DMG、Windows 10/11 x64 は NSIS。Linux / headless は Rust sidecar のソースビルドのみ、正式デスクトップインストーラーなし。Android/iOS/HarmonyOS、NAS、他の Agent ノードは計画段階。AirDrop、Quick Share、LocalSend のネイティブ互換ではありません。
 
+[ダウンロード NekoLattice v0.2.0](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.2.0) · [使い方（英語）](docs/guides/transfer.en.md)
+
+インストーラーには発行元の署名がありません。インストール前に SHA-256 を照合してください。 [`SHA256SUMS.txt`](https://github.com/Hisakazu333/NekoLattice/releases/download/v0.2.0/SHA256SUMS.txt)
+
+NekoDrop v0.1.1 は更新を自動で確認しません。NekoLattice に移行する前に、[v0.2.0 へのアップグレード手順](docs/release-notes/v0.2.0.md#upgrading-from-nekodrop)（英語）をご覧ください。
+
+<details>
+<summary>NekoDrop v0.1.1</summary>
+
 公式配布先は GitHub Releases のみ。v0.1.1 は旧名 NekoDrop。インストーラー未署名、アプリ内更新は通知のみ。出所やハッシュの不一致、マルウェア警告があれば実行しないでください。
 
 | ファイル | 対象 |
@@ -157,6 +178,10 @@ shasum -a 256 NekoDrop_0.1.1_aarch64.dmg
 ```powershell
 Get-FileHash .\NekoDrop_0.1.1_x64-setup.exe -Algorithm SHA256
 ```
+
+</details>
+
+別のネットワークから受け取る場合は、受信側でネットワーク間の受信を有効にして、専用のコードを使います。受信側が直接接続を選んでも、v0.1.1 の送信側が n0 に接続することがあります。公開リレーは暗号文だけを転送しますが、IP アドレスや接続時刻はリレーから見えます。
 
 両端末でアプリを起動し受信フォルダー・ネットワーク権限を確認、検出・ペアリングまたは接続コード/IP を利用、送信・受信承認・整合性検証。自動受信は認証セッションと公開鍵一致が必要。別ネットワークでは受信モードを有効化して iroh コードを共有。検出不良時は Windows プライベートネットワーク、macOS ローカルネットワーク、VPN/仮想 NIC、ルーター分離、mDNS を確認。大規模フォルダー、途中再開、ストリーム復号、帯域制限に対応しますが、普遍的な最高速度を主張する再現可能ベンチマークはありません。
 

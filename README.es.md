@@ -26,6 +26,10 @@ NekoLattice Core / Protocol comparte identidad, emparejamiento, sesiones cifrada
 
 ## Funciones
 
+![Work Mac con Studio PC seleccionado para el envío](docs/assets/desktop/es.png)
+
+En este ejemplo, Studio PC también ha compartido la carpeta `Design`. Para enviar archivos no hace falta compartir ninguna carpeta.
+
 | Función | Estado |
 | --- | --- |
 | Archivos, carpetas y texto | Implementado: múltiples archivos, manifiestos, arrastrar y soltar, aceptación, SHA-256, copia opcional al portapapeles |
@@ -106,7 +110,15 @@ Solo loopback: `POST /bridge/request`. Acciones: `devices.list`, `bundle.detail`
 ### Espacio de trabajo remoto (experimental)
 
 > [!IMPORTANT]
+> **v0.2.0** · El [espacio de trabajo remoto](docs/dev/REMOTE_WORKSPACE.md) es experimental y solo funciona en la red local. El equipo que comparte la carpeta autoriza a cada dispositivo por separado. El permiso predeterminado es de solo lectura y caduca al salir de la aplicación en ese equipo. La terminal aislada requiere otra autorización.
+
+<details>
+<summary>Permisos anteriores a v0.2.0</summary>
+
+> [!IMPORTANT]
 > El espacio remoto está desactivado de forma predeterminada. El equipo de destino solo escucha en TCP 45822 después de que su usuario lo active en Ajustes, y rechaza toda solicitud de archivos hasta que ese usuario elija una carpeta compartida con su propio selector de carpetas; emparejar no concede acceso por sí solo y el lado que controla no puede elegir ni ver otras rutas. Los mensajes cifrados autenticados `AgentCommand` / `AgentResult` permiten operar archivos dentro de la carpeta compartida; edición de texto hasta 256 KiB. El terminal remoto es un interruptor aparte: se ejecuta con los privilegios del usuario de destino, sin aprobación por comando y sin la restricción de la carpeta compartida. Actívalo solo para dispositivos de plena confianza y no expongas el puerto a Internet. Las tuberías stdin/stdout no son PTY: no admiten vim/top a pantalla completa ni cambio de tamaño de terminal. El control remoto mediante iroh no está implementado. Se requieren permisos granulares, aislamiento y auditoría.
+
+</details>
 
 ### NekoLattice MCP (previsto)
 
@@ -142,6 +154,15 @@ sequenceDiagram
 
 macOS Apple Silicon / Intel: DMG; Windows 10/11 x64: NSIS. Linux/headless: sidecar Rust compilable desde código fuente, sin instalador oficial Linux de escritorio. Android/iOS/HarmonyOS, NAS y otros nodos de agentes previstos. No es una implementación nativa interoperable con AirDrop, Quick Share o LocalSend.
 
+[Descargar NekoLattice v0.2.0](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.2.0) · [Guía en inglés](docs/guides/transfer.en.md)
+
+Los instaladores no llevan firma del editor. Comprueba el SHA-256 antes de instalar con [`SHA256SUMS.txt`](https://github.com/Hisakazu333/NekoLattice/releases/download/v0.2.0/SHA256SUMS.txt).
+
+NekoDrop v0.1.1 no busca actualizaciones. Antes de pasar a NekoLattice, consulta la [guía para actualizar a la v0.2.0](docs/release-notes/v0.2.0.md#upgrading-from-nekodrop) (en inglés).
+
+<details>
+<summary>NekoDrop v0.1.1</summary>
+
 Instaladores oficiales únicamente en GitHub Releases. v0.1.1 conserva el nombre NekoDrop. Los instaladores no están firmados, las actualizaciones solo notifican. No ejecutar si el origen o hash no coincide o existe una alerta de malware.
 
 | Archivo | Plataforma |
@@ -157,6 +178,10 @@ shasum -a 256 NekoDrop_0.1.1_aarch64.dmg
 ```powershell
 Get-FileHash .\NekoDrop_0.1.1_x64-setup.exe -Algorithm SHA256
 ```
+
+</details>
+
+Para usar redes distintas, activa la recepción entre redes en el destino y utiliza el código correspondiente. El emisor de la v0.1.1 puede contactar con n0 aunque el receptor elija la conexión directa. Los servidores públicos de retransmisión solo reenvían datos cifrados, pero ven las direcciones IP y las horas de conexión.
 
 Abre la aplicación en ambos equipos, comprueba carpeta de recepción y permisos de red, descubre/empareja o usa código/IP, envía, acepta y espera la verificación. La aceptación automática exige sesión autenticada y clave pública coincidente. Entre redes, habilita el modo de recepción y comparte el código iroh. Si falla el descubrimiento, revisa red privada de Windows, permiso de red local de macOS, VPN/adaptadores virtuales, aislamiento del router y mDNS. Admite directorios grandes, reanudación, descifrado en flujo y límites de velocidad; no existe un benchmark reproducible suficientemente completo para afirmar un máximo universal.
 
