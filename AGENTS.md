@@ -70,7 +70,9 @@ PY
 ## Git 与发布流程
 
 - 社区贡献：外部开发者通过 Fork 及主题分支向 `develop` 提交 PR；只有仓库所有者 @Hisakazu333 可以合并上游 PR、发布、管理权限。不得自行合并或启用自动合并。详见 `GOVERNANCE.md`、`CONTRIBUTING.md`。
-- 分支模型：仅保留 `main`（发布）和 `develop`（集成）两条长期分支；所有工作分支（包括文档、治理、安全修复）统一向 `develop` 提 PR，只有 `develop` 向 `main` 提发布 PR。每项工作使用一个主题分支，合并后删除。main 保持线性历史；日常 PR 默认 squash，但含历史同步的 PR 必须用 merge commit 保留祖先关系。发布后保留 main 的历史与 develop 未发布改动，优先在下一项工作分支中解决同步，不重复开分支；禁止 force push 或 reset 覆盖共享分支。
+- 长期分支只有 `develop`（集成）和 `main`（发布）。每项工作用一个主题分支，文档、治理和安全修复也向 `develop` 提 PR。日常 PR 默认 squash，合并后删除主题分支。禁止对共享分支强推或重置。
+- 发布 PR 只从 `develop` 提到 `main`，只用 **Create a merge commit**。先运行 `git fetch origin main develop`，用 `git diff --stat origin/main...origin/develop` 核对待发布改动。
+- 若 GitHub 显示 `develop` 落后，用 `git log --oneline origin/develop..origin/main` 核对。只有发布合并提交时，无需合回 `develop`，不要另开补历史 PR。若有独立改动，先核对两边的文件差异。
 - 所有 git/gh 命令必须检查退出码；PR「已创建 / 已合并」的声明必须以命令成功为据，不得虚报。
 - 发版：更新三处版本号（workspace `Cargo.toml`、`apps/desktop/src-tauri/tauri.conf.json`、`apps/desktop/package.json`）→ 写 `docs/release-notes/v<版本>.md`（中英双语，模板见 v0.1.1.md）→ 打 `v*` 标签推送 → Release 工作流自动产出三平台安装包与 SHA256SUMS。
 - 自主迭代（workflow）轮次：实现者不跑门禁（脚本统一跑）；独立评审不得为凑数报问题；评审发现逐条带证据进看板；验证门失败的轮次回滚，不带红门交付。

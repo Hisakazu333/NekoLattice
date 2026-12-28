@@ -14,7 +14,13 @@ NekoLattice 由 [@Hisakazu333](https://github.com/Hisakazu333) 维护。任何�
 4. 日常 PR 默认 squash，合并后删除主题分支。长期分支只有 `develop` 和 `main`。
 5. 所有者从 `develop` 向 `main` 提发布 PR。发布前核对版本号、发布说明、测试结果和已知限制。由所有者创建版本标签，官方工作流生成安装包和校验清单。
 
-`main` 保持线性历史。发布后把 `main` 的历史同步回 `develop`，优先随下一项工作完成。含历史同步的 PR 必须保留祖先关系，使用 merge commit。先解冲突、核对未发布的改动，再合入。禁止对共享分支强推或重置。
+发布 PR 只用 **Create a merge commit**。这样 Git 会记住每次发布包含的 `develop` 提交，下次只比较之后的改动。禁止对共享分支强推或重置。
+
+核对发布范围前，先运行 `git fetch origin main develop`。
+
+- 用 `git diff --stat origin/main...origin/develop` 查看待发布的改动。
+- 用 `git log --first-parent --oneline origin/main` 查看发布记录。
+- GitHub 显示 `develop` 落后时，用 `git log --oneline origin/develop..origin/main` 核对。若只列出发布合并提交，无需反向同步。
 
 ## 评审外部代码
 
@@ -28,7 +34,7 @@ NekoLattice 由 [@Hisakazu333](https://github.com/Hisakazu333) 维护。任何�
 下面列的是预期配置。请在 GitHub 后台核实实际值，记录未满足的项。`CODEOWNERS` 只用于请求评审。
 
 - [ ] 只有所有者有写入、维护或管理权限。外部账号能 Fork、提 PR，不能直接推送、合并或发布。
-- [ ] `main` 和 `develop` 要求 PR 和 **Build and Test** 成功，禁止删除、强推和外部绕过。`main` 只允许线性历史，`develop` 能接受同步用的合并提交。
+- [ ] `main` 和 `develop` 要求 PR 和 **Build and Test** 成功，禁止删除、强推和外部绕过。`main` 只允许合并提交，关闭 **Require linear history**。
 - [ ] 保留所有者评审请求。不要求唯一所有者批准自己发起的 PR。
 - [ ] `v*` 标签和发布权限仅供所有者及获授权的官方工作流使用。凭据仅在发布时可用。
 - [ ] Actions 默认最小权限。默认关闭创建、批准 PR 的权限，单独评估确有需要的自动化。外部贡献者的运行审批已核实。
@@ -37,4 +43,4 @@ NekoLattice 由 [@Hisakazu333](https://github.com/Hisakazu333) 维护。任何�
 
 ## Governance in brief
 
-Contributions are voluntary and unpaid. Anyone can propose or review a change. Only [@Hisakazu333](https://github.com/Hisakazu333) may merge upstream, manage access or publish a release. Topic PRs target `develop`. Release PRs go from `develop` to `main`. Keep shared history intact and run fork code without privileged credentials.
+Contributions are voluntary and unpaid. Anyone can propose or review a change. Only [@Hisakazu333](https://github.com/Hisakazu333) may merge upstream, manage access or publish a release. Topic PRs target `develop`. Release PRs go from `develop` to `main` using **Create a merge commit**. A release alone does not require a PR back to `develop`. Keep shared history intact and run fork code without privileged credentials.
