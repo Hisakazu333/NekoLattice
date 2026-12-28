@@ -299,7 +299,7 @@ pub(super) fn handle_receive_connection(
                 refresh_trusted_device_contact_from_receive_report(trusted_devices, report);
                 let history_id = record.id.clone();
                 if let Err(error) = push_transfer_history_record(transfer_history, record) {
-                    eprintln!("nekodrop: failed to persist transfer history: {error}");
+                    eprintln!("nekolattice: failed to persist transfer history: {error}");
                 }
                 *last_receive_report
                     .lock()

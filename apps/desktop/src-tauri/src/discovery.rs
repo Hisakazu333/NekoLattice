@@ -1,4 +1,5 @@
-use nekolattice_core::now_ms;
+//! 800 行档：局域网广播、发现缓存和设备过期共用同一套 mDNS 服务生命周期。
+use nekolattice_core::{now_ms, PRODUCT_NAME};
 use std::collections::{HashMap, HashSet};
 use std::net::IpAddr;
 use std::sync::{Arc, Mutex};
@@ -51,7 +52,7 @@ pub fn start_discovery(state: &AppState) {
             Err(error) => {
                 update_discovery_status(&discovery_status, |status| {
                     status.phase = "unavailable".to_string();
-                    status.message = "无法浏览 NekoDrop 设备服务".to_string();
+                    status.message = format!("无法浏览 {PRODUCT_NAME} 设备服务");
                     status.last_error = Some(error.to_string());
                 });
                 return;
@@ -269,7 +270,7 @@ fn add_or_update_device(
     let name = info
         .get_property_val_str("device_name")
         .filter(|value| !value.trim().is_empty())
-        .unwrap_or("NekoDrop");
+        .unwrap_or(PRODUCT_NAME);
     let platform = info
         .get_property_val_str("platform")
         .map(platform_from_str)
@@ -483,7 +484,7 @@ fn service_instance_name(device_name: &str, device_id: &str) -> String {
         .take(24)
         .collect::<String>();
     if name.is_empty() {
-        format!("NekoDrop-{suffix}")
+        format!("{PRODUCT_NAME}-{suffix}")
     } else {
         format!("{name}-{suffix}")
     }
@@ -505,6 +506,19 @@ fn update_discovery_status(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn non_ascii_names_use_the_current_product_name_on_the_existing_service_type() {
+        assert_eq!(
+            service_instance_name("工作电脑", "device-123456"),
+            "NekoLattice-123456"
+        );
+        assert_eq!(
+            service_instance_name("Studio", "device-123456"),
+            "Studio-123456"
+        );
+        assert_eq!(SERVICE_TYPE, "_nekodrop._tcp.local.");
+    }
 
     #[test]
     fn hidden_or_not_receiving_means_no_broadcast() {

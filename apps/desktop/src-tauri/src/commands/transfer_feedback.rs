@@ -14,7 +14,7 @@ pub(super) fn friendly_transfer_error(error: &str) -> String {
         || lower.contains("failed to fill whole buffer")
         || lower.contains("unexpected eof")
     {
-        return "对方连接已中断。请确认对方 NekoDrop 正在运行、收件已开启；如果设备显示离线，请刷新附近设备或重新复制连接码后再发送。".to_string();
+        return "对方连接已中断。请确认对方 NekoLattice 正在运行、收件已开启；如果设备显示离线，请刷新附近设备或重新复制连接码后再发送。".to_string();
     }
     if lower.contains("insufficient receive space") || lower.contains("disk full") {
         return "接收目录所在磁盘空间不足。请清理空间，或在设置里选择另一个接收目录后重试。"
@@ -69,7 +69,7 @@ pub(super) fn friendly_transfer_error(error: &str) -> String {
         || lower.contains("failed to connect")
         || lower.contains("由于目标计算机积极拒绝")
     {
-        return "无法连接对方电脑。请确认对方 NekoDrop 正在运行、收件已开启、防火墙允许访问，且两台设备网络互通。".to_string();
+        return "无法连接对方电脑。请确认对方 NekoLattice 正在运行、收件已开启、防火墙允许访问，且两台设备网络互通。".to_string();
     }
 
     if lower.contains("network is unreachable")
@@ -114,6 +114,7 @@ mod tests {
             "network error: failed to connect to 192.168.1.8:45821: Connection refused",
         );
         assert!(refused.contains("无法连接对方电脑"));
+        assert!(refused.contains("NekoLattice"));
 
         let timeout = friendly_transfer_error(
             "network error: failed to connect to 192.168.1.8:45821: timed out",
@@ -129,6 +130,7 @@ mod tests {
         );
 
         assert!(message.contains("对方连接已中断"));
+        assert!(message.contains("NekoLattice"));
         assert!(message.contains("重新复制连接码"));
     }
 

@@ -9,7 +9,7 @@ $ErrorActionPreference = "Stop"
 
 function Show-Usage {
   @"
-NekoDrop Windows desktop packaging
+NekoLattice Windows desktop packaging
 
 Usage:
   powershell -ExecutionPolicy Bypass -File scripts/package-windows.ps1 [-SkipTests] [-NoCopy] [-Bundles nsis]

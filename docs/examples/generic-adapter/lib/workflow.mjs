@@ -168,10 +168,10 @@ export function buildWorkflow(flags) {
         "Sensitive bundle types require trusted authenticated targets; this sample refuses --require-trusted-device false for skill, session, workspace, and agent_profile.",
         "Keep events_next_after_id between observe calls; reset to null when events_cursor_state is missing.",
         "If resource_plan is present, use it as the app-level mapping from logical resource to runtime action and bridge scope.",
-        "NekoDrop rollback only removes files imported into NekoDrop's local import area.",
+        "NekoLattice rollback only removes files imported into NekoLattice's local import area.",
         "adapter_import_dry_run must return would_import, would_conflict, would_skip, or cannot_import before an app writes data.",
         "adapter_import_confirm is an app-owned confirmation step between dry-run and import-target.",
-        "adapter_import_target and adapter_rollback_target are application-owned steps; they require an app-selected target root or adapter receipt and do not run inside NekoDrop."
+        "adapter_import_target and adapter_rollback_target are application-owned steps; they require an app-selected target root or adapter receipt and do not run inside NekoLattice."
       ]
     };
   }

@@ -136,7 +136,7 @@ pub fn run() {
             local_bridge_runtime::start_local_bridge_runtime(&state);
             // 远程工作区默认关闭：只有本机设置开启时才监听（#296）。
             if let Some(error) = commands::apply_remote_access_host_config(&state).error {
-                eprintln!("nekodrop: remote workspace: {error}");
+                eprintln!("nekolattice: remote workspace: {error}");
             }
             commands::start_local_bridge_runtime_worker(app.handle().clone());
             commands::expire_partials_on_startup(app.handle().clone());

@@ -4,7 +4,7 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
-use nekolattice_core::{FileManifest, ManifestItem, NekoDropError, NekoDropResult};
+use nekolattice_core::{FileManifest, ManifestItem, NekoDropError, NekoDropResult, PRODUCT_NAME};
 use walkdir::WalkDir;
 
 use crate::checksum::sha256_file;
@@ -264,7 +264,7 @@ impl<'a> ManifestBuilder<'a> {
 
 fn manifest_root_name(paths: &[PathBuf]) -> NekoDropResult<String> {
     if paths.len() != 1 {
-        return Ok("NekoDrop Transfer".to_string());
+        return Ok(format!("{PRODUCT_NAME} Transfer"));
     }
 
     let file_name = paths[0]
@@ -385,7 +385,7 @@ mod tests {
 
         let manifest = create_manifest_from_paths(&[first, second]).unwrap();
 
-        assert_eq!(manifest.root_name, "NekoDrop Transfer");
+        assert_eq!(manifest.root_name, "NekoLattice Transfer");
         assert_eq!(manifest.file_count(), 2);
         assert_eq!(manifest.total_bytes(), 3);
         assert_eq!(
@@ -425,6 +425,18 @@ mod tests {
             ]
         );
 
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_single_file_keeps_its_original_name_even_if_it_contains_the_legacy_brand() {
+        let dir = unique_temp_dir("manifest-original-name");
+        let name = "NekoDrop 文本 063616.txt";
+        let path = dir.join(name);
+        fs::write(&path, b"original").unwrap();
+        let manifest = create_manifest_from_paths(&[path]).unwrap();
+        assert_eq!(manifest.root_name, name);
+        assert_eq!(manifest.items[0].path, name);
         fs::remove_dir_all(dir).unwrap();
     }
 

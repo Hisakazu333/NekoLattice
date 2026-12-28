@@ -8,6 +8,7 @@ NekoDrop 更名为 NekoLattice。NekoLink 现在称为 NekoLattice Core，对外
 - **设备身份。** 配置目录仍叫 `NekoDrop`。先核对已配对设备和指纹，再决定是否需要重新配对。不要为了改名而删除配置目录。
 - **远程工作区。** 旧版共享和终端开关不会自动沿用。已选的文件夹可能仍在设置里。重新允许申请后，请核对文件夹，再逐台授权。见[共享文件夹](REMOTE_WORKSPACE.md)。
 - **系统权限。** 应用名称和可执行文件改变后，检查本地网络、文件访问和登录项。旧版和新版请分开运行。
+- **传输名称。** 新发的文字保存为 `NekoLattice 文本 063616.txt` 这样的文件，同一秒发送的下一份加 `-1`。一次选择多个文件时，传输清单名为 `NekoLattice Transfer`。原文件名不变。旧版发来的文件和已有记录仍可能带有 `NekoDrop`，不需要手动改名。
 
 ## 代码里的旧名称
 
@@ -17,7 +18,7 @@ NekoDrop 更名为 NekoLattice。NekoLink 现在称为 NekoLattice Core，对外
 | --- | --- |
 | Tauri identifier、数据目录 | `app.nekodrop.desktop`、`NekoDrop` |
 | 前端本地存储 | `nekodrop.locale`、`nekodrop.sendQueue` 等 `nekodrop.*` 键 |
-| mDNS、连接码、续传文件 | `_nekodrop._tcp.local.`、`nekodrop-v1;transport=…`、`.nekodrop-part` |
+| mDNS、连接码、iroh ALPN、续传文件 | `_nekodrop._tcp.local.`、`nekodrop-v1;transport=…`、`nekodrop/1`、`.nekodrop-part` |
 | 协议与会话 | `nekolink`、`nekolink/session-1/…`、签名和帧使用的原始上下文 |
 | 资料包和 Adapter | `nekolink.bundle.v1`、`nekolink.adapter.v1`、`nekolink.adapter.app_manifest.v1`、`min_nekolink_version` |
 | Local Bridge | 原请求路径、事件名及 `nekodrop.settings` 等客户端标识 |

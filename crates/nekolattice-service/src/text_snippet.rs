@@ -1,6 +1,7 @@
 //! Text snippet staging shared by the desktop app and the sidecar CLI.
 
 use super::*;
+use nekolattice_core::PRODUCT_NAME;
 
 /// 文本快送暂存：把文本写入 base_dir 下的时间戳命名 .txt（同秒重名追加序号），
 /// 供桌面端与 sidecar CLI 共用。
@@ -11,7 +12,8 @@ pub fn stage_text_snippet(base_dir: &Path, text: &str, now_millis: u64) -> NekoD
         kind: error.kind().to_string(),
         message: error.to_string(),
     };
-    let dir = base_dir.join("nekodrop-snippets");
+    // Saved queue entries contain the full path. Leave earlier staging directories untouched.
+    let dir = base_dir.join("nekolattice-snippets");
     std::fs::create_dir_all(&dir).map_err(io_error)?;
     let seconds = (now_millis / 1000) % 86_400;
     let (hour, minute, second) = (seconds / 3600, (seconds % 3600) / 60, seconds % 60);
@@ -24,7 +26,7 @@ pub fn stage_text_snippet(base_dir: &Path, text: &str, now_millis: u64) -> NekoD
             format!("-{seq}")
         };
         let path = dir.join(format!(
-            "NekoDrop 文本 {hour:02}{minute:02}{second:02}{suffix}.txt"
+            "{PRODUCT_NAME} 文本 {hour:02}{minute:02}{second:02}{suffix}.txt"
         ));
         use std::io::Write;
         let mut options = std::fs::OpenOptions::new();

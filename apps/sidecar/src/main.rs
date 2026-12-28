@@ -272,7 +272,7 @@ fn parse_endpoint_or_connection_code(value: &str) -> Result<Endpoint, String> {
 
 fn print_usage() {
     eprintln!(
-        "NekoDrop sidecar\n\
+        "NekoLattice sidecar\n\
          \n\
          Commands:\n\
          nekolattice-sidecar plan <path> [path...]\n\
