@@ -74,6 +74,16 @@ test("prototype A uses the sidebar, toolbar and settings overlay with an optiona
   assert.match(toolbarSource, /setPaletteOpen/);
 });
 
+test("window drag works on macOS through Tauri drag regions and the start-dragging permission", () => {
+  // WKWebView 不认 -webkit-app-region：侧栏顶行和工具栏必须挂 deep 拖动区，宿主放行 start_dragging
+  assert.match(sidebarSource, /className="lights" data-tauri-drag-region="deep"/);
+  assert.match(toolbarSource, /className="toolbar" data-tauri-drag-region="deep"/);
+  const capabilities = JSON.parse(read("../src-tauri/capabilities/default.json"));
+  assert.ok(capabilities.permissions.includes("core:window:allow-start-dragging"));
+  // Windows WebView2 仍走 CSS 拖动区，滚动容器与按钮保持 no-drag
+  assert.match(read("../src/styles/lattice/shell.css"), /\.lights, \.toolbar \{ -webkit-app-region: drag; \}/);
+});
+
 test("Send keeps code and pairing available offline and defers the picker until navigation is approved", () => {
   const palette = read("../src/shell/Palette.tsx");
   const pairPage = read("../src/pages/PairPage.tsx");

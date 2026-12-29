@@ -1,7 +1,8 @@
 /* 侧栏：按「用户要去哪」排。这台电脑 → 传输（进行中、记录）→ 设备（可信设备、附近没配对的、配对新设备）
    → 共享位置（远程工作区一直在，下面列出能打开的文件夹）→ 分隔线下是 AI 与应用、设置；底部是收件开关。
    数量只在有东西时出现：没有就不写「无」「今天 0」这类占位。
-   拖文件到在线设备行上会直接发给它（data-device-drop-id，由 AppContext 的拖放处理）。 */
+   拖文件到在线设备行上会直接发给它（data-device-drop-id，由 AppContext 的拖放处理）。
+   顶行 .lights 是窗口拖动区，靠 data-tauri-drag-region="deep" 生效；下面的滚动区和按钮不参与拖动。 */
 import { activeGrants } from "../pages/access/grants";
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useAppContext } from "../context/AppContext";
@@ -95,7 +96,7 @@ export function Sidebar({ shares }: { shares: RemoteShare[] }) {
 
   return (
     <aside className="sidebar" aria-label={t("位置")} inert={nav.paletteOpen}>
-      <div className="lights">
+      <div className="lights" data-tauri-drag-region="deep">
         <span className="lights-gap" aria-hidden="true" />
         <span className="brand"><span className="logo-mark" style={{ "--s": "20px", borderRadius: 5 } as CSSProperties} /><span className="wordmark">Neko<b>Lattice</b></span></span>
       </div>
