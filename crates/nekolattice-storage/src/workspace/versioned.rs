@@ -27,8 +27,27 @@ fn version(path: &Path) -> Result<String, String> {
     Ok(content_version(&bytes))
 }
 
+/// A successful text save can acknowledge an earlier write.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SaveOutcome {
+    Written,
+    Unchanged,
+}
+
 impl RemoteFileSystem {
     pub fn save_text(&self, relative: &str, base: Option<&str>, data: &[u8]) -> Result<(), String> {
+        self.save_text_with_outcome(relative, base, data)
+            .map(|_| ())
+    }
+
+    /// Reports whether this call created or replaced the file.
+    /// A retry with the requested content already on disk still succeeds.
+    pub fn save_text_with_outcome(
+        &self,
+        relative: &str,
+        base: Option<&str>,
+        data: &[u8],
+    ) -> Result<SaveOutcome, String> {
         if data.len() > MAX_FILE_READ_BYTES as usize || std::str::from_utf8(data).is_err() {
             return Err("单个文本文件编辑上限为 256 KiB".into());
         }
@@ -38,7 +57,7 @@ impl RemoteFileSystem {
         if let Some(expected) = base {
             let actual = version(&path)?;
             if actual == next {
-                return Ok(());
+                return Ok(SaveOutcome::Unchanged);
             }
             if actual != expected {
                 return Err(CONFLICT.into());
@@ -77,7 +96,7 @@ impl RemoteFileSystem {
             }
         }
         sync_directory(parent);
-        Ok(())
+        Ok(SaveOutcome::Written)
     }
 }
 
