@@ -19,6 +19,9 @@ use crate::transport::{
     Endpoint as NekoEndpoint, TransportKind, TransportStream, TCP_IO_STALL_TIMEOUT,
 };
 
+#[cfg(windows)]
+mod windows_gso;
+
 pub const NEKODROP_ALPN: &[u8] = b"nekodrop/1";
 
 const IROH_CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
@@ -52,14 +55,16 @@ impl IrohServer {
                     .alpns(vec![NEKODROP_ALPN.to_vec()])
                     .relay_mode(RelayMode::Disabled);
 
-                // Windows can report a successful segmented UDP send even when
-                // the peer never receives the batch. This covers direct clients too.
                 #[cfg(windows)]
-                let builder = builder.transport_config(
-                    iroh::endpoint::QuicTransportConfig::builder()
-                        .enable_segmentation_offload(false)
-                        .build(),
-                );
+                let builder = if windows_gso::supported().await {
+                    builder
+                } else {
+                    builder.transport_config(
+                        iroh::endpoint::QuicTransportConfig::builder()
+                            .enable_segmentation_offload(false)
+                            .build(),
+                    )
+                };
 
                 builder.bind().await
             })
