@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/Hisakazu333/NekoLattice/actions/workflows/ci.yml/badge.svg)](https://github.com/Hisakazu333/NekoLattice/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Hisakazu333/NekoLattice)](https://github.com/Hisakazu333/NekoLattice/releases)
-[![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)](docs/product/STATUS.md)
+[![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)](docs/product/STATUS.en.md)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 **사람과 AI 에이전트를 위한 오픈소스 크로스 디바이스 통신 및 개인 분산 컴퓨팅 인프라.**
@@ -17,7 +17,7 @@ macOS와 Windows 사이에서 파일, 폴더, 텍스트, 구조화된 번들을 
 
 NekoLattice는 **NekoLattice Core / Protocol**의 독립 데스크톱 구현이며, 향후 **NekoPapa**(데스크톱 AI 에이전트)와 **NekoBuddy**(모바일)가 기기 신원·암호화 세션·전송·작업 계약을 공유하는 기반입니다.
 
-> 이전 이름인 NekoDrop / NekoLink에서 변경되었습니다. 기존 와이어 형식, 기기 ID, 로컬 설정은 그대로 호환됩니다([브랜드 마이그레이션](docs/dev/BRAND_MIGRATION.md)).
+> 이전 이름인 NekoDrop / NekoLink에서 변경되었습니다. 기존 와이어 형식, 기기 ID, 로컬 설정은 그대로 호환됩니다([브랜드 마이그레이션](docs/dev/BRAND_MIGRATION.en.md)).
 
 > [!CAUTION]
 > **보안 공지 (2026-12-08):** `neko-drop[.]com`은 공식 배포 채널이 아닙니다([Issue #270](https://github.com/Hisakazu333/NekoLattice/issues/270)). 해당 사이트의 설치 파일을 실행하거나 SmartScreen 우회·관리자 권한 부여를 하지 마세요. 공식 설치 파일은 [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases)에서만 다운로드하고 `SHA256SUMS.txt`로 검증하세요. 의심스러운 설치 파일을 이미 실행했다면 사용을 중단하고 네트워크를 분리한 뒤 기기를 점검하세요.
@@ -30,17 +30,17 @@ NekoLattice는 **NekoLattice Core / Protocol**의 독립 데스크톱 구현이�
 
 ## 현재 기능
 
-전체 범위와 제한 사항은 [STATUS.md](docs/product/STATUS.md)를 참고하세요.
+전체 범위와 제한 사항은 [STATUS.md](docs/product/STATUS.en.md)를 참고하세요.
 
 | 영역 | 상태 | 설명 |
 | --- | --- | --- |
 | **파일, 폴더 및 텍스트** | 사용 가능 | 드래그 앤 드롭, `⌘N`/`Ctrl+N` 메모+첨부 동시 전송, 페이지 이동 중에도 쓰는 수신 패널, SHA-256 검증, 이어받기, 영속 큐, 속도 제한 |
 | **LAN 및 크로스 네트워크** | 사용 가능 | mDNS 자동 탐색, 수신 코드 및 `IP:포트`; 크로스 네트워크 수신은 기본 꺼짐이며 iroh / QUIC 직접 연결 또는 선택적 n0 공개 릴레이 지원 |
 | **신원 및 암호화** | 사용 가능 | 영구 Ed25519 키, 짧은 코드 페어링, X25519 + HKDF-SHA256 인증 암호화 세션 및 블록 단위 암호화(레거시 평문은 일반 파일 수동 승인만 허용) |
-| **원격 워크스페이스** | 실험적 (LAN) | 호스트가 폴더를 선택해 기기별로 권한 부여(기본 읽기 전용, 종료 시 만료); 탐색·편집·이어받기 복사·접근 기록; 격리 터미널은 별도 승인과 로컬 Docker 필요([가이드](docs/dev/REMOTE_WORKSPACE.md)) |
-| **번들 및 Local Bridge** | 일부 지원 | 구조화 패키지(`session`, `skill`, `workspace`, `agent_profile`, `config_snapshot`) 스테이징·충돌 정책·검증 롤백; loopback 전용 `POST /bridge/request`로 로컬 앱 범위 승인 연동([Bundle 규격](docs/dev/BUNDLE_SPEC.md) · [Adapter 규격](docs/dev/ADAPTER_SPEC.md)) |
+| **원격 워크스페이스** | 실험적 (LAN) | 호스트가 폴더를 선택해 기기별로 권한 부여(기본 읽기 전용, 종료 시 만료); 탐색·편집·이어받기 복사·접근 기록; 격리 터미널은 별도 승인과 로컬 Docker 필요([가이드](docs/dev/REMOTE_WORKSPACE.en.md)) |
+| **번들 및 Local Bridge** | 일부 지원 | 구조화 패키지(`session`, `skill`, `workspace`, `agent_profile`, `config_snapshot`) 스테이징·충돌 정책·검증 롤백; loopback 전용 `POST /bridge/request`로 로컬 앱 범위 승인 연동([Bundle 규격](docs/dev/BUNDLE_SPEC.en.md) · [Adapter 규격](docs/dev/ADAPTER_SPEC.en.md)) |
 | **헤드리스 CLI** | 사용 가능 | `nekolattice-sidecar`를 통한 `plan`, `send`, `receive`, `receive-iroh`, `text` |
-| **NekoPapa / NekoBuddy / MCP** | 계획됨 | 기기 간 에이전트 작업 위임, 모바일 이어받기, 로컬 오픈소스 MCP 서버, 개인 분산 컴퓨팅([비전](docs/product/VISION.md) · [로드맵](docs/product/ROADMAP.md)) |
+| **NekoPapa / NekoBuddy / MCP** | 계획됨 | 기기 간 에이전트 작업 위임, 모바일 이어받기, 로컬 오픈소스 MCP 서버, 개인 분산 컴퓨팅([비전](docs/product/VISION.en.md) · [로드맵](docs/product/ROADMAP.en.md)) |
 
 ## 아키텍처
 
@@ -104,9 +104,9 @@ npm run tauri dev
 
 헤드리스 CLI: `cargo run -p nekolattice-sidecar -- --help`(`receive-iroh`는 페어링 확인을 건너뛰므로 통제된 환경에서만 사용). 패키징: macOS `./scripts/package-desktop.sh --dmg`, Windows `npm run package:windows -- -Bundles nsis`.
 
-* **가이드 및 릴리스**: [전송 가이드](docs/guides/transfer.en.md) · [번들](docs/guides/bundles.en.md) · [원격 워크스페이스](docs/dev/REMOTE_WORKSPACE.md) · [변경 기록](CHANGELOG.md) · [브랜드 마이그레이션](docs/dev/BRAND_MIGRATION.md)
-* **제품 및 계획**: [현재 상태](docs/product/STATUS.md) · [제품 정의](docs/product/PRODUCT.md) · [로드맵](docs/product/ROADMAP.md) · [비전](docs/product/VISION.md)
-* **엔지니어링**: [개발 가이드](docs/dev/DEVELOPMENT.md) · [아키텍처](docs/dev/ARCHITECTURE.md) · [코드 맵](docs/dev/MODULES.md) · [프로토콜](docs/dev/PROTOCOL.md) · [보안 모델](docs/dev/SECURITY.md) · [테스트 매트릭스](docs/testing/LARGE_FILE_TRANSFER_MATRIX.md) · [전체 문서 색인](docs/README.md)
+* **가이드 및 릴리스**: [전송 가이드](docs/guides/transfer.en.md) · [번들](docs/guides/bundles.en.md) · [원격 워크스페이스](docs/dev/REMOTE_WORKSPACE.en.md) · [변경 기록](CHANGELOG.md) · [브랜드 마이그레이션](docs/dev/BRAND_MIGRATION.en.md)
+* **제품 및 계획**: [현재 상태](docs/product/STATUS.en.md) · [제품 정의](docs/product/PRODUCT.en.md) · [로드맵](docs/product/ROADMAP.en.md) · [비전](docs/product/VISION.en.md)
+* **엔지니어링**: [개발 가이드](docs/dev/DEVELOPMENT.en.md) · [아키텍처](docs/dev/ARCHITECTURE.md) · [코드 맵](docs/dev/MODULES.md) · [프로토콜](docs/dev/PROTOCOL.md) · [보안 모델](docs/dev/SECURITY.md) · [테스트 매트릭스](docs/testing/LARGE_FILE_TRANSFER_MATRIX.md) · [전체 문서 색인](docs/README.en.md)
 
 ## 기여 및 라이선스
 

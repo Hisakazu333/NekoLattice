@@ -1,5 +1,7 @@
 # Local Bridge 与应用适配器
 
+[English](ADAPTER_SPEC.en.md)
+
 如果你的程序已经知道怎样导出一份项目，可以把它写成[资料包](BUNDLE_SPEC.md)，再让同一台电脑上的 NekoLattice 发给已配对设备。接收方决定是否导入。NekoLattice 不会替你的程序打开数据库、安装插件或合并笔记。
 
 下面以 `workspace` 资料包为例。想先在临时目录试验，请看[可运行的示例](../examples/generic-adapter/README.md)。

@@ -1,5 +1,7 @@
 # Rust 协议库
 
+[English](NEKOLINK.en.md)
+
 在 Rust 中用 `nekolattice_protocol::TransferOffer` 读取发送清单。Cargo 依赖名是 `nekolattice-protocol`。抓到的 JSON 中仍然会看到 `"protocol": "nekolink"`，这是两端约定的标识。其他保留名称见[更名记录](../BRAND_MIGRATION.md)。
 
 ## 跟踪一份发送清单

@@ -1,5 +1,7 @@
 # NekoLattice Product Definition
 
+[English](PRODUCT.en.md)
+
 原 NekoDrop 桌面产品称 NekoLattice；原 NekoLink 技术底座称 NekoLattice Core，对外通信协议称 NekoLattice Protocol。现有内部兼容标识保留。
 
 ## 产品定位

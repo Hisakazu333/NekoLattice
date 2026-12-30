@@ -17,7 +17,7 @@ Transfer files, folders, text and structured bundles directly between macOS and 
 
 NekoLattice is the standalone desktop implementation of **NekoLattice Core / Protocol**, the shared foundation for **NekoPapa** (desktop AI agent) and **NekoBuddy** (mobile). Upper-layer products share device identity, encrypted sessions, transport and operation contracts instead of building separate stacks.
 
-> Formerly NekoDrop / NekoLink. Existing wire formats, device identities and local settings remain compatible. See [brand migration](docs/dev/BRAND_MIGRATION.md).
+> Formerly NekoDrop / NekoLink. Existing wire formats, device identities and local settings remain compatible. See [brand migration](docs/dev/BRAND_MIGRATION.en.md).
 
 > [!CAUTION]
 > **Security notice (2026-12-08).** `neko-drop[.]com` is not an official distribution channel ([Issue #270](https://github.com/Hisakazu333/NekoLattice/issues/270)). Do not download or run installers from that site, bypass SmartScreen or grant admin privileges to them. Download only from [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) and verify against `SHA256SUMS.txt`. If you have already run a suspicious installer, stop using it, disconnect from the network and investigate the device.
@@ -30,17 +30,17 @@ NekoLattice is the standalone desktop implementation of **NekoLattice Core / Pro
 
 ## What it does
 
-See [STATUS.md](docs/product/STATUS.md) for full scope and known limits.
+See [STATUS.md](docs/product/STATUS.en.md) for full scope and known limits.
 
 | Area | Status | Details |
 | --- | --- | --- |
 | **Files, folders & text** | Available | Drag-and-drop, `⌘N`/`Ctrl+N` note + attachments, cross-page Receive panel, SHA-256 verification, offset resume, persistent queue and rate limits |
 | **LAN & cross-network** | Available | mDNS discovery, receive codes and `IP:port`; cross-network receiving is off by default and supports iroh / QUIC direct or optional n0 public relays |
 | **Identity & encryption** | Available | Persistent Ed25519 identity, short-code pairing, X25519 + HKDF-SHA256 authenticated sessions and per-block encrypted file frames (legacy plaintext is manual-approval only) |
-| **Remote workspace** | Experimental (LAN) | Host picks a folder and grants access per device; read-only by default and ends on quit; browse, edit, resumable copy and audit logs; isolated terminal requires separate approval and local Docker ([guide](docs/dev/REMOTE_WORKSPACE.md)) |
-| **Bundles & Local Bridge** | Partial | Structured packages (`session`, `skill`, `workspace`, `agent_profile`, `config_snapshot`) with staging, conflict policies and verified rollback; loopback-only `POST /bridge/request` with user-confirmed scoped permissions ([Bundle spec](docs/dev/BUNDLE_SPEC.md) · [Adapter spec](docs/dev/ADAPTER_SPEC.md)) |
+| **Remote workspace** | Experimental (LAN) | Host picks a folder and grants access per device; read-only by default and ends on quit; browse, edit, resumable copy and audit logs; isolated terminal requires separate approval and local Docker ([guide](docs/dev/REMOTE_WORKSPACE.en.md)) |
+| **Bundles & Local Bridge** | Partial | Structured packages (`session`, `skill`, `workspace`, `agent_profile`, `config_snapshot`) with staging, conflict policies and verified rollback; loopback-only `POST /bridge/request` with user-confirmed scoped permissions ([Bundle spec](docs/dev/BUNDLE_SPEC.en.md) · [Adapter spec](docs/dev/ADAPTER_SPEC.en.md)) |
 | **Headless CLI** | Available | `plan`, `send`, `receive`, `receive-iroh` and `text` via `nekolattice-sidecar` |
-| **NekoPapa / NekoBuddy / MCP** | Planned | Cross-device agent task delegation, mobile handoff, local open-source MCP server and personal computing fabric ([Vision](docs/product/VISION.md) · [Roadmap](docs/product/ROADMAP.md)) |
+| **NekoPapa / NekoBuddy / MCP** | Planned | Cross-device agent task delegation, mobile handoff, local open-source MCP server and personal computing fabric ([Vision](docs/product/VISION.en.md) · [Roadmap](docs/product/ROADMAP.en.md)) |
 
 ## Architecture
 
@@ -104,9 +104,9 @@ npm run tauri dev
 
 Headless CLI: `cargo run -p nekolattice-sidecar -- --help` (`receive-iroh` skips pairing confirmation; use only in controlled environments). Packaging: `./scripts/package-desktop.sh --dmg` (macOS), `npm run package:windows -- -Bundles nsis` (Windows).
 
-* **Guides & releases**: [Transfer guide](docs/guides/transfer.en.md) · [Bundles](docs/guides/bundles.en.md) · [Remote workspace](docs/dev/REMOTE_WORKSPACE.md) · [Changelog](CHANGELOG.md) · [Brand migration](docs/dev/BRAND_MIGRATION.md)
-* **Product & plans**: [Status](docs/product/STATUS.md) · [Product](docs/product/PRODUCT.md) · [Roadmap](docs/product/ROADMAP.md) · [Vision](docs/product/VISION.md)
-* **Engineering**: [Development](docs/dev/DEVELOPMENT.md) · [Architecture](docs/dev/ARCHITECTURE.md) · [Code map](docs/dev/MODULES.md) · [Protocol](docs/dev/PROTOCOL.md) · [Security](docs/dev/SECURITY.md) · [Test matrix](docs/testing/LARGE_FILE_TRANSFER_MATRIX.md) · [Full index](docs/README.md)
+* **Guides & releases**: [Transfer guide](docs/guides/transfer.en.md) · [Bundles](docs/guides/bundles.en.md) · [Remote workspace](docs/dev/REMOTE_WORKSPACE.en.md) · [Changelog](CHANGELOG.md) · [Brand migration](docs/dev/BRAND_MIGRATION.en.md)
+* **Product & plans**: [Status](docs/product/STATUS.en.md) · [Product](docs/product/PRODUCT.en.md) · [Roadmap](docs/product/ROADMAP.en.md) · [Vision](docs/product/VISION.en.md)
+* **Engineering**: [Development](docs/dev/DEVELOPMENT.en.md) · [Architecture](docs/dev/ARCHITECTURE.md) · [Code map](docs/dev/MODULES.md) · [Protocol](docs/dev/PROTOCOL.md) · [Security](docs/dev/SECURITY.md) · [Test matrix](docs/testing/LARGE_FILE_TRANSFER_MATRIX.md) · [Full index](docs/README.en.md)
 
 ## Contributing and license
 

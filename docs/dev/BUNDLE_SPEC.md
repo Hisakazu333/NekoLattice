@@ -1,5 +1,7 @@
 # 资料包格式 v1
 
+[English](BUNDLE_SPEC.en.md)
+
 一个资料包就是一个目录。以[工作区样例](../bundle-samples/workspace-fragment/)为例，真正要交给应用的只有 `workspace.json` 和 `notes.md` 两个文件，共 279 字节。根目录下的三份说明文件供接收端校验和预览，不计入这个数字。
 
 ```text

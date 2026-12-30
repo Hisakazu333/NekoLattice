@@ -1,5 +1,7 @@
 # 从 NekoDrop 升级
 
+[English](BRAND_MIGRATION.en.md)
+
 NekoDrop 更名为 NekoLattice。NekoLink 现在称为 NekoLattice Core，对外协议称为 NekoLattice Protocol。[v0.1.1 的安装包](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.1.1) 保留了原来的文件名。
 
 ## 安装后检查什么

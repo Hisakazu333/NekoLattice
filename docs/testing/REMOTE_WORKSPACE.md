@@ -1,6 +1,6 @@
 # 远程工作区测试
 
-[使用说明](../dev/REMOTE_WORKSPACE.md) · [默认权限 #296](https://github.com/Hisakazu333/NekoLattice/issues/296) · [分设备授权 #297](https://github.com/Hisakazu333/NekoLattice/issues/297)
+[English](REMOTE_WORKSPACE.en.md) · [使用说明](../dev/REMOTE_WORKSPACE.md) · [默认权限 #296](https://github.com/Hisakazu333/NekoLattice/issues/296) · [分设备授权 #297](https://github.com/Hisakazu333/NekoLattice/issues/297)
 
 ## 在本地运行
 

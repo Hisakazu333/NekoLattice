@@ -1,5 +1,7 @@
 # NekoLattice Vision — Personal Computing Fabric
 
+[English](VISION.en.md)
+
 > 本文是长期技术愿景和候选能力设计，不是当前实现说明或交付承诺。现有能力见 [STATUS.md](STATUS.md)，阶段计划见 [ROADMAP.md](ROADMAP.md)。
 
 ## 1. 从连接设备到共享设备能力
