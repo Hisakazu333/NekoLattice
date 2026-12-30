@@ -4,7 +4,7 @@ use super::*;
 use nekolattice_protocol::workspace::{
     UploadCheckpoint, MAX_FILE_CHUNK_BYTES, MAX_FILE_READ_BYTES,
 };
-use nekolattice_storage::workspace::{is_upload_payload, PayloadId, CONFLICT};
+use nekolattice_storage::workspace::{is_upload_payload, PayloadId, SaveOutcome, CONFLICT};
 use sha2::{Digest, Sha256};
 
 pub(super) struct Upload {
@@ -95,6 +95,20 @@ pub(super) fn operation(req: &Request) -> Operation {
     }
 }
 
+enum FileOutcome {
+    Changed,
+    Reply(Response),
+}
+
+impl FileOutcome {
+    fn into_response(self) -> Response {
+        match self {
+            Self::Changed => Response::Ack,
+            Self::Reply(response) => response,
+        }
+    }
+}
+
 impl RemoteAccessRuntime {
     pub(super) fn file_action(
         &mut self,
@@ -139,11 +153,11 @@ impl RemoteAccessRuntime {
                 path.as_deref(),
                 previous.as_deref(),
             )?;
-            if outcome == Outcome::Allowed {
+            if matches!(result, Ok(FileOutcome::Changed)) {
                 self.notify_change(grant, op, path.as_deref(), previous.as_deref());
             }
         }
-        result
+        result.map(FileOutcome::into_response)
     }
 
     fn perform(
@@ -151,7 +165,7 @@ impl RemoteAccessRuntime {
         grant: &Grant,
         fs: &RemoteFileSystem,
         req: Request,
-    ) -> Result<Response, String> {
+    ) -> Result<FileOutcome, String> {
         if grant.level == AccessLevel::Read
             && !matches!(
                 req,
@@ -167,11 +181,11 @@ impl RemoteAccessRuntime {
             Request::ListDirectory { path } if !reserved(&path) => {
                 let (mut entries, truncated) = fs.list_directory(&path)?;
                 entries.retain(|entry| !reserved(&entry.path));
-                return Ok(Response::Directory {
+                return Ok(FileOutcome::Reply(Response::Directory {
                     path,
                     entries,
                     truncated,
-                });
+                }));
             }
             Request::ReadFile {
                 path,
@@ -190,20 +204,23 @@ impl RemoteAccessRuntime {
                     return Err("单次读取不能超过 256 KiB".into());
                 }
                 let (bytes, eof, total_bytes) = fs.read_file_chunk(&path, offset, max_bytes)?;
-                return Ok(Response::FileChunk {
+                return Ok(FileOutcome::Reply(Response::FileChunk {
                     path,
                     offset,
                     bytes,
                     eof,
                     total_bytes,
-                });
+                }));
             }
             Request::SaveFile {
                 path,
                 expected_sha256,
                 bytes,
             } if !reserved(&path) => {
-                fs.save_text(&path, expected_sha256.as_deref(), &bytes)?;
+                let saved = fs.save_text_with_outcome(&path, expected_sha256.as_deref(), &bytes)?;
+                if saved == SaveOutcome::Unchanged {
+                    return Ok(FileOutcome::Reply(Response::Ack));
+                }
             }
             Request::CreateDirectory { path } => {
                 if reserved(&path) {
@@ -244,7 +261,7 @@ impl RemoteAccessRuntime {
                     }
                     None => UploadCheckpoint::Missing,
                 };
-                return Ok(Response::UploadState { checkpoint });
+                return Ok(FileOutcome::Reply(Response::UploadState { checkpoint }));
             }
             Request::WriteFile {
                 path,
@@ -313,7 +330,7 @@ impl RemoteAccessRuntime {
             }
             _ => return Err(DENIED.into()),
         }
-        Ok(Response::Ack)
+        Ok(FileOutcome::Changed)
     }
 
     fn owned_payload(
