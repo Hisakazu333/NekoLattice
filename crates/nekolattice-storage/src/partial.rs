@@ -66,13 +66,26 @@ pub(crate) fn observe_failure(
         let Some(observer) = observer.as_mut().filter(|o| o.root == root) else {
             return;
         };
+        // Windows may finalize the write time only when the writer flushes.
+        // If flushing fails, do not create a receipt that authorizes cleanup.
+        #[cfg(windows)]
+        if file.sync_all().is_err() {
+            return;
+        }
         if let Some(proof) = PartialProof::capture(file, manifest, written, hash) {
             observer.interruption = Some(Interruption { proof, previous });
         }
     });
 }
 
-fn stamp(file: &File) -> Option<(String, u64, u64)> {
+#[derive(PartialEq, Eq)]
+struct FileStamp {
+    identity: String,
+    modified_ns: u64,
+    bytes: u64,
+}
+
+fn stamp(file: &File) -> Option<FileStamp> {
     let meta = file.metadata().ok()?;
     if !meta.is_file() || is_reparse_point(&meta) {
         return None;
@@ -85,7 +98,11 @@ fn stamp(file: &File) -> Option<(String, u64, u64)> {
         .as_nanos()
         .try_into()
         .ok()?;
-    Some((identity(file, &meta)?, modified_ns, meta.len()))
+    Some(FileStamp {
+        identity: identity(file, &meta)?,
+        modified_ns,
+        bytes: meta.len(),
+    })
 }
 
 #[cfg(unix)]
@@ -126,7 +143,11 @@ impl PartialProof {
         written: u64,
         hash: &Sha256,
     ) -> Option<Self> {
-        let (identity, modified_ns, bytes) = stamp(file)?;
+        let FileStamp {
+            identity,
+            modified_ns,
+            bytes,
+        } = stamp(file)?;
         if bytes != written {
             return None;
         }
@@ -152,9 +173,13 @@ impl PartialProof {
     }
 
     fn matches(&self, file: &File) -> bool {
-        stamp(file).is_some_and(|(id, time, size)| {
-            id == self.identity && time == self.modified_ns && size == self.bytes
+        stamp(file).is_some_and(|current| {
+            current.identity == self.identity && self.same_size_and_time(&current)
         })
+    }
+
+    fn same_size_and_time(&self, stamp: &FileStamp) -> bool {
+        stamp.modified_ns == self.modified_ns && stamp.bytes == self.bytes
     }
 
     pub fn is_current(&self, root: &Path) -> bool {
@@ -186,12 +211,18 @@ impl PartialProof {
         Some(VerifiedPartial {
             proof: self,
             root: root.to_path_buf(),
+            #[cfg(windows)]
+            verified: file,
         })
     }
 }
 
 pub struct VerifiedPartial<'a> {
     proof: &'a PartialProof,
+    // A FAT directory entry can get a different file ID when renamed.
+    // Keep the verified object open across quarantine.
+    #[cfg(windows)]
+    verified: File,
     root: PathBuf,
 }
 
@@ -205,18 +236,75 @@ impl VerifiedPartial<'_> {
         if !self.proof.is_current(&self.root) {
             return Ok(false);
         }
-        let staged = path.with_file_name(format!(".nekolattice-clean-{nonce:016x}.tmp"));
-        rename_new(&path, &staged)?;
-        if !regular_reader(&staged).is_ok_and(|file| self.proof.matches(&file)) {
-            rename_new(&staged, &path)?;
+        #[cfg(windows)]
+        if !self.proof.matches(&self.verified) {
             return Ok(false);
         }
-        if let Err(error) = fs::remove_file(&staged) {
-            rename_new(&staged, &path)?;
-            return Err(error);
+        let staged = path.with_file_name(format!(".nekolattice-clean-{nonce:016x}.tmp"));
+        rename_new(&path, &staged)?;
+        match self.remove_staged(&staged) {
+            Ok(true) => Ok(true),
+            other => {
+                rename_new(&staged, &path)?;
+                other
+            }
         }
+    }
+
+    #[cfg(not(windows))]
+    fn remove_staged(&self, staged: &Path) -> io::Result<bool> {
+        if !regular_reader(staged).is_ok_and(|file| self.proof.matches(&file)) {
+            return Ok(false);
+        }
+        fs::remove_file(staged)?;
         Ok(true)
     }
+
+    #[cfg(windows)]
+    fn remove_staged(&self, staged: &Path) -> io::Result<bool> {
+        use std::os::windows::fs::OpenOptionsExt;
+        use windows_sys::Win32::Storage::FileSystem::{
+            DELETE, FILE_FLAG_OPEN_REPARSE_POINT, FILE_GENERIC_READ, FILE_SHARE_READ,
+        };
+        // exFAT can change the index on rename. Compare both handles after
+        // quarantine, then delete through the locked handle we just checked.
+        let file = fs::OpenOptions::new()
+            .access_mode(FILE_GENERIC_READ | DELETE)
+            .share_mode(FILE_SHARE_READ)
+            .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
+            .open(staged)?;
+        let Some(current) = stamp(&self.verified) else {
+            return Ok(false);
+        };
+        if !self.proof.same_size_and_time(&current) || stamp(&file).as_ref() != Some(&current) {
+            return Ok(false);
+        }
+        delete_on_close(&file)?;
+        Ok(true)
+    }
+}
+
+#[cfg(windows)]
+fn delete_on_close(file: &File) -> io::Result<()> {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::Storage::FileSystem::{
+        FileDispositionInfo, SetFileInformationByHandle, FILE_DISPOSITION_INFO,
+    };
+
+    let info = FILE_DISPOSITION_INFO { DeleteFile: true };
+    // SAFETY: the verified handle and fixed-size disposition remain live for this call.
+    let ok = unsafe {
+        SetFileInformationByHandle(
+            file.as_raw_handle(),
+            FileDispositionInfo,
+            std::ptr::from_ref(&info).cast(),
+            std::mem::size_of_val(&info) as u32,
+        )
+    };
+    if ok == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(())
 }
 
 #[cfg(test)]
