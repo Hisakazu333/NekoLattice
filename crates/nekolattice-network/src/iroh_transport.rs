@@ -48,11 +48,20 @@ impl IrohServer {
     pub fn bind_direct_only() -> NekoDropResult<Self> {
         let endpoint = runtime()
             .block_on(async {
-                Endpoint::builder(presets::Minimal)
+                let builder = Endpoint::builder(presets::Minimal)
                     .alpns(vec![NEKODROP_ALPN.to_vec()])
-                    .relay_mode(RelayMode::Disabled)
-                    .bind()
-                    .await
+                    .relay_mode(RelayMode::Disabled);
+
+                // Windows can report a successful segmented UDP send even when
+                // the peer never receives the batch. This covers direct clients too.
+                #[cfg(windows)]
+                let builder = builder.transport_config(
+                    iroh::endpoint::QuicTransportConfig::builder()
+                        .enable_segmentation_offload(false)
+                        .build(),
+                );
+
+                builder.bind().await
             })
             .map_err(network_error)?;
         Ok(Self { endpoint })
@@ -383,6 +392,35 @@ mod tests {
             let mut echo = [0_u8; 5];
             client.read_exact(&mut echo).unwrap();
             assert_eq!(&echo, b"hello");
+        });
+    }
+
+    #[test]
+    fn direct_stream_preserves_a_large_payload_in_both_directions() {
+        use std::io::{Read, Write};
+
+        let server = IrohServer::bind_direct_only().unwrap();
+        let target = server.ticket_endpoint(false).unwrap();
+        // Span many UDP datagrams and end with a partial buffer.
+        let payload: Vec<u8> = (0..=u8::MAX).cycle().take(128 * 1024 + 1).collect();
+
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                let mut stream = server
+                    .accept_transfer_stream_with_deadline(Duration::from_secs(10))
+                    .unwrap()
+                    .expect("direct connection");
+                let mut received = vec![0; payload.len()];
+                stream.read_exact(&mut received).unwrap();
+                assert!(received == payload, "direct upload changed the payload");
+                stream.write_all(&received).unwrap();
+            });
+
+            let mut client = iroh_connect(&target).unwrap();
+            client.write_all(&payload).unwrap();
+            let mut echo = vec![0; payload.len()];
+            client.read_exact(&mut echo).unwrap();
+            assert!(echo == payload, "direct reply changed the payload");
         });
     }
 }
