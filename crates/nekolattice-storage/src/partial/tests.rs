@@ -113,3 +113,46 @@ fn nested_observers_do_not_claim_unrelated_receives() {
     assert_eq!(fs::read(occupied).unwrap(), b"busy");
     assert!(folder.path().exists());
 }
+
+#[test]
+fn a_new_destination_after_verification_prevents_cleanup() {
+    let folder = Root::new();
+    let proof = folder.write(0, b"12").unwrap().proof;
+    let checked = proof.verify(&folder.0).unwrap();
+    fs::write(folder.0.join("file"), b"completed").unwrap();
+    assert!(!checked.remove(7).unwrap());
+    assert_eq!(fs::read(folder.path()).unwrap(), b"12");
+    assert_eq!(fs::read(folder.0.join("file")).unwrap(), b"completed");
+}
+
+#[cfg(windows)]
+#[test]
+fn a_different_quarantined_object_cannot_be_deleted() {
+    let folder = Root::new();
+    let proof = folder.write(0, b"12").unwrap().proof;
+    let checked = proof.verify(&folder.0).unwrap();
+    let other = folder.0.join("other");
+    fs::write(&other, b"12").unwrap();
+    let time =
+        filetime::FileTime::from_last_modification_time(&fs::metadata(folder.path()).unwrap());
+    filetime::set_file_mtime(&other, time).unwrap();
+    assert!(!checked.remove_staged(&other).unwrap());
+    assert_eq!(fs::read(other).unwrap(), b"12");
+}
+
+#[cfg(windows)]
+#[test]
+fn a_busy_partial_stays_at_its_original_path() {
+    let folder = Root::new();
+    let proof = folder.write(0, b"12").unwrap().proof;
+    let checked = proof.verify(&folder.0).unwrap();
+    let writer = fs::OpenOptions::new()
+        .write(true)
+        .open(folder.path())
+        .unwrap();
+
+    assert!(!matches!(checked.remove(9), Ok(true)));
+    drop(writer);
+    assert_eq!(fs::read(folder.path()).unwrap(), b"12");
+    assert_eq!(fs::read_dir(&folder.0).unwrap().count(), 1);
+}
