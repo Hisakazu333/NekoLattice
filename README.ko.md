@@ -11,52 +11,50 @@
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)](docs/product/STATUS.md)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-**사람과 AI 에이전트를 위한 오픈소스 기기 간 통신 및 개인 분산 컴퓨팅 인프라.**
+**사람과 AI 에이전트를 위한 오픈소스 크로스 디바이스 통신 및 개인 분산 컴퓨팅 인프라.**
 
-macOS와 Windows 간 파일, 폴더, 텍스트, 구조화된 번들을 직접 전송합니다. 신뢰 기기의 실험적 원격 작업 공간, 파일 편집 및 터미널을 제공합니다. LAN 자동 검색과 선택적 iroh / QUIC 직접 연결·릴레이를 지원하며 클라우드 드라이브는 필요하지 않습니다.
+macOS와 Windows 사이에서 파일, 폴더, 텍스트, 구조화된 번들을 직접 주고받고, 페어링된 기기에 권한을 지정해 원격 워크스페이스와 격리 터미널을 열 수 있습니다. LAN 기기는 자동 탐색하며, 네트워크를 넘나드는 전송은 클라우드 없이 iroh / QUIC 직접 연결 또는 선택적 공개 릴레이를 사용합니다.
 
-기존 NekoDrop은 NekoLattice, NekoLink는 NekoLattice Core / Protocol로 변경되었습니다. 통신 형식과 기기 ID는 유지되며 v0.1.1 설치 파일에는 이전 이름이 남아 있습니다. [이름 변경 안내](docs/dev/BRAND_MIGRATION.md)
+NekoLattice는 **NekoLattice Core / Protocol**의 독립 데스크톱 구현이며, 향후 **NekoPapa**(데스크톱 AI 에이전트)와 **NekoBuddy**(모바일)가 기기 신원·암호화 세션·전송·작업 계약을 공유하는 기반입니다.
+
+> 이전 이름인 NekoDrop / NekoLink에서 변경되었습니다. 기존 와이어 형식, 기기 ID, 로컬 설정은 그대로 호환됩니다([브랜드 마이그레이션](docs/dev/BRAND_MIGRATION.md)).
 
 > [!CAUTION]
-> **보안 공지(2026-12-08):** `neko-drop[.]com`은 공식 배포처가 아닙니다. [Issue #270](https://github.com/Hisakazu333/NekoLattice/issues/270)에서 명칭 사칭 의심 및 검증되지 않은 Windows 설치 파일이 보고되었습니다. 해당 파일을 다운로드하거나 실행하거나 SmartScreen을 우회하거나 관리자 권한을 부여하지 마세요. GitHub Releases에서만 내려받고 `SHA256SUMS.txt`를 확인하세요. 의심스러운 파일을 이미 실행했다면 사용을 중단하고 네트워크를 분리하여 기기를 점검하세요.
+> **보안 공지 (2026-12-08):** `neko-drop[.]com`은 공식 배포 채널이 아닙니다([Issue #270](https://github.com/Hisakazu333/NekoLattice/issues/270)). 해당 사이트의 설치 파일을 실행하거나 SmartScreen 우회·관리자 권한 부여를 하지 마세요. 공식 설치 파일은 [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases)에서만 다운로드하고 `SHA256SUMS.txt`로 검증하세요. 의심스러운 설치 파일을 이미 실행했다면 사용을 중단하고 네트워크를 분리한 뒤 기기를 점검하세요.
 
-## 하나의 기반, 세 가지 제품
-
-Core / Protocol은 기기 ID, 페어링, 암호화 세션, 전송, 번들 및 작업 메시지의 공통 기반입니다. NekoLattice는 독립 데스크톱 구현(전송 구현, 원격 작업 공간 실험)입니다. NekoPapa(데스크톱 AI 에이전트)와 NekoBuddy(모바일 AI 학습 및 동반자)는 공통 기반을 사용할 예정이나 실제 제품 통합과 모바일 상호 운용은 미완료입니다. 특정 모델이나 프레임워크, 전용 데이터 형식에 종속되지 않으며 추론과 계획은 상위 제품이 담당합니다.
-
-## 핵심 기능
+---
 
 ![Work Mac에서 Studio PC로 파일을 보내는 화면](docs/assets/desktop/ko.png)
 
-개발 버전의 예시 화면입니다. Studio PC가 `Design` 폴더에 별도로 접근을 허용했습니다. 일반 파일 전송에는 폴더를 공유할 필요가 없습니다.
+*예시 기기 화면입니다. `Design`은 Studio PC가 별도로 허용한 공유 폴더이며, 일반 파일 전송에는 폴더 공유가 필요하지 않습니다.*
 
-| 기능 | 상태 |
-| --- | --- |
-| 파일·폴더·텍스트 | 구현: 다중 파일, 매니페스트, 드래그 앤 드롭, 수신 확인, SHA-256, 선택적 클립보드 복사 |
-| 기기 검색 및 네트워크 간 전송 | mDNS / DNS-SD, 연결 코드·IP:포트, iroh / QUIC NAT 통과, 선택적 n0 릴레이; 네트워크 간 수신 구현 |
-| 신뢰 및 안정적 전송 | 영구 ID, 페어링, 공개키 고정, 신뢰 자동 수신, 영구 큐, 속도 제한, 취소·일시 정지·재개·이어받기·재시도·이력 |
-| 원격 작업 공간 | 실험적, LAN 전용: 탐색, 생성, 편집, 이름 변경, 삭제, 대상 셸 |
-| Bundle / Local Bridge | 부분 구현: 패키징·검증·스테이징·가져오기·롤백·권한·상태·이벤트 |
-| CLI | 구현: 계획, 송수신, 텍스트 |
-| Agent 작업, MCP, 제품 연동 | 계획: 능력 검색, 승인된 위임, 진행·결과·취소; 사용 가능한 MCP 서버 없음 |
+## 현재 기능
 
-소스 코드의 구현 상태는 v0.1.1 배포 바이너리와 동일하지 않습니다. [현재 상태](docs/product/STATUS.md)
+전체 범위와 제한 사항은 [STATUS.md](docs/product/STATUS.md)를 참고하세요.
 
-## 장기 비전: Personal Computing Fabric
+| 영역 | 상태 | 설명 |
+| --- | --- | --- |
+| **파일, 폴더 및 텍스트** | 사용 가능 | 드래그 앤 드롭, `⌘N`/`Ctrl+N` 메모+첨부 동시 전송, 페이지 이동 중에도 쓰는 수신 패널, SHA-256 검증, 이어받기, 영속 큐, 속도 제한 |
+| **LAN 및 크로스 네트워크** | 사용 가능 | mDNS 자동 탐색, 수신 코드 및 `IP:포트`; 크로스 네트워크 수신은 기본 꺼짐이며 iroh / QUIC 직접 연결 또는 선택적 n0 공개 릴레이 지원 |
+| **신원 및 암호화** | 사용 가능 | 영구 Ed25519 키, 짧은 코드 페어링, X25519 + HKDF-SHA256 인증 암호화 세션 및 블록 단위 암호화(레거시 평문은 일반 파일 수동 승인만 허용) |
+| **원격 워크스페이스** | 실험적 (LAN) | 호스트가 폴더를 선택해 기기별로 권한 부여(기본 읽기 전용, 종료 시 만료); 탐색·편집·이어받기 복사·접근 기록; 격리 터미널은 별도 승인과 로컬 Docker 필요([가이드](docs/dev/REMOTE_WORKSPACE.md)) |
+| **번들 및 Local Bridge** | 일부 지원 | 구조화 패키지(`session`, `skill`, `workspace`, `agent_profile`, `config_snapshot`) 스테이징·충돌 정책·검증 롤백; loopback 전용 `POST /bridge/request`로 로컬 앱 범위 승인 연동([Bundle 규격](docs/dev/BUNDLE_SPEC.md) · [Adapter 규격](docs/dev/ADAPTER_SPEC.md)) |
+| **헤드리스 CLI** | 사용 가능 | `nekolattice-sidecar`를 통한 `plan`, `send`, `receive`, `receive-iroh`, `text` |
+| **NekoPapa / NekoBuddy / MCP** | 계획됨 | 기기 간 에이전트 작업 위임, 모바일 이어받기, 로컬 오픈소스 MCP 서버, 개인 분산 컴퓨팅([비전](docs/product/VISION.md) · [로드맵](docs/product/ROADMAP.md)) |
 
-통합 작업 공간과 가상 파일 시스템, 분산 검색, 앱 기능 공유, 추론·렌더링·빌드 및 하드웨어 공유, 이벤트 자동화, 작업 인계와 환경 이전, 암호화 개인 데이터 보관소와 복구, 능력 플러그인, 시간 제한 협업, 승인된 알림과 개별 앱 창 상호 작용을 탐구합니다. 데이터·작업·컨텍스트·결과 채널을 통해 사람과 Agent가 권한에 따라 개인 기기 자원을 활용하는 환경입니다. 이미 제공된 기능이나 확정 일정이 아닙니다. NekoLattice는 독립 사용 가능합니다. [비전](docs/product/VISION.md)
+## 아키텍처
 
-## 아키텍처 및 보안
+NekoLattice Core는 특정 모델, 에이전트 프레임워크 또는 사설 데이터베이스에 종속되지 않는 통신·보안 계약을 정의합니다.
 
 ```mermaid
 flowchart TD
     ND["NekoLattice · Transfer / remote workspace"]
     NP["NekoPapa · Desktop agent (planned)"]
     NB["NekoBuddy · Mobile (planned)"]
-    APP["Other apps / automation"]
+    APP["Other local apps / scripts"]
     UI["Tauri 2 / React 19"]
     BR["Local Bridge / Adapter (partial)"]
-    SDK["Mobile and agent integration (planned)"]
+    SDK["Mobile & agent integration (planned)"]
     ND --> UI
     NP -.-> BR
     NB -.-> SDK
@@ -82,123 +80,20 @@ flowchart TD
     IROH --> RELAY["Optional n0 public relay"]
 ```
 
-실선은 현재 경로, 점선은 계획입니다. 원격 작업 공간은 현재 TCP 전용이며 공유 Transport는 iroh 원격 제어가 구현되었다는 뜻이 아닙니다.
+*실선은 구현된 경로, 점선은 계획입니다. 원격 워크스페이스는 현재 LAN TCP만 사용합니다.*
 
-데스크톱: Tauri 2, React 19, TypeScript, Vite, Tailwind CSS. Local Bridge, Adapter, Rust sidecar는 로컬 연동을 담당합니다. Rust 모듈: `nekolattice-protocol`(메시지·신원·세션), `nekolattice-core`(도메인), `nekolattice-network`(TCP/iroh·프레임), `nekolattice-service`(전송 조정·속도 제한·텍스트 스테이징), `nekolattice-storage`(쓰기·검증·재개·이력·번들), `remote_access`(실험 원격 작업).
+* **데스크톱**: Tauri 2, React 19, TypeScript, Vite (`apps/desktop`)
+* **Rust 크레이트**: `nekolattice-core`, `nekolattice-protocol`, `nekolattice-network`, `nekolattice-service`, `nekolattice-storage`, `nekolattice-sidecar`. 자세한 내용은 [아키텍처](docs/dev/ARCHITECTURE.md)와 [코드 맵](docs/dev/MODULES.md)을 참고하세요.
 
-LAN TCP가 기본입니다. iroh `direct`는 공개 릴레이 없이 NAT 통과(제한적인 NAT에서 실패 가능), `relay`는 n0에서 암호문을 전달하되 연결 메타데이터가 노출됩니다. 기본값 `off`는 네트워크 간 수신만 끕니다. 자체 릴레이 및 모바일 전송은 계획입니다.
+## 다운로드 및 설치
 
-장기 Ed25519 공개키·지문, X25519, HKDF-SHA256, 서명된 신원 바인딩, AEAD 프레임 및 재전송 방지 창을 사용합니다. 신뢰 세션은 저장된 키를 확인하며 파일 프레임은 전송 ID·경로·오프셋에 결합됩니다. SHA-256 검증과 `.nekodrop-part` 재개를 지원합니다. 기존 평문은 일반 파일 수동 수신만 허용하고 신뢰 신원이나 민감 번들 가져오기 권한을 주지 않습니다. OS Keychain / Credential Manager 키 저장과 키 교체는 미완료입니다.
+* **지원 플랫폼**: macOS(Apple Silicon / Intel DMG), Windows 10 / 11 x64(NSIS 설치 파일). Linux는 소스에서 헤드리스 CLI를 빌드할 수 있습니다. AirDrop / Quick Share / LocalSend 네이티브 호환 앱이 아니므로 양쪽 기기에 호환 클라이언트가 필요합니다.
+* **최신 버전**: [NekoLattice v0.2.0 다운로드](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.2.0) · [전송 가이드(영어)](docs/guides/transfer.en.md). NekoDrop v0.1.1에서 업그레이드할 때는 [v0.2.0 업그레이드 안내](docs/release-notes/v0.2.0.md#upgrading-from-nekodrop)를 먼저 확인하세요(v0.1.1은 자동 업데이트 확인을 지원하지 않습니다).
+* **설치 파일 검증**: 현재 설치 파일에는 서명이 없습니다. 설치 전 같은 릴리스의 [`SHA256SUMS.txt`](https://github.com/Hisakazu333/NekoLattice/releases/download/v0.2.0/SHA256SUMS.txt)와 해시를 비교하세요(macOS: `shasum -a 256 <file>`, Windows PowerShell: `Get-FileHash <file> -Algorithm SHA256`).
 
-## 에이전트 및 앱 연동
-
-### Bundle
-
-`session`(요약·재개), `skill`(설명·소스·리소스, 검토 후 설치 및 자동 실행 없음), `workspace`(선택한 작업 공간·경로 충돌 처리), `agent_profile`(프로필·능력·비민감 설정), `config_snapshot`(비민감 설정 이전·복구). 스테이징, 검증, 가져오기 계획, 덮어쓰기 거부/이름 변경/건너뛰기, 가져오기 영수증 및 로컬 영역의 보수적 롤백을 지원합니다. 민감 번들은 인증된 암호화 세션이 필요하며 상위 앱은 자체 이전과 트랜잭션 롤백을 책임집니다. 토큰, 개인키, 자격 증명, 전체 개인 디렉터리를 기본 포함하지 않습니다.
-
-```text
-bundle.json       type, version, origin, manifest
-files/            payload
-checksums.json    integrity checks
-permissions.json permissions and import declarations
-```
-
-### Local Bridge / Adapter
-
-루프백 전용 `POST /bridge/request`: `devices.list`, `bundle.detail`, `bundle.send`, `bundle.import`, `bundle.rollback`, `transfer.status`, `events.poll`, `actions.results`. 사용자 확인을 거친 제한 시간 권한은 철회 가능하며 멱등 키, 큐, 결과 조회를 지원합니다. 일반 어댑터 예시는 내보내기부터 롤백까지 시연하지만 실제 제품 어댑터는 미통합입니다.
-
-### 원격 작업 공간(실험적)
-
-> [!IMPORTANT]
-> **v0.2.0** · [원격 작업 공간](docs/dev/REMOTE_WORKSPACE.md)은 LAN에서만 사용할 수 있는 실험 기능입니다. 공유하는 쪽이 폴더를 고르고 기기별로 권한을 부여합니다. 기본 권한은 읽기 전용이며 공유하는 쪽에서 앱을 종료하면 만료됩니다. 격리된 터미널은 별도 승인이 필요합니다.
-
-<details>
-<summary>v0.2.0 이전의 접근 권한</summary>
-
-> [!IMPORTANT]
-> 원격 작업 공간은 기본적으로 꺼져 있습니다. 대상 컴퓨터 사용자가 설정에서 켠 뒤에만 TCP 45822에서 대기하며, 그 사용자가 자신의 폴더 선택기로 공유 폴더를 고르기 전까지 모든 파일 요청을 거부합니다. 페어링만으로는 접근 권한이 생기지 않으며, 제어하는 쪽은 다른 경로를 지정하거나 볼 수 없습니다. 인증 암호화 `AgentCommand` / `AgentResult`로 공유 폴더 안의 파일을 조작하며 텍스트 편집은 256 KiB까지입니다. 원격 터미널은 별도 스위치로, 대상 사용자 권한으로 실행되고 명령별 승인이나 공유 폴더 제한이 없습니다. 완전히 신뢰하는 기기에만 켜고 이 포트를 인터넷에 노출하지 마세요. stdin/stdout 파이프는 PTY가 아니므로 vim/top 등 전체 화면 프로그램과 크기 변경을 지원하지 않습니다. iroh 원격 제어 미구현. 세분화 권한, 격리, 감사가 필요합니다.
-
-</details>
-
-### NekoLattice MCP(계획)
-
-무료 오픈소스 로컬 MCP 서버를 계획합니다. 제3자 MCP 에이전트가 명시 등록되고 승인된 도구·자원·Agent를 호출할 수 있도록 합니다. 검색 → 사용자 승인 → 원격 실행 → 진행 조회·취소·결과. MCP는 권한·실행·격리를 대체하지 않습니다. 임의 셸은 기본 공개하지 않으며 페어링만으로 미래 실행 권한을 부여하지 않습니다. 모델 API, 기기 운영, 릴레이 비용은 발생할 수 있습니다. 현재 MCP 서비스나 설치 명령은 없습니다.
-
-```mermaid
-flowchart LR
-    A["Third-party MCP client"] -.-> M["NekoLattice MCP (planned)"]
-    M -.-> P["Discovery / permissions / tasks (planned)"]
-    P -.-> C["NekoLattice Core"]
-    C -.-> B["Agent / tools on trusted device (planned)"]
-```
-
-향후 시나리오: 모바일에서 PC 작업 인계, 다른 PC Agent에 위임, 작업 공간 번들 이전, 사람과 Agent의 실제 결과 기반 협업. 현재는 기반 기능이며 완전한 제품 간 작업 스케줄러가 아닙니다.
-
-```mermaid
-sequenceDiagram
-    participant A as NekoBuddy / NekoPapa
-    participant B as Integration
-    participant L as NekoLattice Core
-    participant D as Trusted device
-    A->>B: Task / artifact request
-    B->>B: Capability check and authorization (planned)
-    B->>L: Operation message or bundle
-    L->>D: Authenticated session and transfer
-    D->>D: Controlled execution (planned)
-    D-->>L: Progress / result / error (planned)
-    L-->>B: Return state
-    B-->>A: Show result or continue
-```
-
-## 플랫폼 및 다운로드
-
-macOS Apple Silicon / Intel DMG, Windows 10/11 x64 NSIS 설치 파일 제공. Linux / headless Rust sidecar는 소스 빌드 가능하나 공식 Linux 데스크톱 설치 파일 없음. Android/iOS/HarmonyOS, NAS 및 다른 Agent 노드는 계획입니다. AirDrop, Quick Share, LocalSend와 기본 호환되는 구현은 아닙니다.
-
-[다운로드 NekoLattice v0.2.0](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.2.0) · [사용 안내서(영어)](docs/guides/transfer.en.md)
-
-설치 파일에 게시자 서명이 없습니다. 설치 전 SHA-256 값을 확인하세요. [`SHA256SUMS.txt`](https://github.com/Hisakazu333/NekoLattice/releases/download/v0.2.0/SHA256SUMS.txt)
-
-NekoDrop v0.1.1은 업데이트를 자동으로 확인하지 않습니다. NekoLattice로 전환하기 전에 [v0.2.0 업그레이드 안내](docs/release-notes/v0.2.0.md#upgrading-from-nekodrop)(영문)를 읽어 주세요.
-
-<details>
-<summary>NekoDrop v0.1.1</summary>
-
-공식 배포는 GitHub Releases만 사용합니다. v0.1.1은 이전 NekoDrop 명칭입니다. 설치 파일은 서명되지 않았고 앱 업데이트는 알림만 제공합니다. 출처·해시 불일치 또는 악성코드 경고 시 실행하지 마세요.
-
-| 파일 | 플랫폼 |
-| --- | --- |
-| `NekoDrop_0.1.1_aarch64.dmg` | Apple Silicon Mac |
-| `NekoDrop_0.1.1_x64.dmg` | Intel Mac |
-| `NekoDrop_0.1.1_x64-setup.exe` | Windows x64 |
-
-```bash
-shasum -a 256 NekoDrop_0.1.1_aarch64.dmg
-```
-
-```powershell
-Get-FileHash .\NekoDrop_0.1.1_x64-setup.exe -Algorithm SHA256
-```
-
-</details>
-
-서로 다른 네트워크에서는 받는 쪽에서 외부 네트워크 수신을 켜고 전용 코드를 사용하세요. 받는 쪽이 직접 연결을 선택해도 v0.1.1을 쓰는 발신 기기가 n0에 접속할 수 있습니다. 공개 릴레이는 암호화된 데이터만 전달하지만 IP 주소와 연결 시간을 볼 수 있습니다.
-
-양쪽에서 앱 실행, 수신 폴더 및 네트워크 권한 확인, 검색·페어링 또는 연결 코드/IP 사용, 전송·수신 승인·무결성 검증. 자동 수신은 인증 세션과 일치 공개키 필요. 다른 네트워크에서는 수신 모드를 활성화하고 iroh 코드를 공유합니다. 검색 실패 시 Windows 개인 네트워크, macOS 로컬 네트워크 권한, VPN/가상 NIC, 라우터 격리와 mDNS 확인. 대용량 디렉터리, 이어받기, 스트리밍 복호화 및 속도 제한을 지원하지만 재현 가능한 충분한 범용 최대 속도 벤치마크는 없습니다.
-
-## 로드맵
-
-1. 신뢰 통신: 구현, 평문 호환 축소·키 저장·실기기 테스트.
-2. 일반 데이터 교환: 기반 구현, 호환성 및 실제 어댑터.
-3. Agent 작업: 실험 원격 작업 공간, 권한 분리, 승인·감사·시간 제한·취소.
-4. NekoPapa: 첫 기기 간 작업.
-5. NekoBuddy: 모바일 검색·페어링·인계, OS 샌드박스와 권한 준수.
-6. 기기 간 협업: 능력 검색·위임·복구·SDK/MCP.
-
-Artifact Attestations, Authenticode, Developer ID 서명·공증, 서명 업데이트, 공식 사이트는 아직 제공되지 않았습니다.
+**프라이버시 및 네트워크 한계**: 크로스 네트워크 수신은 기본 비활성화입니다. n0 공개 릴레이는 암호문만 전달하지만 IP 주소와 연결 시각 같은 메타데이터를 볼 수 있습니다. v0.1.1 송신자는 수신자가 직접 연결을 선택해도 n0에 연결할 수 있습니다. OS 키체인/자격 증명 저장소 연동, 키 교체, 서명된 릴리스는 계획 중입니다([보안 모델](docs/dev/SECURITY.md)).
 
 ## 개발 및 문서
-
-Rust stable, Node.js 22+, npm 10+, macOS 13+ 또는 Windows 10+. Linux는 CI 빌드 검증용입니다.
 
 ```bash
 npm ci
@@ -207,18 +102,18 @@ cargo test --workspace
 npm run tauri dev
 ```
 
-```bash
-cargo run -p nekolattice-sidecar -- --help
-```
+헤드리스 CLI: `cargo run -p nekolattice-sidecar -- --help`(`receive-iroh`는 페어링 확인을 건너뛰므로 통제된 환경에서만 사용). 패키징: macOS `./scripts/package-desktop.sh --dmg`, Windows `npm run package:windows -- -Bundles nsis`.
 
-CLI: `plan`, `receive`, `receive-iroh`, `send`, `text`. CLI iroh 수신은 페어링을 처리하지 않아 통제된 환경에서만 사용합니다. Tauri와 실기기에서 검증하세요. macOS 패키징 `./scripts/package-desktop.sh --dmg`, Windows `npm run package:windows -- -Bundles nsis`.
+* **가이드 및 릴리스**: [전송 가이드](docs/guides/transfer.en.md) · [번들](docs/guides/bundles.md) · [원격 워크스페이스](docs/dev/REMOTE_WORKSPACE.md) · [변경 기록](CHANGELOG.md) · [브랜드 마이그레이션](docs/dev/BRAND_MIGRATION.md)
+* **제품 및 계획**: [현재 상태](docs/product/STATUS.md) · [제품 정의](docs/product/PRODUCT.md) · [로드맵](docs/product/ROADMAP.md) · [비전](docs/product/VISION.md)
+* **엔지니어링**: [개발 가이드](docs/dev/DEVELOPMENT.md) · [아키텍처](docs/dev/ARCHITECTURE.md) · [코드 맵](docs/dev/MODULES.md) · [프로토콜](docs/dev/PROTOCOL.md) · [보안 모델](docs/dev/SECURITY.md) · [테스트 매트릭스](docs/testing/LARGE_FILE_TRANSFER_MATRIX.md) · [전체 문서 색인](docs/README.md)
 
-[PRODUCT](docs/product/PRODUCT.md) · [STATUS](docs/product/STATUS.md) · [ROADMAP](docs/product/ROADMAP.md) · [VISION](docs/product/VISION.md) · [ARCHITECTURE](docs/dev/ARCHITECTURE.md) · [MODULES](docs/dev/MODULES.md) · [PROTOCOL](docs/dev/PROTOCOL.md) · [SECURITY](docs/dev/SECURITY.md) · [BUNDLE](docs/dev/BUNDLE_SPEC.md) · [ADAPTER](docs/dev/ADAPTER_SPEC.md) · [DEVELOPMENT](docs/dev/DEVELOPMENT.md) · [TEST MATRIX](docs/testing/LARGE_FILE_TRANSFER_MATRIX.md) · [BRAND MIGRATION](docs/dev/BRAND_MIGRATION.md) · [CHANGELOG](CHANGELOG.md) · [INDEX](docs/README.md)
+## 기여 및 라이선스
 
-## 보안, 개인정보, 기여 및 라이선스
+이슈, 포크, PR을 환영합니다. 큰 설계 변경은 먼저 이슈로 논의하세요. 포크 후 업스트림 `develop`에서 브랜치를 만들어 `develop`으로 PR을 보냅니다([CONTRIBUTING.md](CONTRIBUTING.md) · [AGENTS.md](AGENTS.md)). 공개 로그에서는 수신 코드, 개인키, 개인 경로를 제거하고, 미공개 취약점은 [SECURITY.md](SECURITY.md)를 통해 비공개로 제보하세요.
 
-클라우드 계정이나 중앙 서버에 전송 파일을 저장할 필요가 없습니다. 공개 릴레이에는 연결 메타데이터가 보입니다. 버전, OS, 재현 방법, 비식별 로그로 Issue를 제출하고 개인키, 토큰, 개인정보를 공개하지 마세요. 미공개 취약점은 비공개로 신고합니다. 자발적 무급 협업을 환영합니다. Fork 후 상위 `develop`에서 분기하고 `develop`으로 PR을 제출하며 큰 변경은 먼저 논의합니다. 병합·공식 배포·권한 관리는 소유자 @Hisakazu333만 담당합니다. CI 성공은 승인과 다릅니다. Apache-2.0; 제3자 구성 요소와 상위 제품의 별도 라이선스를 존중합니다.
+참여는 자발적 무보수 오픈소스 협업입니다. **업스트림 PR 병합, 권한 관리, 공식 릴리스는 저장소 소유자([@Hisakazu333](https://github.com/Hisakazu333))만 수행합니다**([GOVERNANCE.md](GOVERNANCE.md)).
 
-[GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) · [Issues](https://github.com/Hisakazu333/NekoLattice/issues) · [Fork](https://github.com/Hisakazu333/NekoLattice/fork) · [CONTRIBUTING](CONTRIBUTING.md) · [GOVERNANCE](GOVERNANCE.md) · [SECURITY](SECURITY.md) · [CODE OF CONDUCT](CODE_OF_CONDUCT.md)
+[Apache License 2.0](LICENSE)으로 배포되며 서드파티 고지는 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)에 있습니다. NekoLattice는 비공식 다운로드 사이트와 무관한 독립 프로젝트이며, NekoPapa와 NekoBuddy는 별도의 라이선스와 배포 정책을 따릅니다.
 
-[Apache License 2.0](LICENSE) · [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md)
+[![Star History Chart](https://api.star-history.com/svg?repos=Hisakazu333/NekoLattice&type=Date)](https://star-history.com/#Hisakazu333/NekoLattice&Date)
