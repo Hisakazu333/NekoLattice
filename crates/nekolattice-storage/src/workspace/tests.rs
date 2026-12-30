@@ -132,6 +132,54 @@ fn partial_chunk_writes_keep_the_rest_of_the_file() {
     assert!(temp_leftovers(&directory.0).is_empty());
 }
 
+#[cfg(windows)]
+#[test]
+fn a_locked_destination_survives_a_failed_replace_and_can_be_saved_later() {
+    use std::os::windows::fs::OpenOptionsExt;
+    use windows_sys::Win32::Storage::FileSystem::FILE_SHARE_READ;
+
+    let dir = TestDirectory::new("atomic-locked");
+    let filesystem = RemoteFileSystem::open(&dir.0).unwrap();
+    let path = dir.0.join("note");
+    fs::write(&path, b"original").unwrap();
+    let held = fs::OpenOptions::new()
+        .read(true)
+        .share_mode(FILE_SHARE_READ)
+        .open(&path)
+        .unwrap();
+    assert!(filesystem
+        .write_file_chunk("note", 0, true, b"next")
+        .is_err());
+    assert_eq!(fs::read(&path).unwrap(), b"original");
+    assert!(temp_leftovers(&dir.0).is_empty());
+
+    drop(held);
+    filesystem
+        .write_file_chunk("note", 0, true, b"next")
+        .unwrap();
+    assert_eq!(fs::read(path).unwrap(), b"next");
+    assert!(temp_leftovers(&dir.0).is_empty());
+}
+
+#[cfg(windows)]
+#[test]
+fn a_read_only_destination_is_not_replaced_or_left_with_a_temp_file() {
+    let dir = TestDirectory::new("atomic-readonly");
+    let filesystem = RemoteFileSystem::open(&dir.0).unwrap();
+    let path = dir.0.join("note");
+    fs::write(&path, b"original").unwrap();
+    let original = fs::metadata(&path).unwrap().permissions();
+    let mut readonly = original.clone();
+    readonly.set_readonly(true);
+    fs::set_permissions(&path, readonly).unwrap();
+
+    let result = filesystem.write_file_chunk("note", 0, true, b"next");
+    fs::set_permissions(&path, original).unwrap();
+    assert!(result.is_err());
+    assert_eq!(fs::read(path).unwrap(), b"original");
+    assert!(temp_leftovers(&dir.0).is_empty());
+}
+
 /// #297 验收：远程保存时目标电脑上的读者只会读到完整的旧内容或完整的新内容。
 #[test]
 fn a_concurrent_reader_never_sees_a_partial_save() {
