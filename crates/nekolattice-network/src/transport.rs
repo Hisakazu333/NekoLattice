@@ -149,6 +149,12 @@ impl NekoLinkTransport for TcpTransport {
 }
 
 fn resolve_tcp_addrs(endpoint: &Endpoint) -> NekoDropResult<Vec<SocketAddr>> {
+    // Windows can resolve an empty host to this computer's interfaces.
+    if endpoint.host.trim().is_empty() {
+        return Err(NekoDropError::Network(
+            "failed to resolve empty TCP host".into(),
+        ));
+    }
     let addrs = (endpoint.host.as_str(), endpoint.port)
         .to_socket_addrs()
         .map_err(|error| {
@@ -233,9 +239,20 @@ mod tests {
 
     #[test]
     fn tcp_resolve_rejects_unknown_host_with_clear_error() {
-        let endpoint = Endpoint::tcp("", 45821);
-        let error = resolve_tcp_addrs(&endpoint).unwrap_err();
+        for host in ["", "  ", "\t", "\u{3000}"] {
+            let error = resolve_tcp_addrs(&Endpoint::tcp(host, 45821)).unwrap_err();
+            assert!(error.to_string().contains("failed to resolve"));
+        }
+    }
 
-        assert!(error.to_string().contains("failed to resolve"));
+    #[test]
+    fn explicit_loopback_addresses_still_resolve() {
+        for host in ["127.0.0.1", "::1"] {
+            let expected = SocketAddr::new(host.parse().unwrap(), 45821);
+            assert_eq!(
+                resolve_tcp_addrs(&Endpoint::tcp(host, 45821)).unwrap(),
+                vec![expected]
+            );
+        }
     }
 }
