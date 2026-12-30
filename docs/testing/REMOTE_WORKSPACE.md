@@ -10,6 +10,7 @@
 cargo test --locked -p nekolattice-desktop -- remote_access workspace_copy bridge_workspace_changes path_dialog
 cargo test --locked -p nekolattice-service --features remote-workspace workspace::policy_tests
 cargo test --locked -p nekolattice-service --features remote-workspace workspace::copy
+cargo test --locked -p nekolattice-storage --lib -- workspace::tests::download_ workspace::tests::upload_
 node --test "apps/desktop/test/workspace*.test.*" "apps/desktop/test/remoteOverview.test.mjs"
 ```
 
