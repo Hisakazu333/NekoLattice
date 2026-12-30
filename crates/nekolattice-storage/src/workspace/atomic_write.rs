@@ -45,6 +45,9 @@ impl TempFile {
     }
 
     fn persist(mut self, target: &Path) -> Result<(), String> {
+        #[cfg(windows)]
+        self.replace(target).map_err(display_io_error)?;
+        #[cfg(not(windows))]
         fs::rename(&self.path, target).map_err(display_io_error)?;
         self.persisted = true;
         Ok(())
@@ -54,6 +57,10 @@ impl TempFile {
 impl Drop for TempFile {
     fn drop(&mut self) {
         if !self.persisted {
+            #[cfg(windows)]
+            if !self.owns_path() {
+                return;
+            }
             let _ = fs::remove_file(&self.path);
         }
     }
@@ -76,6 +83,11 @@ pub(super) fn write_file_atomically(
         .to_string_lossy()
         .into_owned();
     let existing = match fs::metadata(path) {
+        // Copying the read-only flag would also prevent cleanup of the temp file.
+        #[cfg(windows)]
+        Ok(metadata) if metadata.permissions().readonly() => {
+            return Err(display_io_error(io::ErrorKind::PermissionDenied.into()));
+        }
         Ok(metadata) => Some(metadata),
         Err(error) if error.kind() == io::ErrorKind::NotFound => None,
         Err(error) => return Err(display_io_error(error)),
@@ -108,4 +120,77 @@ pub(super) fn sync_directory(directory: &Path) {
     }
     #[cfg(not(unix))]
     let _ = directory;
+}
+
+#[cfg(windows)]
+mod windows {
+    use super::{exclusive, fs, io, Path, TempFile};
+    use crate::workspace::{root, RootId};
+
+    const MAX_RETRIES: usize = 16;
+
+    // Rename failures on Windows may be transient while a reader has the file open.
+    // Stop retrying when the destination is missing, read-only or no longer matches.
+    #[derive(PartialEq, Eq)]
+    struct Destination {
+        id: RootId,
+        bytes: u64,
+        modified: std::time::SystemTime,
+    }
+
+    impl Destination {
+        fn read(path: &Path) -> Option<Self> {
+            let metadata = fs::symlink_metadata(path).ok()?;
+            if !metadata.is_file()
+                || metadata.permissions().readonly()
+                || exclusive::is_reparse_point(&metadata)
+            {
+                return None;
+            }
+            Some(Self {
+                id: RootId::identity_of(path, &metadata).ok()?,
+                bytes: metadata.len(),
+                modified: metadata.modified().ok()?,
+            })
+        }
+    }
+
+    fn might_be_busy(error: &io::Error) -> bool {
+        use windows_sys::Win32::Foundation::{ERROR_ACCESS_DENIED, ERROR_SHARING_VIOLATION};
+        matches!(
+            error.raw_os_error().map(|code| code as u32),
+            Some(ERROR_ACCESS_DENIED | ERROR_SHARING_VIOLATION)
+        )
+    }
+
+    fn wait_for_reader(attempt: usize) {
+        const YIELDS: usize = 4;
+        if attempt < YIELDS {
+            std::thread::yield_now();
+        } else {
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
+    }
+
+    impl TempFile {
+        pub(super) fn replace(&self, target: &Path) -> io::Result<()> {
+            let original = Destination::read(target);
+            for attempt in 0..MAX_RETRIES {
+                let error = match fs::rename(&self.path, target) {
+                    Ok(()) => return Ok(()),
+                    Err(error) if might_be_busy(&error) && original.is_some() => error,
+                    Err(error) => return Err(error),
+                };
+                wait_for_reader(attempt);
+                if Destination::read(target) != original || !self.owns_path() {
+                    return Err(error);
+                }
+            }
+            fs::rename(&self.path, target)
+        }
+
+        pub(super) fn owns_path(&self) -> bool {
+            root::matches_handle(&self.path, &self.file).unwrap_or(false)
+        }
+    }
 }

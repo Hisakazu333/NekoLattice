@@ -1,6 +1,6 @@
 # 远程工作区测试
 
-[使用说明](../dev/REMOTE_WORKSPACE.md) · [默认权限 #296](https://github.com/Hisakazu333/NekoLattice/issues/296) · [分设备授权 #297](https://github.com/Hisakazu333/NekoLattice/issues/297)
+[English](REMOTE_WORKSPACE.en.md) · [使用说明](../dev/REMOTE_WORKSPACE.md) · [默认权限 #296](https://github.com/Hisakazu333/NekoLattice/issues/296) · [分设备授权 #297](https://github.com/Hisakazu333/NekoLattice/issues/297)
 
 ## 在本地运行
 
@@ -10,6 +10,7 @@
 cargo test --locked -p nekolattice-desktop -- remote_access workspace_copy bridge_workspace_changes path_dialog
 cargo test --locked -p nekolattice-service --features remote-workspace workspace::policy_tests
 cargo test --locked -p nekolattice-service --features remote-workspace workspace::copy
+cargo test --locked -p nekolattice-storage --lib -- workspace::tests::download_ workspace::tests::upload_
 node --test "apps/desktop/test/workspace*.test.*" "apps/desktop/test/remoteOverview.test.mjs"
 ```
 

@@ -11,24 +11,29 @@ use crate::bundle::{
 
 use super::fixtures::{create_valid_bundle_with_id, set_modified_time, unique_temp_dir};
 
+// 2000-01-01 is representable on FAT and exFAT, unlike the Unix epoch.
+fn fixture_epoch() -> SystemTime {
+    SystemTime::UNIX_EPOCH + Duration::from_secs(946_684_800)
+}
+
 #[test]
 fn prune_staged_bundles_older_than_survives_malformed_entries() {
     let dir = unique_temp_dir("bundle-prune-malformed");
     let source_old = create_valid_bundle_with_id(&dir, "source-old", "bundle_old");
     let staging_root = dir.join("staging");
     stage_bundle_directory(&source_old, &staging_root).unwrap();
-    set_modified_time(&staging_root.join("bundle_old"), SystemTime::UNIX_EPOCH);
+    set_modified_time(&staging_root.join("bundle_old"), fixture_epoch());
 
     // 过期清理同样依赖 list_staged_bundles：损坏条目不能让清理失效
-    fs::create_dir_all(staging_root.join("bad:id")).unwrap();
+    fs::create_dir_all(staging_root.join("bad..id")).unwrap();
     fs::create_dir_all(staging_root.join("no_manifest")).unwrap();
 
-    let cutoff = SystemTime::UNIX_EPOCH + Duration::from_secs(60);
+    let cutoff = fixture_epoch() + Duration::from_secs(60);
     let pruned = prune_staged_bundles_older_than(&staging_root, cutoff).unwrap();
 
     assert_eq!(pruned, vec!["bundle_old"]);
     assert!(!staging_root.join("bundle_old").exists());
-    assert!(staging_root.join("bad:id").is_dir());
+    assert!(staging_root.join("bad..id").is_dir());
     assert!(staging_root.join("no_manifest").is_dir());
 
     fs::remove_dir_all(dir).unwrap();
@@ -87,7 +92,7 @@ fn prune_staged_bundles_older_than_removes_only_expired_bundles() {
     stage_bundle_directory(&source_new, &staging_root).unwrap();
     stage_bundle_directory(&source_cutoff, &staging_root).unwrap();
 
-    let base = SystemTime::UNIX_EPOCH + Duration::from_secs(10_000);
+    let base = fixture_epoch() + Duration::from_secs(10_000);
     let old = base - Duration::from_secs(60);
     let cutoff = base;
     let new = base + Duration::from_secs(60);
@@ -115,10 +120,10 @@ fn pruning_a_renamed_staging_copy_preserves_the_fresh_copy_at_its_old_name() {
     let first = stage_bundle_directory(&source, &staging).unwrap();
     let archive = staging.join("old-copy");
     fs::rename(first.staging_path, &archive).unwrap();
-    set_modified_time(&archive, SystemTime::UNIX_EPOCH);
+    set_modified_time(&archive, fixture_epoch());
     let fresh = stage_bundle_directory(&source, &staging).unwrap();
 
-    let cutoff = SystemTime::UNIX_EPOCH + Duration::from_secs(60);
+    let cutoff = fixture_epoch() + Duration::from_secs(60);
     let pruned = prune_staged_bundles_older_than(&staging, cutoff).unwrap();
     assert!(fresh.staging_path.join("files/content.bin").is_file());
     assert!(archive.join("files/content.bin").is_file());

@@ -19,21 +19,38 @@ fn io_error(err: io::Error) -> String {
     }
 }
 
-fn stamp(file: &File) -> Result<(u64, Option<SystemTime>), String> {
-    let m = file.metadata().map_err(io_error)?;
-    Ok((m.len(), m.modified().ok()))
+#[derive(PartialEq, Eq)]
+struct FileStamp {
+    len: u64,
+    modified: Option<SystemTime>,
+}
+
+impl FileStamp {
+    fn read(file: &File) -> Result<Self, String> {
+        let metadata = file.metadata().map_err(io_error)?;
+        Ok(Self {
+            len: metadata.len(),
+            modified: metadata.modified().ok(),
+        })
+    }
+
+    fn matches_download(&self, current: &Self) -> bool {
+        // On Windows, sync_all can advance the last write time of our own
+        // file. create_download denies other writers for the handle's lifetime.
+        self.len == current.len && (cfg!(windows) || self.modified == current.modified)
+    }
 }
 
 pub struct UploadSource {
     path: PathBuf,
     file: File,
-    initial: (u64, Option<SystemTime>),
+    initial: FileStamp,
 }
 
 impl UploadSource {
     pub fn open(path: &Path) -> Result<Self, String> {
         let file = exclusive::regular_reader(path).map_err(io_error)?;
-        let initial = stamp(&file)?;
+        let initial = FileStamp::read(&file)?;
         Ok(Self {
             path: path.to_owned(),
             file,
@@ -42,11 +59,11 @@ impl UploadSource {
     }
 
     pub fn size(&self) -> u64 {
-        self.initial.0
+        self.initial.len
     }
 
     pub fn validate(&self) -> Result<(), String> {
-        if stamp(&self.file)? != self.initial
+        if FileStamp::read(&self.file)? != self.initial
             || !root::matches_handle(&self.path, &self.file).unwrap_or(false)
         {
             return Err(CHANGED.into());
@@ -59,12 +76,28 @@ impl UploadSource {
     }
 }
 
+#[cfg(windows)]
+fn create_download(path: &Path) -> io::Result<File> {
+    use std::os::windows::fs::OpenOptionsExt;
+    use windows_sys::Win32::Storage::FileSystem::{FILE_SHARE_DELETE, FILE_SHARE_READ};
+
+    // Allow readback, rename and cleanup, but never share write access.
+    fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .share_mode(FILE_SHARE_READ | FILE_SHARE_DELETE)
+        .open(path)
+}
+
+#[cfg(not(windows))]
+use crate::exclusive::create_private as create_download;
+
 pub struct DownloadFile {
     folder: RemoteFileSystem,
     path: PathBuf,
     target: PathBuf,
     file: File,
-    version: (u64, Option<SystemTime>),
+    version: FileStamp,
     published: bool,
 }
 
@@ -89,8 +122,8 @@ impl DownloadFile {
             return Err(EXISTS.into());
         }
         let path = folder.root.join(format!(".nekolattice-download-{token}"));
-        let file = exclusive::create_private(&path).map_err(io_error)?;
-        let version = stamp(&file)?;
+        let file = create_download(&path).map_err(io_error)?;
+        let version = FileStamp::read(&file)?;
         Ok(Self {
             folder,
             path,
@@ -104,8 +137,9 @@ impl DownloadFile {
     fn validate(&self) -> Result<(), String> {
         self.folder.validate()?;
         root::single_link(&self.file)?;
+        let current = FileStamp::read(&self.file)?;
         if !root::matches_handle(&self.path, &self.file).unwrap_or(false)
-            || stamp(&self.file)? != self.version
+            || !self.version.matches_download(&current)
         {
             return Err(CHANGED.into());
         }
@@ -114,15 +148,15 @@ impl DownloadFile {
 
     pub fn append(&mut self, offset: u64, bytes: &[u8]) -> Result<(), String> {
         self.validate()?;
-        if self.version.0 != offset {
+        if self.version.len != offset {
             return Err(CHANGED.into());
         }
         let result = self.file.write_all(bytes);
         // Even a failed write can have advanced. Remember exactly what we own
         // so that cleanup never deletes a replacement file.
-        self.version = stamp(&self.file)?;
+        self.version = FileStamp::read(&self.file)?;
         result.map_err(io_error)?;
-        if self.version.0 != offset.saturating_add(bytes.len() as u64) {
+        if self.version.len != offset.saturating_add(bytes.len() as u64) {
             return Err(CHANGED.into());
         }
         Ok(())

@@ -2,6 +2,23 @@
 
 [所有发布版本](https://github.com/Hisakazu333/NekoLattice/releases) · [完整提交历史](https://github.com/Hisakazu333/NekoLattice/commits/)
 
+## [0.2.1] — 2026-12-30
+
+### 修复
+
+- 修复 macOS 侧栏顶行与工具栏无法拖动窗口的问题（改用 Tauri `data-tauri-drag-region="deep"` 并放行 `core:window:allow-start-dragging`，Windows WebView2 保留原有拖动区）（#324）。
+- 修复远程工作区文本保存重试或内容未变时重复推送 `workspace.changed`（`save`）事件的问题；请求仍返回成功并记入访问记录（#326）。
+- 修复 Windows（含 exFAT）下远程工作区下载刷盘后误报文件已变化并遗留临时文件的问题（#327）。
+- 修复 Windows 下并发读取时 `write_file_chunk` 原子替换因短暂占用失败的问题，并提前拒绝只读目标（#328）。
+- 修复 Windows（含 FAT / exFAT）下中断收件的临时文件在关闭句柄或隔离改名后无法核验和清理的问题（#329）。
+- 修复 Windows（含 exFAT）下短时间内等长修改已导入资料包文件时，撤回预览沿用旧缓存的问题（#331）。
+- 修复 Windows 下空或纯空白 TCP 主机名被系统解析到本机地址的问题（#332）。
+
+### 文档与测试
+
+- 精简并统一十种语言 README 结构，修正安全说明中过时的资料包撤回描述，并将使用指南同步至 v0.2.x（#333）。
+- 调整资料包暂存与清理测试的时间戳和非法目录名夹具，使其兼容 Windows exFAT（#330）。
+
 ## [0.2.0]
 
 从 NekoDrop v0.1.1 升级前，请先看[收件目录和共享权限的变化](docs/release-notes/v0.2.0.md#从-nekodrop-升级)。
@@ -42,5 +59,6 @@
 
 2026 年 6 月开始实现 NekoLink 会话、设备身份、资料包与本机接入。7 月发布预览构建并加入通用 Adapter 示例。8 至 9 月调整了桌面界面、设备发现和传输错误处理。
 
+[0.2.1]: docs/release-notes/v0.2.1.md
 [0.2.0]: docs/release-notes/v0.2.0.md
 [0.1.1]: https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.1.1

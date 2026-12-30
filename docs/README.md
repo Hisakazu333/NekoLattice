@@ -1,16 +1,16 @@
 # NekoLattice 文档
 
-[项目首页](../README.zh-CN.md) · [English](../README.md) · [下载](https://github.com/Hisakazu333/NekoLattice/releases)
+[English](README.en.md) · [项目首页](../README.zh-CN.md) · [English](../README.md) · [下载](https://github.com/Hisakazu333/NekoLattice/releases)
 
 ## 使用桌面端
 
 [在两台电脑之间传文件](guides/transfer.md)（[English](guides/transfer.en.md)）介绍了如何校验安装包、配对和发送文件。找不到另一台电脑时，可以先试试连接码。
 
 - [从 NekoDrop 升级](dev/BRAND_MIGRATION.md)时，可以保留原来的配对和记录。
-- 想让另一台电脑直接浏览或编辑文件，可以[共享一个文件夹](dev/REMOTE_WORKSPACE.md)。两端都需要支持远程工作区的开发版。
-- 要给对方一份带清单的项目副本，请看[发送和撤回资料包](guides/bundles.md)。
+- 想让另一台电脑直接浏览或编辑文件，可以[共享一个文件夹](dev/REMOTE_WORKSPACE.md)。两端都需要 NekoLattice v0.2.0 或更新版本。
+- 要给对方一份带清单的项目副本，请看[发送和撤回资料包](guides/bundles.md)（[English](guides/bundles.en.md)）。
 
-[版本记录](../CHANGELOG.md) · [v0.2.0 升级说明](release-notes/v0.2.0.md) · [v0.1.1 发布说明](release-notes/v0.1.1.md)
+[版本记录](../CHANGELOG.md) · [v0.2.1 发布说明](release-notes/v0.2.1.md) · [v0.2.0 升级说明](release-notes/v0.2.0.md) · [v0.1.1 发布说明](release-notes/v0.1.1.md)
 
 ## 参与开发
 

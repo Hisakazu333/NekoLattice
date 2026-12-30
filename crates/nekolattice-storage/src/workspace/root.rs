@@ -98,7 +98,7 @@ impl RootId {
         Self::identity_of(path, &metadata)
     }
 
-    fn identity_of(path: &Path, metadata: &fs::Metadata) -> Result<Self, String> {
+    pub(super) fn identity_of(path: &Path, metadata: &fs::Metadata) -> Result<Self, String> {
         let (volume, index) = identity(path)?;
         let created = metadata
             .created()

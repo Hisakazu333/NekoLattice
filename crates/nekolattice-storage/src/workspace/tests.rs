@@ -132,6 +132,54 @@ fn partial_chunk_writes_keep_the_rest_of_the_file() {
     assert!(temp_leftovers(&directory.0).is_empty());
 }
 
+#[cfg(windows)]
+#[test]
+fn a_locked_destination_survives_a_failed_replace_and_can_be_saved_later() {
+    use std::os::windows::fs::OpenOptionsExt;
+    use windows_sys::Win32::Storage::FileSystem::FILE_SHARE_READ;
+
+    let dir = TestDirectory::new("atomic-locked");
+    let filesystem = RemoteFileSystem::open(&dir.0).unwrap();
+    let path = dir.0.join("note");
+    fs::write(&path, b"original").unwrap();
+    let held = fs::OpenOptions::new()
+        .read(true)
+        .share_mode(FILE_SHARE_READ)
+        .open(&path)
+        .unwrap();
+    assert!(filesystem
+        .write_file_chunk("note", 0, true, b"next")
+        .is_err());
+    assert_eq!(fs::read(&path).unwrap(), b"original");
+    assert!(temp_leftovers(&dir.0).is_empty());
+
+    drop(held);
+    filesystem
+        .write_file_chunk("note", 0, true, b"next")
+        .unwrap();
+    assert_eq!(fs::read(path).unwrap(), b"next");
+    assert!(temp_leftovers(&dir.0).is_empty());
+}
+
+#[cfg(windows)]
+#[test]
+fn a_read_only_destination_is_not_replaced_or_left_with_a_temp_file() {
+    let dir = TestDirectory::new("atomic-readonly");
+    let filesystem = RemoteFileSystem::open(&dir.0).unwrap();
+    let path = dir.0.join("note");
+    fs::write(&path, b"original").unwrap();
+    let original = fs::metadata(&path).unwrap().permissions();
+    let mut readonly = original.clone();
+    readonly.set_readonly(true);
+    fs::set_permissions(&path, readonly).unwrap();
+
+    let result = filesystem.write_file_chunk("note", 0, true, b"next");
+    fs::set_permissions(&path, original).unwrap();
+    assert!(result.is_err());
+    assert_eq!(fs::read(path).unwrap(), b"original");
+    assert!(temp_leftovers(&dir.0).is_empty());
+}
+
 /// #297 验收：远程保存时目标电脑上的读者只会读到完整的旧内容或完整的新内容。
 #[test]
 fn a_concurrent_reader_never_sees_a_partial_save() {
@@ -201,4 +249,110 @@ fn saving_keeps_the_original_permissions() {
         fs::metadata(&path).unwrap().permissions().mode() & 0o777,
         0o600
     );
+}
+
+const DOWNLOAD_TOKEN: &str = "0123456789abcdef0123456789abcdef";
+
+#[test]
+fn download_reads_back_flushed_chunks_before_publication() {
+    let dir = TestDirectory::new("download-readback");
+    let mut download = DownloadFile::create(&dir.0, "result", DOWNLOAD_TOKEN).unwrap();
+    download.append(0, b"ab").unwrap();
+    assert!(download.append(1, b"c").is_err());
+    download.append(2, b"cd").unwrap();
+
+    let mut verified = Vec::new();
+    download
+        .reader()
+        .unwrap()
+        .read_to_end(&mut verified)
+        .unwrap();
+    assert_eq!(verified, b"abcd");
+    assert!(!dir.0.join("result").exists());
+    download.publish().unwrap();
+    assert_eq!(fs::read(dir.0.join("result")).unwrap(), verified);
+}
+
+#[test]
+fn download_preserves_a_destination_created_during_verification() {
+    let dir = TestDirectory::new("download-conflict");
+    let mut download = DownloadFile::create(&dir.0, "result", DOWNLOAD_TOKEN).unwrap();
+    download.append(0, b"data").unwrap();
+    drop(download.reader().unwrap());
+
+    let target = dir.0.join("result");
+    fs::write(&target, b"local").unwrap();
+    assert!(download.publish().is_err());
+    assert_eq!(fs::read(target).unwrap(), b"local");
+    assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 1);
+}
+
+#[test]
+fn download_rejects_a_same_length_replacement_after_verification() {
+    let dir = TestDirectory::new("download-replaced");
+    let mut download = DownloadFile::create(&dir.0, "result", DOWNLOAD_TOKEN).unwrap();
+    download.append(0, b"first").unwrap();
+    drop(download.reader().unwrap());
+
+    let part = dir
+        .0
+        .join(format!(".nekolattice-download-{DOWNLOAD_TOKEN}"));
+    fs::rename(&part, dir.0.join("moved")).unwrap();
+    fs::write(&part, b"other").unwrap();
+    assert!(download.publish().is_err());
+    assert!(!dir.0.join("result").exists());
+    assert_eq!(fs::read(part).unwrap(), b"other");
+}
+
+#[cfg(windows)]
+#[test]
+fn download_allows_readers_but_blocks_a_second_writer() {
+    use windows_sys::Win32::Foundation::ERROR_SHARING_VIOLATION;
+
+    let dir = TestDirectory::new("download-writer");
+    let mut download = DownloadFile::create(&dir.0, "result", DOWNLOAD_TOKEN).unwrap();
+    download.append(0, b"data").unwrap();
+    let part = dir
+        .0
+        .join(format!(".nekolattice-download-{DOWNLOAD_TOKEN}"));
+    let error = fs::OpenOptions::new().write(true).open(&part).unwrap_err();
+    assert_eq!(error.raw_os_error(), Some(ERROR_SHARING_VIOLATION as i32));
+    assert_eq!(fs::read(&part).unwrap(), b"data");
+
+    drop(download);
+    assert!(!part.exists());
+}
+
+fn rewrite_with_older_timestamp(path: &Path) {
+    fs::write(path, b"other").unwrap();
+    // Force a distinct timestamp even on filesystems with coarse clocks.
+    filetime::set_file_mtime(path, filetime::FileTime::from_unix_time(946_684_800, 0)).unwrap();
+}
+
+#[test]
+fn upload_rejects_a_same_length_edit_to_the_source() {
+    let dir = TestDirectory::new("upload-edited");
+    let path = dir.0.join("source");
+    fs::write(&path, b"first").unwrap();
+    let source = UploadSource::open(&path).unwrap();
+
+    rewrite_with_older_timestamp(&path);
+    assert!(source.validate().is_err());
+}
+
+#[cfg(unix)]
+#[test]
+fn download_rejects_a_same_length_edit_by_another_writer() {
+    let dir = TestDirectory::new("download-edited");
+    let mut download = DownloadFile::create(&dir.0, "result", DOWNLOAD_TOKEN).unwrap();
+    download.append(0, b"first").unwrap();
+    drop(download.reader().unwrap());
+
+    let part = dir
+        .0
+        .join(format!(".nekolattice-download-{DOWNLOAD_TOKEN}"));
+    rewrite_with_older_timestamp(&part);
+    assert!(download.publish().is_err());
+    assert!(!dir.0.join("result").exists());
+    assert_eq!(fs::read(part).unwrap(), b"other");
 }

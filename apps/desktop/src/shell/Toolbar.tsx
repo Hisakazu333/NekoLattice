@@ -1,4 +1,5 @@
-/* 工具栏：后退 / 前进、页面标题和一行状态、⌘K 搜索、发送。副标题只写当前状态，不写口号。 */
+/* 工具栏：后退 / 前进、页面标题和一行状态、⌘K 搜索、发送。副标题只写当前状态，不写口号。
+   整条工具栏是窗口拖动区，靠 data-tauri-drag-region="deep" 生效；按钮和输入框会拦住拖动。 */
 import { useAppContext } from "../context/AppContext";
 import { useWorkspaceCount } from "../context/workspaceTasks";
 import { Ic } from "../ui/icons";
@@ -53,7 +54,7 @@ export function Toolbar({ shares, onSend }: { shares: RemoteShare[]; onSend: () 
   // unrelated send action next to it or to the device drop zone.
   const showSend = !nav.prefsOpen && (nav.page === "self" || nav.page === "history" || nav.page.startsWith("history:") || nav.page === "activity" && running > 0);
   return (
-    <header className="toolbar">
+    <header className="toolbar" data-tauri-drag-region="deep">
       <div className="nav-btns">
         <button type="button" className="tb-btn" aria-label={t("后退")} disabled={!nav.canBack} onClick={nav.back}><Ic name="back" /></button>
         <button type="button" className="tb-btn" aria-label={t("前进")} disabled={!nav.canForward} onClick={nav.forward}><Ic name="fwd" /></button>

@@ -13,6 +13,8 @@ use nekolattice_core::NekoDropResult;
 use super::paths::matches_digest;
 use crate::exclusive::is_reparse_point;
 
+#[cfg(windows)]
+const WRITE_TIME_RESOLUTION: Duration = Duration::from_secs(2);
 const MAX_ENTRIES: usize = 2048;
 const MAX_AGE: Duration = Duration::from_secs(60);
 
@@ -42,9 +44,16 @@ impl Revision {
         if !metadata.is_file() || is_reparse_point(metadata) {
             return None;
         }
+        let modified = metadata.modified().ok()?;
+        // Windows volumes can round write times to a two-second boundary.
+        // Hash recent and future-dated files until that interval has passed.
+        #[cfg(windows)]
+        if modified.elapsed().ok()? < WRITE_TIME_RESOLUTION {
+            return None;
+        }
         Some(Self {
             length: metadata.len(),
-            modified: metadata.modified().ok()?,
+            modified,
             #[cfg(unix)]
             identity: (
                 metadata.dev(),

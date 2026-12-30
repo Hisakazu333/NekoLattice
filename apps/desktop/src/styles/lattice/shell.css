@@ -33,7 +33,9 @@ input::placeholder { color: var(--text-3); }
 }
 .lights { display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 18px; flex: none; }
 /* 交通灯是系统画的（tauri.conf.json 的 trafficLightPosition 对齐到这一行），这里只留出它的位置；
-   侧栏顶这一行和工具栏可以拖动窗口，里面的按钮和滚动区不拖（macOS 拖动区会吞掉滚轮） */
+   侧栏顶这一行和工具栏可以拖动窗口：macOS 的 WKWebView 不支持 -webkit-app-region，
+   拖动靠组件上的 data-tauri-drag-region="deep" 和 capability 的 core:window:allow-start-dragging 完成；
+   下面的 app-region 只为 Windows WebView2 保留，拖动区会吞掉滚轮，按钮和滚动区必须 no-drag */
 .lights-gap { width: 52px; height: 12px; flex: none; }
 :root:not([data-runtime="tauri"]) .lights-gap { display: none; }
 .lights, .toolbar { -webkit-app-region: drag; }
