@@ -99,8 +99,10 @@ fn list_staged_bundles_skips_malformed_entries() {
     let staging_root = dir.join("staging");
     stage_bundle_directory(&source, &staging_root).unwrap();
 
-    // 目录名不安全（含 ':'）
-    fs::create_dir_all(staging_root.join("bad:id")).unwrap();
+    // Both names are invalid bundle IDs. Only the second is portable on disk.
+    assert!(crate::bundle::fsutil::validate_bundle_id_for_staging("bad:id").is_err());
+    assert!(crate::bundle::fsutil::validate_bundle_id_for_staging("bad..id").is_err());
+    fs::create_dir_all(staging_root.join("bad..id")).unwrap();
     // 外来目录：没有 bundle.json
     fs::create_dir_all(staging_root.join("no_manifest")).unwrap();
     // 损坏目录：bundle.json 不是合法 JSON
