@@ -104,7 +104,7 @@ npm run tauri dev
 
 CLI sans interface : `cargo run -p nekolattice-sidecar -- --help` (`receive-iroh` ne gère pas la confirmation d'appairage ; à réserver aux environnements contrôlés). Empaquetage : `./scripts/package-desktop.sh --dmg` (macOS), `npm run package:windows -- -Bundles nsis` (Windows).
 
-* **Guides & versions** : [Transfert (EN)](docs/guides/transfer.en.md) · [Bundles](docs/guides/bundles.md) · [Espace de travail distant](docs/dev/REMOTE_WORKSPACE.md) · [Journal des changements](CHANGELOG.md) · [Migration](docs/dev/BRAND_MIGRATION.md)
+* **Guides & versions** : [Transfert (EN)](docs/guides/transfer.en.md) · [Bundles](docs/guides/bundles.en.md) · [Espace de travail distant](docs/dev/REMOTE_WORKSPACE.md) · [Journal des changements](CHANGELOG.md) · [Migration](docs/dev/BRAND_MIGRATION.md)
 * **Produit & feuille de route** : [État](docs/product/STATUS.md) · [Produit](docs/product/PRODUCT.md) · [Feuille de route](docs/product/ROADMAP.md) · [Vision](docs/product/VISION.md)
 * **Ingénierie** : [Développement](docs/dev/DEVELOPMENT.md) · [Architecture](docs/dev/ARCHITECTURE.md) · [Modules](docs/dev/MODULES.md) · [Protocole](docs/dev/PROTOCOL.md) · [Sécurité](docs/dev/SECURITY.md) · [Matrice de tests](docs/testing/LARGE_FILE_TRANSFER_MATRIX.md) · [Index complet](docs/README.md)
 

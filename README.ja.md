@@ -104,7 +104,7 @@ npm run tauri dev
 
 ヘッドレス CLI：`cargo run -p nekolattice-sidecar -- --help`（`receive-iroh` はペアリング確認を行わないため管理された環境でのみ使用）。パッケージング：macOS `./scripts/package-desktop.sh --dmg`、Windows `npm run package:windows -- -Bundles nsis`。
 
-* **ガイド・リリース**：[転送ガイド](docs/guides/transfer.en.md) · [バンドル](docs/guides/bundles.md) · [リモートワークスペース](docs/dev/REMOTE_WORKSPACE.md) · [変更履歴](CHANGELOG.md) · [ブランド移行](docs/dev/BRAND_MIGRATION.md)
+* **ガイド・リリース**：[転送ガイド](docs/guides/transfer.en.md) · [バンドル](docs/guides/bundles.en.md) · [リモートワークスペース](docs/dev/REMOTE_WORKSPACE.md) · [変更履歴](CHANGELOG.md) · [ブランド移行](docs/dev/BRAND_MIGRATION.md)
 * **製品・計画**：[現在の状態](docs/product/STATUS.md) · [製品定義](docs/product/PRODUCT.md) · [ロードマップ](docs/product/ROADMAP.md) · [ビジョン](docs/product/VISION.md)
 * **開発者向け**：[開発ガイド](docs/dev/DEVELOPMENT.md) · [アーキテクチャ](docs/dev/ARCHITECTURE.md) · [コード一覧](docs/dev/MODULES.md) · [プロトコル](docs/dev/PROTOCOL.md) · [セキュリティ](docs/dev/SECURITY.md) · [テスト行列](docs/testing/LARGE_FILE_TRANSFER_MATRIX.md) · [ドキュメント一覧](docs/README.md)
 

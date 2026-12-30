@@ -104,7 +104,7 @@ npm run tauri dev
 
 CLI без интерфейса: `cargo run -p nekolattice-sidecar -- --help` (`receive-iroh` пропускает подтверждение сопряжения; используйте только в контролируемой среде). Сборка пакетов: `./scripts/package-desktop.sh --dmg` (macOS), `npm run package:windows -- -Bundles nsis` (Windows).
 
-* **Руководства и релизы**: [Передача (EN)](docs/guides/transfer.en.md) · [Бандлы](docs/guides/bundles.md) · [Удалённое пространство](docs/dev/REMOTE_WORKSPACE.md) · [История изменений](CHANGELOG.md) · [Миграция бренда](docs/dev/BRAND_MIGRATION.md)
+* **Руководства и релизы**: [Передача (EN)](docs/guides/transfer.en.md) · [Бандлы](docs/guides/bundles.en.md) · [Удалённое пространство](docs/dev/REMOTE_WORKSPACE.md) · [История изменений](CHANGELOG.md) · [Миграция бренда](docs/dev/BRAND_MIGRATION.md)
 * **Продукт и планы**: [Статус](docs/product/STATUS.md) · [Продукт](docs/product/PRODUCT.md) · [Дорожная карта](docs/product/ROADMAP.md) · [Видение](docs/product/VISION.md)
 * **Разработка**: [Руководство разработчика](docs/dev/DEVELOPMENT.md) · [Архитектура](docs/dev/ARCHITECTURE.md) · [Модули](docs/dev/MODULES.md) · [Протокол](docs/dev/PROTOCOL.md) · [Безопасность](docs/dev/SECURITY.md) · [Матрица тестов](docs/testing/LARGE_FILE_TRANSFER_MATRIX.md) · [Полный указатель](docs/README.md)
 

@@ -104,7 +104,7 @@ npm run tauri dev
 
 Headless CLI: `cargo run -p nekolattice-sidecar -- --help` (`receive-iroh` überspringt die Kopplungsbestätigung; nur in kontrollierten Umgebungen verwenden). Paketierung: `./scripts/package-desktop.sh --dmg` (macOS), `npm run package:windows -- -Bundles nsis` (Windows).
 
-* **Anleitungen & Releases**: [Übertragung (EN)](docs/guides/transfer.en.md) · [Bundles](docs/guides/bundles.md) · [Remote-Workspace](docs/dev/REMOTE_WORKSPACE.md) · [Changelog](CHANGELOG.md) · [Markenmigration](docs/dev/BRAND_MIGRATION.md)
+* **Anleitungen & Releases**: [Übertragung (EN)](docs/guides/transfer.en.md) · [Bundles](docs/guides/bundles.en.md) · [Remote-Workspace](docs/dev/REMOTE_WORKSPACE.md) · [Changelog](CHANGELOG.md) · [Markenmigration](docs/dev/BRAND_MIGRATION.md)
 * **Produkt & Planung**: [Status](docs/product/STATUS.md) · [Produktdefinition](docs/product/PRODUCT.md) · [Roadmap](docs/product/ROADMAP.md) · [Vision](docs/product/VISION.md)
 * **Entwicklung**: [Development](docs/dev/DEVELOPMENT.md) · [Architektur](docs/dev/ARCHITECTURE.md) · [Module](docs/dev/MODULES.md) · [Protokoll](docs/dev/PROTOCOL.md) · [Sicherheit](docs/dev/SECURITY.md) · [Testmatrix](docs/testing/LARGE_FILE_TRANSFER_MATRIX.md) · [Dokumentationsindex](docs/README.md)
 

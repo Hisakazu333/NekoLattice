@@ -2,7 +2,7 @@
 
 Pairing records a public key. The receiver still decides whether to accept files. Sharing a folder, opening a terminal and letting a local application act on the user’s behalf each require a separate decision.
 
-For a private report, follow the [security policy](../../SECURITY.md). This page describes the development branch. Check the [release notes](../release-notes/v0.1.1.md) before relying on a feature in a downloaded build.
+For a private report, follow the [security policy](../../SECURITY.md). This page describes the current `v0.2.x` architecture; check the [release notes](../release-notes/v0.2.1.md) before relying on a fix in a downloaded build.
 
 ## Receiving files
 
@@ -50,7 +50,7 @@ Cross-network receiving is off by default. With relay mode enabled, public n0 re
 
 A directory received over plaintext stays an ordinary directory. For [bundle staging](../../crates/nekolattice-service/src/bundle_staging.rs), `skill`, `session`, `workspace` and `agent_profile` require an authenticated encrypted session. A `config_snapshot` can be staged over an encrypted session without a signed identity. Treat its contents as untrusted.
 
-Staging grants no right to run or install the contents. Import writes to the local import area. The default conflict policy is `reject`. `rename` chooses another destination and `skip_conflicts` leaves existing files in place. Rollback deletes files at the paths listed as imported in the receipt. It does not recheck their current contents. Save any edits outside the import area before rolling back. See the [bundle specification](BUNDLE_SPEC.md).
+Staging grants no right to run or install the contents. Import writes to the local import area. The default conflict policy is `reject`. `rename` chooses another destination and `skip_conflicts` leaves existing files in place. Rollback verifies each recorded file’s path, type and SHA-256 against the import receipt before removing anything; modified, missing, symlinked or unverified files stop rollback and stay on disk. Older v1 receipts without recorded hashes cannot roll back automatically. See the [bundle specification](BUNDLE_SPEC.md).
 
 ## Remote workspace
 

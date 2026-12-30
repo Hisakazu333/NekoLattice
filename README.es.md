@@ -104,7 +104,7 @@ npm run tauri dev
 
 CLI sin interfaz: `cargo run -p nekolattice-sidecar -- --help` (`receive-iroh` omite la confirmación de emparejamiento; úsalo solo en entornos controlados). Empaquetado: `./scripts/package-desktop.sh --dmg` (macOS), `npm run package:windows -- -Bundles nsis` (Windows).
 
-* **Guías y lanzamientos**: [Transferencia (EN)](docs/guides/transfer.en.md) · [Bundles](docs/guides/bundles.md) · [Espacio de trabajo remoto](docs/dev/REMOTE_WORKSPACE.md) · [Cambios](CHANGELOG.md) · [Migración](docs/dev/BRAND_MIGRATION.md)
+* **Guías y lanzamientos**: [Transferencia (EN)](docs/guides/transfer.en.md) · [Bundles](docs/guides/bundles.en.md) · [Espacio de trabajo remoto](docs/dev/REMOTE_WORKSPACE.md) · [Cambios](CHANGELOG.md) · [Migración](docs/dev/BRAND_MIGRATION.md)
 * **Producto y planes**: [Estado](docs/product/STATUS.md) · [Producto](docs/product/PRODUCT.md) · [Hoja de ruta](docs/product/ROADMAP.md) · [Visión](docs/product/VISION.md)
 * **Ingeniería**: [Desarrollo](docs/dev/DEVELOPMENT.md) · [Arquitectura](docs/dev/ARCHITECTURE.md) · [Módulos](docs/dev/MODULES.md) · [Protocolo](docs/dev/PROTOCOL.md) · [Seguridad](docs/dev/SECURITY.md) · [Matriz de pruebas](docs/testing/LARGE_FILE_TRANSFER_MATRIX.md) · [Índice completo](docs/README.md)
 

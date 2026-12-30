@@ -104,7 +104,7 @@ npm run tauri dev
 
 헤드리스 CLI: `cargo run -p nekolattice-sidecar -- --help`(`receive-iroh`는 페어링 확인을 건너뛰므로 통제된 환경에서만 사용). 패키징: macOS `./scripts/package-desktop.sh --dmg`, Windows `npm run package:windows -- -Bundles nsis`.
 
-* **가이드 및 릴리스**: [전송 가이드](docs/guides/transfer.en.md) · [번들](docs/guides/bundles.md) · [원격 워크스페이스](docs/dev/REMOTE_WORKSPACE.md) · [변경 기록](CHANGELOG.md) · [브랜드 마이그레이션](docs/dev/BRAND_MIGRATION.md)
+* **가이드 및 릴리스**: [전송 가이드](docs/guides/transfer.en.md) · [번들](docs/guides/bundles.en.md) · [원격 워크스페이스](docs/dev/REMOTE_WORKSPACE.md) · [변경 기록](CHANGELOG.md) · [브랜드 마이그레이션](docs/dev/BRAND_MIGRATION.md)
 * **제품 및 계획**: [현재 상태](docs/product/STATUS.md) · [제품 정의](docs/product/PRODUCT.md) · [로드맵](docs/product/ROADMAP.md) · [비전](docs/product/VISION.md)
 * **엔지니어링**: [개발 가이드](docs/dev/DEVELOPMENT.md) · [아키텍처](docs/dev/ARCHITECTURE.md) · [코드 맵](docs/dev/MODULES.md) · [프로토콜](docs/dev/PROTOCOL.md) · [보안 모델](docs/dev/SECURITY.md) · [테스트 매트릭스](docs/testing/LARGE_FILE_TRANSFER_MATRIX.md) · [전체 문서 색인](docs/README.md)
 
