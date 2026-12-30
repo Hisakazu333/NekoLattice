@@ -11,52 +11,50 @@
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)](docs/product/STATUS.md)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-**Open-Source-Infrastruktur für geräteübergreifende Kommunikation und persönliches verteiltes Computing – für Menschen und KI-Agenten.**
+**Open-Source-Infrastruktur für geräteübergreifende Kommunikation und persönliches verteiltes Rechnen – für Menschen und KI-Agenten.**
 
-Dateien, Ordner, Text und strukturierte Bundles direkt zwischen macOS und Windows übertragen. Experimentelle Remote-Arbeitsbereiche, Dateibearbeitung und Terminalzugriff auf vertrauenswürdigen Geräten. Automatische LAN-Erkennung, optional iroh / QUIC direkt oder per Relay, ohne Cloud-Laufwerk.
+Übertrage Dateien, Ordner, Text und strukturierte Bundles direkt zwischen macOS und Windows oder gewähre gekoppelten Geräten gezielten Zugriff auf einen Remote-Workspace und ein isoliertes Terminal. Geräte im LAN werden automatisch gefunden; über Netzwerkgrenzen hinweg nutzt NekoLattice optional direkte iroh/QUIC-Verbindungen oder öffentliche Relays – ganz ohne Cloud-Speicher.
 
-NekoDrop heißt nun NekoLattice, NekoLink heißt NekoLattice Core / Protocol. Drahtformate und Geräteidentitäten bleiben unverändert. Die veröffentlichten v0.1.1-Installer behalten ihre alten Namen. [Namensmigration](docs/dev/BRAND_MIGRATION.md)
+NekoLattice ist die eigenständige Desktop-Implementierung von **NekoLattice Core / Protocol**, der gemeinsamen Grundlage für **NekoPapa** (Desktop-KI-Agent) und **NekoBuddy** (Mobil). Obere Produkte teilen Geräteidentität, verschlüsselte Sitzungen, Transport und Operationsverträge statt eigener Parallel-Stacks.
+
+> Zuvor NekoDrop / NekoLink. Bestehende Protokollformate, Geräteidentitäten und lokale Einstellungen bleiben kompatibel. Siehe [Markenmigration](docs/dev/BRAND_MIGRATION.md).
 
 > [!CAUTION]
-> **Sicherheitshinweis (2026-12-08):** `neko-drop[.]com` ist keine offizielle Bezugsquelle. [Issue #270](https://github.com/Hisakazu333/NekoLattice/issues/270) meldet mutmaßlichen Namensmissbrauch und einen ungeprüften Windows-Installer. Dateien dort weder herunterladen noch ausführen, SmartScreen nicht umgehen und keine Administratorrechte vergeben. Nur GitHub Releases verwenden und `SHA256SUMS.txt` prüfen. Wurde ein verdächtiger Installer ausgeführt, Nutzung einstellen, Netzwerk trennen und Gerät untersuchen.
+> **Sicherheitshinweis (2026-12-08):** `neko-drop[.]com` ist kein offizieller Vertriebskanal ([Issue #270](https://github.com/Hisakazu333/NekoLattice/issues/270)). Lade von dort keine Installer herunter, umgehe nicht SmartScreen und erteile keine Administratorrechte. Beziehe offizielle Installer ausschließlich über [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) und prüfe `SHA256SUMS.txt`. Falls bereits eine verdächtige Datei ausgeführt wurde: Nutzung stoppen, Netzwerk trennen und das Gerät prüfen.
 
-## Eine Basis, drei Produkte
-
-Core / Protocol vereinheitlicht Geräteidentität, Pairing, verschlüsselte Sitzungen, Transport, Bundles und Operationsnachrichten. NekoLattice ist die eigenständige Desktop-Implementierung (Transfer implementiert, Remote-Workspace experimentell). NekoPapa (Desktop-KI-Agent) und NekoBuddy (mobile KI-Lern- und Begleitanwendung) sollen dieselbe Basis nutzen; echte Produktintegration und mobile Interoperabilität sind noch nicht umgesetzt. Modell, Agentenframework und private Datenformate bleiben unabhängig; Inferenz und Planung sind Aufgabe der übergeordneten Produkte.
-
-## Funktionen
+---
 
 ![Auf Work Mac ist Studio PC als Ziel ausgewählt](docs/assets/desktop/de.png)
 
-Das Beispiel zeigt eine zusätzliche Freigabe für den Ordner `Design` auf Studio PC. Zum Senden von Dateien brauchst du keine Ordnerfreigabe.
+*Beispielgeräte abgebildet. `Design` ist ein einzeln von Studio PC freigegebener Ordner; für normale Dateiübertragungen ist keine Ordnerfreigabe nötig.*
 
-| Funktion | Status |
-| --- | --- |
-| Dateien, Ordner, Text | Implementiert: mehrere Dateien, Manifest, Drag-and-drop, Annahme, SHA-256, optionales Kopieren in die Zwischenablage |
-| Geräteerkennung und netzübergreifender Transport | mDNS / DNS-SD, Code/IP:Port, iroh / QUIC NAT-Traversal, optionales n0-Relay; netzübergreifender Empfang implementiert |
-| Vertrauen und zuverlässiger Transfer | Persistente Identität, Pairing, Schlüsselbindung, vertrauensbasierte automatische Annahme, persistente Warteschlange, Drosselung, Abbruch, Pause/Fortsetzung, Wiederaufnahme, Retry, Verlauf |
-| Remote-Workspace | Experimentell, nur LAN: Dateien durchsuchen, erstellen, bearbeiten, umbenennen, löschen; Ziel-Shell |
-| Bundle / Local Bridge | Teilweise: Packen, Prüfen, Staging, Import, Rollback, Autorisierung, Status und Ereignisse |
-| CLI | Implementiert: Planung, Senden, Empfangen, Text |
-| Agentenaufgaben, MCP und Produktintegration | Geplant: Fähigkeiten erkennen, autorisierte Delegation, Fortschritt, Ergebnis, Abbruch; kein verfügbarer MCP-Server |
+## Aktueller Funktionsumfang
 
-Quellcode-Funktionen sind nicht zwingend in v0.1.1 enthalten. [Status](docs/product/STATUS.md)
+Vollständigen Stand und bekannte Grenzen findest du in [STATUS.md](docs/product/STATUS.md).
 
-## Vision: Personal Computing Fabric
+| Bereich | Status | Details |
+| --- | --- | --- |
+| **Dateien, Ordner & Text** | Verfügbar | Drag-and-Drop, `⌘N`/`Ctrl+N` für Notiz + Anhänge, seitenübergreifendes Empfangs-Panel, SHA-256-Prüfung, Wiederaufnahme, persistente Warteschlange und Bandbreitenlimit |
+| **LAN & Netzwerkübergreifend** | Verfügbar | mDNS-Erkennung, Empfangscodes und `IP:Port`; netzwerkübergreifender Empfang ist standardmäßig aus und unterstützt iroh/QUIC direkt oder optionale öffentliche n0-Relays |
+| **Identität & Verschlüsselung** | Verfügbar | Dauerhafte Ed25519-Identität, Kurzcode-Kopplung, authentifizierte X25519 + HKDF-SHA256-Sitzungen und blockweise verschlüsselte Dateiströme (Legacy-Klartext nur mit manueller Freigabe) |
+| **Remote-Workspace** | Experimentell (LAN) | Der Host wählt einen Ordner und vergibt Rechte pro Gerät; standardmäßig schreibgeschützt bis zum Beenden; Durchsuchen, Bearbeiten, fortsetzbare Kopien und Zugriffsprotokoll; isoliertes Terminal erfordert getrennte Freigabe und lokales Docker ([Anleitung](docs/dev/REMOTE_WORKSPACE.md)) |
+| **Bundles & Local Bridge** | Teilweise | Strukturierte Pakete (`session`, `skill`, `workspace`, `agent_profile`, `config_snapshot`) mit Staging, Konfliktstrategien und verifiziertem Rollback; Loopback-only `POST /bridge/request` mit bestätigten Berechtigungen ([Bundle-Spezifikation](docs/dev/BUNDLE_SPEC.md) · [Adapter-Spezifikation](docs/dev/ADAPTER_SPEC.md)) |
+| **Headless CLI** | Verfügbar | `plan`, `send`, `receive`, `receive-iroh` und `text` über `nekolattice-sidecar` |
+| **NekoPapa / NekoBuddy / MCP** | Geplant | Geräteübergreifende Agenten-Aufgaben, mobile Übergabe, lokaler Open-Source-MCP-Server und Personal Computing Fabric ([Vision](docs/product/VISION.md) · [Roadmap](docs/product/ROADMAP.md)) |
 
-Ein persönliches verteiltes Rechensystem soll eigene Geräte nach expliziten Berechtigungen verbinden. Forschungsrichtungen: einheitlicher Workspace und virtuelles Dateisystem, verteilte Suche, Anwendungsfunktionen, Hardware und Rechenleistung (Inferenz, Rendering, Builds), ereignisbasierte Automatisierung, Aufgabenübergabe und Umgebungsmigration, verschlüsselter Datentresor und Wiederherstellung, Fähigkeits-Plug-ins, zeitlich begrenzte Zusammenarbeit, autorisierte Benachrichtigungen und Interaktion mit einzelnen Fenstern. Daten-, Operations-, Kontext- und Ergebniskanäle bilden die Grundlage. Keine dieser Richtungen ist eine Lieferzusage. NekoLattice bleibt eigenständig nutzbar. [Vision](docs/product/VISION.md)
+## Architektur
 
-## Architektur und Sicherheit
+NekoLattice Core definiert anwendungsneutrale Kommunikations- und Sicherheitsverträge ohne Bindung an ein bestimmtes Modell, Agenten-Framework oder eine private Datenbank.
 
 ```mermaid
 flowchart TD
     ND["NekoLattice · Transfer / remote workspace"]
     NP["NekoPapa · Desktop agent (planned)"]
     NB["NekoBuddy · Mobile (planned)"]
-    APP["Other apps / automation"]
+    APP["Other local apps / scripts"]
     UI["Tauri 2 / React 19"]
     BR["Local Bridge / Adapter (partial)"]
-    SDK["Mobile and agent integration (planned)"]
+    SDK["Mobile & agent integration (planned)"]
     ND --> UI
     NP -.-> BR
     NB -.-> SDK
@@ -82,123 +80,20 @@ flowchart TD
     IROH --> RELAY["Optional n0 public relay"]
 ```
 
-Durchgezogene Linien stehen für vorhandene Pfade, gestrichelte für geplante Integration. Remote-Workspaces verwenden nur TCP; gemeinsamer Transport ist Zielarchitektur, keine bereits vorhandene iroh-Fernsteuerung.
+*Durchgezogene Linien sind implementiert, gestrichelte geplant. Der Remote-Workspace nutzt derzeit nur LAN-TCP.*
 
-Desktop: Tauri 2, React 19, TypeScript, Vite, Tailwind CSS. Local Bridge, Adapter und Rust-Sidecar dienen lokalen Aufrufen. Rust-Module: `nekolattice-protocol` (Nachrichten, Identität, Sitzungen), `nekolattice-core` (Domänenmodelle), `nekolattice-network` (TCP/iroh, Frames), `nekolattice-service` (Sende-/Empfangsabläufe, Drosselung, Text-Staging), `nekolattice-storage` (Schreiben, Prüfung, Wiederaufnahme, Verlauf, Bundles), `remote_access` (experimentelle Fernoperationen).
+* **Desktop**: Tauri 2, React 19, TypeScript, Vite (`apps/desktop`)
+* **Rust-Crates**: `nekolattice-core`, `nekolattice-protocol`, `nekolattice-network`, `nekolattice-service`, `nekolattice-storage`, `nekolattice-sidecar`. Siehe [Architektur](docs/dev/ARCHITECTURE.md) und [Code-Übersicht](docs/dev/MODULES.md).
 
-LAN-TCP ist Standard. iroh `direct` nutzt QUIC NAT-Traversal ohne öffentliches Relay; restriktives NAT kann scheitern. `relay` leitet Chiffretext über n0 weiter; Verbindungsmetadaten sind sichtbar. `off` deaktiviert standardmäßig nur netzübergreifenden Empfang. Eigenes Relay und mobiler Transport sind geplant.
+## Download und Installation
 
-Stabile Geräte-ID, langfristige Ed25519-Schlüssel und Fingerabdrücke, X25519, HKDF-SHA256, signierte Identitätsbindung, AEAD-Frames und Replay-Fenster. Vertrauenssitzungen prüfen gespeicherte Schlüssel; Dateiframes binden Transfer-ID, Pfad und Offset. SHA-256 und `.nekodrop-part` zur Wiederaufnahme. Legacy-Klartext nur für manuell angenommene gewöhnliche Dateien, ohne Vertrauensidentität oder sensible Bundle-Importrechte. OS Keychain / Credential Manager und Schlüsselrotation sind noch nicht fertig.
+* **Plattformen**: macOS (Apple Silicon / Intel DMG), Windows 10 / 11 x64 (NSIS-Installer); Linux-Headless-CLI aus dem Quellcode. Keine native AirDrop-, Quick-Share- oder LocalSend-Implementierung – beide Seiten benötigen einen kompatiblen Client.
+* **Aktuelle Version**: [NekoLattice v0.2.0 herunterladen](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.2.0) · [Übertragungsanleitung (EN)](docs/guides/transfer.en.md). Beim Umstieg von NekoDrop v0.1.1 bitte zuerst die [Upgrade-Hinweise zu v0.2.0](docs/release-notes/v0.2.0.md#upgrading-from-nekodrop) lesen (v0.1.1 prüft nicht automatisch auf Updates).
+* **Prüfsumme verifizieren**: Installer sind derzeit unsigniert. Vergleiche vor der Installation mit [`SHA256SUMS.txt`](https://github.com/Hisakazu333/NekoLattice/releases/download/v0.2.0/SHA256SUMS.txt) (macOS: `shasum -a 256 <Datei>`, Windows PowerShell: `Get-FileHash <Datei> -Algorithm SHA256`).
 
-## Agenten- und Anwendungsintegration
-
-### Bundle
-
-`session`: Zusammenfassung und Übergabedaten; `skill`: Beschreibung, Code, Ressourcen, Prüfung und Installation ohne automatische Ausführung; `workspace`: ausgewählter Ausschnitt, Pfadzuordnung und Konflikte; `agent_profile`: Profil, Fähigkeiten, nicht sensible Präferenzen; `config_snapshot`: nicht sensible Konfiguration, Migration und Wiederherstellung. Staging, Prüfung, Importplan, Überschreiben ablehnen/umbenennen/überspringen, Importbeleg und konservativer Rollback im lokalen Importbereich sind vorhanden. Sensible Bundles erfordern authentifizierte verschlüsselte Sitzungen. Anwendungen verantworten eigene Migration und Transaktions-Rollback. Keine Tokens, privaten Schlüssel, Kontodaten oder ganzen privaten Verzeichnisse standardmäßig bündeln.
-
-```text
-bundle.json       type, version, origin, manifest
-files/            payload
-checksums.json    integrity checks
-permissions.json permissions and import declarations
-```
-
-### Local Bridge / Adapter
-
-Nur Loopback: `POST /bridge/request`. Aktionen: `devices.list`, `bundle.detail`, `bundle.send`, `bundle.import`, `bundle.rollback`, `transfer.status`, `events.poll`, `actions.results`. Nutzerbestätigte, befristete und widerrufbare Autorisierung; Idempotenzschlüssel, Warteschlange und Ergebnisabfrage. Generischer Adapter demonstriert Export bis Rollback; echte Produktadapter fehlen.
-
-### Remote-Workspace (experimentell)
-
-> [!IMPORTANT]
-> **v0.2.0** · Der experimentelle [Remote-Arbeitsbereich](docs/dev/REMOTE_WORKSPACE.md) funktioniert nur im LAN. Auf dem freigebenden Rechner wählst du den Ordner und erteilst jedem Gerät einzeln Zugriff. Standardmäßig gilt der Lesezugriff bis zum Beenden der App auf diesem Rechner. Ein isoliertes Terminal erfordert eine eigene Bestätigung.
-
-<details>
-<summary>Frühere Zugriffsrechte vor v0.2.0</summary>
-
-> [!IMPORTANT]
-> Der Remote-Workspace ist standardmäßig ausgeschaltet. Der Zielrechner lauscht erst auf TCP-Port 45822, nachdem sein Benutzer ihn in den Einstellungen einschaltet, und lehnt jede Dateianfrage ab, bis dieser Benutzer mit der eigenen Ordnerauswahl einen freigegebenen Ordner wählt; Pairing allein gewährt keinen Zugriff, und die steuernde Seite kann keine anderen Pfade wählen oder sehen. Authentifizierte verschlüsselte `AgentCommand` / `AgentResult`-Nachrichten ermöglichen Dateioperationen im freigegebenen Ordner; Textbearbeitung bis 256 KiB. Das Remote-Terminal ist ein eigener Schalter: Es läuft mit Rechten des Zielbenutzers, ohne Freigabe pro Befehl und ohne Beschränkung auf den freigegebenen Ordner. Nur für vollständig vertrauenswürdige Geräte einschalten; den Port niemals öffentlich freigeben. stdin/stdout-Pipes statt PTY: keine Vollbildprogramme wie vim/top oder Größenänderung. iroh-Fernsteuerung fehlt. Feingranulare Rechte, Isolation und Audit sind Voraussetzungen für Agentenintegration.
-
-</details>
-
-### NekoLattice MCP (geplant)
-
-Kostenloser, quelloffener, lokaler MCP-Server für explizit registrierte und autorisierte Werkzeuge, Ressourcen und Agenten auf gepaarten Geräten. Erkennung → Nutzerfreigabe → Fernausführung → Fortschritt, Abbruch, Ergebnis. MCP ersetzt keine Rechte, Ausführung oder Isolation. Keine beliebige Shell standardmäßig; Pairing allein soll künftig keine Ausführungsrechte erteilen. Modell-APIs, Gerätebetrieb und Relays können Kosten verursachen. Kein MCP-Dienst oder Installationsbefehl verfügbar.
-
-```mermaid
-flowchart LR
-    A["Third-party MCP client"] -.-> M["NekoLattice MCP (planned)"]
-    M -.-> P["Discovery / permissions / tasks (planned)"]
-    P -.-> C["NekoLattice Core"]
-    C -.-> B["Agent / tools on trusted device (planned)"]
-```
-
-Künftige Szenarien: Aufgaben am Mobilgerät fortsetzen, an andere PCs delegieren, Workspace-Bundles migrieren, Menschen und Agenten anhand realer Ergebnisse zusammenarbeiten lassen. Noch kein vollständiger produktübergreifender Scheduler.
-
-```mermaid
-sequenceDiagram
-    participant A as NekoBuddy / NekoPapa
-    participant B as Integration
-    participant L as NekoLattice Core
-    participant D as Trusted device
-    A->>B: Task / artifact request
-    B->>B: Capability check and authorization (planned)
-    B->>L: Operation message or bundle
-    L->>D: Authenticated session and transfer
-    D->>D: Controlled execution (planned)
-    D-->>L: Progress / result / error (planned)
-    L-->>B: Return state
-    B-->>A: Show result or continue
-```
-
-## Plattformen und Download
-
-macOS Apple Silicon / Intel: DMG; Windows 10/11 x64: NSIS. Linux/Headless: Rust-Sidecar aus Quellcode, kein offizieller Linux-Desktop-Installer. Android/iOS/HarmonyOS, NAS und andere Agentenknoten geplant. Keine native AirDrop-, Quick Share- oder LocalSend-Interoperabilität.
-
-[Download NekoLattice v0.2.0](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.2.0) · [Anleitung auf Englisch](docs/guides/transfer.en.md)
-
-Installer ohne Herausgebersignatur. Vergleiche den SHA-256-Wert vor der Installation mit [`SHA256SUMS.txt`](https://github.com/Hisakazu333/NekoLattice/releases/download/v0.2.0/SHA256SUMS.txt).
-
-NekoDrop v0.1.1 sucht nicht automatisch nach Updates. Lies vor dem Wechsel zu NekoLattice die [Hinweise zum Upgrade auf v0.2.0](docs/release-notes/v0.2.0.md#upgrading-from-nekodrop) (Englisch).
-
-<details>
-<summary>NekoDrop v0.1.1</summary>
-
-Offizielle Installer ausschließlich GitHub Releases. v0.1.1 trägt den Namen NekoDrop. Installer derzeit unsigniert, Updates nur als Hinweis. Bei abweichender Quelle/Prüfsumme oder Malwarewarnung nicht ausführen.
-
-| Datei | Plattform |
-| --- | --- |
-| `NekoDrop_0.1.1_aarch64.dmg` | Apple Silicon Mac |
-| `NekoDrop_0.1.1_x64.dmg` | Intel Mac |
-| `NekoDrop_0.1.1_x64-setup.exe` | Windows x64 |
-
-```bash
-shasum -a 256 NekoDrop_0.1.1_aarch64.dmg
-```
-
-```powershell
-Get-FileHash .\NekoDrop_0.1.1_x64-setup.exe -Algorithm SHA256
-```
-
-</details>
-
-Bei getrennten Netzwerken aktiviere auf dem Zielrechner den netzübergreifenden Empfang und verwende den zugehörigen Code. Auch im Direktmodus des Empfängers kann der Sender mit v0.1.1 Kontakt zu n0 aufnehmen. Öffentliche Relays leiten nur verschlüsselte Daten weiter, sehen aber IP-Adressen und Verbindungszeiten.
-
-App auf beiden Geräten öffnen, Empfangsordner und Netzwerkrechte prüfen, Gegenstelle erkennen/koppeln oder Code/IP nutzen, senden, Annahme und Integritätsprüfung abwarten. Automatische Annahme setzt authentifizierte Sitzung und passenden öffentlichen Schlüssel voraus. Netzübergreifend Empfangsmodus aktivieren und iroh-Code teilen. Bei Erkennungsproblemen Windows-Privatnetz, macOS-Lokalnetzrechte, VPN/virtuelle Adapter, Router-Isolation und mDNS prüfen. Große Verzeichnisse, Wiederaufnahme, Streaming-Entschlüsselung und Drosselung sind möglich; kein ausreichend umfassender reproduzierbarer Spitzenwert.
-
-## Roadmap
-
-1. Vertrauenskommunikation: implementiert; Klartext-Kompatibilität einschränken, Schlüsselspeicherung und Praxistests.
-2. Datenaustausch: Basis implementiert; Kompatibilität und echte Adapter.
-3. Agentenoperationen: experimenteller Workspace; Rechte trennen, Freigabe, Audit, Timeout/Abbruch.
-4. NekoPapa: erster Ende-zu-Ende-Auftrag.
-5. NekoBuddy: Erkennung, Pairing, Übergabe; mobile Sandbox und OS-Rechte beachten.
-6. Zusammenarbeit: Erkennung, Delegation, Wiederherstellung, SDK/MCP.
-
-Artifact Attestations, Authenticode, Developer ID-Signierung/Notarisierung, signierte Updates und offizielle Website sind noch nicht geliefert.
+**Datenschutz- & Netzwerkgrenzen**: Netzwerkübergreifender Empfang ist standardmäßig aus. Öffentliche n0-Relays leiten nur Chiffretext weiter, sehen aber IP-Adressen und Verbindungszeiten; ein v0.1.1-Sender kann n0 auch dann kontaktieren, wenn der Empfänger Direktmodus wählt. Speicherung privater Schlüssel im OS-Schlüsselbund, Schlüsselrotation und signierte Releases sind noch geplant ([Sicherheitsmodell](docs/dev/SECURITY.md)).
 
 ## Entwicklung und Dokumentation
-
-Rust stable, Node.js 22+, npm 10+, macOS 13+ oder Windows 10+; Linux für CI-Buildprüfung.
 
 ```bash
 npm ci
@@ -207,18 +102,18 @@ cargo test --workspace
 npm run tauri dev
 ```
 
-```bash
-cargo run -p nekolattice-sidecar -- --help
-```
+Headless CLI: `cargo run -p nekolattice-sidecar -- --help` (`receive-iroh` überspringt die Kopplungsbestätigung; nur in kontrollierten Umgebungen verwenden). Paketierung: `./scripts/package-desktop.sh --dmg` (macOS), `npm run package:windows -- -Bundles nsis` (Windows).
 
-CLI: `plan`, `receive`, `receive-iroh`, `send`, `text`. iroh-CLI-Empfang verarbeitet kein Pairing, nur in kontrollierter Umgebung nutzen. Desktop in Tauri und auf echten Geräten prüfen. macOS `./scripts/package-desktop.sh --dmg`, Windows `npm run package:windows -- -Bundles nsis`.
+* **Anleitungen & Releases**: [Übertragung (EN)](docs/guides/transfer.en.md) · [Bundles](docs/guides/bundles.md) · [Remote-Workspace](docs/dev/REMOTE_WORKSPACE.md) · [Changelog](CHANGELOG.md) · [Markenmigration](docs/dev/BRAND_MIGRATION.md)
+* **Produkt & Planung**: [Status](docs/product/STATUS.md) · [Produktdefinition](docs/product/PRODUCT.md) · [Roadmap](docs/product/ROADMAP.md) · [Vision](docs/product/VISION.md)
+* **Entwicklung**: [Development](docs/dev/DEVELOPMENT.md) · [Architektur](docs/dev/ARCHITECTURE.md) · [Module](docs/dev/MODULES.md) · [Protokoll](docs/dev/PROTOCOL.md) · [Sicherheit](docs/dev/SECURITY.md) · [Testmatrix](docs/testing/LARGE_FILE_TRANSFER_MATRIX.md) · [Dokumentationsindex](docs/README.md)
 
-[PRODUCT](docs/product/PRODUCT.md) · [STATUS](docs/product/STATUS.md) · [ROADMAP](docs/product/ROADMAP.md) · [VISION](docs/product/VISION.md) · [ARCHITECTURE](docs/dev/ARCHITECTURE.md) · [MODULES](docs/dev/MODULES.md) · [PROTOCOL](docs/dev/PROTOCOL.md) · [SECURITY](docs/dev/SECURITY.md) · [BUNDLE](docs/dev/BUNDLE_SPEC.md) · [ADAPTER](docs/dev/ADAPTER_SPEC.md) · [DEVELOPMENT](docs/dev/DEVELOPMENT.md) · [TEST MATRIX](docs/testing/LARGE_FILE_TRANSFER_MATRIX.md) · [BRAND MIGRATION](docs/dev/BRAND_MIGRATION.md) · [CHANGELOG](CHANGELOG.md) · [INDEX](docs/README.md)
+## Mitwirken und Lizenz
 
-## Sicherheit, Datenschutz, Mitwirkung und Lizenz
+Issues, Forks und Pull Requests sind willkommen. Größere Änderungen bitte vorab in einem Issue besprechen; forken, Branch von Upstream `develop` anlegen und PR gegen `develop` öffnen ([CONTRIBUTING.md](CONTRIBUTING.md) · [AGENTS.md](AGENTS.md)). Codes, Schlüssel und persönliche Pfade aus öffentlichen Logs entfernen; unveröffentlichte Sicherheitslücken privat über [SECURITY.md](SECURITY.md) melden.
 
-Kein Cloud-Konto oder zentrale Speicherung übertragener Dateien erforderlich. Öffentliche Relays sehen Verbindungsmetadaten. Fehler mit Version, OS, Reproduktion und bereinigten Logs melden; keine Schlüssel, Tokens oder personenbezogenen Daten veröffentlichen. Nicht offengelegte Schwachstellen privat melden. Freiwillige, unbezahlte Mitarbeit ist willkommen: Fork, Themenbranch von Upstream `develop`, PR an `develop`. Größere Änderungen vorab besprechen. Nur @Hisakazu333 darf Upstream-PRs mergen, veröffentlichen oder Rechte verwalten; CI ist keine Freigabe. Apache-2.0; separate Lizenzen von Drittkomponenten und übergeordneten Produkten bleiben bestehen.
+Die Mitarbeit ist freiwillig und unbezahlt. **Nur der Repository-Eigentümer ([@Hisakazu333](https://github.com/Hisakazu333)) darf Upstream-PRs mergen, Berechtigungen verwalten oder Releases veröffentlichen** ([GOVERNANCE.md](GOVERNANCE.md)).
 
-[GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) · [Issues](https://github.com/Hisakazu333/NekoLattice/issues) · [Fork](https://github.com/Hisakazu333/NekoLattice/fork) · [CONTRIBUTING](CONTRIBUTING.md) · [GOVERNANCE](GOVERNANCE.md) · [SECURITY](SECURITY.md) · [CODE OF CONDUCT](CODE_OF_CONDUCT.md)
+Lizenziert unter [Apache License 2.0](LICENSE); Drittanbieter-Hinweise siehe [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). NekoLattice ist ein unabhängiges Projekt ohne Verbindung zu nicht autorisierten Download-Seiten. NekoPapa und NekoBuddy haben eigene Lizenz- und Release-Richtlinien.
 
-[Apache License 2.0](LICENSE) · [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md)
+[![Star History Chart](https://api.star-history.com/svg?repos=Hisakazu333/NekoLattice&type=Date)](https://star-history.com/#Hisakazu333/NekoLattice&Date)
