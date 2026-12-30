@@ -361,6 +361,16 @@ fn repeated_directory_refreshes_skip_unchanged_payloads_but_execution_reads_them
     let staged = stage_bundle_directory(&create_valid_bundle(&dir, false), &staging).unwrap();
     let imported = import_staged_bundle(&staged.staging_path, &dir.join("imports")).unwrap();
     let receipt = &imported.import_receipt;
+    // This test measures reuse of settled files, outside the Windows write-time window.
+    #[cfg(windows)]
+    {
+        use super::fixtures::set_modified_time;
+        let settled = SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(946_684_800);
+        for file in ["manifest.json", "content.bin"] {
+            set_modified_time(&staged.staging_path.join("files").join(file), settled);
+            set_modified_time(&imported.destination_path.join(file), settled);
+        }
+    }
     let refresh = || {
         assert!(
             prune_staged_bundles_older_than(&staging, SystemTime::UNIX_EPOCH)
@@ -399,5 +409,38 @@ fn a_broken_rollback_marker_does_not_mean_the_files_were_removed() {
         fs::read(imported.destination_path.join("content.bin")).unwrap(),
         b"hello bundle"
     );
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[cfg(windows)]
+#[test]
+fn a_rounded_write_time_cannot_mask_a_same_size_edit() {
+    use super::fixtures::set_modified_time;
+    use std::time::{Duration, SystemTime};
+    let dir = unique_temp_dir("bundle-rounded-write");
+    let staged =
+        stage_bundle_directory(&create_valid_bundle(&dir, false), &dir.join("staging")).unwrap();
+    let imported = import_staged_bundle(&staged.staging_path, &dir.join("imports")).unwrap();
+    let receipt = &imported.import_receipt;
+    let file = imported.destination_path.join("content.bin");
+    // Simulate two writes stamped at the same upcoming clock boundary.
+    let tick = SystemTime::now() + Duration::from_secs(30);
+    set_modified_time(&file, tick);
+    assert!(
+        plan_bundle_import_rollback(receipt)
+            .unwrap()
+            .can_rollback_now
+    );
+    fs::write(&file, b"hello editor").unwrap();
+    set_modified_time(&file, tick);
+    assert_eq!(
+        plan_bundle_import_rollback(receipt)
+            .unwrap()
+            .blocking_reason
+            .as_deref(),
+        Some("imported_file_modified")
+    );
+    assert!(rollback_bundle_import(receipt).is_err());
+    assert_eq!(fs::read(file).unwrap(), b"hello editor");
     fs::remove_dir_all(dir).unwrap();
 }
