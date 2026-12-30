@@ -1,6 +1,6 @@
 # NekoLattice 文档
 
-[项目首页](../README.zh-CN.md) · [English](../README.md) · [下载](https://github.com/Hisakazu333/NekoLattice/releases)
+[English](README.en.md) · [项目首页](../README.zh-CN.md) · [English](../README.md) · [下载](https://github.com/Hisakazu333/NekoLattice/releases)
 
 ## 使用桌面端
 

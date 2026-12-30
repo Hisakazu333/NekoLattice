@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/Hisakazu333/NekoLattice/actions/workflows/ci.yml/badge.svg)](https://github.com/Hisakazu333/NekoLattice/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Hisakazu333/NekoLattice)](https://github.com/Hisakazu333/NekoLattice/releases)
-[![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)](docs/product/STATUS.md)
+[![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)](docs/product/STATUS.en.md)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 **Открытая инфраструктура межустройственной связи и персональных распределённых вычислений для людей и ИИ-агентов.**
@@ -17,7 +17,7 @@
 
 NekoLattice — автономное настольное приложение на базе **NekoLattice Core / Protocol**, общей основы для **NekoPapa** (настольного ИИ-агента) и **NekoBuddy** (мобильного приложения). Продукты делят идентификацию устройств, шифрованные сессии, транспорт и контракты операций вместо отдельных стеков.
 
-> Ранее назывался NekoDrop / NekoLink. Протокол, идентификаторы устройств и локальные настройки сохраняют совместимость. Подробнее: [миграция бренда](docs/dev/BRAND_MIGRATION.md).
+> Ранее назывался NekoDrop / NekoLink. Протокол, идентификаторы устройств и локальные настройки сохраняют совместимость. Подробнее: [миграция бренда](docs/dev/BRAND_MIGRATION.en.md).
 
 > [!CAUTION]
 > **Предупреждение о безопасности (2026-12-08):** `neko-drop[.]com` не является официальным каналом распространения ([Issue #270](https://github.com/Hisakazu333/NekoLattice/issues/270)). Не скачивайте и не запускайте установщики с этого сайта, не обходите SmartScreen и не выдавайте права администратора. Скачивайте сборки только из [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) и проверяйте `SHA256SUMS.txt`. Если подозрительный файл уже запускался, прекратите работу, отключите сеть и проверьте устройство.
@@ -30,17 +30,17 @@ NekoLattice — автономное настольное приложение �
 
 ## Текущие возможности
 
-Полный объём функций и ограничения описаны в [STATUS.md](docs/product/STATUS.md).
+Полный объём функций и ограничения описаны в [STATUS.md](docs/product/STATUS.en.md).
 
 | Область | Статус | Подробности |
 | --- | --- | --- |
 | **Файлы, папки и текст** | Доступно | Перетаскивание, `⌘N`/`Ctrl+N` для заметки и вложений, панель приёма поверх разделов, проверка SHA-256, докачка по смещению, сохраняемая очередь и ограничение скорости |
 | **LAN и межсетевая связь** | Доступно | Поиск по mDNS, коды приёма и `IP:порт`; межсетевой приём выключен по умолчанию и поддерживает прямое соединение iroh / QUIC или публичные ретрансляторы n0 |
 | **Идентичность и шифрование** | Доступно | Постоянный ключ Ed25519, сопряжение по короткому коду, аутентифицированные сессии X25519 + HKDF-SHA256 и поблочное шифрование файлов (устаревший открытый режим — только с ручным подтверждением) |
-| **Удалённое рабочее пространство** | Экспериментально (LAN) | Хост выбирает папку и выдаёт доступ по устройствам; по умолчанию только чтение до выхода; просмотр, правка, возобновляемое копирование и журнал доступа; изолированный терминал требует отдельного одобрения и локального Docker ([руководство](docs/dev/REMOTE_WORKSPACE.md)) |
-| **Бандлы и Local Bridge** | Частично | Структурированные пакеты (`session`, `skill`, `workspace`, `agent_profile`, `config_snapshot`) со staging, политиками конфликтов и проверенным откатом; `POST /bridge/request` только на loopback с подтверждёнными правами ([Bundle](docs/dev/BUNDLE_SPEC.md) · [Adapter](docs/dev/ADAPTER_SPEC.md)) |
+| **Удалённое рабочее пространство** | Экспериментально (LAN) | Хост выбирает папку и выдаёт доступ по устройствам; по умолчанию только чтение до выхода; просмотр, правка, возобновляемое копирование и журнал доступа; изолированный терминал требует отдельного одобрения и локального Docker ([руководство](docs/dev/REMOTE_WORKSPACE.en.md)) |
+| **Бандлы и Local Bridge** | Частично | Структурированные пакеты (`session`, `skill`, `workspace`, `agent_profile`, `config_snapshot`) со staging, политиками конфликтов и проверенным откатом; `POST /bridge/request` только на loopback с подтверждёнными правами ([Bundle](docs/dev/BUNDLE_SPEC.en.md) · [Adapter](docs/dev/ADAPTER_SPEC.en.md)) |
 | **CLI без интерфейса** | Доступно | `plan`, `send`, `receive`, `receive-iroh` и `text` через `nekolattice-sidecar` |
-| **NekoPapa / NekoBuddy / MCP** | В планах | Делегирование агентских задач между устройствами, продолжение с мобильного, локальный открытый MCP-сервер и персональная вычислительная среда ([Видение](docs/product/VISION.md) · [Дорожная карта](docs/product/ROADMAP.md)) |
+| **NekoPapa / NekoBuddy / MCP** | В планах | Делегирование агентских задач между устройствами, продолжение с мобильного, локальный открытый MCP-сервер и персональная вычислительная среда ([Видение](docs/product/VISION.en.md) · [Дорожная карта](docs/product/ROADMAP.en.md)) |
 
 ## Архитектура
 
@@ -104,9 +104,9 @@ npm run tauri dev
 
 CLI без интерфейса: `cargo run -p nekolattice-sidecar -- --help` (`receive-iroh` пропускает подтверждение сопряжения; используйте только в контролируемой среде). Сборка пакетов: `./scripts/package-desktop.sh --dmg` (macOS), `npm run package:windows -- -Bundles nsis` (Windows).
 
-* **Руководства и релизы**: [Передача (EN)](docs/guides/transfer.en.md) · [Бандлы](docs/guides/bundles.en.md) · [Удалённое пространство](docs/dev/REMOTE_WORKSPACE.md) · [История изменений](CHANGELOG.md) · [Миграция бренда](docs/dev/BRAND_MIGRATION.md)
-* **Продукт и планы**: [Статус](docs/product/STATUS.md) · [Продукт](docs/product/PRODUCT.md) · [Дорожная карта](docs/product/ROADMAP.md) · [Видение](docs/product/VISION.md)
-* **Разработка**: [Руководство разработчика](docs/dev/DEVELOPMENT.md) · [Архитектура](docs/dev/ARCHITECTURE.md) · [Модули](docs/dev/MODULES.md) · [Протокол](docs/dev/PROTOCOL.md) · [Безопасность](docs/dev/SECURITY.md) · [Матрица тестов](docs/testing/LARGE_FILE_TRANSFER_MATRIX.md) · [Полный указатель](docs/README.md)
+* **Руководства и релизы**: [Передача (EN)](docs/guides/transfer.en.md) · [Бандлы](docs/guides/bundles.en.md) · [Удалённое пространство](docs/dev/REMOTE_WORKSPACE.en.md) · [История изменений](CHANGELOG.md) · [Миграция бренда](docs/dev/BRAND_MIGRATION.en.md)
+* **Продукт и планы**: [Статус](docs/product/STATUS.en.md) · [Продукт](docs/product/PRODUCT.en.md) · [Дорожная карта](docs/product/ROADMAP.en.md) · [Видение](docs/product/VISION.en.md)
+* **Разработка**: [Руководство разработчика](docs/dev/DEVELOPMENT.en.md) · [Архитектура](docs/dev/ARCHITECTURE.md) · [Модули](docs/dev/MODULES.md) · [Протокол](docs/dev/PROTOCOL.md) · [Безопасность](docs/dev/SECURITY.md) · [Матрица тестов](docs/testing/LARGE_FILE_TRANSFER_MATRIX.md) · [Полный указатель](docs/README.en.md)
 
 ## Участие и лицензия
 

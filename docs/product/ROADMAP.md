@@ -1,5 +1,7 @@
 # NekoLattice Roadmap
 
+[English](ROADMAP.en.md)
+
 这份路线图只写接下来怎么走。真实完成状态以 [STATUS.md](STATUS.md) 为准。
 
 **远程工作区。** [#296](https://github.com/Hisakazu333/NekoLattice/issues/296) 和 [#297](https://github.com/Hisakazu333/NekoLattice/issues/297) 涉及默认关闭、分设备授权和终端隔离。回环测试可以复现断线和回执丢失。下一步在两台实体机上验证旧配置升级、跨平台发现、文件选择、撤权和容器不可用时的行为。见[测试步骤](../testing/REMOTE_WORKSPACE.md)。

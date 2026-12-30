@@ -1,5 +1,7 @@
 # 共享一个文件夹
 
+[English](REMOTE_WORKSPACE.en.md)
+
 需要两台已配对的电脑，都运行 NekoLattice v0.2.0 或更新版本（支持 `workspace_v2`），并处在同一个局域网。仅传文件可直接用[普通收发](../guides/transfer.md)，不用开放工作区。
 
 假设你坐在 Mac 前，想改 Windows 电脑上 `Projects/Design` 里的一个文件。Windows 是共享方，Mac 是访问方。

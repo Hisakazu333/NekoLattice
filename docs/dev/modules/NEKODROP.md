@@ -1,5 +1,7 @@
 # 桌面端代码导读
 
+[English](NEKODROP.en.md)
+
 打开 [main.tsx](../../../apps/desktop/src/main.tsx) 看应用如何挂载，再到 [App.tsx](../../../apps/desktop/src/App.tsx) 看当前页面。设置覆盖在主区上，打开设置不会退出传输任务。
 
 ## 从用户操作找代码

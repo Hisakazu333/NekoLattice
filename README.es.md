@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/Hisakazu333/NekoLattice/actions/workflows/ci.yml/badge.svg)](https://github.com/Hisakazu333/NekoLattice/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Hisakazu333/NekoLattice)](https://github.com/Hisakazu333/NekoLattice/releases)
-[![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)](docs/product/STATUS.md)
+[![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)](docs/product/STATUS.en.md)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 **Infraestructura open source de comunicación entre dispositivos y computación distribuida personal, para personas y agentes de IA.**
@@ -17,7 +17,7 @@ Transfiere archivos, carpetas, texto y paquetes estructurados directamente entre
 
 NekoLattice es la aplicación de escritorio independiente de **NekoLattice Core / Protocol**, la base común prevista para **NekoPapa** (agente de IA de escritorio) y **NekoBuddy** (móvil). Comparten identidad de dispositivo, sesiones cifradas, transporte y contratos de operación en lugar de crear pilas separadas.
 
-> Antes NekoDrop / NekoLink. Los formatos de red, identidades de dispositivo y ajustes locales siguen siendo compatibles. Consulta la [migración de marca](docs/dev/BRAND_MIGRATION.md).
+> Antes NekoDrop / NekoLink. Los formatos de red, identidades de dispositivo y ajustes locales siguen siendo compatibles. Consulta la [migración de marca](docs/dev/BRAND_MIGRATION.en.md).
 
 > [!CAUTION]
 > **Aviso de seguridad (2026-12-08):** `neko-drop[.]com` no es un canal oficial ([Issue #270](https://github.com/Hisakazu333/NekoLattice/issues/270)). No descargues ni ejecutes instaladores de ese sitio, ni omitas SmartScreen o concedas permisos de administrador. Descarga solo desde [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) y verifica `SHA256SUMS.txt`. Si ya ejecutaste un instalador sospechoso, deja de usarlo, desconecta la red e inspecciona el equipo.
@@ -30,17 +30,17 @@ NekoLattice es la aplicación de escritorio independiente de **NekoLattice Core 
 
 ## Qué ofrece hoy
 
-Consulta [STATUS.md](docs/product/STATUS.md) para ver el alcance completo y los límites conocidos.
+Consulta [STATUS.md](docs/product/STATUS.en.md) para ver el alcance completo y los límites conocidos.
 
 | Área | Estado | Detalles |
 | --- | --- | --- |
 | **Archivos, carpetas y texto** | Disponible | Arrastrar y soltar, `⌘N`/`Ctrl+N` para nota + adjuntos, panel de recepción entre páginas, verificación SHA-256, reanudación, cola persistente y límite de velocidad |
 | **LAN y entre redes** | Disponible | Descubrimiento mDNS, códigos de recepción e `IP:puerto`; la recepción entre redes viene desactivada por defecto y admite iroh / QUIC directo o relés públicos n0 opcionales |
 | **Identidad y cifrado** | Disponible | Identidad Ed25519 persistente, emparejamiento con código corto, sesiones autenticadas X25519 + HKDF-SHA256 y tramas cifradas por bloque (el modo plano heredado requiere aprobación manual) |
-| **Espacio de trabajo remoto** | Experimental (LAN) | El anfitrión elige una carpeta y autoriza cada dispositivo; solo lectura por defecto hasta cerrar la app; explorar, editar, copias reanudables y registro de acceso; la terminal aislada requiere aprobación aparte y Docker local ([guía](docs/dev/REMOTE_WORKSPACE.md)) |
-| **Bundles y Local Bridge** | Parcial | Paquetes estructurados (`session`, `skill`, `workspace`, `agent_profile`, `config_snapshot`) con staging, políticas de conflicto y reversión verificada; `POST /bridge/request` solo en loopback con permisos confirmados ([Bundle](docs/dev/BUNDLE_SPEC.md) · [Adapter](docs/dev/ADAPTER_SPEC.md)) |
+| **Espacio de trabajo remoto** | Experimental (LAN) | El anfitrión elige una carpeta y autoriza cada dispositivo; solo lectura por defecto hasta cerrar la app; explorar, editar, copias reanudables y registro de acceso; la terminal aislada requiere aprobación aparte y Docker local ([guía](docs/dev/REMOTE_WORKSPACE.en.md)) |
+| **Bundles y Local Bridge** | Parcial | Paquetes estructurados (`session`, `skill`, `workspace`, `agent_profile`, `config_snapshot`) con staging, políticas de conflicto y reversión verificada; `POST /bridge/request` solo en loopback con permisos confirmados ([Bundle](docs/dev/BUNDLE_SPEC.en.md) · [Adapter](docs/dev/ADAPTER_SPEC.en.md)) |
 | **CLI sin interfaz** | Disponible | `plan`, `send`, `receive`, `receive-iroh` y `text` mediante `nekolattice-sidecar` |
-| **NekoPapa / NekoBuddy / MCP** | Planificado | Delegación de tareas de agentes entre dispositivos, continuidad móvil, servidor MCP local open source y tejido de computación personal ([Visión](docs/product/VISION.md) · [Hoja de ruta](docs/product/ROADMAP.md)) |
+| **NekoPapa / NekoBuddy / MCP** | Planificado | Delegación de tareas de agentes entre dispositivos, continuidad móvil, servidor MCP local open source y tejido de computación personal ([Visión](docs/product/VISION.en.md) · [Hoja de ruta](docs/product/ROADMAP.en.md)) |
 
 ## Arquitectura
 
@@ -104,9 +104,9 @@ npm run tauri dev
 
 CLI sin interfaz: `cargo run -p nekolattice-sidecar -- --help` (`receive-iroh` omite la confirmación de emparejamiento; úsalo solo en entornos controlados). Empaquetado: `./scripts/package-desktop.sh --dmg` (macOS), `npm run package:windows -- -Bundles nsis` (Windows).
 
-* **Guías y lanzamientos**: [Transferencia (EN)](docs/guides/transfer.en.md) · [Bundles](docs/guides/bundles.en.md) · [Espacio de trabajo remoto](docs/dev/REMOTE_WORKSPACE.md) · [Cambios](CHANGELOG.md) · [Migración](docs/dev/BRAND_MIGRATION.md)
-* **Producto y planes**: [Estado](docs/product/STATUS.md) · [Producto](docs/product/PRODUCT.md) · [Hoja de ruta](docs/product/ROADMAP.md) · [Visión](docs/product/VISION.md)
-* **Ingeniería**: [Desarrollo](docs/dev/DEVELOPMENT.md) · [Arquitectura](docs/dev/ARCHITECTURE.md) · [Módulos](docs/dev/MODULES.md) · [Protocolo](docs/dev/PROTOCOL.md) · [Seguridad](docs/dev/SECURITY.md) · [Matriz de pruebas](docs/testing/LARGE_FILE_TRANSFER_MATRIX.md) · [Índice completo](docs/README.md)
+* **Guías y lanzamientos**: [Transferencia (EN)](docs/guides/transfer.en.md) · [Bundles](docs/guides/bundles.en.md) · [Espacio de trabajo remoto](docs/dev/REMOTE_WORKSPACE.en.md) · [Cambios](CHANGELOG.md) · [Migración](docs/dev/BRAND_MIGRATION.en.md)
+* **Producto y planes**: [Estado](docs/product/STATUS.en.md) · [Producto](docs/product/PRODUCT.en.md) · [Hoja de ruta](docs/product/ROADMAP.en.md) · [Visión](docs/product/VISION.en.md)
+* **Ingeniería**: [Desarrollo](docs/dev/DEVELOPMENT.en.md) · [Arquitectura](docs/dev/ARCHITECTURE.md) · [Módulos](docs/dev/MODULES.md) · [Protocolo](docs/dev/PROTOCOL.md) · [Seguridad](docs/dev/SECURITY.md) · [Matriz de pruebas](docs/testing/LARGE_FILE_TRANSFER_MATRIX.md) · [Índice completo](docs/README.en.md)
 
 ## Contribución y licencia
 

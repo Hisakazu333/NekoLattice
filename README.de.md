@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/Hisakazu333/NekoLattice/actions/workflows/ci.yml/badge.svg)](https://github.com/Hisakazu333/NekoLattice/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Hisakazu333/NekoLattice)](https://github.com/Hisakazu333/NekoLattice/releases)
-[![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)](docs/product/STATUS.md)
+[![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)](docs/product/STATUS.en.md)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 **Open-Source-Infrastruktur für geräteübergreifende Kommunikation und persönliches verteiltes Rechnen – für Menschen und KI-Agenten.**
@@ -17,7 +17,7 @@
 
 NekoLattice ist die eigenständige Desktop-Implementierung von **NekoLattice Core / Protocol**, der gemeinsamen Grundlage für **NekoPapa** (Desktop-KI-Agent) und **NekoBuddy** (Mobil). Obere Produkte teilen Geräteidentität, verschlüsselte Sitzungen, Transport und Operationsverträge statt eigener Parallel-Stacks.
 
-> Zuvor NekoDrop / NekoLink. Bestehende Protokollformate, Geräteidentitäten und lokale Einstellungen bleiben kompatibel. Siehe [Markenmigration](docs/dev/BRAND_MIGRATION.md).
+> Zuvor NekoDrop / NekoLink. Bestehende Protokollformate, Geräteidentitäten und lokale Einstellungen bleiben kompatibel. Siehe [Markenmigration](docs/dev/BRAND_MIGRATION.en.md).
 
 > [!CAUTION]
 > **Sicherheitshinweis (2026-12-08):** `neko-drop[.]com` ist kein offizieller Vertriebskanal ([Issue #270](https://github.com/Hisakazu333/NekoLattice/issues/270)). Lade von dort keine Installer herunter, umgehe nicht SmartScreen und erteile keine Administratorrechte. Beziehe offizielle Installer ausschließlich über [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) und prüfe `SHA256SUMS.txt`. Falls bereits eine verdächtige Datei ausgeführt wurde: Nutzung stoppen, Netzwerk trennen und das Gerät prüfen.
@@ -30,17 +30,17 @@ NekoLattice ist die eigenständige Desktop-Implementierung von **NekoLattice Cor
 
 ## Aktueller Funktionsumfang
 
-Vollständigen Stand und bekannte Grenzen findest du in [STATUS.md](docs/product/STATUS.md).
+Vollständigen Stand und bekannte Grenzen findest du in [STATUS.md](docs/product/STATUS.en.md).
 
 | Bereich | Status | Details |
 | --- | --- | --- |
 | **Dateien, Ordner & Text** | Verfügbar | Drag-and-Drop, `⌘N`/`Ctrl+N` für Notiz + Anhänge, seitenübergreifendes Empfangs-Panel, SHA-256-Prüfung, Wiederaufnahme, persistente Warteschlange und Bandbreitenlimit |
 | **LAN & Netzwerkübergreifend** | Verfügbar | mDNS-Erkennung, Empfangscodes und `IP:Port`; netzwerkübergreifender Empfang ist standardmäßig aus und unterstützt iroh/QUIC direkt oder optionale öffentliche n0-Relays |
 | **Identität & Verschlüsselung** | Verfügbar | Dauerhafte Ed25519-Identität, Kurzcode-Kopplung, authentifizierte X25519 + HKDF-SHA256-Sitzungen und blockweise verschlüsselte Dateiströme (Legacy-Klartext nur mit manueller Freigabe) |
-| **Remote-Workspace** | Experimentell (LAN) | Der Host wählt einen Ordner und vergibt Rechte pro Gerät; standardmäßig schreibgeschützt bis zum Beenden; Durchsuchen, Bearbeiten, fortsetzbare Kopien und Zugriffsprotokoll; isoliertes Terminal erfordert getrennte Freigabe und lokales Docker ([Anleitung](docs/dev/REMOTE_WORKSPACE.md)) |
-| **Bundles & Local Bridge** | Teilweise | Strukturierte Pakete (`session`, `skill`, `workspace`, `agent_profile`, `config_snapshot`) mit Staging, Konfliktstrategien und verifiziertem Rollback; Loopback-only `POST /bridge/request` mit bestätigten Berechtigungen ([Bundle-Spezifikation](docs/dev/BUNDLE_SPEC.md) · [Adapter-Spezifikation](docs/dev/ADAPTER_SPEC.md)) |
+| **Remote-Workspace** | Experimentell (LAN) | Der Host wählt einen Ordner und vergibt Rechte pro Gerät; standardmäßig schreibgeschützt bis zum Beenden; Durchsuchen, Bearbeiten, fortsetzbare Kopien und Zugriffsprotokoll; isoliertes Terminal erfordert getrennte Freigabe und lokales Docker ([Anleitung](docs/dev/REMOTE_WORKSPACE.en.md)) |
+| **Bundles & Local Bridge** | Teilweise | Strukturierte Pakete (`session`, `skill`, `workspace`, `agent_profile`, `config_snapshot`) mit Staging, Konfliktstrategien und verifiziertem Rollback; Loopback-only `POST /bridge/request` mit bestätigten Berechtigungen ([Bundle-Spezifikation](docs/dev/BUNDLE_SPEC.en.md) · [Adapter-Spezifikation](docs/dev/ADAPTER_SPEC.en.md)) |
 | **Headless CLI** | Verfügbar | `plan`, `send`, `receive`, `receive-iroh` und `text` über `nekolattice-sidecar` |
-| **NekoPapa / NekoBuddy / MCP** | Geplant | Geräteübergreifende Agenten-Aufgaben, mobile Übergabe, lokaler Open-Source-MCP-Server und Personal Computing Fabric ([Vision](docs/product/VISION.md) · [Roadmap](docs/product/ROADMAP.md)) |
+| **NekoPapa / NekoBuddy / MCP** | Geplant | Geräteübergreifende Agenten-Aufgaben, mobile Übergabe, lokaler Open-Source-MCP-Server und Personal Computing Fabric ([Vision](docs/product/VISION.en.md) · [Roadmap](docs/product/ROADMAP.en.md)) |
 
 ## Architektur
 
@@ -104,9 +104,9 @@ npm run tauri dev
 
 Headless CLI: `cargo run -p nekolattice-sidecar -- --help` (`receive-iroh` überspringt die Kopplungsbestätigung; nur in kontrollierten Umgebungen verwenden). Paketierung: `./scripts/package-desktop.sh --dmg` (macOS), `npm run package:windows -- -Bundles nsis` (Windows).
 
-* **Anleitungen & Releases**: [Übertragung (EN)](docs/guides/transfer.en.md) · [Bundles](docs/guides/bundles.en.md) · [Remote-Workspace](docs/dev/REMOTE_WORKSPACE.md) · [Changelog](CHANGELOG.md) · [Markenmigration](docs/dev/BRAND_MIGRATION.md)
-* **Produkt & Planung**: [Status](docs/product/STATUS.md) · [Produktdefinition](docs/product/PRODUCT.md) · [Roadmap](docs/product/ROADMAP.md) · [Vision](docs/product/VISION.md)
-* **Entwicklung**: [Development](docs/dev/DEVELOPMENT.md) · [Architektur](docs/dev/ARCHITECTURE.md) · [Module](docs/dev/MODULES.md) · [Protokoll](docs/dev/PROTOCOL.md) · [Sicherheit](docs/dev/SECURITY.md) · [Testmatrix](docs/testing/LARGE_FILE_TRANSFER_MATRIX.md) · [Dokumentationsindex](docs/README.md)
+* **Anleitungen & Releases**: [Übertragung (EN)](docs/guides/transfer.en.md) · [Bundles](docs/guides/bundles.en.md) · [Remote-Workspace](docs/dev/REMOTE_WORKSPACE.en.md) · [Changelog](CHANGELOG.md) · [Markenmigration](docs/dev/BRAND_MIGRATION.en.md)
+* **Produkt & Planung**: [Status](docs/product/STATUS.en.md) · [Produktdefinition](docs/product/PRODUCT.en.md) · [Roadmap](docs/product/ROADMAP.en.md) · [Vision](docs/product/VISION.en.md)
+* **Entwicklung**: [Development](docs/dev/DEVELOPMENT.en.md) · [Architektur](docs/dev/ARCHITECTURE.md) · [Module](docs/dev/MODULES.md) · [Protokoll](docs/dev/PROTOCOL.md) · [Sicherheit](docs/dev/SECURITY.md) · [Testmatrix](docs/testing/LARGE_FILE_TRANSFER_MATRIX.md) · [Dokumentationsindex](docs/README.en.md)
 
 ## Mitwirken und Lizenz
 

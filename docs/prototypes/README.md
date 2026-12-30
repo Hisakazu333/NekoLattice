@@ -1,5 +1,7 @@
 # 桌面交互原型
 
+[English](README.en.md)
+
 下载或克隆仓库后，用浏览器打开 [desktop-panel-a.html](desktop-panel-a.html)。无需安装依赖。底部演示栏可以切换 macOS 和 Windows 外框、首次使用和日常状态、浅色和深色。
 
 设备、文件、速度、权限和任务都是示例数据。原型不会发送文件、授权设备或启动容器。桌面应用的实现见 [apps/desktop/src](../../apps/desktop/src)，可用功能见[当前状态](../product/STATUS.md)。
