@@ -6,6 +6,7 @@
 
 **Languages:** [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md)
 
+[![Website](https://img.shields.io/badge/website-cuyitech.com-4b62b6)](https://www.cuyitech.com/nekolattice/)
 [![CI](https://github.com/Hisakazu333/NekoLattice/actions/workflows/ci.yml/badge.svg)](https://github.com/Hisakazu333/NekoLattice/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Hisakazu333/NekoLattice)](https://github.com/Hisakazu333/NekoLattice/releases)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)](docs/product/STATUS.en.md)
@@ -20,7 +21,7 @@ NekoLattice est l'application desktop autonome basée sur **NekoLattice Core / P
 > Anciennement NekoDrop / NekoLink. Les formats réseau, identités d'appareil et réglages locaux restent compatibles. Voir la [migration de marque](docs/dev/BRAND_MIGRATION.en.md).
 
 > [!CAUTION]
-> **Avis de sécurité (2026-12-08) :** `neko-drop[.]com` n'est pas un canal officiel ([Issue #270](https://github.com/Hisakazu333/NekoLattice/issues/270)). Ne téléchargez ni n'exécutez aucun installeur de ce site, ne contournez pas SmartScreen et n'accordez pas de droits administrateur. Téléchargez uniquement depuis [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) et vérifiez `SHA256SUMS.txt`. Si vous avez déjà lancé un fichier suspect, cessez de l'utiliser, déconnectez le réseau et inspectez l'appareil.
+> **Avis de sécurité (2026-12-08) :** `neko-drop[.]com` et tout autre site tiers de téléchargement ne sont pas des canaux officiels ([Issue #270](https://github.com/Hisakazu333/NekoLattice/issues/270) · [Avis de sécurité](https://www.cuyitech.com/security/#adv-20261208)). Ne téléchargez ni n'exécutez aucun installeur de sites non officiels, ne contournez pas SmartScreen et n'accordez pas de droits administrateur. Téléchargez uniquement depuis le [site officiel (www.cuyitech.com/nekolattice/#download)](https://www.cuyitech.com/nekolattice/#download) ou [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) et vérifiez les empreintes SHA-256 / `SHA256SUMS.txt`. Si vous avez déjà lancé un fichier suspect, cessez de l'utiliser, déconnectez le réseau et inspectez l'appareil.
 
 ---
 
@@ -87,9 +88,10 @@ flowchart TD
 
 ## Téléchargement et installation
 
+* **Canaux officiels** : Le [site officiel de Cuyi Technology (www.cuyitech.com/nekolattice/#download)](https://www.cuyitech.com/nekolattice/#download) est le canal de distribution officiel de NekoLattice (distribution et maintenance par Beijing Cuyi Technology Co., Ltd., avec liens directs vers les installeurs officiels et empreintes SHA-256) ; ce dépôt GitHub héberge le code open source, le développement communautaire et [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases).
 * **Plateformes** : macOS (DMG Apple Silicon / Intel), Windows 10 / 11 x64 (installeur NSIS) ; CLI Linux compilable depuis les sources. NekoLattice n'est pas compatible nativement avec AirDrop, Quick Share ou LocalSend — les deux appareils doivent utiliser un client compatible.
-* **Dernière version** : [Télécharger NekoLattice v0.2.0](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.2.0) · [Guide de transfert (EN)](docs/guides/transfer.en.md). Pour migrer depuis NekoDrop v0.1.1, lisez les [notes de mise à niveau v0.2.0](docs/release-notes/v0.2.0.md#upgrading-from-nekodrop) (v0.1.1 ne vérifie pas les mises à jour automatiquement).
-* **Vérification** : Les installeurs ne sont pas encore signés. Vérifiez l'empreinte avec [`SHA256SUMS.txt`](https://github.com/Hisakazu333/NekoLattice/releases/download/v0.2.0/SHA256SUMS.txt) avant installation (`shasum -a 256 <fichier>` sur macOS ; `Get-FileHash <fichier> -Algorithm SHA256` dans PowerShell Windows).
+* **Dernière version** : [Page de téléchargement officielle (v0.2.0)](https://www.cuyitech.com/nekolattice/#download) · [GitHub Releases (v0.2.0)](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.2.0) · [Guide de transfert (EN)](docs/guides/transfer.en.md). Pour migrer depuis NekoDrop v0.1.1, lisez les [notes de mise à niveau v0.2.0](docs/release-notes/v0.2.0.md#upgrading-from-nekodrop) (v0.1.1 ne vérifie pas les mises à jour automatiquement).
+* **Vérification** : Les installeurs ne sont pas encore signés. Vérifiez l'empreinte sur la page officielle et dans [`SHA256SUMS.txt`](https://github.com/Hisakazu333/NekoLattice/releases/download/v0.2.0/SHA256SUMS.txt) avant installation (`shasum -a 256 <fichier>` sur macOS ; `Get-FileHash <fichier> -Algorithm SHA256` dans PowerShell Windows).
 
 **Limites réseau & confidentialité** : La réception inter-réseaux est désactivée par défaut. Les relais publics n0 ne relayent que du texte chiffré, mais peuvent observer adresses IP et horaires de connexion ; un expéditeur v0.1.1 peut encore contacter n0 même si le récepteur choisit le mode direct. Le stockage des clés privées dans le trousseau système, la rotation de clés et la signature des installeurs restent à venir ([modèle de sécurité](docs/dev/SECURITY.md)).
 
@@ -114,6 +116,6 @@ Issues, forks et pull requests sont les bienvenus. Discutez d'abord des changeme
 
 La participation est volontaire et bénévole. **Seul le propriétaire du dépôt ([@Hisakazu333](https://github.com/Hisakazu333)) peut fusionner des PR en amont, gérer les accès ou publier des versions** ([GOVERNANCE.md](GOVERNANCE.md)).
 
-Sous licence [Apache License 2.0](LICENSE) ; voir [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) pour les composants tiers. NekoLattice est un projet indépendant sans lien avec les sites de téléchargement non autorisés. NekoPapa et NekoBuddy disposent de leurs propres licences et politiques de publication.
+Sous licence [Apache License 2.0](LICENSE) ; voir [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) pour les composants tiers. La distribution officielle et la maintenance sont assurées par Beijing Cuyi Technology Co., Ltd. ([www.cuyitech.com/nekolattice/](https://www.cuyitech.com/nekolattice/)), tout en préservant l'attribution des contributeurs de la communauté. NekoLattice n'a aucun lien avec les sites de téléchargement non autorisés. NekoPapa et NekoBuddy disposent de leurs propres licences et politiques de publication.
 
 [![Star History Chart](https://api.star-history.com/svg?repos=Hisakazu333/NekoLattice&type=Date)](https://star-history.com/#Hisakazu333/NekoLattice&Date)

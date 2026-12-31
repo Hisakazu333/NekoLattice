@@ -6,6 +6,7 @@
 
 **Languages:** [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md)
 
+[![官网](https://img.shields.io/badge/website-cuyitech.com-4b62b6)](https://www.cuyitech.com/nekolattice/)
 [![CI](https://github.com/Hisakazu333/NekoLattice/actions/workflows/ci.yml/badge.svg)](https://github.com/Hisakazu333/NekoLattice/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Hisakazu333/NekoLattice)](https://github.com/Hisakazu333/NekoLattice/releases)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)](#下载与安装)
@@ -22,9 +23,9 @@ NekoLattice 是 **NekoLattice Core / Protocol** 的独立桌面实现，也是�
 > [!CAUTION]
 > **安全公告 / Security notice (2026-12-08)**
 >
-> `neko-drop[.]com` 不是本仓库的官方渠道（见 [Issue #270](https://github.com/Hisakazu333/NekoLattice/issues/270)）。请勿下载或运行该站提供的安装包，不要为此绕过 SmartScreen 或授予管理员权限。官方安装包仅发布在 [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases)，安装前请核对同版本的 `SHA256SUMS.txt`。如已运行可疑安装包，请停止使用，断开网络并检查设备。
+> `neko-drop[.]com` 及任何其他第三方下载站均非官方渠道（见 [Issue #270](https://github.com/Hisakazu333/NekoLattice/issues/270) · [官网安全公告](https://www.cuyitech.com/security/#adv-20261208)）。请勿下载或运行非官方站点提供的安装包，不要为此绕过 SmartScreen 或授予管理员权限。官方安装包仅通过[北京醋一科技官网（www.cuyitech.com/nekolattice/#download）](https://www.cuyitech.com/nekolattice/#download)与官方 [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) 发行，安装前请对照官网校验值与同版本 `SHA256SUMS.txt` 核对。如已运行可疑安装包，请停止使用，断开网络并检查设备。
 >
-> `neko-drop[.]com` is not an official distribution channel ([Issue #270](https://github.com/Hisakazu333/NekoLattice/issues/270)). Download official installers only from [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) and verify `SHA256SUMS.txt`. Do not bypass SmartScreen or grant admin privileges to unverified files.
+> `neko-drop[.]com` and all other third-party download sites are not official distribution channels ([Issue #270](https://github.com/Hisakazu333/NekoLattice/issues/270)). Download official installers only from the [official website](https://www.cuyitech.com/nekolattice/#download) or [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) and verify SHA-256 / `SHA256SUMS.txt`. Do not bypass SmartScreen or grant admin privileges to unverified files.
 
 ---
 
@@ -91,9 +92,10 @@ flowchart TD
 
 ## 下载与安装
 
+* **官方渠道**：[北京醋一科技官网（www.cuyitech.com/nekolattice/#download）](https://www.cuyitech.com/nekolattice/#download)是 NekoLattice 的官方发行渠道（由北京醋一科技有限公司提供官方发行与维护支持，直链官方安装包并公示 SHA-256 校验值）；本 GitHub 仓库负责开源代码、社区开发与 [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) 版本发布。
 * **支持平台**：macOS（Apple Silicon / Intel DMG）、Windows 10 / 11 x64（NSIS 安装包）；Linux 可从源码构建无界面 CLI。NekoLattice 不是 AirDrop / Quick Share / LocalSend 协议的互通客户端，收发双方需运行兼容版本。
-* **最新版本**：前往 [GitHub Releases 下载 NekoLattice v0.2.0](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.2.0)，详见[传输使用指南](docs/guides/transfer.md)。从旧版 NekoDrop v0.1.1 升级前请先看 [v0.2.0 升级说明](docs/release-notes/v0.2.0.md#从-nekodrop-升级)（v0.1.1 不会自动检查更新）。
-* **校验安装包**：当前安装包尚未签名，安装前请对照同版本的 [`SHA256SUMS.txt`](https://github.com/Hisakazu333/NekoLattice/releases/download/v0.2.0/SHA256SUMS.txt) 核对哈希（macOS 用 `shasum -a 256 <安装包>`，Windows PowerShell 用 `Get-FileHash <安装包> -Algorithm SHA256`）。
+* **最新版本**：前往[官网下载页（v0.2.0）](https://www.cuyitech.com/nekolattice/#download)或 [GitHub Releases（v0.2.0）](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.2.0)，详见[传输使用指南](docs/guides/transfer.md)。从旧版 NekoDrop v0.1.1 升级前请先看 [v0.2.0 升级说明](docs/release-notes/v0.2.0.md#从-nekodrop-升级)（v0.1.1 不会自动检查更新）。
+* **校验安装包**：当前安装包尚未签名，安装前请对照官网下载页及同版本 [`SHA256SUMS.txt`](https://github.com/Hisakazu333/NekoLattice/releases/download/v0.2.0/SHA256SUMS.txt) 核对哈希（macOS 用 `shasum -a 256 <安装包>`，Windows PowerShell 用 `Get-FileHash <安装包> -Algorithm SHA256`）。
 
 **跨网与隐私边界**：跨网收件默认关闭。启用 n0 公共中继时，文件内容端到端加密，但中继可以看到双方 IP 地址和连接时间；v0.1.1 发送端即便在接收方选择直连模式时仍可能联系 n0。设备私钥的系统钥匙串存储、密钥轮换和安装包正式签名仍在计划中（见 [SECURITY.md](docs/dev/SECURITY.md)）。
 
@@ -120,6 +122,6 @@ npm run tauri dev
 
 *External contributions are welcome via forks and pull requests targeting `develop`. This is voluntary, unpaid open-source collaboration; only the repository owner (@Hisakazu333) may merge upstream PRs or publish releases.*
 
-本仓库采用 [Apache License 2.0](LICENSE) 许可，第三方组件许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。NekoLattice 与同名站点或第三方未授权下载无任何关系；NekoPapa、NekoBuddy 等上层产品的许可与发布政策各自独立。
+本仓库采用 [Apache License 2.0](LICENSE) 许可，第三方组件许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。北京醋一科技有限公司通过[公司官网](https://www.cuyitech.com/nekolattice/)提供官方发行与维护支持，并保留全部社区贡献者署名。NekoLattice 与同名站点或第三方未授权下载无任何关系；NekoPapa、NekoBuddy 等上层产品的许可与发布政策各自独立。
 
 [![Star History Chart](https://api.star-history.com/svg?repos=Hisakazu333/NekoLattice&type=Date)](https://star-history.com/#Hisakazu333/NekoLattice&Date)

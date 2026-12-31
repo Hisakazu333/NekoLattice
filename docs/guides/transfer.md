@@ -1,12 +1,12 @@
 # 在两台电脑之间传文件
 
-[English](transfer.en.md) · [下载](https://github.com/Hisakazu333/NekoLattice/releases) · [返回首页](../../README.zh-CN.md)
+[English](transfer.en.md) · [官网下载](https://www.cuyitech.com/nekolattice/#download) · [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) · [返回首页](../../README.zh-CN.md)
 
 两台电脑都要运行应用。以下按当前的 **NekoLattice v0.2.x** 说明；如果有一端仍在用旧版 NekoDrop v0.1.1，文末保留了旧版菜单差异。
 
 ## 校验安装包
 
-从 [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) 同一发布页下载适合本机的安装包和 `SHA256SUMS.txt`（把下面命令里的版本号换成实际下载的版本）。在下载目录中按系统运行一条命令。
+从[北京醋一科技官网下载页](https://www.cuyitech.com/nekolattice/#download)或 [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) 同一发布页下载适合本机的安装包，并核对同版本公示的 SHA-256 与 `SHA256SUMS.txt`（把下面命令里的版本号换成实际下载的版本）。在下载目录中按系统运行一条命令。
 
 **Apple 芯片 Mac**
 

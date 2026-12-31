@@ -16,10 +16,12 @@ The maintainer prioritizes the current development line and the latest [publishe
 
 维护者优先处理当前开发分支和最新发布版的问题，负责评估、协调修复和披露。项目没有固定支持期限、响应时间承诺或付费赏金计划。
 
-## 仿冒网站和安装包
+## 仿冒网站和安装包 / Impersonation sites and installers
 
-已公开的仿冒站点可以在 [Issues](https://github.com/Hisakazu333/NekoLattice/issues) 报告。请用 `example[.]org` 这样的写法，不要附可执行文件。已知报告见 [#270](https://github.com/Hisakazu333/NekoLattice/issues/270)。
+已公开的仿冒站点可以在 [Issues](https://github.com/Hisakazu333/NekoLattice/issues) 报告。请用 `example[.]org` 这样的写法，不要附可执行文件。已知报告见 [#270](https://github.com/Hisakazu333/NekoLattice/issues/270) 与[公司官网安全中心](https://www.cuyitech.com/security/#adv-20261208)。
 
-只从本仓库的 [Releases](https://github.com/Hisakazu333/NekoLattice/releases) 下载安装包。对照同一版本的 `SHA256SUMS.txt` 校验内容。校验和不能证明发布者身份。来源不明、校验不符或系统报毒时请勿运行。
+官方发行渠道仅限[北京醋一科技官网下载页（www.cuyitech.com/nekolattice/#download）](https://www.cuyitech.com/nekolattice/#download)与本仓库的 [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases)（官网直链官方 GitHub Releases 安装包，两者互认）。下载后请对照官网公示的校验值与同版本 `SHA256SUMS.txt` 核对 SHA-256。校验和不能证明发布者身份。来源不明、校验不符或系统报毒时请勿运行。
+
+Official installers are distributed only through Cuyi Technology's official website ([www.cuyitech.com/nekolattice/#download](https://www.cuyitech.com/nekolattice/#download), advisories at [www.cuyitech.com/security/](https://www.cuyitech.com/security/)) and this repository's [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases). Verify downloaded installers against the published SHA-256 checksums and `SHA256SUMS.txt` from the same release. Do not run files from unofficial download sites (`neko-drop[.]com` or others), files with mismatched checksums, or files flagged as malware.
 
 [安全模型](docs/dev/SECURITY.md)说明设备信任、密钥存储和中继能看到的信息。远程工作区仍属实验功能，只允许可信设备在局域网使用。
