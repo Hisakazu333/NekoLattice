@@ -87,6 +87,8 @@ where
         should_cancel,
     )?;
 
+    // Plain transfers have no session-level TransferComplete reply.
+    stream.finish_send()?;
     Ok(TransferSendReport { plan, sent_files })
 }
 

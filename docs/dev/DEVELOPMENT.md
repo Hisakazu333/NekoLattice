@@ -64,6 +64,8 @@ cargo run --locked -p nekolattice-sidecar -- receive-iroh lattice-test-inbox
 
 验证桌面端的跨网收件码时，请用两个独立的桌面实例。命令行的 `receive-iroh` 不处理桌面端的加密会话握手。
 
+使用 iroh 收件码发送时，命令行会等到 QUIC 确认收到数据后再退出。旧版接收端可能在发出确认前退出，导致发送端报连接丢失。重试前请查看接收端每个文件的 `verified=true`。
+
 ## 运行检查
 
 前端和脚本测试使用带引号的文件模式。Node 25 不能把测试目录直接当参数。
