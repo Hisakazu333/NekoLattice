@@ -1,11 +1,11 @@
 //! Workspace copy IPC. The renderer supplies a remote relative path, never a local path.
 //! An explicit, single-item OS picker decides what may leave or enter this computer.
 use super::path_dialog::{choose_paths, PathDialogKind};
-use super::remote_access::workspace_exchange;
 use super::AppState;
 use super::{
     new_transfer_history_record, now_ms, push_transfer_history_record, TransferHistoryRecord,
 };
+use crate::remote_access::workspace_client;
 use nekolattice_service::workspace::{
     copy::{CopyControl, CopyJobs, CopyStatus, WorkspaceCopy},
     REVOKED,
@@ -81,21 +81,11 @@ pub async fn remote_access_copy_file(
         };
         let path = Path::new(local);
         let start = now_ms();
+        let client = workspace_client(&state);
         let mut copy = WorkspaceCopy {
             job: &job,
             root_label: &request.root_label,
-            request: |op| {
-                workspace_exchange(
-                    &state,
-                    &peer.device_id,
-                    Some(&peer.fingerprint),
-                    Some(&peer),
-                    nekolattice_protocol::workspace::WorkspaceCall::WorkspaceV2 {
-                        grant_id: Some(request.grant_id.clone()),
-                        request: op,
-                    },
-                )
-            },
+            request: |op| client.exchange_pinned(&peer, &request.grant_id, op),
         };
         let result = match request.action {
             CopyAction::Upload { directory } => copy.upload(&directory, path),

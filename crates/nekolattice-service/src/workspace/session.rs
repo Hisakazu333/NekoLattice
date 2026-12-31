@@ -1,3 +1,4 @@
+//! Authenticated, encrypted control session for remote workspace traffic.
 use std::io::{Read, Write};
 
 use nekolattice_core::NekoDropError;
