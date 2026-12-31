@@ -92,7 +92,7 @@ node docs/examples/generic-adapter/generic-adapter.mjs contract
 node docs/examples/generic-adapter/generic-adapter.mjs request auth --scope bundle.read --request-id preview-1 --ttl-seconds 900 --reason "Preview project files" > target/adapter-demo/auth.json
 ```
 
-要实际申请时，启动**自己的测试客户端**，在 **AI 与应用 → 本机接入** 核对监听地址。将下面的 `PORT` 换成显示的端口。只有这条命令会发出 HTTP 请求。
+要实际申请时，启动**自己的测试客户端**，在 **AI 与应用 → 本机接入** 核对监听地址。将下面的 `PORT` 换成显示的端口。这条 curl 命令会发出授权申请。
 
 ```sh
 curl --noproxy 127.0.0.1 --header "Content-Type: application/json" --data-binary @target/adapter-demo/auth.json http://127.0.0.1:PORT/bridge/request
@@ -101,6 +101,23 @@ curl --noproxy 127.0.0.1 --header "Content-Type: application/json" --data-binary
 在发起请求的终端查看 `authorization_code`。核对客户端显示的应用和权限后输入授权码。不要公开这段响应。测试完在 **AI 与应用** 撤销授权。
 
 示例脚本的 `post` 子命令仍使用旧路径 `/nekolink/local-bridge/v1`。当前宿主只接受 `/bridge/request`，所以这里用 `request` 和 curl 分开演示。
+
+### 检查本机接入
+
+将 `PORT` 换成 **AI 与应用 → 本机接入** 显示的端口。重启后端口可能变化。
+
+```sh
+node docs/examples/generic-adapter/generic-adapter.mjs diagnose --port PORT
+```
+
+命令只向 `127.0.0.1:PORT` 发送一次 `transfer.status` 请求，不扫描端口、不跟随重定向、不申请权限，也不打印响应正文。读取成功可能更新授权的最后使用时间，权限和有效期不变。
+
+只有 `authorized` 返回退出码 0，表示按响应判断，`generic.adapter.sample` 有 `transfer.status.read` 权限。上面的 `bundle.read` 是另一项权限。诊断无法验证服务端身份。以下情况返回退出码 1。
+
+- `connection_refused` 表示连接被拒绝，请检查桌面端和端口。
+- `timeout` 表示三秒内未收到完整响应。
+- `unexpected_response` 表示响应不完整、格式有误、超过 64 KiB 或与请求不符。
+- `needs_authorization` 表示需要检查该应用读取传输状态的权限。
 
 ## 6. 查看其他请求的正文
 

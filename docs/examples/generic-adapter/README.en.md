@@ -83,6 +83,23 @@ curl --noproxy 127.0.0.1 --header "Content-Type: application/json" --data-binary
 
 Read `authorization_code` in the terminal, verify the app and scopes in the desktop app, enter the code, and revoke the grant when done. (The sample’s legacy `post` subcommand still targets `/nekolink/local-bridge/v1`, whereas the current host serves `/bridge/request`, so use `request` + `curl`.)
 
+### Check the Local Bridge connection
+
+Copy the port shown under **AI & apps → Local bridge**. It can change after a restart.
+
+```sh
+node docs/examples/generic-adapter/generic-adapter.mjs diagnose --port PORT
+```
+
+This sends one `transfer.status` request to `127.0.0.1:PORT`. It does not scan, follow redirects, request access or print the reply body. A successful read can update the grant’s last-used time. Its expiry and permissions stay the same.
+
+Only `authorized` exits with code 0. It means the reply indicates `transfer.status.read` for `generic.adapter.sample`. The `bundle.read` grant above is separate. The server’s identity remains unverified. The other results exit with code 1 and explain what to check.
+
+- `connection_refused` — check the app and port.
+- `timeout` — no complete reply within three seconds.
+- `unexpected_response` — the reply was incomplete, invalid, over 64 KiB or did not match the request.
+- `needs_authorization` — check the adapter’s transfer status permission.
+
 ## 6. Inspect other request payloads
 
 These print JSON locally without contacting the host (`paired-example` and `project-1` are placeholders; pass `--scope` repeatedly when requesting multiple scopes):
