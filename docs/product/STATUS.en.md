@@ -2,7 +2,7 @@
 
 [简体中文](STATUS.md) · [Roadmap](ROADMAP.en.md) · [Project home](../../README.md)
 
-As of 2026-12-30, this reflects the current `v0.2.1` / `develop` branch. Users still on [NekoDrop v0.1.1](../release-notes/v0.1.1.md) can check legacy UI differences in the [transfer guide](../guides/transfer.en.md).
+As of 2026-12-31, this reflects the current `v0.2.1` / `develop` branch. Users still on [NekoDrop v0.1.1](../release-notes/v0.1.1.md) can check legacy UI differences in the [transfer guide](../guides/transfer.en.md).
 
 | Area | Status | Notes & limits |
 | --- | --- | --- |

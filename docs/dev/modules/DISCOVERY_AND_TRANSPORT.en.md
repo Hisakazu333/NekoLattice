@@ -34,7 +34,7 @@ Anyone can craft a code claiming any display name—always compare short codes o
 
 ## Direct vs relay
 
-Cross-network receiving is off by default. [iroh transport](../../../crates/nekolattice-network/src/iroh_transport.rs) uses ALPN `nekodrop/1` with a 30-second connect timeout. Direct endpoints disable relays in v0.2.x (v0.1.1 senders may still contact n0). Public n0 relays forward ciphertext only while seeing IP addresses and connection times. Strip receive codes, public keys, fingerprints, device names and real IPs before sharing logs.
+Cross-network receiving is off by default. [iroh transport](../../../crates/nekolattice-network/src/iroh_transport.rs) uses ALPN `nekodrop/1` with a 30-second connect timeout. Direct endpoints disable relays in v0.2.x (v0.1.1 senders may still contact n0); on Windows, the first direct bind runs a one-time `127.0.0.1` loopback check via [windows_gso.rs](../../../crates/nekolattice-network/src/iroh_transport/windows_gso.rs) and disables UDP segmentation offload (GSO) only if loss, error or timeout occurs. Public n0 relays forward ciphertext only while seeing IP addresses and connection times. Strip receive codes, public keys, fingerprints, device names and real IPs before sharing logs.
 
 Remote workspace uses its own LAN TCP port (`45822`); cross-network receive codes cannot open shared folders ([remote workspace guide](../REMOTE_WORKSPACE.en.md)).
 

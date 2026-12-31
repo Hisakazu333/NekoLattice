@@ -2,7 +2,7 @@
 
 [English](STATUS.en.md)
 
-截至 2026-12-30，以下功能以当前 v0.2.1 / `develop` 分支为准。仍在使用 [NekoDrop v0.1.1](../release-notes/v0.1.1.md) 的用户请看[传输指南](../guides/transfer.md)中的旧版差异说明。
+截至 2026-12-31，以下功能以当前 v0.2.1 / `develop` 分支为准。仍在使用 [NekoDrop v0.1.1](../release-notes/v0.1.1.md) 的用户请看[传输指南](../guides/transfer.md)中的旧版差异说明。
 
 | 功能 | 状态 | 使用限制 |
 | --- | --- | --- |

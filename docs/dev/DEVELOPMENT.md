@@ -126,8 +126,8 @@ npm run security:audit
 打标签前，在仓库根目录用实际版本代替下面的示例。第一条命令核对桌面端、锁文件、Rust 各包版本与发布说明。若已有三份安装包，把它们单独放在一个目录中，再用第二条命令检查文件名和大小。
 
 ```sh
-node scripts/check-release.mjs v0.2.0
-node scripts/check-release.mjs v0.2.0 ./installers
+node scripts/check-release.mjs v0.2.1
+node scripts/check-release.mjs v0.2.1 ./installers
 ```
 
 [发布工作流](../../.github/workflows/release.yml)在生成 `SHA256SUMS.txt` 前运行同一检查。缺少说明、版本不符、缺包、文件为空或混入其他文件都会中止发布。检查通过后仍要在目标系统上试装。
