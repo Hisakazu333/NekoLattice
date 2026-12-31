@@ -1,0 +1,7 @@
+# Sample manifests record the exact size and SHA-256 of each payload.
+docs/bundle-samples/*/files/** -text
+
+# Desktop tests match multiline UI code and Rust test module boundaries.
+apps/desktop/src/**/*.ts text eol=lf
+apps/desktop/src/**/*.tsx text eol=lf
+apps/desktop/src-tauri/src/**/*.rs text eol=lf

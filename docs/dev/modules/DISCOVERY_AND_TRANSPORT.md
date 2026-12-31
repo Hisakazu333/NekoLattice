@@ -36,7 +36,7 @@ nekodrop-v1;transport=tcp;host=192.0.2.12;port=45821
 
 ## 直连和中继
 
-跨网收件默认关闭。[iroh 实现](../../../crates/nekolattice-network/src/iroh_transport.rs)使用 `nekodrop/1` 作为 ALPN，连接超时为 30 秒。当前发送端按码里是否有 `relay` 选择端点。直连端点禁用中继。旧版发送端可能仍会连接 n0。
+跨网收件默认关闭。[iroh 实现](../../../crates/nekolattice-network/src/iroh_transport.rs)使用 `nekodrop/1` 作为 ALPN，连接超时为 30 秒。当前发送端按码里是否有 `relay` 选择端点。直连端点禁用中继；在 Windows 上首次绑定纯直连端点时会通过 [windows_gso.rs](../../../crates/nekolattice-network/src/iroh_transport/windows_gso.rs) 在 `127.0.0.1` 做一次回环探测，出现丢包、错误或超时时关闭 UDP 分段卸载（GSO）以防静默丢包卡死。旧版发送端可能仍会连接 n0。
 
 启用 n0 公共中继后，中继转发密文，可以看到连接双方的 IP、时间等元数据。分享日志前请删掉完整收件码、公钥、指纹、设备名和真实网络地址。
 
