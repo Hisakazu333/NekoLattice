@@ -86,8 +86,7 @@ fn session_handshake_round_trips_through_nekolink_envelopes() {
     assert_eq!(received_ready, ready);
 }
 
-#[test]
-fn incoming_control_frame_can_read_session_hello_first_frame() {
+fn session_hello_frame() -> (SessionHelloPayload, Vec<u8>) {
     let identity = DeviceIdentity::new(
         "neko-device-local",
         "Local Mac",
@@ -108,9 +107,59 @@ fn incoming_control_frame_can_read_session_hello_first_frame() {
     let mut buffer = Vec::new();
 
     write_session_hello(&mut buffer, &hello).unwrap();
-    let received = read_incoming_control_frame(&mut Cursor::new(buffer)).unwrap();
+    (hello, buffer)
+}
 
-    assert_eq!(received, IncomingControlFrame::SessionHello(hello));
+#[test]
+fn both_readers_accept_a_valid_session_hello() {
+    let (hello, frame) = session_hello_frame();
+    assert_eq!(read_session_hello(&mut frame.as_slice()).unwrap(), hello);
+    assert_eq!(
+        read_incoming_control_frame(&mut frame.as_slice()).unwrap(),
+        IncomingControlFrame::SessionHello(hello)
+    );
+}
+
+fn assert_hello_rejected(envelope: &serde_json::Value, case: &str) {
+    let mut frame = Vec::new();
+    write_json_frame(&mut frame, envelope).unwrap();
+    assert!(
+        read_incoming_control_frame(&mut frame.as_slice()).is_err(),
+        "control reader accepted {case}"
+    );
+    assert!(
+        read_session_hello(&mut frame.as_slice()).is_err(),
+        "session reader accepted {case}"
+    );
+}
+
+#[test]
+fn both_readers_reject_invalid_session_hellos() {
+    use serde_json::json;
+
+    let (_, frame) = session_hello_frame();
+    let hello: serde_json::Value = read_json_frame(&mut frame.as_slice()).unwrap();
+
+    let mut unsupported = hello.clone();
+    unsupported["version"] = json!(2);
+    assert_hello_rejected(&unsupported, "unsupported version");
+
+    // Check each label on its own, then together with a bad version.
+    // The readers can reject the same frame at different stages.
+    let mut platform = hello.clone();
+    platform["payload"]["identity"]["platform"] = json!("visionos");
+    assert_hello_rejected(&platform, "unknown platform");
+    platform["version"] = json!(2);
+    assert_hello_rejected(&platform, "unknown platform and unsupported version");
+
+    let mut capability = hello;
+    capability["capabilities"] = json!(["encrypted_session", "future_sync"]);
+    assert_hello_rejected(&capability, "unknown envelope capability");
+    capability["version"] = json!(2);
+    assert_hello_rejected(
+        &capability,
+        "unknown envelope capability and unsupported version",
+    );
 }
 
 #[test]
