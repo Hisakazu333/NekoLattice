@@ -1,26 +1,15 @@
 //! Authorization point for the target. All filesystem and PTY actions pass here,
 //! including upload chunks. Only local settings can call decide().
 mod changes;
-pub mod client;
-mod connection;
 mod consent;
 pub mod copy;
 mod files;
 #[cfg(test)]
 mod policy_tests;
 pub mod sandbox;
-mod session;
 mod terminals;
-pub use client::{
-    DiscoveredPeer, RemoteDirectory, RemoteTerminalOutput, RemoteTextFile, RemoteWorkspaceClient,
-    TerminalClaim, TrustedWorkspacePeer, WorkspaceClientError, WorkspaceClientErrorKind,
-    WorkspaceClientIdentity, WorkspacePeerDirectory, WorkspacePeerSnapshot, WorkspaceStatus,
-    MAX_REMOTE_TEXT_BYTES, REMOTE_ACCESS_PORT,
-};
-pub use connection::Connection;
 pub use consent::{Decision, Permissions};
 pub use nekolattice_storage::workspace::journal::{Lifetime, Peer};
-pub use session::AuthenticatedSession;
 
 use nekolattice_core::{now_ms, RemoteAccessHostConfig};
 use nekolattice_protocol::workspace::{
