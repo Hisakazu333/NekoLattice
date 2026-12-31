@@ -235,6 +235,7 @@ pub struct LocalBridgeRuntimeState {
     pub pending_authorization: Mutex<Option<PendingLocalBridgeAuthorization>>,
     pub authorizations: Mutex<Vec<LocalBridgeAuthorizationRecord>>,
     pub local_app_auth: Mutex<nekolattice_service::local_app::LocalAppAuthStore>,
+    pub(crate) rate_limiter: Mutex<crate::local_bridge_runtime::LocalBridgeRateLimiter>,
     pub pending_actions: Mutex<Vec<LocalBridgePendingAction>>,
     pub pending_actions_signal: Condvar,
     pub pending_action_results: Mutex<Vec<LocalBridgePendingActionResult>>,

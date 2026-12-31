@@ -47,6 +47,13 @@ impl LocalAppOperation {
     pub fn requires_grant_id(self) -> bool {
         matches!(self, Self::WorkspaceList | Self::WorkspaceReadText)
     }
+
+    pub fn requires_workspace_grant(self) -> bool {
+        matches!(
+            self,
+            Self::WorkspaceStatus | Self::WorkspaceList | Self::WorkspaceReadText
+        )
+    }
 }
 
 /// Persisted local app record. Stores only the SHA-256 hash of the bearer secret,
@@ -165,6 +172,11 @@ pub struct LocalAppWorkspaceGrant {
     pub target_device_id: String,
     pub target_fingerprint: String,
     pub target_paired_at_ms: u64,
+    /// Target-side `RemoteAccessRuntime` grant ID pinned at approval time.
+    /// Required for any `workspace.*` operation so switching shared roots or
+    /// re-granting on the target immediately invalidates old local app grants.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_workspace_grant_id: Option<String>,
     pub allowed_directories: Vec<String>,
     pub operations: Vec<LocalAppOperation>,
     pub granted_at_ms: u64,
@@ -187,6 +199,7 @@ pub struct GrantWorkspaceAccessRequest {
     pub target_device_id: String,
     pub target_fingerprint: String,
     pub target_paired_at_ms: u64,
+    pub target_workspace_grant_id: Option<String>,
     pub allowed_directories: Vec<String>,
     pub operations: Vec<LocalAppOperation>,
     pub ttl_seconds: Option<u64>,
@@ -208,6 +221,7 @@ pub struct WorkspaceAccessCheck<'a> {
     pub target_device_id: &'a str,
     pub current_target_fingerprint: &'a str,
     pub current_target_paired_at_ms: u64,
+    pub current_target_workspace_grant_id: Option<&'a str>,
     pub grant_id: Option<&'a str>,
     pub relative_path: Option<&'a str>,
     pub now_ms: u64,
@@ -246,6 +260,7 @@ pub enum LocalAppAuthErrorKind {
     GrantExpired,
     DeviceNotAllowed,
     DeviceIdentityChanged,
+    WorkspaceGrantChanged,
     OperationNotAllowed,
     InvalidPath,
     PathOutOfScope,

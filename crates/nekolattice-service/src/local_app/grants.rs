@@ -48,6 +48,8 @@ impl LocalAppAuthStore {
         validate_non_empty_field("target_fingerprint", &request.target_fingerprint)?;
         let allowed_directories = normalize_allowed_directories(&request.allowed_directories)?;
         let operations = dedupe_operations(&request.operations)?;
+        let target_workspace_grant_id =
+            normalize_target_workspace_grant_id(request.target_workspace_grant_id, &operations)?;
         let ttl = request.ttl_seconds.unwrap_or(DEFAULT_GRANT_TTL_SECONDS);
         if ttl == 0 || ttl > MAX_GRANT_TTL_SECONDS {
             return Err(LocalAppAuthError::new(
@@ -61,6 +63,7 @@ impl LocalAppAuthStore {
             target_device_id: request.target_device_id.trim().to_string(),
             target_fingerprint: request.target_fingerprint.trim().to_string(),
             target_paired_at_ms: request.target_paired_at_ms,
+            target_workspace_grant_id,
             allowed_directories,
             operations,
             granted_at_ms: now_ms,
@@ -252,6 +255,8 @@ pub(super) fn validate_and_normalize_persisted_grant(
     validate_non_empty_field("target_fingerprint", &grant.target_fingerprint)?;
     grant.allowed_directories = normalize_allowed_directories(&grant.allowed_directories)?;
     grant.operations = dedupe_operations(&grant.operations)?;
+    grant.target_workspace_grant_id =
+        normalize_target_workspace_grant_id(grant.target_workspace_grant_id.take(), &grant.operations)?;
     if grant.expires_at_ms <= grant.granted_at_ms {
         return Err(LocalAppAuthError::new(
             LocalAppAuthErrorKind::InvalidInput,
@@ -298,7 +303,39 @@ fn validate_grant_for_check(
             "workspace grant does not permit this operation",
         ));
     }
+    if check.operation.requires_workspace_grant() {
+        let matches_workspace = grant
+            .target_workspace_grant_id
+            .as_deref()
+            .is_some_and(|expected| check.current_target_workspace_grant_id == Some(expected));
+        if !matches_workspace {
+            return Err(LocalAppAuthError::new(
+                LocalAppAuthErrorKind::WorkspaceGrantChanged,
+                "target workspace grant changed or is no longer active",
+            ));
+        }
+    }
     Ok(())
+}
+
+fn normalize_target_workspace_grant_id(
+    raw: Option<String>,
+    operations: &[LocalAppOperation],
+) -> Result<Option<String>, LocalAppAuthError> {
+    let requires_workspace = operations
+        .iter()
+        .any(|op| op.requires_workspace_grant());
+    match raw {
+        Some(value) => {
+            validate_non_empty_field("target_workspace_grant_id", &value)?;
+            Ok(Some(value.trim().to_string()))
+        }
+        None if requires_workspace => Err(LocalAppAuthError::new(
+            LocalAppAuthErrorKind::InvalidInput,
+            "target_workspace_grant_id is required for workspace operations",
+        )),
+        None => Ok(None),
+    }
 }
 
 fn dedupe_operations(

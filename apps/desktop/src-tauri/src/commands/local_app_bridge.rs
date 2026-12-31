@@ -47,6 +47,8 @@ enum LocalAppBridgeRequest {
         operation: LocalAppOperation,
         target_device_id: String,
         #[serde(default)]
+        current_target_workspace_grant_id: Option<String>,
+        #[serde(default)]
         grant_id: Option<String>,
         #[serde(default)]
         path: Option<String>,
@@ -241,6 +243,7 @@ pub(crate) fn handle_local_app_bridge_request_at(
             client_id,
             operation,
             target_device_id,
+            current_target_workspace_grant_id,
             grant_id,
             path,
         } => {
@@ -272,6 +275,7 @@ pub(crate) fn handle_local_app_bridge_request_at(
                 target_device_id: &target.device_id,
                 current_target_fingerprint: &target.public_key_fingerprint,
                 current_target_paired_at_ms: u64::try_from(target.paired_at_ms).unwrap_or(u64::MAX),
+                current_target_workspace_grant_id: current_target_workspace_grant_id.as_deref(),
                 grant_id: grant_id.as_deref(),
                 relative_path: path.as_deref(),
                 now_ms,
