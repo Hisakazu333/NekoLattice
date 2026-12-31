@@ -21,7 +21,7 @@ NekoLattice は **NekoLattice Core / Protocol** の独立デスクトップ実�
 > 旧名 NekoDrop / NekoLink から改称しました。既存の通信形式・デバイス ID・ローカル設定はそのまま互換です。詳細は[ブランド移行ガイド](docs/dev/BRAND_MIGRATION.en.md)を参照してください。
 
 > [!CAUTION]
-> **セキュリティ注意喚起（2026-12-08）：** `neko-drop[.]com` やその他の非公式ダウンロードサイトは公式配布元ではありません（[Issue #270](https://github.com/Hisakazu333/NekoLattice/issues/270) · [セキュリティ告知](https://www.cuyitech.com/security/#adv-20261208)）。非公式サイトのインストーラを実行したり、SmartScreen の回避や管理者権限の付与を行わないでください。公式版は[公式サイト（www.cuyitech.com/nekolattice/#download）](https://www.cuyitech.com/nekolattice/#download)または [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) のみから入手し、公開 SHA-256 / `SHA256SUMS.txt` で検証してください。不審なファイルを実行済みの場合は利用を止め、ネットワークを切断して端末を調査してください。
+> **セキュリティ注意喚起（2026-12-08）：** `neko-drop[.]com` などの非公式ダウンロードサイトは公式配布元ではありません（[Issue #270](https://github.com/Hisakazu333/NekoLattice/issues/270) · [告知](https://www.cuyitech.com/security/#adv-20261208)）。非公式サイトのインストーラを実行したり、SmartScreen の回避や管理者権限の付与を行わないでください。公式版は [www.cuyitech.com/nekolattice/](https://www.cuyitech.com/nekolattice/#download) と [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) のみで配布しています。導入前に SHA-256 / `SHA256SUMS.txt` を確認してください。不審なファイルを実行済みの場合は利用を止め、ネットワークを切断して端末を調査してください。
 
 ---
 
@@ -88,10 +88,10 @@ flowchart TD
 
 ## ダウンロードとインストール
 
-* **公式配布チャネル**：[Cuyi Technology 公式サイト（www.cuyitech.com/nekolattice/#download）](https://www.cuyitech.com/nekolattice/#download)が公式配布ページです（北京醋一科技有限公司による公式配布・保守サポート、公式インストーラ直リンクと SHA-256 を掲載）。本 GitHub リポジトリではソースコード・コミュニティ開発・[GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) を管理しています。
+* **配布元**：[www.cuyitech.com/nekolattice/](https://www.cuyitech.com/nekolattice/#download) が公式ダウンロードページです（北京醋一科技有限公司が配布・保守を担当し、ダウンロードリンクはこのリポジトリの公開ファイルを直接指します）。ソースコード・コミュニティ開発・[GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) は GitHub に置いています。
 * **対応環境**：macOS（Apple Silicon / Intel DMG）、Windows 10 / 11 x64（NSIS インストーラ）。Linux はソースからヘッドレス CLI をビルド可能。AirDrop / Quick Share / LocalSend とのネイティブ互換はなく、双方に互換クライアントが必要です。
-* **最新リリース**：[公式ダウンロードページ（v0.2.0）](https://www.cuyitech.com/nekolattice/#download) · [GitHub Releases（v0.2.0）](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.2.0) · [転送ガイド（英語）](docs/guides/transfer.en.md)。NekoDrop v0.1.1 からの移行は [v0.2.0 アップグレード手順](docs/release-notes/v0.2.0.md#upgrading-from-nekodrop) を確認してください（v0.1.1 は自動更新確認を行いません）。
-* **ダウンロード検証**：インストーラは現在未署名です。導入前に公式ダウンロードページおよび同リリースの [`SHA256SUMS.txt`](https://github.com/Hisakazu333/NekoLattice/releases/download/v0.2.0/SHA256SUMS.txt) とハッシュを照合してください（macOS: `shasum -a 256 <file>`、Windows PowerShell: `Get-FileHash <file> -Algorithm SHA256`）。
+* **最新リリース**：[公式サイトで v0.2.0 をダウンロード](https://www.cuyitech.com/nekolattice/#download) · [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.2.0) · [転送ガイド（英語）](docs/guides/transfer.en.md)。NekoDrop v0.1.1 からの移行は [v0.2.0 アップグレード手順](docs/release-notes/v0.2.0.md#upgrading-from-nekodrop) を確認してください（v0.1.1 は自動更新確認を行いません）。
+* **ダウンロード検証**：インストーラは現在未署名です。導入前にダウンロードページまたは同リリースの [`SHA256SUMS.txt`](https://github.com/Hisakazu333/NekoLattice/releases/download/v0.2.0/SHA256SUMS.txt) とハッシュを照合してください（macOS: `shasum -a 256 <file>`、Windows PowerShell: `Get-FileHash <file> -Algorithm SHA256`）。
 
 **ネットワークとプライバシーの境界**：クロスネットワーク受信は既定で無効です。n0 公開リレーは暗号文のみを中継しますが、IP アドレスや接続時刻などのメタデータはリレーから観測可能です。v0.1.1 送信側は受信側が直連を選んでも n0 に接続する場合があります。OS キーチェーン保存・鍵ローテーション・署名付きリリースは今後の課題です（[セキュリティモデル](docs/dev/SECURITY.md)）。
 

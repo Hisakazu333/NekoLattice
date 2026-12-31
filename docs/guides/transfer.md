@@ -6,7 +6,7 @@
 
 ## 校验安装包
 
-从[北京醋一科技官网下载页](https://www.cuyitech.com/nekolattice/#download)或 [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) 同一发布页下载适合本机的安装包，并核对同版本公示的 SHA-256 与 `SHA256SUMS.txt`（把下面命令里的版本号换成实际下载的版本）。在下载目录中按系统运行一条命令。
+从[醋一科技官网](https://www.cuyitech.com/nekolattice/#download)或 [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) 下载适合本机的安装包，装之前对照同版本的 SHA-256 或 `SHA256SUMS.txt` 核对（把下面命令里的版本号换成实际下载的版本）。在下载目录中按系统运行一条命令。
 
 **Apple 芯片 Mac**
 
