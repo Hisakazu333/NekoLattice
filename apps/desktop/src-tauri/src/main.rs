@@ -6,6 +6,7 @@ mod commands;
 mod device_identity;
 mod discovery;
 mod folder_icon;
+mod local_app_auth_store;
 mod local_bridge_authorizations;
 mod local_bridge_runtime;
 mod network;
@@ -126,7 +127,14 @@ pub fn run() {
             commands::prune_local_bridge_authorizations,
             commands::handle_local_bridge_request,
             commands::decline_local_bridge_authorization,
-            commands::confirm_local_bridge_authorization
+            commands::confirm_local_bridge_authorization,
+            commands::list_local_apps,
+            commands::confirm_local_app_registration,
+            commands::decline_local_app_registration,
+            commands::rotate_local_app_credential,
+            commands::revoke_local_app,
+            commands::grant_local_app_workspace_access,
+            commands::revoke_local_app_workspace_grant
         ])
         .setup(|app| {
             apply_window_glass(app);

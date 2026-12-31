@@ -3,6 +3,8 @@
 //! the workflow modules below and is unchanged.
 
 mod bundle_staging;
+#[cfg(feature = "remote-workspace")]
+pub mod local_app;
 mod offer_acceptance;
 mod pacing;
 mod receive;

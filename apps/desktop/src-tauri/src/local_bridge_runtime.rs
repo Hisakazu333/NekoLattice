@@ -19,6 +19,7 @@ const LOCAL_BRIDGE_HEADER_LIMIT_BYTES: usize = 16 * 1024;
 const LOCAL_BRIDGE_MAX_REQUEST_BYTES: usize = 64 * 1024;
 const LOCAL_BRIDGE_READ_TIMEOUT: Duration = Duration::from_secs(5);
 const LOCAL_BRIDGE_REQUEST_PATH: &str = "/bridge/request";
+const LOCAL_BRIDGE_APPS_PATH: &str = "/bridge/apps";
 
 struct LocalBridgeRuntimeContext {
     trusted_devices: Arc<Mutex<Vec<TrustedDeviceRecord>>>,
@@ -28,6 +29,8 @@ struct LocalBridgeRuntimeContext {
 
 #[derive(Debug)]
 struct LocalBridgeHttpRequest {
+    path: String,
+    bearer_token: Option<String>,
     body: String,
 }
 
@@ -127,6 +130,23 @@ fn handle_local_bridge_connection(mut stream: TcpStream, context: Arc<LocalBridg
             return;
         }
     };
+
+    if request.path == LOCAL_BRIDGE_APPS_PATH {
+        match commands::handle_local_app_bridge_request_for_runtime(
+            &context.trusted_devices,
+            &context.runtime,
+            request.bearer_token.as_deref(),
+            &request.body,
+        ) {
+            Ok(response) => {
+                let _ = write_local_bridge_json_response(&mut stream, 200, "OK", &response);
+            }
+            Err(error) => {
+                let _ = write_local_bridge_error_response(&mut stream, 400, "Bad Request", &error);
+            }
+        }
+        return;
+    }
 
     let response = commands::handle_local_bridge_request_for_runtime(
         &context.trusted_devices,
@@ -251,12 +271,13 @@ fn parse_local_bridge_http_request(bytes: &[u8]) -> Result<LocalBridgeHttpReques
     if method != "POST" {
         return Err("local bridge only accepts POST requests".to_string());
     }
-    if path != LOCAL_BRIDGE_REQUEST_PATH {
+    if path != LOCAL_BRIDGE_REQUEST_PATH && path != LOCAL_BRIDGE_APPS_PATH {
         return Err(format!(
-            "local bridge only accepts {LOCAL_BRIDGE_REQUEST_PATH}"
+            "local bridge only accepts {LOCAL_BRIDGE_REQUEST_PATH} or {LOCAL_BRIDGE_APPS_PATH}"
         ));
     }
 
+    let bearer_token = authorization_bearer_from_headers(&bytes[..header_end])?;
     let content_length = content_length_from_headers(&bytes[..header_end])?;
     if content_length > LOCAL_BRIDGE_MAX_REQUEST_BYTES {
         return Err(format!(
@@ -275,8 +296,40 @@ fn parse_local_bridge_http_request(bytes: &[u8]) -> Result<LocalBridgeHttpReques
         .map_err(|error| format!("local bridge request body is not UTF-8: {error}"))?;
 
     Ok(LocalBridgeHttpRequest {
+        path: path.to_string(),
+        bearer_token,
         body: body.to_string(),
     })
+}
+
+fn authorization_bearer_from_headers(headers: &[u8]) -> Result<Option<String>, String> {
+    let headers = std::str::from_utf8(headers)
+        .map_err(|error| format!("local bridge request headers are not UTF-8: {error}"))?;
+    let mut found = None;
+    for line in headers.split("\r\n").skip(1) {
+        let Some((name, value)) = line.split_once(':') else {
+            continue;
+        };
+        if !name.eq_ignore_ascii_case("authorization") {
+            continue;
+        }
+        if found.is_some() {
+            return Err("duplicate Authorization header".to_string());
+        }
+        let value = value.trim();
+        let Some(token) = value
+            .strip_prefix("Bearer ")
+            .or_else(|| value.strip_prefix("bearer "))
+        else {
+            return Err("Authorization header must use Bearer scheme".to_string());
+        };
+        let token = token.trim();
+        if token.is_empty() || token.contains(char::is_whitespace) {
+            return Err("Authorization Bearer credential is empty or malformed".to_string());
+        }
+        found = Some(token.to_string());
+    }
+    Ok(found)
 }
 
 fn content_length_from_headers(headers: &[u8]) -> Result<usize, String> {
@@ -444,4 +497,4 @@ fn set_local_bridge_runtime_status(
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
-pub(crate) use tests::post_test_request;
+pub(crate) use tests::{post_test_app_request, post_test_request};

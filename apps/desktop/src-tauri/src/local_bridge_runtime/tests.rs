@@ -27,6 +27,76 @@ pub(crate) fn post_test_request(
     serde_json::from_str(data).unwrap()
 }
 
+/// One real loopback HTTP POST to `/bridge/apps` with an optional Bearer token.
+pub(crate) fn post_test_app_request(
+    runtime: &Arc<LocalBridgeRuntimeState>,
+    trusted_devices: &Arc<Mutex<Vec<TrustedDeviceRecord>>>,
+    bearer_token: Option<&str>,
+    body: serde_json::Value,
+) -> (u16, serde_json::Value) {
+    let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    let mut stream = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .unwrap();
+    let context = Arc::new(LocalBridgeRuntimeContext {
+        trusted_devices: trusted_devices.clone(),
+        transfer_status: Arc::default(),
+        runtime: runtime.clone(),
+    });
+    let (peer, _) = listener.accept().unwrap();
+    let worker = thread::spawn(move || handle_local_bridge_connection(peer, context));
+    let body = body.to_string();
+    let auth_header = bearer_token
+        .map(|token| format!("Authorization: Bearer {token}\r\n"))
+        .unwrap_or_default();
+    write!(
+        stream,
+        "POST /bridge/apps HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\n{auth_header}Content-Length: {}\r\n\r\n{body}",
+        body.len()
+    )
+    .unwrap();
+    let mut reply = String::new();
+    stream.read_to_string(&mut reply).unwrap();
+    worker.join().unwrap();
+    let (headers, data) = reply.split_once("\r\n\r\n").unwrap();
+    let status = headers
+        .lines()
+        .next()
+        .and_then(|line| line.split_whitespace().nth(1))
+        .and_then(|code| code.parse::<u16>().ok())
+        .unwrap();
+    (status, serde_json::from_str(data).unwrap())
+}
+
+#[test]
+fn local_bridge_authorization_header_validation_rejects_malformed_and_duplicate_headers() {
+    let body = r#"{"kind":"app.whoami","payload":{"request_id":"r1"}}"#;
+    let valid = format!(
+        "POST /bridge/apps HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer tok123\r\nContent-Length: {}\r\n\r\n{body}",
+        body.len()
+    );
+    let parsed = parse_local_bridge_http_request(valid.as_bytes()).unwrap();
+    assert_eq!(parsed.path, "/bridge/apps");
+    assert_eq!(parsed.bearer_token.as_deref(), Some("tok123"));
+
+    for bad_header in [
+        "Authorization: Basic abcdef\r\n",
+        "Authorization: Bearer \r\n",
+        "Authorization: Bearer tok 1\r\n",
+        "Authorization: Bearer a\r\nAuthorization: Bearer b\r\n",
+    ] {
+        let raw = format!(
+            "POST /bridge/apps HTTP/1.1\r\nHost: 127.0.0.1\r\n{bad_header}Content-Length: {}\r\n\r\n{body}",
+            body.len()
+        );
+        assert!(
+            parse_local_bridge_http_request(raw.as_bytes()).is_err(),
+            "expected error for {bad_header:?}"
+        );
+    }
+}
+
 #[test]
 fn local_bridge_bind_address_is_loopback_only() {
     let address = local_bridge_bind_address(45921).unwrap();

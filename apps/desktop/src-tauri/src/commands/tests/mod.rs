@@ -38,5 +38,6 @@ mod bridge_workspace_changes;
 mod bundle;
 mod device_trust;
 mod history;
+mod local_app_auth;
 mod receive_policy;
 mod transfer;
