@@ -253,12 +253,7 @@ where
         )));
     }
 
-    exclusive::rename_new(&partial_path, &destination).map_err(|error| {
-        NekoDropError::Storage(format!(
-            "failed to finalize {}: {error}",
-            destination.display()
-        ))
-    })?;
+    publish_verified_file(&partial_path, &destination)?;
 
     Ok(ReceivedFile {
         path: destination,
@@ -267,6 +262,28 @@ where
         sha256: actual_sha256,
         verified: true,
     })
+}
+
+fn publish_verified_file(partial: &Path, destination: &Path) -> NekoDropResult<()> {
+    exclusive::rename_new(partial, destination)
+        .map_err(|error| publication_error(destination, error))
+}
+
+fn publication_error(destination: &Path, error: std::io::Error) -> NekoDropError {
+    let message = format!("failed to finalize {}: {error}", destination.display());
+    // Some Linux mounts reject RENAME_NOREPLACE even for a new file.
+    // An ordinary rename could replace a file created after our last check.
+    #[cfg(target_os = "linux")]
+    if matches!(
+        error.raw_os_error(),
+        Some(libc::EINVAL | libc::EOPNOTSUPP | libc::ENOSYS)
+    ) {
+        return NekoDropError::Storage(format!(
+            "{message}. This filesystem may not support renaming without overwriting. \
+             Retry in a new folder on a native Linux filesystem."
+        ));
+    }
+    NekoDropError::Storage(message)
 }
 
 fn finalize_existing_resume_file(
@@ -294,12 +311,7 @@ fn finalize_existing_resume_file(
     }
 
     verify_existing_complete_file(&partial_path, manifest_path, expected_size, expected_sha256)?;
-    exclusive::rename_new(&partial_path, &destination).map_err(|error| {
-        NekoDropError::Storage(format!(
-            "failed to finalize {}: {error}",
-            destination.display()
-        ))
-    })?;
+    publish_verified_file(&partial_path, &destination)?;
 
     Ok(ReceivedFile {
         path: destination,
