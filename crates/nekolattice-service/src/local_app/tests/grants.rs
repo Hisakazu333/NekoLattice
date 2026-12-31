@@ -14,6 +14,7 @@ fn fine_grained_grant_enforces_device_identity_directory_and_operation_bounds() 
             fingerprint: "fp-win-1".into(),
             paired_at_ms: 500,
         },
+        Some("tg-win-1"),
         &["packages/web", "docs"],
         &[
             LocalAppOperation::DevicesList,
@@ -34,6 +35,7 @@ fn fine_grained_grant_enforces_device_identity_directory_and_operation_bounds() 
             target_device_id: "win-pc",
             current_target_fingerprint: "fp-win-1",
             current_target_paired_at_ms: 500,
+            current_target_workspace_grant_id: Some("tg-win-1"),
             grant_id: Some(&grant.grant_id),
             relative_path: Some("packages/web/package.json"),
             now_ms: 3_000,
@@ -55,6 +57,7 @@ fn fine_grained_grant_enforces_device_identity_directory_and_operation_bounds() 
             target_device_id: "win-pc",
             current_target_fingerprint: "fp-win-1",
             current_target_paired_at_ms: 500,
+            current_target_workspace_grant_id: Some("tg-win-1"),
             grant_id: Some(&grant.grant_id),
             relative_path: Some("packages/web"),
             now_ms: 3_001,
@@ -72,6 +75,7 @@ fn fine_grained_grant_enforces_device_identity_directory_and_operation_bounds() 
                 target_device_id: "other-pc",
                 current_target_fingerprint: "fp-win-1",
                 current_target_paired_at_ms: 500,
+                current_target_workspace_grant_id: Some("tg-win-1"),
                 grant_id: Some(&grant.grant_id),
                 relative_path: Some("packages/web/package.json"),
                 now_ms: 3_002,
@@ -91,6 +95,7 @@ fn fine_grained_grant_enforces_device_identity_directory_and_operation_bounds() 
                 target_device_id: "win-pc",
                 current_target_fingerprint: "fp-win-2",
                 current_target_paired_at_ms: 500,
+                current_target_workspace_grant_id: Some("tg-win-1"),
                 grant_id: Some(&grant.grant_id),
                 relative_path: Some("packages/web/package.json"),
                 now_ms: 3_003,
@@ -108,6 +113,7 @@ fn fine_grained_grant_enforces_device_identity_directory_and_operation_bounds() 
                 target_device_id: "win-pc",
                 current_target_fingerprint: "fp-win-1",
                 current_target_paired_at_ms: 501,
+                current_target_workspace_grant_id: Some("tg-win-1"),
                 grant_id: Some(&grant.grant_id),
                 relative_path: Some("packages/web/package.json"),
                 now_ms: 3_004,
@@ -127,6 +133,7 @@ fn fine_grained_grant_enforces_device_identity_directory_and_operation_bounds() 
                 target_device_id: "win-pc",
                 current_target_fingerprint: "fp-win-1",
                 current_target_paired_at_ms: 500,
+                current_target_workspace_grant_id: Some("tg-win-1"),
                 grant_id: Some(&grant.grant_id),
                 relative_path: Some("packages/web/package.json"),
                 now_ms: 3_005,
@@ -154,6 +161,7 @@ fn fine_grained_grant_enforces_device_identity_directory_and_operation_bounds() 
                     target_device_id: "win-pc",
                     current_target_fingerprint: "fp-win-1",
                     current_target_paired_at_ms: 500,
+                    current_target_workspace_grant_id: Some("tg-win-1"),
                     grant_id: Some(&grant.grant_id),
                     relative_path: Some(out_of_scope),
                     now_ms: 3_006,
@@ -183,6 +191,7 @@ fn fine_grained_grant_enforces_device_identity_directory_and_operation_bounds() 
                     target_device_id: "win-pc",
                     current_target_fingerprint: "fp-win-1",
                     current_target_paired_at_ms: 500,
+                    current_target_workspace_grant_id: Some("tg-win-1"),
                     grant_id: Some(&grant.grant_id),
                     relative_path: Some(invalid),
                     now_ms: 3_007,
@@ -209,6 +218,7 @@ fn operation_allowlist_expiry_revocation_and_authorized_devices_filter() {
             fingerprint: "fp-win".into(),
             paired_at_ms: 10,
         },
+        Some("tg-win-1"),
         &["."],
         &[
             LocalAppOperation::DevicesList,
@@ -227,6 +237,7 @@ fn operation_allowlist_expiry_revocation_and_authorized_devices_filter() {
             target_device_id: "win-pc",
             current_target_fingerprint: "fp-win",
             current_target_paired_at_ms: 10,
+            current_target_workspace_grant_id: Some("tg-win-1"),
             grant_id: Some(&list_only.grant_id),
             relative_path: Some("src"),
             now_ms: 2_500,
@@ -241,6 +252,7 @@ fn operation_allowlist_expiry_revocation_and_authorized_devices_filter() {
                 target_device_id: "win-pc",
                 current_target_fingerprint: "fp-win",
                 current_target_paired_at_ms: 10,
+                current_target_workspace_grant_id: Some("tg-win-1"),
                 grant_id: Some(&list_only.grant_id),
                 relative_path: Some("src/main.rs"),
                 now_ms: 2_500,
@@ -278,6 +290,7 @@ fn operation_allowlist_expiry_revocation_and_authorized_devices_filter() {
                 target_device_id: "win-pc",
                 current_target_fingerprint: "fp-win",
                 current_target_paired_at_ms: 10,
+                current_target_workspace_grant_id: Some("tg-win-1"),
                 grant_id: Some(&list_only.grant_id),
                 relative_path: Some("src"),
                 now_ms: 12_000,
@@ -300,6 +313,7 @@ fn operation_allowlist_expiry_revocation_and_authorized_devices_filter() {
             fingerprint: "fp-win".into(),
             paired_at_ms: 10,
         },
+        Some("tg-win-1"),
         &["."],
         &[LocalAppOperation::WorkspaceReadText],
         600,
@@ -316,6 +330,7 @@ fn operation_allowlist_expiry_revocation_and_authorized_devices_filter() {
                 target_device_id: "win-pc",
                 current_target_fingerprint: "fp-win",
                 current_target_paired_at_ms: 10,
+                current_target_workspace_grant_id: Some("tg-win-1"),
                 grant_id: Some(&active_grant.grant_id),
                 relative_path: Some("README.md"),
                 now_ms: 13_600,
@@ -324,37 +339,4 @@ fn operation_allowlist_expiry_revocation_and_authorized_devices_filter() {
             .kind(),
         LocalAppAuthErrorKind::GrantRevoked
     );
-}
-
-#[test]
-fn persisted_snapshot_rejects_bad_schema_and_drops_tampered_paths() {
-    let mut store = LocalAppAuthStore::new();
-    let codex = register_and_confirm(&mut store, "codex", "Codex", 1_000);
-    let _grant = grant_read_only(
-        &mut store,
-        &codex.app.app_id,
-        TrustedPeerPin {
-            device_id: "win-pc".into(),
-            fingerprint: "fp-win".into(),
-            paired_at_ms: 10,
-        },
-        &["docs"],
-        &[LocalAppOperation::WorkspaceReadText],
-        600,
-        2_000,
-    );
-
-    let mut bad_version = store.to_snapshot();
-    bad_version.schema_version = 99;
-    assert_eq!(
-        LocalAppAuthStore::from_snapshot(bad_version, 2_100)
-            .unwrap_err()
-            .kind(),
-        LocalAppAuthErrorKind::InvalidInput
-    );
-
-    let mut tampered = store.to_snapshot();
-    tampered.grants[0].allowed_directories = vec!["../escape".into()];
-    let loaded = LocalAppAuthStore::from_snapshot(tampered, 2_100).unwrap();
-    assert!(loaded.list_grants(2_100).is_empty());
 }

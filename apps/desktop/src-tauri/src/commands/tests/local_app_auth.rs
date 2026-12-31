@@ -185,6 +185,7 @@ fn loopback_http_registration_grants_scoping_rotation_expiry_and_revocation() {
         &trusted.lock().unwrap(),
         issued.app.app_id.clone(),
         "win-pc".into(),
+        Some("tg-win-1".into()),
         vec!["packages/web".into()],
         vec![
             LocalAppOperation::DevicesList,
@@ -236,6 +237,7 @@ fn loopback_http_registration_grants_scoping_rotation_expiry_and_revocation() {
                 "client_id": "codex",
                 "operation": "workspace.read_text",
                 "target_device_id": "win-pc",
+                "current_target_workspace_grant_id": "tg-win-1",
                 "grant_id": grant.grant_id,
                 "path": "packages/web/package.json"
             }
@@ -243,6 +245,32 @@ fn loopback_http_registration_grants_scoping_rotation_expiry_and_revocation() {
     );
     assert_eq!(allowed["status"], "authorized");
     assert_eq!(allowed["normalized_path"], "packages/web/package.json");
+
+    // Target workspace grant change or revocation fails closed immediately.
+    for (req_id, current_ws_grant) in [
+        ("ws-switched", serde_json::json!("tg-win-2")),
+        ("ws-revoked", serde_json::Value::Null),
+    ] {
+        let (_, denied) = crate::local_bridge_runtime::post_test_app_request(
+            &runtime,
+            &trusted,
+            Some(&issued.token),
+            serde_json::json!({
+                "kind": "app.authorize_check",
+                "payload": {
+                    "request_id": req_id,
+                    "client_id": "codex",
+                    "operation": "workspace.read_text",
+                    "target_device_id": "win-pc",
+                    "current_target_workspace_grant_id": current_ws_grant,
+                    "grant_id": grant.grant_id,
+                    "path": "packages/web/package.json"
+                }
+            }),
+        );
+        assert_eq!(denied["status"], "denied", "{req_id}");
+        assert_eq!(denied["error_kind"], "workspace_grant_changed", "{req_id}");
+    }
 
     // Spoofing client_id, wrong device, untrusted device, directory escape, disallowed op.
     for (req_id, client_id, op, device_id, path, expected_kind) in [
@@ -306,6 +334,7 @@ fn loopback_http_registration_grants_scoping_rotation_expiry_and_revocation() {
                     "client_id": client_id,
                     "operation": op,
                     "target_device_id": device_id,
+                    "current_target_workspace_grant_id": "tg-win-1",
                     "grant_id": grant.grant_id,
                     "path": path
                 }
@@ -329,6 +358,7 @@ fn loopback_http_registration_grants_scoping_rotation_expiry_and_revocation() {
                 "client_id": "codex",
                 "operation": "workspace.read_text",
                 "target_device_id": "win-pc",
+                "current_target_workspace_grant_id": "tg-win-1",
                 "grant_id": grant.grant_id,
                 "path": "packages/web/package.json"
             }
@@ -355,6 +385,7 @@ fn loopback_http_registration_grants_scoping_rotation_expiry_and_revocation() {
                 "client_id": "codex",
                 "operation": "workspace.read_text",
                 "target_device_id": "win-pc",
+                "current_target_workspace_grant_id": "tg-win-1",
                 "grant_id": grant.grant_id,
                 "path": "packages/web/package.json"
             }
@@ -403,6 +434,7 @@ fn loopback_http_registration_grants_scoping_rotation_expiry_and_revocation() {
                 "client_id": "codex",
                 "operation": "workspace.read_text",
                 "target_device_id": "win-pc",
+                "current_target_workspace_grant_id": "tg-win-1",
                 "grant_id": grant.grant_id,
                 "path": "packages/web/package.json"
             }

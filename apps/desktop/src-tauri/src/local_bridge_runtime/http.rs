@@ -45,6 +45,12 @@ impl HttpRequestError {
     }
 }
 
+struct ParsedHttpHeaders {
+    path: String,
+    bearer_token: Option<String>,
+    content_length: usize,
+}
+
 pub(crate) fn read_local_bridge_http_request(
     stream: &mut TcpStream,
 ) -> Result<LocalBridgeHttpRequest, HttpRequestError> {
@@ -80,16 +86,14 @@ pub(crate) fn read_local_bridge_http_request(
             "local bridge request headers too large",
         ));
     }
-    let content_length = content_length_from_headers(&buffer[..header_end])?;
-    if content_length > LOCAL_BRIDGE_MAX_REQUEST_BYTES {
-        return Err(HttpRequestError::new(
-            413,
-            "Payload Too Large",
-            format!("local bridge request body too large: {content_length} bytes"),
-        ));
-    }
+    let parsed_headers = parse_local_bridge_http_headers(&buffer[..header_end])?;
 
-    let total_len = header_end + 4 + content_length;
+    let body_start = header_end + 4;
+    let total_len = body_start
+        .checked_add(parsed_headers.content_length)
+        .ok_or_else(|| {
+            HttpRequestError::bad_request("local bridge request body length overflow")
+        })?;
     while buffer.len() < total_len {
         let read = stream.read(&mut chunk).map_err(|error| {
             HttpRequestError::bad_request(format!(
@@ -102,7 +106,7 @@ pub(crate) fn read_local_bridge_http_request(
             ));
         }
         buffer.extend_from_slice(&chunk[..read]);
-        if buffer.len().saturating_sub(header_end + 4) > LOCAL_BRIDGE_MAX_REQUEST_BYTES {
+        if buffer.len().saturating_sub(body_start) > LOCAL_BRIDGE_MAX_REQUEST_BYTES {
             return Err(HttpRequestError::new(
                 413,
                 "Payload Too Large",
@@ -111,17 +115,51 @@ pub(crate) fn read_local_bridge_http_request(
         }
     }
 
-    parse_local_bridge_http_request(&buffer[..total_len])
+    let body = std::str::from_utf8(&buffer[body_start..total_len]).map_err(|error| {
+        HttpRequestError::bad_request(format!("local bridge request body is not UTF-8: {error}"))
+    })?;
+    Ok(LocalBridgeHttpRequest {
+        path: parsed_headers.path,
+        bearer_token: parsed_headers.bearer_token,
+        body: body.to_string(),
+    })
 }
 
+#[cfg(test)]
 pub(crate) fn parse_local_bridge_http_request(
     bytes: &[u8],
 ) -> Result<LocalBridgeHttpRequest, HttpRequestError> {
     let header_end = find_header_end(bytes).ok_or_else(|| {
         HttpRequestError::bad_request("local bridge request headers are incomplete")
     })?;
-    let headers = std::str::from_utf8(&bytes[..header_end]).map_err(|error| {
-        HttpRequestError::bad_request(format!("local bridge request headers are not UTF-8: {error}"))
+    let parsed_headers = parse_local_bridge_http_headers(&bytes[..header_end])?;
+    let body_start = header_end + 4;
+    let body_end = body_start
+        .checked_add(parsed_headers.content_length)
+        .ok_or_else(|| {
+            HttpRequestError::bad_request("local bridge request body length overflow")
+        })?;
+    if bytes.len() < body_end {
+        return Err(HttpRequestError::bad_request(
+            "local bridge request body is incomplete",
+        ));
+    }
+    let body = std::str::from_utf8(&bytes[body_start..body_end]).map_err(|error| {
+        HttpRequestError::bad_request(format!("local bridge request body is not UTF-8: {error}"))
+    })?;
+
+    Ok(LocalBridgeHttpRequest {
+        path: parsed_headers.path,
+        bearer_token: parsed_headers.bearer_token,
+        body: body.to_string(),
+    })
+}
+
+fn parse_local_bridge_http_headers(headers: &[u8]) -> Result<ParsedHttpHeaders, HttpRequestError> {
+    let headers = std::str::from_utf8(headers).map_err(|error| {
+        HttpRequestError::bad_request(format!(
+            "local bridge request headers are not UTF-8: {error}"
+        ))
     })?;
     let mut lines = headers.split("\r\n");
     let request_line = lines
@@ -141,21 +179,15 @@ pub(crate) fn parse_local_bridge_http_request(
         return Err(HttpRequestError::new(
             404,
             "Not Found",
-            format!("local bridge only accepts {LOCAL_BRIDGE_REQUEST_PATH} or {LOCAL_BRIDGE_APPS_PATH}"),
-        ));
-    }
-
-    let content_length = content_length_from_headers(&bytes[..header_end])?;
-    if content_length > LOCAL_BRIDGE_MAX_REQUEST_BYTES {
-        return Err(HttpRequestError::new(
-            413,
-            "Payload Too Large",
-            format!("local bridge request body too large: {content_length} bytes"),
+            format!(
+                "local bridge only accepts {LOCAL_BRIDGE_REQUEST_PATH} or {LOCAL_BRIDGE_APPS_PATH}"
+            ),
         ));
     }
 
     let mut host: Option<&str> = None;
     let mut content_type: Option<&str> = None;
+    let mut content_length: Option<usize> = None;
     let mut bearer_token: Option<String> = None;
 
     for line in lines {
@@ -173,13 +205,35 @@ pub(crate) fn parse_local_bridge_http_request(
                 "browser cross-site requests are not allowed on local bridge",
             ));
         }
+        if name.eq_ignore_ascii_case("transfer-encoding")
+            && value
+                .split(',')
+                .any(|part| part.trim().eq_ignore_ascii_case("chunked"))
+        {
+            return Err(HttpRequestError::bad_request(
+                "local bridge does not accept chunked requests",
+            ));
+        }
         if name.eq_ignore_ascii_case("host") {
             if host.replace(value).is_some() {
                 return Err(HttpRequestError::bad_request("duplicate Host header"));
             }
         } else if name.eq_ignore_ascii_case("content-type") {
             if content_type.replace(value).is_some() {
-                return Err(HttpRequestError::bad_request("duplicate Content-Type header"));
+                return Err(HttpRequestError::bad_request(
+                    "duplicate Content-Type header",
+                ));
+            }
+        } else if name.eq_ignore_ascii_case("content-length") {
+            let length = value.parse::<usize>().map_err(|error| {
+                HttpRequestError::bad_request(format!(
+                    "invalid local bridge Content-Length: {error}"
+                ))
+            })?;
+            if content_length.replace(length).is_some() {
+                return Err(HttpRequestError::bad_request(
+                    "duplicate Content-Length header",
+                ));
             }
         } else if name.eq_ignore_ascii_case("authorization") {
             if bearer_token.is_some() {
@@ -215,56 +269,22 @@ pub(crate) fn parse_local_bridge_http_request(
         ));
     }
 
-    let body_start = header_end + 4;
-    let body_end = body_start.checked_add(content_length).ok_or_else(|| {
-        HttpRequestError::bad_request("local bridge request body length overflow")
+    let content_length = content_length.ok_or_else(|| {
+        HttpRequestError::bad_request("local bridge request requires Content-Length")
     })?;
-    if bytes.len() < body_end {
-        return Err(HttpRequestError::bad_request(
-            "local bridge request body is incomplete",
+    if content_length > LOCAL_BRIDGE_MAX_REQUEST_BYTES {
+        return Err(HttpRequestError::new(
+            413,
+            "Payload Too Large",
+            format!("local bridge request body too large: {content_length} bytes"),
         ));
     }
-    let body = std::str::from_utf8(&bytes[body_start..body_end]).map_err(|error| {
-        HttpRequestError::bad_request(format!("local bridge request body is not UTF-8: {error}"))
-    })?;
 
-    Ok(LocalBridgeHttpRequest {
+    Ok(ParsedHttpHeaders {
         path: path.to_string(),
         bearer_token,
-        body: body.to_string(),
+        content_length,
     })
-}
-
-fn content_length_from_headers(headers: &[u8]) -> Result<usize, HttpRequestError> {
-    let headers = std::str::from_utf8(headers).map_err(|error| {
-        HttpRequestError::bad_request(format!("local bridge request headers are not UTF-8: {error}"))
-    })?;
-    let mut found = None;
-    for line in headers.split("\r\n").skip(1) {
-        let Some((name, value)) = line.split_once(':') else {
-            continue;
-        };
-        if name.eq_ignore_ascii_case("content-length") {
-            let length = value.trim().parse::<usize>().map_err(|error| {
-                HttpRequestError::bad_request(format!("invalid local bridge Content-Length: {error}"))
-            })?;
-            if found.replace(length).is_some() {
-                return Err(HttpRequestError::bad_request(
-                    "duplicate Content-Length header",
-                ));
-            }
-        }
-        if name.eq_ignore_ascii_case("transfer-encoding")
-            && value
-                .split(',')
-                .any(|part| part.trim().eq_ignore_ascii_case("chunked"))
-        {
-            return Err(HttpRequestError::bad_request(
-                "local bridge does not accept chunked requests",
-            ));
-        }
-    }
-    found.ok_or_else(|| HttpRequestError::bad_request("local bridge request requires Content-Length"))
 }
 
 fn parse_bearer_header(value: &str) -> Result<String, HttpRequestError> {

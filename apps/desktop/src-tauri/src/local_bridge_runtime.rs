@@ -20,8 +20,8 @@ use http::{
     read_local_bridge_http_request, LOCAL_BRIDGE_APPS_PATH, LOCAL_BRIDGE_MAX_REQUEST_BYTES,
     LOCAL_BRIDGE_REQUEST_PATH,
 };
-pub(crate) use limits::LocalBridgeRateLimiter;
 use limits::ConnectionPermit;
+pub(crate) use limits::LocalBridgeRateLimiter;
 
 const LOCAL_BRIDGE_BIND_HOST: &str = "127.0.0.1";
 const LOCAL_BRIDGE_DEFAULT_PORT: u16 = 45921;
@@ -82,34 +82,39 @@ pub fn start_local_bridge_runtime(state: &AppState) {
         for stream in listener.incoming() {
             let context = context.clone();
             match stream {
-                Ok(mut stream) => {
-                    let Some(permit) = ConnectionPermit::try_acquire(&context.active_connections)
-                    else {
-                        let _ = stream.set_write_timeout(Some(LOCAL_BRIDGE_READ_TIMEOUT));
-                        let _ = write_local_bridge_error_response(
-                            &mut stream,
-                            503,
-                            "Service Unavailable",
-                            Some("too_many_connections"),
-                            "local bridge connection limit reached",
-                        );
-                        continue;
-                    };
-                    if thread::spawn(move || {
-                        let _permit = permit;
-                        handle_local_bridge_connection(stream, context);
-                    })
-                    .is_err()
-                    {
-                        eprintln!("local bridge runtime failed to spawn worker thread");
-                    }
-                }
+                Ok(stream) => dispatch_local_bridge_connection(stream, context),
                 Err(error) => {
                     eprintln!("local bridge runtime accept failed: {error}");
                 }
             }
         }
     });
+}
+
+fn dispatch_local_bridge_connection(
+    mut stream: TcpStream,
+    context: Arc<LocalBridgeRuntimeContext>,
+) {
+    let Some(permit) = ConnectionPermit::try_acquire(&context.active_connections) else {
+        let _ = stream.set_write_timeout(Some(LOCAL_BRIDGE_READ_TIMEOUT));
+        let _ = write_local_bridge_error_response(
+            &mut stream,
+            503,
+            "Service Unavailable",
+            Some("too_many_connections"),
+            "local bridge connection limit reached",
+        );
+        return;
+    };
+    if thread::Builder::new()
+        .spawn(move || {
+            let _permit = permit;
+            handle_local_bridge_connection(stream, context);
+        })
+        .is_err()
+    {
+        eprintln!("local bridge runtime failed to spawn worker thread");
+    }
 }
 
 fn handle_local_bridge_connection(mut stream: TcpStream, context: Arc<LocalBridgeRuntimeContext>) {

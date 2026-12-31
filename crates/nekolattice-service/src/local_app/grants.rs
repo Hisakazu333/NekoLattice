@@ -255,8 +255,10 @@ pub(super) fn validate_and_normalize_persisted_grant(
     validate_non_empty_field("target_fingerprint", &grant.target_fingerprint)?;
     grant.allowed_directories = normalize_allowed_directories(&grant.allowed_directories)?;
     grant.operations = dedupe_operations(&grant.operations)?;
-    grant.target_workspace_grant_id =
-        normalize_target_workspace_grant_id(grant.target_workspace_grant_id.take(), &grant.operations)?;
+    grant.target_workspace_grant_id = normalize_target_workspace_grant_id(
+        grant.target_workspace_grant_id.take(),
+        &grant.operations,
+    )?;
     if grant.expires_at_ms <= grant.granted_at_ms {
         return Err(LocalAppAuthError::new(
             LocalAppAuthErrorKind::InvalidInput,
@@ -322,9 +324,7 @@ fn normalize_target_workspace_grant_id(
     raw: Option<String>,
     operations: &[LocalAppOperation],
 ) -> Result<Option<String>, LocalAppAuthError> {
-    let requires_workspace = operations
-        .iter()
-        .any(|op| op.requires_workspace_grant());
+    let requires_workspace = operations.iter().any(|op| op.requires_workspace_grant());
     match raw {
         Some(value) => {
             validate_non_empty_field("target_workspace_grant_id", &value)?;

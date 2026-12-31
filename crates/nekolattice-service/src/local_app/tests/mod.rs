@@ -1,3 +1,4 @@
+mod binding;
 mod credentials;
 mod grants;
 
@@ -27,10 +28,12 @@ pub(super) fn register_and_confirm(
         .unwrap()
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn grant_read_only(
     store: &mut LocalAppAuthStore,
     app_id: &str,
     target: TrustedPeerPin,
+    target_workspace_grant_id: Option<&str>,
     allowed_directories: &[&str],
     operations: &[LocalAppOperation],
     ttl_seconds: u64,
@@ -43,6 +46,7 @@ pub(super) fn grant_read_only(
                 target_device_id: target.device_id,
                 target_fingerprint: target.fingerprint,
                 target_paired_at_ms: target.paired_at_ms,
+                target_workspace_grant_id: target_workspace_grant_id.map(str::to_string),
                 allowed_directories: allowed_directories
                     .iter()
                     .map(|dir| (*dir).to_string())
