@@ -11,6 +11,7 @@ use nekolattice_service::TransferReceiveReport;
 
 use crate::app_config::load_app_config;
 use crate::device_identity::{load_or_create_device_identity, LocalDeviceIdentity};
+use crate::local_app_auth_store::load_local_app_auth_store;
 use crate::local_bridge_authorizations::load_local_bridge_authorizations;
 use crate::remote_access::RemoteAccessHost;
 use crate::transfer_history::{load_transfer_history, TransferHistoryRecord};
@@ -233,6 +234,8 @@ pub struct LocalBridgePendingRollbackBundleImportAction {
 pub struct LocalBridgeRuntimeState {
     pub pending_authorization: Mutex<Option<PendingLocalBridgeAuthorization>>,
     pub authorizations: Mutex<Vec<LocalBridgeAuthorizationRecord>>,
+    pub local_app_auth: Mutex<nekolattice_service::local_app::LocalAppAuthStore>,
+    pub(crate) rate_limiter: Mutex<crate::local_bridge_runtime::LocalBridgeRateLimiter>,
     pub pending_actions: Mutex<Vec<LocalBridgePendingAction>>,
     pub pending_actions_signal: Condvar,
     pub pending_action_results: Mutex<Vec<LocalBridgePendingActionResult>>,
@@ -303,8 +306,12 @@ impl AppState {
         let trusted_devices = load_trusted_devices()?;
         let transfer_history = load_transfer_history()?;
         let config = load_app_config(&device_identity.device_name())?;
+        let now = now_ms();
         let local_bridge_runtime = Arc::new(LocalBridgeRuntimeState {
-            authorizations: Mutex::new(load_local_bridge_authorizations(now_ms())?),
+            authorizations: Mutex::new(load_local_bridge_authorizations(now)?),
+            local_app_auth: Mutex::new(load_local_app_auth_store(
+                u64::try_from(now).unwrap_or(u64::MAX),
+            )?),
             ..LocalBridgeRuntimeState::default()
         });
         let remote_access_host = Arc::new(
