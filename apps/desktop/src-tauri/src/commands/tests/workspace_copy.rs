@@ -1,17 +1,17 @@
 //! Exercise the desktop's client and listener over authenticated TCP. Both identities
 //! and all paths are disposable, and the peer grants a folder but no terminal.
-use super::super::remote_access::exchange;
 use super::fixtures::{trusted_record_with_public_key, unique_bundle_temp_dir};
 use super::*;
 use crate::device_identity::LocalDeviceIdentity;
 use crate::remote_access::{
-    RemoteAccessHost, RemoteAccessRequest as Req, RemoteAccessResponse as Res,
+    DesktopWorkspaceDirectory, RemoteAccessHost, RemoteAccessRequest as Req,
+    RemoteAccessResponse as Res,
 };
 use nekolattice_core::RemoteAccessHostConfig;
 use nekolattice_protocol::workspace::{AccessLevel, WorkspaceCall};
 use nekolattice_service::workspace::{
     copy::{CopyJobs, WorkspaceCopy},
-    Decision, Lifetime,
+    Decision, Lifetime, Peer, RemoteWorkspaceClient,
 };
 use nekolattice_storage::sha256_file;
 
@@ -38,14 +38,22 @@ fn round_trip(interrupt: bool) {
         &local.public_key().unwrap(),
         &client.public_key_fingerprint,
     )]));
-    let peer = TransferPeer {
-        device_id: Some(server.device_id),
-        name: Some(server.device_name),
-        fingerprint: Some(server.public_key_fingerprint.clone()),
-        trusted_public_key: Some(remote.public_key().unwrap()),
-        trusted_public_key_fingerprint: Some(server.public_key_fingerprint),
-        target_host: Some("127.0.0.1".into()),
+    let mut target_record = trusted_record_with_public_key(
+        &server.device_id,
+        &server.device_name,
+        &remote.public_key().unwrap(),
+        &server.public_key_fingerprint,
+    );
+    target_record.host = "127.0.0.1".into();
+    let peer = Peer {
+        device_id: server.device_id,
+        name: server.device_name,
+        fingerprint: server.public_key_fingerprint,
+        paired_at_ms: u64::try_from(target_record.paired_at_ms).unwrap_or(u64::MAX),
+        public_key: remote.public_key().unwrap(),
     };
+    let controller_trusted = Arc::new(Mutex::new(vec![target_record]));
+    let controller_nearby = Arc::new(Mutex::new(Vec::new()));
     let root = unique_bundle_temp_dir("workspace-tcp");
     let shared = root.join("shared");
     let downloads = root.join("local");
@@ -106,23 +114,16 @@ fn round_trip(interrupt: bool) {
     )
     .unwrap();
     let grant_id = host.status(&config).permissions.grants[0].id.clone();
+    let workspace_client = RemoteWorkspaceClient::new(
+        local.clone(),
+        DesktopWorkspaceDirectory::with_port(controller_nearby, controller_trusted, address.port()),
+    );
     let lost_publish = Cell::new(false);
     let lost_write = Cell::new(false);
     let lost_read = Cell::new(false);
     let writes = Cell::new(0);
     let reads_at_zero = Cell::new(0);
     let request = |op| {
-        let send = |dest, op| {
-            exchange(
-                dest,
-                &local,
-                peer.clone(),
-                WorkspaceCall::WorkspaceV2 {
-                    grant_id: Some(grant_id.clone()),
-                    request: op,
-                },
-            )
-        };
         let fail_ack = if let Req::WriteFile { offset, .. } = &op {
             writes.set(writes.get() + 1);
             interrupt && *offset > 0 && !lost_write.replace(true)
@@ -141,14 +142,23 @@ fn round_trip(interrupt: bool) {
                     let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
                     let addr = listener.local_addr().unwrap();
                     let cut = std::thread::spawn(move || drop(listener.accept().unwrap()));
-                    let err = send(addr, op).unwrap_err();
+                    let err = workspace_client
+                        .exchange_at(
+                            addr,
+                            &peer,
+                            WorkspaceCall::WorkspaceV2 {
+                                grant_id: Some(grant_id.clone()),
+                                request: op,
+                            },
+                        )
+                        .unwrap_err();
                     cut.join().unwrap();
                     assert!(matches!(err, ExchangeError::Disconnected(_)));
                     return Err(err);
                 }
             }
         }
-        let response = send(address, op)?;
+        let response = workspace_client.exchange_pinned(&peer, &grant_id, op)?;
         if fail_ack {
             assert_eq!(response, Res::Ack);
             return Err(ExchangeError::Disconnected("lost ack".into()));

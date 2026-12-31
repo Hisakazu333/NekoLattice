@@ -1,20 +1,23 @@
-mod connection;
-pub(crate) use connection::Connection;
+mod client;
 mod host;
 mod host_control;
 #[cfg(test)]
 #[path = "runtime/tests.rs"]
 mod runtime_tests;
-mod session;
 
+pub use client::workspace_client;
+#[cfg(test)]
+pub use client::DesktopWorkspaceDirectory;
 pub use host_control::{RemoteAccessHost, RemoteAccessHostStatus};
+#[cfg(test)]
+pub use nekolattice_protocol::workspace::RemoteAccessRequest;
 pub use nekolattice_protocol::workspace::{
-    DirectoryEntryKind, RemoteAccessRequest, RemoteAccessResponse, TerminalOutputChunk,
+    DirectoryEntryKind, RemoteAccessResponse, TerminalOutputChunk,
 };
+#[cfg(test)]
+pub use nekolattice_service::workspace::AuthenticatedSession;
+pub use nekolattice_service::workspace::REMOTE_ACCESS_PORT;
 pub use nekolattice_storage::workspace::RemoteFileSystem;
-pub(crate) use session::AuthenticatedSession;
-
-pub const REMOTE_ACCESS_PORT: u16 = 45822;
 
 pub(super) fn workspace_peer(
     record: &crate::trusted_devices::TrustedDeviceRecord,

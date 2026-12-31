@@ -9,10 +9,9 @@ use nekolattice_protocol::{DeviceIdentity, MessageKind, SignedSessionIdentityBin
 use crate::device_identity::LocalDeviceIdentity;
 use crate::trusted_devices::TrustedDeviceRecord;
 
-use super::session::AuthenticatedSession;
 use super::workspace_peer;
 use nekolattice_protocol::workspace::WorkspaceCall;
-use nekolattice_service::workspace::RemoteAccessRuntime;
+use nekolattice_service::workspace::{AuthenticatedSession, RemoteAccessRuntime};
 
 const MAX_REMOTE_ACCESS_CONNECTIONS: usize = 8;
 const REMOTE_ACCESS_IO_TIMEOUT: Duration = Duration::from_secs(15);

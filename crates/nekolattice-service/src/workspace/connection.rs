@@ -1,9 +1,9 @@
 //! Frame readers also report authentication, version and decoding errors.
 //! Only actual IO loss on this connection permits a resumable retry.
-use nekolattice_service::workspace::copy::ExchangeError;
+use super::copy::ExchangeError;
 use std::io::{self, Read, Write};
 
-pub(crate) struct Connection<S> {
+pub struct Connection<S> {
     inner: S,
     lost: bool,
 }
@@ -43,6 +43,7 @@ impl<S: Write> Write for Connection<S> {
         let result = self.inner.write(buf);
         self.track(result, buf.len())
     }
+
     fn flush(&mut self) -> io::Result<()> {
         self.inner.flush().inspect_err(|e| {
             if e.kind() != io::ErrorKind::Interrupted {
@@ -55,6 +56,7 @@ impl<S: Write> Write for Connection<S> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
     #[test]
     fn only_io_loss_is_retryable_even_if_a_message_looks_like_a_disconnect() {
         let mut c = Connection::new(std::io::Cursor::new(vec![1u8]));

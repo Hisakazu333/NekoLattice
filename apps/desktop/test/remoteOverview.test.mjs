@@ -13,6 +13,7 @@ const app = read("../src/App.tsx");
 const page = read("../src/pages/RemotePage.tsx");
 const shares = read("../src/shell/remoteShares.ts");
 const command = read("../src-tauri/src/commands/remote_access.rs");
+const client = read("../../../crates/nekolattice-service/src/workspace/client/transport.rs");
 const runtime = read("../../../crates/nekolattice-service/src/workspace.rs");
 
 const REFUSED = "无法连接远程工作区（目标电脑可能未在设置中开启远程工作区）：Connection refused";
@@ -103,7 +104,8 @@ test("refusals are told apart by the host's own wording", () => {
   assert.equal(gapOf("目标电脑未开启远程工作区"), "off");
   assert.equal(gapOf("远程设备的身份密钥与当前可信记录不一致"), "other");
   // 宿主改了措辞，这里要跟着改
-  assert.match(command, /无法连接远程工作区/);
+  assert.match(command, /workspace_client\(&state\)/);
+  assert.match(client, /无法连接远程工作区/);
   assert.match(runtime, /"目标电脑未开启远程工作区"/);
   assert.match(runtime, /尚未选择共享文件夹/);
 });
