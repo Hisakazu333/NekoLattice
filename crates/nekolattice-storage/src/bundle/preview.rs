@@ -13,7 +13,6 @@ use nekolattice_core::NekoDropResult;
 use super::paths::matches_digest;
 use crate::exclusive::is_reparse_point;
 
-#[cfg(windows)]
 const WRITE_TIME_RESOLUTION: Duration = Duration::from_secs(2);
 const MAX_ENTRIES: usize = 2048;
 const MAX_AGE: Duration = Duration::from_secs(60);
@@ -45,9 +44,8 @@ impl Revision {
             return None;
         }
         let modified = metadata.modified().ok()?;
-        // Windows volumes can round write times to a two-second boundary.
-        // Hash recent and future-dated files until that interval has passed.
-        #[cfg(windows)]
+        // A same-size edit can share both mtime and ctime with the previous
+        // write on Unix. Windows volumes can round write times to two seconds.
         if modified.elapsed().ok()? < WRITE_TIME_RESOLUTION {
             return None;
         }
