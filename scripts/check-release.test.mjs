@@ -36,6 +36,24 @@ test("an old title or a placeholder cannot substitute for bilingual release note
   assert.throws(() => checkNotes(tag, notes.replace("## 升级", "## Update")), /sections/);
 });
 
+test("upgrade links use tags and point to existing headings", t => {
+  const dir = mkdtempSync(join(tmpdir(), "nekolattice-notes-"));
+  t.after(() => rmSync(dir, { recursive: true }));
+  const prefix = "https://github.com/Hisakazu333/NekoLattice/blob/v0.2.0/docs/release-notes/";
+  const zh = "v0.2.0.md#从-nekodrop-升级";
+  const en = "v0.2.0.md#upgrading-from-nekodrop";
+  const check = links => checkNotes("v0.2.1",
+    "# NekoLattice v0.2.1\n## 中文\n## English\n" + links, dir);
+  const links = "[升级](" + prefix + zh + ") [Upgrade](" + prefix + en + ")";
+  assert.throws(() => check("[升级](" + zh + ")"), /tagged/);
+  assert.throws(() => check(links), /ENOENT/);
+  const file = join(dir, "v0.2.0.md");
+  writeFileSync(file, "## 从 NekoDrop 升级\n");
+  assert.throws(() => check(links), /Missing release note heading/);
+  writeFileSync(file, "## 从 NekoDrop 升级\n## Upgrading from NekoDrop\n");
+  check(links + "\n```md\n[example](" + en + ")\n```");
+});
+
 test("require all three nonempty installers and reject leftover files before checksumming", t => {
   const dir = mkdtempSync(join(tmpdir(), "nekolattice-release-"));
   t.after(() => rmSync(dir, { recursive: true }));

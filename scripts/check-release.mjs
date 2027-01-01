@@ -30,11 +30,39 @@ export function checkVersions(tag, tauri, desktop, lock, packages) {
   );
 }
 
-export function checkNotes(tag, notes) {
+function prose(notes) {
+  let fence;
+  return notes.split(/\r?\n/).filter(line => {
+    const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    if (!marker) return !fence;
+    if (!fence) fence = marker[1];
+    else if (marker[1].startsWith(fence) && !marker[2].trim()) fence = undefined;
+    return false;
+  }).join("\n");
+}
+
+export function checkNotes(tag, notes, directory = "docs/release-notes") {
   if (!notes.startsWith("# NekoLattice " + tag + "\n") ||
       !/^## [^\n]*\p{Script=Han}/mu.test(notes) ||
       !/^## [a-zA-Z]/m.test(notes)) {
     throw new Error("Expected a matching title and Chinese and English sections in " + tag + ".md");
+  }
+
+  // Release pages cannot resolve links relative to docs/release-notes.
+  for (const [, href] of prose(notes).matchAll(/\]\(([^)\s]+)\)/g)) {
+    const target = /(?:^|\/)(v\d+\.\d+\.\d+(?:-[\w.-]+)?)\.md#([^#]+)$/.exec(href);
+    if (!target) continue;
+    const [, version, anchor] = target;
+    const prefix = "https://github.com/Hisakazu333/NekoLattice/blob/" + version + "/docs/release-notes/";
+    if (!href.startsWith(prefix + version + ".md#")) {
+      throw new Error("Use a tagged release note link: " + href);
+    }
+    const body = prose(readFileSync(join(directory, version + ".md"), "utf8"));
+    const headings = [...body.matchAll(/^#{1,6} +(.+)$/gm)];
+    if (!headings.some(([, title]) =>
+      title.trim().toLowerCase().replace(/[^\p{L}\p{N}_ -]/gu, "").replaceAll(" ", "-") === decodeURIComponent(anchor))) {
+      throw new Error("Missing release note heading: " + href);
+    }
   }
 }
 
