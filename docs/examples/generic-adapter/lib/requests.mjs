@@ -4,7 +4,7 @@ import {
   requireDescriptorBundleType,
   requireDescriptorConflictStrategy
 } from "./descriptor.mjs";
-import { requireConflictStrategy, requireFlag, requireKnownType, toArray } from "./shared.mjs";
+import { normalizePath, requireConflictStrategy, requireFlag, requireKnownType, toArray } from "./shared.mjs";
 
 export function buildRequest(kind, flags) {
   const descriptor = flags.descriptor ? loadAdapterDescriptor(flags.descriptor) : null;
@@ -32,7 +32,7 @@ export function buildRequest(kind, flags) {
         request_id: flags["request-id"] ?? `adapter-send-${Date.now()}`,
         client: CLIENT,
         target_device_id: requireFlag(flags, "target-device-id"),
-        bundle_root: requireFlag(flags, "bundle-root"),
+        bundle_root: normalizePath(requireFlag(flags, "bundle-root")),
         bundle_type: bundleType,
         require_trusted_device: requireTrustedDeviceForType(bundleType, flags["require-trusted-device"])
       }

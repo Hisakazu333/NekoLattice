@@ -66,7 +66,7 @@ test("generic adapter sample prints a full export send import rollback loop", ()
       "--source",
       "/tmp/adapter-source",
       "--output",
-      "/tmp/adapter-out",
+      "target/adapter-out",
       "--bundle-id",
       "bundle_full_loop",
       "--name",
@@ -109,6 +109,8 @@ test("generic adapter sample prints a full export send import rollback loop", ()
   assert.equal(workflow.steps[0].command.at(-2), "--strip-field");
   assert.equal(workflow.steps[0].command.at(-1), "auth.token");
   assert.equal(workflow.steps[2].request.kind, "bundle.send");
+  assert.equal(workflow.steps[0].produces.bundle_root, join("target", "adapter-out", "bundle_full_loop"));
+  assert.equal(workflow.steps[2].request.payload.bundle_root, "target/adapter-out/bundle_full_loop");
   assert.equal(workflow.steps[2].request.payload.request_id, "adapter-send-001");
   assert.equal(workflow.steps[2].request.payload.require_trusted_device, true);
   assert.equal(workflow.steps[4].request.payload.action_request_id, "adapter-send-001");
