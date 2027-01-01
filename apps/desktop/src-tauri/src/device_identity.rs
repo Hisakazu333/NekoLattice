@@ -275,6 +275,7 @@ fn config_base_dir() -> Result<PathBuf, String> {
         .ok_or_else(|| "无法定位用户配置目录，不能保存设备身份".to_string())
 }
 
+#[cfg(not(windows))]
 fn home_dir() -> Option<PathBuf> {
     std::env::var_os("HOME").map(PathBuf::from)
 }

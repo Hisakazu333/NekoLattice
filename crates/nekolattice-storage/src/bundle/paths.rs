@@ -94,12 +94,15 @@ pub(super) fn remove_created_directories(root: &Path, created: &[String]) {
 
 /// Only use an exclusive, private directory allocated for this operation.
 pub(super) fn work_directory(parent: &Path, purpose: &str) -> NekoDropResult<PathBuf> {
-    let mut builder = fs::DirBuilder::new();
+    #[cfg(not(unix))]
+    let builder = fs::DirBuilder::new();
     #[cfg(unix)]
-    {
+    let builder = {
         use std::os::unix::fs::DirBuilderExt;
+        let mut builder = fs::DirBuilder::new();
         builder.mode(0o700);
-    }
+        builder
+    };
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()

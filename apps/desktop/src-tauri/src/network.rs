@@ -86,14 +86,14 @@ fn probed_default_ipv4() -> Option<Ipv4Addr> {
 fn candidate_ipv4s_from_os() -> Vec<Ipv4Addr> {
     #[cfg(target_os = "windows")]
     {
-        return command_ipv4s(
+        command_ipv4s(
             "powershell",
             &[
                 "-NoProfile",
                 "-Command",
                 "Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.AddressState -eq 'Preferred' } | Sort-Object InterfaceMetric | Select-Object -ExpandProperty IPAddress",
             ],
-        );
+        )
     }
 
     #[cfg(target_os = "macos")]
