@@ -59,7 +59,15 @@ fn available_space(path: &Path) -> NekoDropResult<u64> {
         )));
     }
     let stats = unsafe { stats.assume_init() };
-    Ok((stats.f_bavail as u64).saturating_mul(stats.f_frsize))
+    Ok(available_bytes(stats.f_bavail, stats.f_frsize))
+}
+
+#[cfg(any(unix, test))]
+fn available_bytes(blocks: impl TryInto<u64>, fragment_size: impl Into<u64>) -> u64 {
+    // statvfs block counts vary in width and may be signed. A negative
+    // count must not turn into a large amount of free space.
+    let blocks = blocks.try_into().unwrap_or(0);
+    blocks.saturating_mul(fragment_size.into())
 }
 
 #[cfg(windows)]
@@ -103,6 +111,19 @@ fn available_space(_path: &Path) -> NekoDropResult<u64> {
 mod tests {
     use super::*;
     use crate::resume::ResumeFileState;
+
+    #[test]
+    fn available_bytes_widens_before_multiplying() {
+        assert_eq!(available_bytes(1_u32 << 20, 4096_u64), 1_u64 << 32);
+        assert_eq!(available_bytes(1_u64 << 32, 4096_u32), 1_u64 << 44);
+    }
+
+    #[test]
+    fn available_bytes_handles_capacity_limits() {
+        assert_eq!(available_bytes(0_u64, 4096_u64), 0);
+        assert_eq!(available_bytes(-1_i64, 4096_u64), 0);
+        assert_eq!(available_bytes(u64::MAX, 4096_u64), u64::MAX);
+    }
 
     #[test]
     fn remaining_receive_bytes_subtracts_completed_and_partial_resume_bytes() {
