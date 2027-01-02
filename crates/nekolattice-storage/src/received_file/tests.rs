@@ -277,3 +277,30 @@ fn unique_temp_dir(name: &str) -> PathBuf {
     fs::create_dir_all(&dir).unwrap();
     dir
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn unsupported_publication_suggests_a_different_filesystem() {
+    let path = Path::new("sample.txt");
+    for code in [libc::EINVAL, libc::EOPNOTSUPP, libc::ENOSYS] {
+        let cause = std::io::Error::from_raw_os_error(code);
+        let original = cause.to_string();
+        let message = publication_error(path, cause).to_string();
+        assert!(message.contains("sample.txt"));
+        assert!(message.contains(&original));
+        assert!(message.contains("native Linux filesystem"));
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn ordinary_publication_errors_keep_their_original_diagnosis() {
+    let path = Path::new("sample.txt");
+    for code in [libc::EEXIST, libc::EACCES, libc::ENOSPC] {
+        let cause = std::io::Error::from_raw_os_error(code);
+        let original = cause.to_string();
+        let message = publication_error(path, cause).to_string();
+        assert!(message.contains(&original));
+        assert!(!message.contains("native Linux filesystem"));
+    }
+}

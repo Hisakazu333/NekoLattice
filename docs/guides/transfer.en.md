@@ -80,6 +80,7 @@ The [remote workspace](../dev/REMOTE_WORKSPACE.md) only works on the LAN. Keep i
 | Waiting for the receiver | Look for a pending request on the receiving computer and check its receive policy. |
 | Out of space | Free space on the receiver or choose another destination and retry. |
 | Lost connection | Reconnect. Keep the source file and the receiver’s partial file intact. When you retry the same file, the app checks whether it can resume. |
+| WSL reports `failed to finalize` on a Windows drive | Some mounts cannot safely rename a file without overwriting an existing one. Keep the original and the `.nekodrop-part` file. Retry in a new folder on the Linux filesystem or use the Windows receiver for that drive. |
 | Verification failed | Check that the source did not change during the transfer, then resend it. |
 | You need to stop just one transfer | Cancel that task. Turning off receiving affects subsequent requests. |
 
