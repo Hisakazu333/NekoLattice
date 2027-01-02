@@ -361,8 +361,7 @@ fn repeated_directory_refreshes_skip_unchanged_payloads_but_execution_reads_them
     let staged = stage_bundle_directory(&create_valid_bundle(&dir, false), &staging).unwrap();
     let imported = import_staged_bundle(&staged.staging_path, &dir.join("imports")).unwrap();
     let receipt = &imported.import_receipt;
-    // This test measures reuse of settled files, outside the Windows write-time window.
-    #[cfg(windows)]
+    // This test measures reuse of settled files, outside the write-time window.
     {
         use super::fixtures::set_modified_time;
         let settled = SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(946_684_800);
@@ -412,10 +411,10 @@ fn a_broken_rollback_marker_does_not_mean_the_files_were_removed() {
     fs::remove_dir_all(dir).unwrap();
 }
 
-#[cfg(windows)]
 #[test]
 fn a_rounded_write_time_cannot_mask_a_same_size_edit() {
     use super::fixtures::set_modified_time;
+    use crate::checksum::FILE_HASHES;
     use std::time::{Duration, SystemTime};
     let dir = unique_temp_dir("bundle-rounded-write");
     let staged =
@@ -423,6 +422,11 @@ fn a_rounded_write_time_cannot_mask_a_same_size_edit() {
     let imported = import_staged_bundle(&staged.staging_path, &dir.join("imports")).unwrap();
     let receipt = &imported.import_receipt;
     let file = imported.destination_path.join("content.bin");
+    // Keep the other file cacheable so a rehash must come from content.bin.
+    set_modified_time(
+        &imported.destination_path.join("manifest.json"),
+        SystemTime::UNIX_EPOCH + Duration::from_secs(946_684_800),
+    );
     // Simulate two writes stamped at the same upcoming clock boundary.
     let tick = SystemTime::now() + Duration::from_secs(30);
     set_modified_time(&file, tick);
@@ -431,6 +435,16 @@ fn a_rounded_write_time_cannot_mask_a_same_size_edit() {
             .unwrap()
             .can_rollback_now
     );
+    // Two writes can share both mtime and ctime. Verify a refresh reads
+    // the bytes even if the host would advance ctime on the next write.
+    let reads = FILE_HASHES.get();
+    assert!(
+        plan_bundle_import_rollback(receipt)
+            .unwrap()
+            .can_rollback_now
+    );
+    assert!(FILE_HASHES.get() > reads);
+
     fs::write(&file, b"hello editor").unwrap();
     set_modified_time(&file, tick);
     assert_eq!(
