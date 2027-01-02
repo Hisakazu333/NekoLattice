@@ -6,3 +6,4 @@ import "./genericAdapter/resources.mjs";
 import "./genericAdapter/workflow.mjs";
 import "./genericAdapter/events.mjs";
 import "./genericAdapter/results.mjs";
+import "./genericAdapter/diagnose.mjs";

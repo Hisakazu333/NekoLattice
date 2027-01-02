@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { buildAdapterContract } from "./lib/contract.mjs";
 import { buildAdapterDescriptor, validateAdapterDescriptorFile } from "./lib/descriptor.mjs";
+import { diagnose } from "./lib/diagnose.mjs";
 import { exportBundle } from "./lib/export.mjs";
 import { importBundleIntoAdapterTarget, rollbackAdapterTargetImport } from "./lib/import.mjs";
 import { buildRequest, postRequest } from "./lib/requests.mjs";
@@ -21,6 +22,12 @@ main().catch((error) => {
 
 async function main() {
   const [command, ...args] = process.argv.slice(2);
+  if (command === "diagnose") {
+    const result = await diagnose(args);
+    printJson(result);
+    if (result.status !== "authorized") process.exitCode = 1;
+    return;
+  }
   if (command === "export") {
     printJson(exportBundle(parseFlags(args)));
     return;
@@ -126,6 +133,7 @@ function usage() {
   node generic-adapter.mjs import-target --bundle-root DIR --target-root DIR --type session --conflict-strategy reject
   node generic-adapter.mjs import-target --bundle-root DIR --target-root DIR --type session --conflict-strategy reject --dry-run true
   node generic-adapter.mjs rollback-target --receipt PATH
+  node generic-adapter.mjs diagnose --port PORT
   node generic-adapter.mjs request auth
   node generic-adapter.mjs request send --bundle-root DIR --target-device-id ID --type workspace
   node generic-adapter.mjs request detail --staged-bundle-id ID
