@@ -3,7 +3,9 @@
 //! Linux 写 ~/.config/autostart 下的 .desktop。关掉就把这一项删掉。
 //! 登记的是正在运行的这个可执行文件；应用换了位置后重新打开一次开关即可更新。
 
-use std::path::{Path, PathBuf};
+#[cfg(any(not(windows), test))]
+use std::path::Path;
+use std::path::PathBuf;
 
 /// LaunchAgent 的 Label 沿用 Tauri identifier（机器标识，不随品牌改）
 #[cfg(any(target_os = "macos", test))]
@@ -15,12 +17,14 @@ fn current_exe() -> Result<PathBuf, String> {
     std::env::current_exe().map_err(|error| format!("找不到 NekoLattice 的可执行文件：{error}"))
 }
 
+#[cfg(not(windows))]
 fn home_dir() -> Result<PathBuf, String> {
     std::env::var_os("HOME")
         .map(PathBuf::from)
         .ok_or_else(|| "找不到用户主目录".to_string())
 }
 
+#[cfg(any(target_os = "macos", test))]
 fn xml_escape(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
