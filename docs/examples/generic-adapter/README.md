@@ -100,7 +100,11 @@ curl --noproxy 127.0.0.1 --header "Content-Type: application/json" --data-binary
 
 在发起请求的终端查看 `authorization_code`。核对客户端显示的应用和权限后输入授权码。不要公开这段响应。测试完在 **AI 与应用** 撤销授权。
 
-示例脚本的 `post` 子命令仍使用旧路径 `/nekolink/local-bridge/v1`。当前宿主只接受 `/bridge/request`，所以这里用 `request` 和 curl 分开演示。
+`post` 会直接向 `127.0.0.1:PORT/bridge/request` 发送请求并打印响应。例如，以下命令查询事件，不会等待新事件。请先在桌面端核对端口。
+
+```sh
+node docs/examples/generic-adapter/generic-adapter.mjs post events --port PORT --timeout-ms 0
+```
 
 ### 检查本机接入
 

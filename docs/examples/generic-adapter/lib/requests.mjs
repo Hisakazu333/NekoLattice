@@ -108,18 +108,22 @@ export function buildRequest(kind, flags) {
 
 export async function postRequest(kind, flags) {
   const port = requireFlag(flags, "port");
-  const url = `http://127.0.0.1:${port}/nekolink/local-bridge/v1`;
+  if (!/^[1-9]\d{0,4}$/.test(port) || Number(port) > 65535) {
+    throw new Error("--port must be a number from 1 to 65535");
+  }
+  const url = `http://127.0.0.1:${port}/bridge/request`;
   const request = buildRequest(kind, flags);
   const response = await fetch(url, {
     method: "POST",
+    redirect: "manual",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(request)
   });
-  const text = await response.text();
   if (!response.ok) {
-    throw new Error(`local bridge returned HTTP ${response.status}: ${text}`);
+    await response.body?.cancel();
+    throw new Error(`local bridge returned HTTP ${response.status}`);
   }
-  console.log(text);
+  console.log(await response.text());
 }
 
 function requireTrustedDeviceForType(bundleType, flag) {

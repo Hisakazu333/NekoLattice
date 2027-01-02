@@ -81,7 +81,13 @@ Start your test desktop app, read the local bridge port under **AI & apps → Lo
 curl --noproxy 127.0.0.1 --header "Content-Type: application/json" --data-binary @target/adapter-demo/auth.json http://127.0.0.1:PORT/bridge/request
 ```
 
-Read `authorization_code` in the terminal, verify the app and scopes in the desktop app, enter the code, and revoke the grant when done. (The sample’s legacy `post` subcommand still targets `/nekolink/local-bridge/v1`, whereas the current host serves `/bridge/request`, so use `request` + `curl`.)
+Read `authorization_code` in the terminal, verify the app and scopes in the desktop app, enter the code, and revoke the grant when done.
+
+`post` sends a request directly to `127.0.0.1:PORT/bridge/request` and prints the response. Check the port in the desktop app first. This example polls for events without waiting for new ones.
+
+```sh
+node docs/examples/generic-adapter/generic-adapter.mjs post events --port PORT --timeout-ms 0
+```
 
 ### Check the Local Bridge connection
 

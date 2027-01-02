@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
+import { once } from "node:events";
+import { createServer } from "node:http";
 import { test } from "node:test";
+import { promisify } from "node:util";
 import { sampleCli } from "./fixtures.mjs";
 
 test("generic adapter sample prints local bridge request envelopes", () => {
@@ -203,4 +206,69 @@ test("generic adapter sample can build action-scoped event poll requests", () =>
   assert.equal(request.payload.after_event_id, "bridge-event-1");
   assert.equal(request.payload.action_request_id, "adapter-send-001");
   assert.equal(request.payload.timeout_ms, 250);
+});
+
+const run = promisify(execFile);
+
+async function postEvents(port) {
+  return run(process.execPath, [
+    sampleCli, "post", "events", "--port", String(port),
+    "--request-id", "poll-test", "--timeout-ms", "0"
+  ], { timeout: 10000 });
+}
+
+async function listen(t, handler) {
+  const server = createServer(handler);
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => {
+    server.close();
+    server.closeAllConnections();
+  });
+  return server.address().port;
+}
+
+test("post sends one request to the current desktop bridge endpoint", async (t) => {
+  const requests = [];
+  const port = await listen(t, async (req, res) => {
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    requests.push({ method: req.method, path: req.url, type: req.headers["content-type"], body });
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify({ status: "ok", events: [] }));
+  });
+
+  const { stdout } = await postEvents(port);
+  assert.equal(requests.length, 1);
+  const [request] = requests;
+  assert.equal(request.method, "POST");
+  assert.equal(request.path, "/bridge/request");
+  assert.equal(request.type, "application/json");
+  const { kind, payload } = JSON.parse(request.body);
+  assert.equal(kind, "events.poll");
+  assert.equal(payload.request_id, "poll-test");
+  assert.equal(payload.timeout_ms, 0);
+  assert.deepEqual(JSON.parse(stdout), { status: "ok", events: [] });
+});
+
+test("post rejects an invalid port and does not resend a request on redirect", async (t) => {
+  let hits = 0;
+  const port = await listen(t, (req, res) => {
+    hits++;
+    if (req.url === "/elsewhere") {
+      res.end("{}");
+      return;
+    }
+    res.writeHead(307, { Location: "/elsewhere" });
+    res.end("private-reply");
+  });
+
+  await assert.rejects(postEvents(port + "/extra"), /--port/);
+  assert.equal(hits, 0);
+  await assert.rejects(postEvents(port), (error) => {
+    assert.match(error.stderr, /HTTP 307/);
+    assert.doesNotMatch(error.stderr, /private-reply/);
+    return true;
+  });
+  assert.equal(hits, 1);
 });
