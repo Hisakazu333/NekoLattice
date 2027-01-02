@@ -1,23 +1,23 @@
 //! iroh 传输：QUIC + NAT 穿透 + 中继，桥接为同步 TcpStream 供既有协议栈复用。
 //!
 //! 同步桥：iroh 双向流 (SendStream/RecvStream) ↔ 本机回环 TCP 对。
-//! 调用方拿到的是真 TcpStream，set_io_timeout 等能力全部原生可用；
-//! 桥任务随对端断开自动退出。
+//! 原生 TCP 接口供已有调用方使用。单向发送还需要等待 QUIC 确认。
 
-use std::net::{TcpListener, TcpStream};
+use std::net::TcpStream;
 use std::str::FromStr;
 use std::sync::OnceLock;
 use std::time::Duration;
 
-use iroh::endpoint::presets;
+use iroh::endpoint::{presets, Connection};
 use iroh::Watcher as _;
 use iroh::{Endpoint, RelayMode};
 use iroh::{EndpointAddr, EndpointId, RelayUrl, TransportAddr};
 use nekolattice_core::{NekoDropError, NekoDropResult};
 
-use crate::transport::{
-    Endpoint as NekoEndpoint, TransportKind, TransportStream, TCP_IO_STALL_TIMEOUT,
-};
+use crate::transport::{Endpoint as NekoEndpoint, TransportKind};
+
+mod bridge;
+use bridge::Bridge;
 
 #[cfg(windows)]
 mod windows_gso;
@@ -149,41 +149,63 @@ impl IrohServer {
         &self,
         poll: Duration,
     ) -> NekoDropResult<Option<TcpStream>> {
-        let endpoint = self.endpoint.clone();
-        runtime().block_on(async move {
-            match tokio::time::timeout(poll, endpoint.accept()).await {
+        runtime().block_on(async {
+            match tokio::time::timeout(poll, self.endpoint.accept()).await {
                 Err(_) => Ok(None),
-                Ok(None) => Err(network_error("endpoint closed")),
-                Ok(Some(incoming)) => {
-                    let connection = incoming
-                        .accept()
-                        .map_err(network_error)?
-                        .await
-                        .map_err(network_error)?;
-                    let (send_stream, recv_stream) =
-                        connection.accept_bi().await.map_err(network_error)?;
-                    Ok(Some(bridge_to_sync_stream(send_stream, recv_stream).await?))
-                }
+                Ok(incoming) => Self::open_stream(incoming)
+                    .await
+                    .map(|(socket, _)| Some(socket)),
             }
         })
     }
 
     /// 阻塞等待一个 iroh 连接，桥接为同步 TcpStream。
     pub fn accept_transfer_stream(&self) -> NekoDropResult<TcpStream> {
-        let endpoint = self.endpoint.clone();
-        runtime().block_on(async move {
-            let incoming = endpoint
-                .accept()
-                .await
-                .ok_or_else(|| network_error("endpoint closed"))?;
-            let connection = incoming
-                .accept()
-                .map_err(network_error)?
-                .await
-                .map_err(network_error)?;
-            let (send_stream, recv_stream) = connection.accept_bi().await.map_err(network_error)?;
-            bridge_to_sync_stream(send_stream, recv_stream).await
-        })
+        self.accept_connection().map(|(socket, _)| socket)
+    }
+
+    /// Handle a single incoming transfer before the process exits. Keep QUIC
+    /// alive long enough to acknowledge the sender's final stream data.
+    pub fn receive_once<T>(
+        self,
+        receive: impl FnOnce(&mut TcpStream) -> NekoDropResult<T>,
+    ) -> NekoDropResult<T> {
+        let (mut socket, connection) = self.accept_connection()?;
+        let report = receive(&mut socket)?;
+        drop(socket);
+        runtime().block_on(async {
+            // Leave room for a delayed ACK and retransmissions. Local senders
+            // can exit without a close packet, so bound the wait by path RTT.
+            let max_wait = Duration::from_secs(3);
+            let grace = connection
+                .paths()
+                .iter()
+                .find(|path| path.is_selected())
+                .map(|path| (path.rtt() * 6).clamp(Duration::from_millis(250), max_wait))
+                .unwrap_or(max_wait);
+            // A missing close cannot undo a verified local save.
+            let _ = tokio::time::timeout(grace, connection.closed()).await;
+            self.endpoint.close().await;
+        });
+        Ok(report)
+    }
+
+    fn accept_connection(&self) -> NekoDropResult<(TcpStream, Connection)> {
+        runtime().block_on(async { Self::open_stream(self.endpoint.accept().await).await })
+    }
+
+    async fn open_stream(
+        incoming: Option<iroh::endpoint::Incoming>,
+    ) -> NekoDropResult<(TcpStream, Connection)> {
+        let connection = incoming
+            .ok_or_else(|| network_error("endpoint closed"))?
+            .accept()
+            .map_err(network_error)?
+            .await
+            .map_err(network_error)?;
+        let (send, recv) = connection.accept_bi().await.map_err(network_error)?;
+        let stream = Bridge::start(send, recv).await?;
+        Ok((stream.into_socket(), connection))
     }
 }
 
@@ -255,6 +277,10 @@ fn destination(target: &NekoEndpoint) -> NekoDropResult<EndpointAddr> {
 
 /// 连接 iroh 端点（Endpoint.host = 节点 ID hex）。
 pub fn iroh_connect(target: &NekoEndpoint) -> NekoDropResult<TcpStream> {
+    connect_stream(target).map(Bridge::into_socket)
+}
+
+pub(crate) fn connect_stream(target: &NekoEndpoint) -> NekoDropResult<Bridge> {
     let endpoint_addr = destination(target)?;
     let endpoint = client_endpoint(target.relay_url.is_some())?.clone();
     runtime().block_on(async move {
@@ -271,46 +297,8 @@ pub fn iroh_connect(target: &NekoEndpoint) -> NekoDropResult<TcpStream> {
         })?
         .map_err(network_error)?;
         let (send_stream, recv_stream) = connection.open_bi().await.map_err(network_error)?;
-        bridge_to_sync_stream(send_stream, recv_stream).await
+        Bridge::start(send_stream, recv_stream).await
     })
-}
-
-/// 把 iroh 双向流桥成本机 TCP 对，返回给同步调用方的一端。
-async fn bridge_to_sync_stream(
-    mut send_stream: iroh::endpoint::SendStream,
-    mut recv_stream: iroh::endpoint::RecvStream,
-) -> NekoDropResult<TcpStream> {
-    let listener = TcpListener::bind("127.0.0.1:0")
-        .map_err(|error| network_error(format!("bridge bind failed: {error}")))?;
-    let bridge_addr = listener
-        .local_addr()
-        .map_err(|error| network_error(format!("bridge addr failed: {error}")))?;
-
-    let bridge_tcp = tokio::net::TcpStream::connect(bridge_addr)
-        .await
-        .map_err(|error| network_error(format!("bridge connect failed: {error}")))?;
-    let (mut sync_side, _) = listener
-        .accept()
-        .map_err(|error| network_error(format!("bridge accept failed: {error}")))?;
-    sync_side
-        .set_nodelay(true)
-        .map_err(|error| network_error(format!("bridge nodelay failed: {error}")))?;
-    let _ = sync_side.set_io_timeout(TCP_IO_STALL_TIMEOUT);
-
-    let (mut tcp_read, mut tcp_write) = bridge_tcp.into_split();
-    // 本机 TCP → iroh 发送流；对端关闭后 finish 让远端读到 EOF
-    tokio::spawn(async move {
-        let _ = tokio::io::copy(&mut tcp_read, &mut send_stream).await;
-        let _ = send_stream.finish();
-    });
-    // iroh 接收流 → 本机 TCP；远端 EOF 后关闭本机写半边
-    tokio::spawn(async move {
-        let _ = tokio::io::copy(&mut recv_stream, &mut tcp_write).await;
-        use tokio::io::AsyncWriteExt;
-        let _ = tcp_write.shutdown().await;
-    });
-
-    Ok(sync_side)
 }
 
 /// 从连接码字段构建 iroh 端点。

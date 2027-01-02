@@ -135,17 +135,17 @@ fn run_receive_iroh(args: &[String]) -> Result<(), String> {
     );
     println!("code={code}");
 
-    let mut stream = server
-        .accept_transfer_stream()
+    let report = server
+        .receive_once(|stream| {
+            accept_incoming_stream(
+                stream,
+                &receive_dir,
+                |_| true,
+                |_| PairingDecisionPayload::reject("sidecar receive-iroh 不处理配对"),
+                |_| {},
+            )
+        })
         .map_err(|error| error.to_string())?;
-    let report = accept_incoming_stream(
-        &mut stream,
-        &receive_dir,
-        |_| true,
-        |_| PairingDecisionPayload::reject("sidecar receive-iroh 不处理配对"),
-        |_| {},
-    )
-    .map_err(|error| error.to_string())?;
     match report {
         nekolattice_service::IncomingSessionReport::Transfer(report) => {
             println!("received files={}", report.files.len());

@@ -64,6 +64,8 @@ This creates the directory if needed, prints an iroh receive code, handles one c
 
 To test desktop cross-network receive codes, run two separate desktop instances—CLI `receive-iroh` does not handle the desktop encrypted session handshake.
 
+When sending to an iroh code, the CLI waits for QUIC to acknowledge the bytes before it exits. An older receiver may exit before sending its last acknowledgment. If the sender reports a lost connection, check for `verified=true` on each received file before retrying.
+
 ## Run checks
 
 Quote file globs when running Node tests (Node 25 rejects directory arguments):

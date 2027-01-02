@@ -70,6 +70,13 @@ pub trait TransportStream: Read + Write + Send {
     /// Per-read/write deadline for this stream. Transports without
     /// socket-level timeout support return an error instead.
     fn set_io_timeout(&mut self, timeout: Duration) -> NekoDropResult<()>;
+
+    /// Complete a one-way send before the caller can exit. This does not
+    /// imply that the receiver has verified or saved the bytes.
+    fn finish_send(mut self: Box<Self>) -> NekoDropResult<()> {
+        self.flush()
+            .map_err(|error| NekoDropError::Network(error.to_string()))
+    }
 }
 
 impl TransportStream for TcpStream {
@@ -86,6 +93,10 @@ impl TransportStream for Box<dyn TransportStream> {
     fn set_io_timeout(&mut self, timeout: Duration) -> NekoDropResult<()> {
         (**self).set_io_timeout(timeout)
     }
+
+    fn finish_send(self: Box<Self>) -> NekoDropResult<()> {
+        (*self).finish_send()
+    }
 }
 
 pub trait NekoLinkTransport {
@@ -99,7 +110,7 @@ pub trait NekoLinkTransport {
 pub fn connect_endpoint(endpoint: &Endpoint) -> NekoDropResult<Box<dyn TransportStream>> {
     match endpoint.transport {
         TransportKind::Tcp => Ok(Box::new(TcpTransport.connect(endpoint)?)),
-        TransportKind::Iroh => Ok(Box::new(crate::iroh_transport::iroh_connect(endpoint)?)),
+        TransportKind::Iroh => Ok(Box::new(crate::iroh_transport::connect_stream(endpoint)?)),
         TransportKind::Quic => Err(transport_not_available_error(TransportKind::Quic)),
         TransportKind::Relay => Err(transport_not_available_error(TransportKind::Relay)),
     }
