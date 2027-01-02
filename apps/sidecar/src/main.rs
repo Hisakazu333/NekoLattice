@@ -3,7 +3,7 @@ use std::net::TcpListener;
 use std::path::PathBuf;
 
 use nekolattice_network::iroh_transport::IrohServer;
-use nekolattice_network::Endpoint;
+use nekolattice_network::{ConnectionTicket, Endpoint};
 use nekolattice_protocol::PairingDecisionPayload;
 use nekolattice_service::{
     accept_incoming_stream, accept_transfer, connection_code_for_endpoint, create_transfer_plan,
@@ -101,6 +101,13 @@ fn run_receive(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
+fn iroh_receive_ticket(server: &IrohServer, use_relays: bool) -> Result<ConnectionTicket, String> {
+    server
+        .ticket_endpoint(use_relays)
+        .and_then(ConnectionTicket::new)
+        .map_err(|error| error.to_string())
+}
+
 fn run_receive_iroh(args: &[String]) -> Result<(), String> {
     let use_relays = args.iter().any(|a| a == "--relay");
     let dir_arg = args.iter().find(|a| !a.starts_with("--")).ok_or_else(|| {
@@ -118,20 +125,12 @@ fn run_receive_iroh(args: &[String]) -> Result<(), String> {
     }
     .map_err(|error| error.to_string())?;
 
-    let endpoint = nekolattice_network::Endpoint {
-        host: server.node_id_hex(),
-        port: 0,
-        transport: nekolattice_network::TransportKind::Iroh,
-        relay_url: server.relay_url(),
-        direct_addrs: server.direct_addrs(),
-    };
-    let code = nekolattice_network::ConnectionTicket::new(endpoint)
-        .and_then(|ticket| ticket.to_code())
-        .map_err(|error| error.to_string())?;
+    let ticket = iroh_receive_ticket(&server, use_relays)?;
+    let code = ticket.to_code().map_err(|error| error.to_string())?;
     println!(
         "iroh-node={} relay={}",
-        server.node_id_hex(),
-        server.relay_url().as_deref().unwrap_or("disabled")
+        ticket.endpoint.host,
+        ticket.endpoint.relay_url.as_deref().unwrap_or("disabled")
     );
     println!("code={code}");
 
@@ -286,10 +285,19 @@ fn print_usage() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nekolattice_network::ConnectionTicket;
 
     fn args(values: &[&str]) -> Vec<String> {
         values.iter().map(|value| value.to_string()).collect()
+    }
+
+    #[test]
+    fn relay_mode_does_not_issue_a_direct_only_ticket() {
+        // A direct-only endpoint keeps the relay unavailable without contacting a public service.
+        let server = IrohServer::bind_direct_only().unwrap();
+        let direct = iroh_receive_ticket(&server, false).unwrap();
+        assert!(direct.endpoint.relay_url.is_none());
+        assert!(!direct.endpoint.direct_addrs.is_empty());
+        assert!(iroh_receive_ticket(&server, true).is_err());
     }
 
     #[test]

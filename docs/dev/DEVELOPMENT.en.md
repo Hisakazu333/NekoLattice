@@ -62,6 +62,8 @@ cargo run --locked -p nekolattice-sidecar -- receive-iroh lattice-test-inbox
 
 This creates the directory if needed, prints an iroh receive code, handles one connection and exits. It rejects pairing requests and skips interactive confirmation, so use it only in controlled tests. Direct mode is the default; `--relay` enables the public n0 relay (forwards ciphertext only, sees IP addresses and connection times).
 
+With `--relay`, the CLI waits up to five seconds for a relay address. If none is available, it exits with an error without printing a receive code.
+
 To test desktop cross-network receive codes, run two separate desktop instances—CLI `receive-iroh` does not handle the desktop encrypted session handshake.
 
 When sending to an iroh code, the CLI waits for QUIC to acknowledge the bytes before it exits. An older receiver may exit before sending its last acknowledgment. If the sender reports a lost connection, check for `verified=true` on each received file before retrying.
