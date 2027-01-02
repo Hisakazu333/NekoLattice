@@ -1,12 +1,12 @@
 # Send a file between two computers
 
-[简体中文](transfer.md) · [Downloads](https://github.com/Hisakazu333/NekoLattice/releases) · [Project home](../../README.md)
+[简体中文](transfer.md) · [Official Website](https://www.cuyitech.com/nekolattice/#download) · [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) · [Project home](../../README.md)
 
 Run the app on both computers. The steps below follow **NekoLattice v0.2.x**; differences for legacy NekoDrop v0.1.1 are noted inline.
 
 ## Verify the installer
 
-Download the installer and `SHA256SUMS.txt` from the same release on [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) (adjust the version number below if needed). Open a terminal in your downloads folder and run the command for your computer.
+Download the installer from [www.cuyitech.com/nekolattice/](https://www.cuyitech.com/nekolattice/#download) or [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases), and check the SHA-256 against the download page or `SHA256SUMS.txt` (adjust the version number below if needed). Open a terminal in your downloads folder and run the command for your computer.
 
 **Mac with Apple silicon**
 

@@ -6,6 +6,7 @@
 
 **Languages:** [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md)
 
+[![Website](https://img.shields.io/badge/website-cuyitech.com-4b62b6)](https://www.cuyitech.com/nekolattice/)
 [![CI](https://github.com/Hisakazu333/NekoLattice/actions/workflows/ci.yml/badge.svg)](https://github.com/Hisakazu333/NekoLattice/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Hisakazu333/NekoLattice)](https://github.com/Hisakazu333/NekoLattice/releases)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)](docs/product/STATUS.en.md)
@@ -20,7 +21,7 @@ NekoLattice — автономное настольное приложение �
 > Ранее назывался NekoDrop / NekoLink. Протокол, идентификаторы устройств и локальные настройки сохраняют совместимость. Подробнее: [миграция бренда](docs/dev/BRAND_MIGRATION.en.md).
 
 > [!CAUTION]
-> **Предупреждение о безопасности (2026-12-08):** `neko-drop[.]com` не является официальным каналом распространения ([Issue #270](https://github.com/Hisakazu333/NekoLattice/issues/270)). Не скачивайте и не запускайте установщики с этого сайта, не обходите SmartScreen и не выдавайте права администратора. Скачивайте сборки только из [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) и проверяйте `SHA256SUMS.txt`. Если подозрительный файл уже запускался, прекратите работу, отключите сеть и проверьте устройство.
+> **Предупреждение о безопасности (2026-12-08):** `neko-drop[.]com` и другие сторонние сайты не являются официальными ([Issue #270](https://github.com/Hisakazu333/NekoLattice/issues/270) · [Уведомление](https://www.cuyitech.com/security/#adv-20261208)). Не скачивайте и не запускайте с них установщики, не обходите SmartScreen и не выдавайте права администратора. Официальные сборки доступны только на [www.cuyitech.com/nekolattice/](https://www.cuyitech.com/nekolattice/#download) и в [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) — проверяйте SHA-256 / `SHA256SUMS.txt`. Если подозрительный файл уже запускался, прекратите работу, отключите сеть и проверьте устройство.
 
 ---
 
@@ -87,9 +88,10 @@ flowchart TD
 
 ## Загрузка и установка
 
+* **Где скачать**: [www.cuyitech.com/nekolattice/](https://www.cuyitech.com/nekolattice/#download) — официальная страница загрузки (поддерживается Beijing Cuyi Technology Co., Ltd.; ссылки ведут напрямую на файлы релизов этого репозитория). Исходный код, issues, PR и [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) размещены на GitHub.
 * **Платформы**: macOS (DMG для Apple Silicon / Intel), Windows 10 / 11 x64 (установщик NSIS); CLI для Linux собирается из исходников. Не совместимо напрямую с AirDrop, Quick Share или LocalSend — обеим сторонам нужен совместимый клиент.
-* **Последняя версия**: [Скачать NekoLattice v0.2.0](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.2.0) · [Руководство по передаче (EN)](docs/guides/transfer.en.md). При обновлении с NekoDrop v0.1.1 сначала прочтите [инструкцию обновления до v0.2.0](docs/release-notes/v0.2.0.md#upgrading-from-nekodrop) (v0.1.1 не проверяет обновления автоматически).
-* **Проверка загрузки**: Установщики пока не подписаны. Перед установкой сверьте хэш с [`SHA256SUMS.txt`](https://github.com/Hisakazu333/NekoLattice/releases/download/v0.2.0/SHA256SUMS.txt) (macOS: `shasum -a 256 <файл>`, Windows PowerShell: `Get-FileHash <файл> -Algorithm SHA256`).
+* **Последняя версия**: [Скачать v0.2.0 на официальном сайте](https://www.cuyitech.com/nekolattice/#download) · [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.2.0) · [Руководство по передаче (EN)](docs/guides/transfer.en.md). При обновлении с NekoDrop v0.1.1 сначала прочтите [инструкцию обновления до v0.2.0](docs/release-notes/v0.2.0.md#upgrading-from-nekodrop) (v0.1.1 не проверяет обновления автоматически).
+* **Проверка загрузки**: Установщики пока не подписаны. Перед установкой сверьте хэш со страницей загрузки или [`SHA256SUMS.txt`](https://github.com/Hisakazu333/NekoLattice/releases/download/v0.2.0/SHA256SUMS.txt) (macOS: `shasum -a 256 <файл>`, Windows PowerShell: `Get-FileHash <файл> -Algorithm SHA256`).
 
 **Сетевые и приватные границы**: Межсетевой приём выключен по умолчанию. Публичные ретрансляторы n0 пересылают только шифротекст, но видят IP-адреса и время подключений; отправитель v0.1.1 может обращаться к n0 даже при выборе прямого режима получателем. Хранение ключей в системном хранилище ОС, ротация ключей и подпись релизов ещё в планах ([модель безопасности](docs/dev/SECURITY.md)).
 
@@ -114,6 +116,6 @@ CLI без интерфейса: `cargo run -p nekolattice-sidecar -- --help` (`
 
 Участие добровольное и безвозмездное. **Только владелец репозитория ([@Hisakazu333](https://github.com/Hisakazu333)) вправе принимать PR в upstream, управлять правами и публиковать релизы** ([GOVERNANCE.md](GOVERNANCE.md)).
 
-Лицензия [Apache License 2.0](LICENSE); сторонние компоненты указаны в [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). NekoLattice — независимый проект, не связанный с неофициальными сайтами загрузки. У NekoPapa и NekoBuddy отдельные лицензии и правила релизов.
+Лицензия [Apache License 2.0](LICENSE); сторонние компоненты указаны в [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Официальное распространение и поддержку обеспечивает Beijing Cuyi Technology Co., Ltd. ([www.cuyitech.com/nekolattice/](https://www.cuyitech.com/nekolattice/)) с сохранением авторства всех участников сообщества. NekoLattice не связан с неофициальными сайтами загрузки. У NekoPapa и NekoBuddy отдельные лицензии и правила релизов.
 
 [![Star History Chart](https://api.star-history.com/svg?repos=Hisakazu333/NekoLattice&type=Date)](https://star-history.com/#Hisakazu333/NekoLattice&Date)

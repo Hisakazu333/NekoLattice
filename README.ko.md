@@ -6,6 +6,7 @@
 
 **Languages:** [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md)
 
+[![Website](https://img.shields.io/badge/website-cuyitech.com-4b62b6)](https://www.cuyitech.com/nekolattice/)
 [![CI](https://github.com/Hisakazu333/NekoLattice/actions/workflows/ci.yml/badge.svg)](https://github.com/Hisakazu333/NekoLattice/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Hisakazu333/NekoLattice)](https://github.com/Hisakazu333/NekoLattice/releases)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)](docs/product/STATUS.en.md)
@@ -20,7 +21,7 @@ NekoLattice는 **NekoLattice Core / Protocol**의 독립 데스크톱 구현이�
 > 이전 이름인 NekoDrop / NekoLink에서 변경되었습니다. 기존 와이어 형식, 기기 ID, 로컬 설정은 그대로 호환됩니다([브랜드 마이그레이션](docs/dev/BRAND_MIGRATION.en.md)).
 
 > [!CAUTION]
-> **보안 공지 (2026-12-08):** `neko-drop[.]com`은 공식 배포 채널이 아닙니다([Issue #270](https://github.com/Hisakazu333/NekoLattice/issues/270)). 해당 사이트의 설치 파일을 실행하거나 SmartScreen 우회·관리자 권한 부여를 하지 마세요. 공식 설치 파일은 [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases)에서만 다운로드하고 `SHA256SUMS.txt`로 검증하세요. 의심스러운 설치 파일을 이미 실행했다면 사용을 중단하고 네트워크를 분리한 뒤 기기를 점검하세요.
+> **보안 공지 (2026-12-08):** `neko-drop[.]com` 같은 비공식 다운로드 사이트는 공식 배포처가 아닙니다([Issue #270](https://github.com/Hisakazu333/NekoLattice/issues/270) · [공지](https://www.cuyitech.com/security/#adv-20261208)). 비공식 사이트의 설치 파일을 실행하거나 SmartScreen 우회·관리자 권한 부여를 하지 마세요. 공식 설치 파일은 [www.cuyitech.com/nekolattice/](https://www.cuyitech.com/nekolattice/#download)와 [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases)에서만 배포합니다. 설치 전 SHA-256 / `SHA256SUMS.txt`를 확인하세요. 의심스러운 파일을 이미 실행했다면 사용을 중단하고 네트워크를 분리한 뒤 기기를 점검하세요.
 
 ---
 
@@ -87,9 +88,10 @@ flowchart TD
 
 ## 다운로드 및 설치
 
+* **다운로드 경로**: [www.cuyitech.com/nekolattice/](https://www.cuyitech.com/nekolattice/#download)가 공식 다운로드 페이지이며(Beijing Cuyi Technology Co., Ltd. 배포·유지보수, 링크는 이 저장소의 릴리스 파일로 직접 연결), 소스 코드·커뮤니티 개발·[GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases)는 GitHub에 있습니다.
 * **지원 플랫폼**: macOS(Apple Silicon / Intel DMG), Windows 10 / 11 x64(NSIS 설치 파일). Linux는 소스에서 헤드리스 CLI를 빌드할 수 있습니다. AirDrop / Quick Share / LocalSend 네이티브 호환 앱이 아니므로 양쪽 기기에 호환 클라이언트가 필요합니다.
-* **최신 버전**: [NekoLattice v0.2.0 다운로드](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.2.0) · [전송 가이드(영어)](docs/guides/transfer.en.md). NekoDrop v0.1.1에서 업그레이드할 때는 [v0.2.0 업그레이드 안내](docs/release-notes/v0.2.0.md#upgrading-from-nekodrop)를 먼저 확인하세요(v0.1.1은 자동 업데이트 확인을 지원하지 않습니다).
-* **설치 파일 검증**: 현재 설치 파일에는 서명이 없습니다. 설치 전 같은 릴리스의 [`SHA256SUMS.txt`](https://github.com/Hisakazu333/NekoLattice/releases/download/v0.2.0/SHA256SUMS.txt)와 해시를 비교하세요(macOS: `shasum -a 256 <file>`, Windows PowerShell: `Get-FileHash <file> -Algorithm SHA256`).
+* **최신 버전**: [공식 웹사이트에서 v0.2.0 다운로드](https://www.cuyitech.com/nekolattice/#download) · [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.2.0) · [전송 가이드(영어)](docs/guides/transfer.en.md). NekoDrop v0.1.1에서 업그레이드할 때는 [v0.2.0 업그레이드 안내](docs/release-notes/v0.2.0.md#upgrading-from-nekodrop)를 먼저 확인하세요(v0.1.1은 자동 업데이트 확인을 지원하지 않습니다).
+* **설치 파일 검증**: 현재 설치 파일에는 서명이 없습니다. 설치 전 다운로드 페이지나 같은 릴리스의 [`SHA256SUMS.txt`](https://github.com/Hisakazu333/NekoLattice/releases/download/v0.2.0/SHA256SUMS.txt)와 해시를 비교하세요(macOS: `shasum -a 256 <file>`, Windows PowerShell: `Get-FileHash <file> -Algorithm SHA256`).
 
 **프라이버시 및 네트워크 한계**: 크로스 네트워크 수신은 기본 비활성화입니다. n0 공개 릴레이는 암호문만 전달하지만 IP 주소와 연결 시각 같은 메타데이터를 볼 수 있습니다. v0.1.1 송신자는 수신자가 직접 연결을 선택해도 n0에 연결할 수 있습니다. OS 키체인/자격 증명 저장소 연동, 키 교체, 서명된 릴리스는 계획 중입니다([보안 모델](docs/dev/SECURITY.md)).
 
@@ -114,6 +116,6 @@ npm run tauri dev
 
 참여는 자발적 무보수 오픈소스 협업입니다. **업스트림 PR 병합, 권한 관리, 공식 릴리스는 저장소 소유자([@Hisakazu333](https://github.com/Hisakazu333))만 수행합니다**([GOVERNANCE.md](GOVERNANCE.md)).
 
-[Apache License 2.0](LICENSE)으로 배포되며 서드파티 고지는 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)에 있습니다. NekoLattice는 비공식 다운로드 사이트와 무관한 독립 프로젝트이며, NekoPapa와 NekoBuddy는 별도의 라이선스와 배포 정책을 따릅니다.
+[Apache License 2.0](LICENSE)으로 배포되며 서드파티 고지는 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)에 있습니다. 공식 배포 및 유지보수 지원은 Beijing Cuyi Technology Co., Ltd.([www.cuyitech.com/nekolattice/](https://www.cuyitech.com/nekolattice/))에서 제공하며 커뮤니티 기여자 표기를 보존합니다. NekoLattice는 비공식 다운로드 사이트와 무관하며, NekoPapa와 NekoBuddy는 별도의 라이선스와 배포 정책을 따릅니다.
 
 [![Star History Chart](https://api.star-history.com/svg?repos=Hisakazu333/NekoLattice&type=Date)](https://star-history.com/#Hisakazu333/NekoLattice&Date)

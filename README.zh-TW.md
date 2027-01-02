@@ -6,6 +6,7 @@
 
 **Languages:** [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md)
 
+[![官方網站](https://img.shields.io/badge/website-cuyitech.com-4b62b6)](https://www.cuyitech.com/nekolattice/)
 [![CI](https://github.com/Hisakazu333/NekoLattice/actions/workflows/ci.yml/badge.svg)](https://github.com/Hisakazu333/NekoLattice/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Hisakazu333/NekoLattice)](https://github.com/Hisakazu333/NekoLattice/releases)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)](docs/product/STATUS.md)
@@ -20,7 +21,7 @@ NekoLattice 是 **NekoLattice Core / Protocol** 的獨立桌面實作，也是�
 > 原 NekoDrop 更名為 NekoLattice，原 NekoLink 更名為 NekoLattice Core。既有協定、裝置身分與本機設定維持相容，詳見[品牌遷移說明](docs/dev/BRAND_MIGRATION.md)。
 
 > [!CAUTION]
-> **安全公告（2026-12-08）：** `neko-drop[.]com` 不是官方發佈管道（見 [Issue #270](https://github.com/Hisakazu333/NekoLattice/issues/270)）。請勿下載或執行該站安裝檔，不要繞過 SmartScreen 或授予系統管理員權限。官方安裝檔僅發佈於 [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases)，安裝前請核對同版本的 `SHA256SUMS.txt`。若已執行可疑安裝檔，請停止使用、斷開網路並檢查裝置。
+> **安全公告（2026-12-08）：** `neko-drop[.]com` 和其他第三方下載站都不是官方管道（見 [Issue #270](https://github.com/Hisakazu333/NekoLattice/issues/270) · [官網公告](https://www.cuyitech.com/security/#adv-20261208)）。不要下載或執行非官方站點的安裝檔，不要繞過 SmartScreen 或授予系統管理員權限。NekoLattice 只在[醋一科技官網（www.cuyitech.com/nekolattice/）](https://www.cuyitech.com/nekolattice/#download)與本倉庫的 [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases) 提供下載，安裝前請核對 SHA-256 / `SHA256SUMS.txt`。若已執行可疑安裝檔，請停止使用、斷開網路並檢查裝置。
 
 ---
 
@@ -87,9 +88,10 @@ flowchart TD
 
 ## 下載與安裝
 
+* **下載管道**：[醋一科技官網](https://www.cuyitech.com/nekolattice/#download)提供官方下載與校驗資訊（下載連結直指本倉庫發佈檔案）；原始碼、社群開發與版本發佈都在本倉庫的 [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases)。
 * **支援平台**：macOS（Apple Silicon / Intel DMG）、Windows 10 / 11 x64（NSIS 安裝檔）；Linux 可從原始碼建置無介面 CLI。並非 AirDrop / Quick Share / LocalSend 原生互通客戶端，雙方皆須使用相容版本。
-* **最新版本**：[下載 NekoLattice v0.2.0](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.2.0) · [使用指南（簡體中文）](docs/guides/transfer.md)。從 NekoDrop v0.1.1 升級前請先閱讀 [v0.2.0 升級說明](docs/release-notes/v0.2.0.md#从-nekodrop-升级)（v0.1.1 不會自動檢查更新）。
-* **核對安裝檔**：安裝檔目前未簽章，安裝前請對照同版本的 [`SHA256SUMS.txt`](https://github.com/Hisakazu333/NekoLattice/releases/download/v0.2.0/SHA256SUMS.txt)（macOS 用 `shasum -a 256 <檔案>`，Windows PowerShell 用 `Get-FileHash <檔案> -Algorithm SHA256`）。
+* **最新版本**：[官網下載（v0.2.0）](https://www.cuyitech.com/nekolattice/#download) · [GitHub Releases](https://github.com/Hisakazu333/NekoLattice/releases/tag/v0.2.0) · [使用指南（簡體中文）](docs/guides/transfer.md)。從 NekoDrop v0.1.1 升級前請先閱讀 [v0.2.0 升級說明](docs/release-notes/v0.2.0.md#从-nekodrop-升级)（v0.1.1 不會自動檢查更新）。
+* **核對安裝檔**：安裝檔目前未簽章，安裝前請對照官網下載頁或同版本的 [`SHA256SUMS.txt`](https://github.com/Hisakazu333/NekoLattice/releases/download/v0.2.0/SHA256SUMS.txt)（macOS 用 `shasum -a 256 <檔案>`，Windows PowerShell 用 `Get-FileHash <檔案> -Algorithm SHA256`）。
 
 **跨網與隱私邊界**：跨網路收件預設關閉。使用 n0 公共中繼時內容端對端加密，但中繼可見雙方 IP 位址與連線時間；v0.1.1 傳送端即便在接收端選擇直連時仍可能連上 n0。系統鑰匙圈金鑰儲存、金鑰輪替與安裝檔簽章仍在規劃中（[安全模型](docs/dev/SECURITY.md)）。
 
@@ -114,6 +116,6 @@ npm run tauri dev
 
 參與屬自願無薪開源協作。**僅倉庫擁有者 [@Hisakazu333](https://github.com/Hisakazu333) 可合併上游 PR、管理權限及發佈版本**（[GOVERNANCE.md](GOVERNANCE.md)）。
 
-本倉庫採用 [Apache License 2.0](LICENSE) 授權，第三方元件授權見 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。NekoLattice 為獨立專案，與未授權下載站點無關；NekoPapa 與 NekoBuddy 各自保有獨立授權與發佈政策。
+本倉庫採用 [Apache License 2.0](LICENSE) 授權，第三方元件授權見 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。官方發行與日常維護由北京醋一科技有限公司透過[官網](https://www.cuyitech.com/nekolattice/)負責，社群貢獻者保留各自貢獻的署名與版權。NekoLattice 與未授權的第三方下載站無關；NekoPapa 與 NekoBuddy 各自保有獨立授權與發佈政策。
 
 [![Star History Chart](https://api.star-history.com/svg?repos=Hisakazu333/NekoLattice&type=Date)](https://star-history.com/#Hisakazu333/NekoLattice&Date)
